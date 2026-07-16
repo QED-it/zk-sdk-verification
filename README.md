@@ -12,14 +12,15 @@ Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no infla
 
 ## Setup
 
-Prerequisites, installed once (versions this repo was set up against in parens):
+Works on macOS and Linux. Prerequisites, installed once:
 
 - `rustup` — provides Charon's pinned Rust nightly automatically.
 - `elan` — Lean toolchain manager (installs Lean v4.31.0, pinned by `verification/lean-toolchain`).
 - `opam` (2.5+) — OCaml package manager for Aeneas; uses an OCaml 5.3.0 switch.
-- GNU `make` ≥ 4 (macOS ships 3.81; `brew install make` provides `gmake`).
+- GNU `make` ≥ 4 — the default `make` on Linux; on macOS `brew install make` provides `gmake`.
 
-Then build the toolchain from the pinned commits:
+System libraries (e.g. `gmp` for zarith) are installed automatically by opam through
+your platform's package manager. Then build the toolchain from the pinned commits:
 
 ```sh
 ./scripts/setup-toolchain.sh

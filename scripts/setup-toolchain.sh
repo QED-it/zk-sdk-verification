@@ -13,25 +13,30 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VENDOR="$ROOT/vendor"
 OPAM_SWITCH=5.3.0
 
-# rustup shims must precede any other cargo so Charon gets its pinned nightly, not a
-# system/Homebrew stable; elan provides lean/lake.
-export PATH="$HOME/.cargo/bin:$HOME/.elan/bin:$PATH"
-# Make Homebrew-installed opam/gmake discoverable even on a non-login shell.
-if command -v brew >/dev/null 2>&1; then
+OS="$(uname -s)"
+
+# On macOS, make Homebrew's opam/gmake discoverable even on a non-login shell. Done
+# first, so the rustup/elan prepend below still wins over Homebrew's own cargo/rustc.
+if [ "$OS" = Darwin ] && command -v brew >/dev/null 2>&1; then
   export PATH="$(brew --prefix)/bin:$(brew --prefix)/opt/make/libexec/gnubin:$PATH"
 fi
+# rustup shims and elan MUST come first: Charon must build with rustup's pinned nightly
+# (never a Homebrew/system cargo), and lean/lake must come from elan.
+export PATH="$HOME/.cargo/bin:$HOME/.elan/bin:$PATH"
 
+# GNU make: `gmake` on macOS/Homebrew; on Linux the default `make` is already GNU make.
 MAKE="$(command -v gmake || command -v make)"
 
 echo "==> 1/5 fetch pinned sources"
 "$ROOT/scripts/fetch-repos.sh"
 
 echo "==> 2/5 opam switch $OPAM_SWITCH + Aeneas deps"
-# zarith needs system gmp; install it up front so the opam depext prompt is a no-op.
-command -v brew >/dev/null 2>&1 && brew install gmp pkg-config
 opam switch list --short 2>/dev/null | grep -qx "$OPAM_SWITCH" || opam switch create "$OPAM_SWITCH"
 eval "$(opam env --switch="$OPAM_SWITCH" --set-switch)"
-opam install -y --assume-depexts dune calendar core_unix domainslib easy_logging menhir \
+# --confirm-level=unsafe-yes runs non-interactively AND lets opam install system
+# dependencies (notably gmp for zarith) via the platform package manager
+# (brew/apt/dnf/pacman/zypper/...), so this works on macOS and Linux alike.
+opam install --confirm-level=unsafe-yes dune calendar core_unix domainslib easy_logging menhir \
   ocamlformat.0.27.0 ocamlgraph odoc ppx_deriving ppx_deriving_yojson \
   progress unionFind visitors yojson zarith
 
