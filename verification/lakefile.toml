@@ -1,0 +1,12 @@
+name = "CtVerification"
+defaultTargets = ["CtVerification"]
+
+# Path dependency on the Aeneas Lean backend, from the pinned vendor/ checkout
+# (built by scripts/setup-toolchain.sh). Aeneas's backend requires Mathlib v4.31.0,
+# so building this package also pulls Mathlib.
+[[require]]
+name = "aeneas"
+path = "../vendor/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "CtVerification"
