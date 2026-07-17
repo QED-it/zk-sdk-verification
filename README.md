@@ -4,11 +4,11 @@ Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no infla
 ## Layout
 
 - [`docs/`](docs/) — proposal and plans ([`docs/full-proposal.md`](docs/full-proposal.md), [`docs/m0.md`](docs/m0.md)).
-- `repos.lock` + `scripts/fetch-repos.sh` — pinned, shallow checkouts of the source
+- [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) — pinned, shallow checkouts of the source
   under verification (`zk-elgamal-proof`, `token-2022`) and the verification toolchain
   (`aeneas`, `charon`) into `vendor/` (gitignored).
-- `scripts/setup-toolchain.sh` — builds Charon + Aeneas from those pinned commits.
-- `verification/` — the Lean 4 proof package (`lakefile.toml`, `lean-toolchain`).
+- [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) — builds Charon + Aeneas from those pinned commits.
+- [`verification/`](verification/) — the Lean 4 proof package ([`lakefile.toml`](verification/lakefile.toml), [`lean-toolchain`](verification/lean-toolchain)).
 
 ## Setup
 
@@ -46,8 +46,8 @@ This shows the type aliases (`PedersenCommitment := RistrettoPoint`,
 the `LazyLock` `H` static and `multiscalar_mul`, outside Aeneas's subset) — the
 curve-arithmetic boundary the axiomatized interface exists to cover.
 
-The corresponding spec is committed under `verification/CtVerification/Spec/`:
-`Curve.lean` axiomatizes the Ristretto group, and `Pedersen.lean` states
+The corresponding spec is committed under [`verification/CtVerification/Spec/`](verification/CtVerification/Spec/):
+[`Curve.lean`](verification/CtVerification/Spec/Curve.lean) axiomatizes the Ristretto group, and [`Pedersen.lean`](verification/CtVerification/Spec/Pedersen.lean) states
 `commit(x,r) = x·G + r·H` and proves the additive homomorphism. Build and inspect the
 trust surface:
 
