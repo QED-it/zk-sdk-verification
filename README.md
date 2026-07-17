@@ -31,30 +31,34 @@ and `vendor/aeneas/bin/aeneas`.
 
 ## Example: Pedersen commitment (A1.1)
 
-A worked slice of the pipeline and the spec it feeds. Extract the Pedersen module from
-the pinned `zk-elgamal-proof` source and translate it to Lean:
+A worked slice: extracted code, the spec it feeds, and the bridge tying them together.
 
-```sh
-cd vendor/zk-elgamal-proof/zk-sdk
-../../charon/bin/charon cargo --preset=aeneas --start-from crate::encryption::pedersen
-../../aeneas/bin/aeneas -backend lean solana_zk_sdk.llbc -dest /tmp/out
-```
-
-This shows the type aliases (`PedersenCommitment := RistrettoPoint`,
-`PedersenOpening := Scalar`) and the commitment homomorphism translating to opaque
-`RistrettoPoint` addition. `Pedersen::with` comes out as an opaque axiom (its body uses
-the `LazyLock` `H` static and `multiscalar_mul`, outside Aeneas's subset) — the
-curve-arithmetic boundary the axiomatized interface exists to cover.
-
-The corresponding spec is committed under [`verification/CtVerification/Spec/`](verification/CtVerification/Spec/):
-[`Curve.lean`](verification/CtVerification/Spec/Curve.lean) axiomatizes the Ristretto group, and [`Pedersen.lean`](verification/CtVerification/Spec/Pedersen.lean) states
+**Spec.** Committed under [`verification/CtVerification/Spec/`](verification/CtVerification/Spec/):
+[`Curve.lean`](verification/CtVerification/Spec/Curve.lean) axiomatizes the Ristretto group; [`Pedersen.lean`](verification/CtVerification/Spec/Pedersen.lean) states
 `commit(x,r) = x·G + r·H` and proves the additive homomorphism. Build and inspect the
 trust surface:
 
 ```sh
 cd verification
 lake exe cache get   # first time only: fetch the Mathlib v4.31.0 olean cache
-lake build
+lake build           # builds the spec (default target)
 ```
 
-See [`docs/m0.md`](docs/m0.md) for how this maps onto the M0 steps.
+**Extraction + bridge.** Translate the Pedersen types from the pinned source and check
+they connect to the spec's curve interface:
+
+```sh
+./scripts/extract-pedersen.sh          # Charon + Aeneas -> verification/SolanaZkSdk/{Types,Funs}.lean
+cd verification && lake build SolanaZkSdk.Bridge
+```
+
+The extracted `PedersenCommitment` is `curve25519_dalek::ristretto::RistrettoPoint`, an
+opaque external. The hand-written bridge [`SolanaZkSdk/TypesExternal.lean`](verification/SolanaZkSdk/TypesExternal.lean) identifies
+it with `CT.Curve.Point`, so [`SolanaZkSdk/Bridge.lean`](verification/SolanaZkSdk/Bridge.lean) can prove
+`PedersenCommitment = CT.Curve.Point` by `rfl` — the extracted code is typed against the
+trusted interface, not fresh axioms. (Generated `Types.lean`/`Funs.lean` are gitignored;
+`TypesExternal.lean` and `Bridge.lean` are committed.)
+
+Aeneas can't translate the `H` generator (`LazyLock` + hashing → closure) or serde
+`derive` impls, so extraction starts from the target types rather than the whole module;
+see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto the M0 steps.
