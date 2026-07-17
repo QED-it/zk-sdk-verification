@@ -4,5 +4,8 @@
 # vendored upstream source, restored from repos.lock via scripts/fetch-repos.sh
 /vendor/
 
+# Aeneas-generated Lean models (regenerated from vendored source, not committed)
+/verification/CtVerification/Generated/
+
 # macOS
 .DS_Store

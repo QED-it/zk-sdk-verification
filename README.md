@@ -3,7 +3,7 @@ Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no infla
 
 ## Layout
 
-- `docs/` — proposal and plans (`docs/full-proposal.md`, `docs/m0-plan.md`).
+- `docs/` — proposal and plans (`docs/full-proposal.md`, `docs/m0.md`).
 - `repos.lock` + `scripts/fetch-repos.sh` — pinned, shallow checkouts of the source
   under verification (`zk-elgamal-proof`, `token-2022`) and the verification toolchain
   (`aeneas`, `charon`) into `vendor/` (gitignored).
@@ -28,3 +28,33 @@ your platform's package manager. Then build the toolchain from the pinned commit
 
 This fetches `vendor/`, installs Aeneas's opam deps, builds `vendor/charon/bin/charon`
 and `vendor/aeneas/bin/aeneas`.
+
+## Example: Pedersen commitment (A1.1)
+
+A worked slice of the pipeline and the spec it feeds. Extract the Pedersen module from
+the pinned `zk-elgamal-proof` source and translate it to Lean:
+
+```sh
+cd vendor/zk-elgamal-proof/zk-sdk
+../../charon/bin/charon cargo --preset=aeneas --start-from crate::encryption::pedersen
+../../aeneas/bin/aeneas -backend lean solana_zk_sdk.llbc -dest /tmp/out
+```
+
+This shows the type aliases (`PedersenCommitment := RistrettoPoint`,
+`PedersenOpening := Scalar`) and the commitment homomorphism translating to opaque
+`RistrettoPoint` addition. `Pedersen::with` comes out as an opaque axiom (its body uses
+the `LazyLock` `H` static and `multiscalar_mul`, outside Aeneas's subset) — the
+curve-arithmetic boundary the axiomatized interface exists to cover.
+
+The corresponding spec is committed under `verification/CtVerification/Spec/`:
+`Curve.lean` axiomatizes the Ristretto group, and `Pedersen.lean` states
+`commit(x,r) = x·G + r·H` and proves the additive homomorphism. Build and inspect the
+trust surface:
+
+```sh
+cd verification
+lake exe cache get   # first time only: fetch the Mathlib v4.31.0 olean cache
+lake build
+```
+
+See `docs/m0.md` for how this maps onto the M0 steps.
