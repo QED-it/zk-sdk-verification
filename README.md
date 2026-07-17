@@ -3,7 +3,7 @@ Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no infla
 
 ## Layout
 
-- `docs/` — proposal and plans (`docs/full-proposal.md`, `docs/m0.md`).
+- [`docs/`](docs/) — proposal and plans ([`docs/full-proposal.md`](docs/full-proposal.md), [`docs/m0.md`](docs/m0.md)).
 - `repos.lock` + `scripts/fetch-repos.sh` — pinned, shallow checkouts of the source
   under verification (`zk-elgamal-proof`, `token-2022`) and the verification toolchain
   (`aeneas`, `charon`) into `vendor/` (gitignored).
@@ -57,4 +57,4 @@ lake exe cache get   # first time only: fetch the Mathlib v4.31.0 olean cache
 lake build
 ```
 
-See `docs/m0.md` for how this maps onto the M0 steps.
+See [`docs/m0.md`](docs/m0.md) for how this maps onto the M0 steps.
