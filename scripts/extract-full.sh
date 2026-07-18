@@ -23,6 +23,22 @@ eval "$(opam env --switch=5.3.0 2>/dev/null)" || true
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"   # --dest-file is resolved after cd'ing into the vendor crate
 
+# Milestone-C join: token-2022 must resolve the zk-elgamal-proof crates from the vendored
+# checkout, not crates.io (docs/m0.md). Idempotent - vendor/ is wiped on re-pin, so the
+# patch is re-applied here rather than kept in the (gitignored) tree. The lock re-resolves
+# on the next cargo/charon build.
+T22="$ROOT/vendor/token-2022"
+if [ -d "$T22" ] && ! grep -q '^\[patch.crates-io\]' "$T22/Cargo.toml"; then
+  echo "==> patching token-2022 to use the vendored zk-elgamal-proof crates"
+  cat >> "$T22/Cargo.toml" <<'EOF'
+
+[patch.crates-io]
+solana-zk-sdk = { path = "../zk-elgamal-proof/zk-sdk" }
+solana-zk-sdk-pod = { path = "../zk-elgamal-proof/zk-sdk-pod" }
+solana-zk-elgamal-proof-interface = { path = "../zk-elgamal-proof/interface" }
+EOF
+fi
+
 # scope.toml -> TSV: status \t repo \t crate \t name \t charon flags (space-joined; patterns
 # never contain spaces). `name` is the unique per-target output id (many targets share one
 # crate); `opaque` defaults to [defaults].opaque unless the target overrides it, and

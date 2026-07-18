@@ -2,7 +2,7 @@
 
 # source under verification (WHICH repos+commits; verification/scope.toml selects WHICH
 # crates/modules within them are actually translated and proven)
-zk-elgamal-proof    https://github.com/solana-program/zk-elgamal-proof   37baf7eabf14caa5b5da8d8b01a1c617adadf65b
+zk-elgamal-proof    https://github.com/solana-program/zk-elgamal-proof   baecd1c506809127afa5bbcfd9b5ad35c163a5a0
 token-2022          https://github.com/solana-program/token-2022         2ef15740f0d41622f9a06a7446ba0cb10a5e2ba3
 
 # verification toolchain (charon commit == aeneas's charon-pin; lean == aeneas backends/lean/lean-toolchain: v4.31.0)
