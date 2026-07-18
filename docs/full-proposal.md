@@ -9,7 +9,7 @@ We propose a comprehensive formal verification, in Lean, of the on-chain CT veri
 
 1. **Validate the spec with the Solana team**. A key requirements of the FV effort is a clear, verified specification against which the implementation will be tested.
 2. **Formal verification of the CT verification path:** machine-checked proofs that the proof checks are sound, that public inputs are correctly extracted, and that the path's encoding and validation invariants hold.
-3. **A bounded composability model:** a framework that narrows the apparent $n^2$ interaction between CT and the other Token-2022 extensions to a small, justified set, and proves the invariants of CT composed with each. This covers both the invariants a composition is designed to uphold against and the invariants users implicitly rely upon but that no code enforces - the class behind our audit's permanent-delegate finding (”[Permanent Delegate Bypass via Confidential Transfers](https://app.notion.com/p/Solana-s-Confidential-Transfer-Audit-Final-report-2a0296c1155280b98e7cd2aa204190f4?pvs=21)”).
+3. **A bounded composability model:** a framework that narrows the apparent $n^2$ interaction between CT and the other Token-2022 extensions to a small, justified set, and proves the invariants of CT composed with each. This covers both the invariants a composition is designed to uphold against and the invariants users implicitly rely upon but that no code enforces - the class behind our audit's permanent-delegate finding ("[Permanent Delegate Bypass via Confidential Transfers](https://app.notion.com/p/Solana-s-Confidential-Transfer-Audit-Final-report-2a0296c1155280b98e7cd2aa204190f4?pvs=21)").
 
 ---
 ## Why this work, and why now
@@ -64,7 +64,7 @@ Formally verifying CT against every other extension looks like an O(n²) problem
 
 Verified literally, that target is neither practical nor the right one.
 
-Token-2022 doesn’t prevent incompatible extension pairs at activation time. So a mint can be created with CT plus an extension it can’t actually work with (e.g., non-transferable). We keep these contradictory pairings in scope and prove they fail safely.
+Token-2022 doesn't prevent incompatible extension pairs at activation time. So a mint can be created with CT plus an extension it can't actually work with (e.g., non-transferable). We keep these contradictory pairings in scope and prove they fail safely.
 
 What genuinely prunes the space is **invariant-orthogonality.** CT's soundness rests on two invariant classes: **balance integrity** (encrypted balances stay consistent under transfer, mint, and burn, no inflation or forgery) and **authority/approval** (operating on a confidential balance requires the correct authority). Most extensions that can co-occur with CT act on disjoint state - metadata, interest-bearing, immutable-owner, scaled-UI-amount, the metadata/group pointers, and the like - and cannot touch those invariants. The composition is a non-interaction.
 
@@ -85,9 +85,9 @@ For the in-scope set the model works at two levels.
 | CPI guard | A CPI-guarded account cannot have its confidential balance moved via CPI |
 | Memo transfer | A confidential credit to a memo-required account fails unless preceded by a sibling memo instruction |
 
-**Implied composed invariants.** Some extensions coexist with CT on live mints while the property an issuer *relies on* is never established in code — e.g. the "Permanent Delegate Bypass via Confidential Transfers" finding in QEDIT's audit.
+**Implied composed invariants.** Some extensions coexist with CT on live mints while the property an issuer *relies on* is never established in code - e.g. the "Permanent Delegate Bypass via Confidential Transfers" finding in QEDIT's audit.
 
-Here CT's own invariants stay intact, yet the composed invariant ("the delegate can always act") silently fails. The model's job is to make that implied invariant explicit and prove whether the code satisfies it. 
+Here CT's own invariants stay intact, yet the composed invariant ("the delegate can always act") silently fails. The model's job is to make that implied invariant explicit and prove whether the code satisfies it.
 
 Formalizing implied invariants across the whole extension set is possible, but a substantially larger effort.
 
@@ -158,9 +158,9 @@ Correctness of the primitives CT is built on.
 
 | # | Statement |
 | --- | --- |
-| A1.1 | `pedersen_correct`: `commit(x,r) = x·G + r·H`, with additive homomorphism |
+| A1.1 | `pedersen_correct`: `commit(x,r) = x*G + r*H`, with additive homomorphism |
 | A1.2 | `pedersen_binding_reduction`: a binding break yields a discrete-log relation between `G` and `H` |
-| A1.3 | `elgamal_keypair_wellformed`: zero scalar rejected, `pk = s⁻¹·H` |
+| A1.3 | `elgamal_keypair_wellformed`: zero scalar rejected, `pk = s⁻¹*H` |
 | A1.4 | `elgamal_roundtrip`: decryption inverts encryption, with the ciphertext homomorphism CT uses |
 | A1.5 | `kdf_deterministic`: key derivation is deterministic and version-domain-separated |
 | A1.6 | `transcript_deterministic`: the challenge is a function of the absorbed message sequence |
@@ -287,9 +287,9 @@ The personnel include a Lean architecture expert (P1), a cryptographer (P2), and
 | B3, composed invariants | Months 5-6 | P1, P3 |
 | C, join and release | Month 6 | P1, P2, P3 |
 
-**The work is organised around a formal-verification team whose primary strength is not only cryptography, but proof engineering at protocol scale.** 
+**The work is organised around a formal-verification team whose primary strength is not only cryptography, but proof engineering at protocol scale.**
 
 - **Lean expert.** A formal-verification expert with deep Lean experience in smart-contract systems, cryptographic primitives, and blockchain protocol verification. This role owns the formal architecture of the project: definitions, theorem boundaries, proof strategy, reusable libraries, and the final composition argument.
-- **Cryptographer.** A seasoned cryptographer with production experience in Zcash, shielded assets, and other privacy protocols, and a member of the team that performed the Solana CT audit. This role translates CT’s security-critical mechanisms into precise mathematical statements, ensuring the formal model captures the sigma-protocol, range-proof, and balance-conservation structure of the implementation.
+- **Cryptographer.** A seasoned cryptographer with production experience in Zcash, shielded assets, and other privacy protocols, and a member of the team that performed the Solana CT audit. This role translates CT's security-critical mechanisms into precise mathematical statements, ensuring the formal model captures the sigma-protocol, range-proof, and balance-conservation structure of the implementation.
 - **Rust verification engineer.** A seasoned cryptography engineer with relevant Rust, protocol, and verification background, and a member of the team that performed the Solana CT audit. This role connects the formal model back to the Solana codebase, builds the extraction and checking workflow, and uses automation and LLM-assisted proof engineering to accelerate repetitive proof work without weakening review standards.
 

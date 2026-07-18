@@ -1,6 +1,7 @@
 # name              url                                                  commit (pinned)
 
-# source under verification
+# source under verification (WHICH repos+commits; verification/scope.toml selects WHICH
+# crates/modules within them are actually translated and proven)
 zk-elgamal-proof    https://github.com/solana-program/zk-elgamal-proof   37baf7eabf14caa5b5da8d8b01a1c617adadf65b
 token-2022          https://github.com/solana-program/token-2022         2ef15740f0d41622f9a06a7446ba0cb10a5e2ba3
 
