@@ -15,6 +15,9 @@
 #                   can't match an inherent method (`Type::verify`), so the finest reliable
 #                   unit is the submodule holding the verifier + its proof type.
 #   opaque        - overrides [defaults].opaque; opaque_extra always appends to it
+#   exclude       - Charon --exclude patterns, same override/extra semantics as opaque.
+#                   Patterns must not contain spaces (flags are space-joined by
+#                   extract-full.sh): write `<_,_>`, not `<_, _>`.
 #   proves        - theorem ids (docs/full-proposal.md A1-B3) -> the source item
 #
 # Freeze this with the Solana team at the end of M0 (Step 2 + Step 7).
@@ -24,6 +27,8 @@
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_"]
+# serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
+exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
 
 # ============================ Track A: cryptography ============================
 # repo zk-elgamal-proof, crate zk-sdk (solana-zk-sdk). One target per verifier/primitive,

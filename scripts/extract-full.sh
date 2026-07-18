@@ -46,11 +46,13 @@ fi
 targets="$(python3 - "$SCOPE" <<'PY'
 import sys, tomllib
 data = tomllib.load(open(sys.argv[1], "rb"))
-dop = data.get("defaults", {}).get("opaque", [])
+d = data.get("defaults", {})
 for t in data.get("target", []):
     name = t.get("name") or t["crate"].replace("/", "-")
     flags = [f for p in t.get("start_from", []) for f in ("--start-from", p)]
-    flags += [f for p in t.get("opaque", dop) + t.get("opaque_extra", []) for f in ("--opaque", p)]
+    for key in ("opaque", "exclude"):
+        pats = t.get(key, d.get(key, [])) + t.get(key + "_extra", [])
+        flags += [f for p in pats for f in ("--" + key, p)]
     print("\t".join([t.get("status", ""), t["repo"], t["crate"], name, " ".join(flags)]))
 PY
 )"
