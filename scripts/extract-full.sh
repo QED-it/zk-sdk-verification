@@ -66,10 +66,11 @@ done <<< "$targets"
     [ "${n:-0}" -gt 0 ] && echo "- $(basename "$f" .log): $n error(s)"
   done
   echo; echo "## Aeneas-level gap kinds (deduplicated)"
-  # LC_ALL=C + grep -a: Aeneas logs can hold non-UTF-8/NUL bytes, which abort BSD sed
-  # mid-stream and trip grep's binary-file detection (both silently truncate the inventory)
-  LC_ALL=C sed $'s/\x1b\\[[0-9;]*m//g' "$OUT"/aeneas-*.log 2>/dev/null \
-    | LC_ALL=C grep -aE '^\[Error\]' | tr -d '0-9' | sort | uniq -c | sort -rn || true
+  # LC_ALL=C + grep -a: logs hold non-UTF-8/NUL bytes (abort BSD sed, trip grep's binary
+  # detection). tr \r: progress-bar redraws glue [Error] lines mid-line, so match anywhere.
+  cat "$OUT"/aeneas-*.log 2>/dev/null | LC_ALL=C tr '\r' '\n' \
+    | LC_ALL=C sed $'s/\x1b\\[[0-9;?]*[A-Za-z]//g' \
+    | LC_ALL=C grep -aoE '\[Error\].*' | tr -d '0-9' | sort | uniq -c | sort -rn || true
   echo; echo "## External items to hand-model (FunsExternal templates)"
   grep -haE '^axiom ' "$OUT"/*/FunsExternal_Template.lean 2>/dev/null | sort -u || true
 } > "$OUT/GAPS.md"
