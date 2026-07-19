@@ -23,20 +23,45 @@ eval "$(opam env --switch=5.3.0 2>/dev/null)" || true
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"   # --dest-file is resolved after cd'ing into the vendor crate
 
-# Milestone-C join: token-2022 must resolve the zk-elgamal-proof crates from the vendored
-# checkout, not crates.io (docs/m0.md). Idempotent - vendor/ is wiped on re-pin, so the
-# patch is re-applied here rather than kept in the (gitignored) tree. The lock re-resolves
-# on the next cargo/charon build.
+# Charon recurses deeply on token-2022's program crate; the default 8MB stack overflows.
+ulimit -s 65520 2>/dev/null || true
+
+# token-2022 host-build fixes (rationale in docs/m0.md), re-applied after any re-fetch:
+# a [patch] so everything builds from the vendored zk-elgamal-proof checkout, an spl-pod
+# copy with its unused zk-sdk 4.0.0 dep swapped out (keeps a single zk-sdk lineage;
+# upstreaming that swap is a freeze-agenda item), and cdylib dropped where it cannot link.
 T22="$ROOT/vendor/token-2022"
-if [ -d "$T22" ] && ! grep -q '^\[patch.crates-io\]' "$T22/Cargo.toml"; then
-  echo "==> patching token-2022 to use the vendored zk-elgamal-proof crates"
-  cat >> "$T22/Cargo.toml" <<'EOF'
+POD="$ROOT/vendor/patched/spl-pod-0.7.3"
+if [ -d "$T22" ]; then
+  if [ ! -d "$POD" ]; then
+    echo "==> vendoring spl-pod 0.7.3 (zk-sdk 4.0.0 dep swapped to zk-sdk-pod)"
+    mkdir -p "$POD"
+    curl -sfL https://static.crates.io/crates/spl-pod/spl-pod-0.7.3.crate | tar xz -C "$POD" --strip-components 1
+  fi
+  if ! grep -q '^\[patch.crates-io\]' "$T22/Cargo.toml"; then
+    echo "==> patching token-2022 to build from the vendored zk-elgamal-proof crates"
+    cat >> "$T22/Cargo.toml" <<'EOF'
 
 [patch.crates-io]
 solana-zk-sdk = { path = "../zk-elgamal-proof/zk-sdk" }
 solana-zk-sdk-pod = { path = "../zk-elgamal-proof/zk-sdk-pod" }
 solana-zk-elgamal-proof-interface = { path = "../zk-elgamal-proof/interface" }
+spl-pod = { path = "../patched/spl-pod-0.7.3" }
 EOF
+  fi
+  python3 - "$T22" "$POD" <<'PY'
+import pathlib, sys
+t22, pod = map(pathlib.Path, sys.argv[1:])
+def fix(path, old, new):   # idempotent: replace() is a no-op once applied
+    path.write_text(path.read_text().replace(old, new))
+# spl-pod's zk-sdk types moved to zk-sdk-pod upstream; same [u8;32] transparent wrapper
+fix(pod / "Cargo.toml", '[dependencies.solana-zk-sdk]\nversion = "4.0.0"',
+                        '[dependencies.solana-zk-sdk-pod]\nversion = "0.1.2"')
+fix(pod / "src/optional_keys.rs", "solana_zk_sdk::encryption::pod::elgamal::PodElGamalPubkey",
+                                  "solana_zk_sdk_pod::encryption::elgamal::PodElGamalPubkey")
+# the program crate's own cdylib cannot host-link; the rlib Charon reads is unchanged
+fix(t22 / "program/Cargo.toml", 'crate-type = ["cdylib", "lib"]', 'crate-type = ["lib"]')
+PY
 fi
 
 # scope.toml -> TSV: status \t repo \t crate \t name \t charon flags (space-joined; patterns

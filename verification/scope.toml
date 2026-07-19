@@ -186,9 +186,14 @@ start_from = ["crate"]
 repo = "token-2022"
 crate = "program"
 name = "token-2022-program"
-status = "blocked"
+status = "extracting"
 track = "B2, B3"                               # CT state machine, gating, composed invariants
-reason = "cdylib host-link failure via a transitive solana-zk-sdk 4.0.0; needs a metadata-only build and a [patch] to the vendored zk-sdk"
+# Needs the host-build fixes extract-full.sh applies (spl-pod swap, [patch], crate-type).
+# The per-extension `process_instruction` dispatchers overflow Charon's stack even at 64MB
+# (upstream bug); they are thin match dispatch - excluded, to be specified directly.
+exclude_extra = ["crate::extension::confidential_transfer::processor::process_instruction",
+                 "crate::extension::confidential_transfer_fee::processor::process_instruction",
+                 "crate::extension::confidential_mint_burn::processor::process_instruction"]
 start_from = ["crate::extension::confidential_transfer",
               "crate::extension::confidential_transfer_fee",
               "crate::extension::confidential_mint_burn"]
