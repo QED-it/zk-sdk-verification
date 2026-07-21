@@ -16,53 +16,19 @@ export PATH="$HOME/.cargo/bin:$HOME/.elan/bin:$PATH"
 if [ "$(uname -s)" = Darwin ] && command -v brew >/dev/null 2>&1; then
   brew_bin="$(brew --prefix)/bin"; export PATH="$brew_bin:$PATH"
 fi
-eval "$(opam env --switch=5.3.0 2>/dev/null)" || true
+eval "$(opam env --switch=ct-verification 2>/dev/null)" || true
 
 [ -x "$CHARON" ] && [ -x "$AENEAS" ] || { echo "run scripts/setup-toolchain.sh first" >&2; exit 1; }
 [ -f "$SCOPE" ] || { echo "missing $SCOPE" >&2; exit 1; }
 mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"   # --dest-file is resolved after cd'ing into the vendor crate
 
+# Pinned sources + committed host-build patches (patches/, rationale in docs/m0.md).
+# Idempotent and fast when vendor/ is already materialized.
+"$ROOT/scripts/fetch-repos.sh"
+
 # Charon recurses deeply on token-2022's program crate; the default 8MB stack overflows.
 ulimit -s 65520 2>/dev/null || true
-
-# token-2022 host-build fixes (rationale in docs/m0.md), re-applied after any re-fetch:
-# a [patch] so everything builds from the vendored zk-elgamal-proof checkout, an spl-pod
-# copy with its unused zk-sdk 4.0.0 dep swapped out (keeps a single zk-sdk lineage;
-# upstreaming that swap is a freeze-agenda item), and cdylib dropped where it cannot link.
-T22="$ROOT/vendor/token-2022"
-POD="$ROOT/vendor/patched/spl-pod-0.7.3"
-if [ -d "$T22" ]; then
-  if [ ! -d "$POD" ]; then
-    echo "==> vendoring spl-pod 0.7.3 (zk-sdk 4.0.0 dep swapped to zk-sdk-pod)"
-    mkdir -p "$POD"
-    curl -sfL https://static.crates.io/crates/spl-pod/spl-pod-0.7.3.crate | tar xz -C "$POD" --strip-components 1
-  fi
-  if ! grep -q '^\[patch.crates-io\]' "$T22/Cargo.toml"; then
-    echo "==> patching token-2022 to build from the vendored zk-elgamal-proof crates"
-    cat >> "$T22/Cargo.toml" <<'EOF'
-
-[patch.crates-io]
-solana-zk-sdk = { path = "../zk-elgamal-proof/zk-sdk" }
-solana-zk-sdk-pod = { path = "../zk-elgamal-proof/zk-sdk-pod" }
-solana-zk-elgamal-proof-interface = { path = "../zk-elgamal-proof/interface" }
-spl-pod = { path = "../patched/spl-pod-0.7.3" }
-EOF
-  fi
-  python3 - "$T22" "$POD" <<'PY'
-import pathlib, sys
-t22, pod = map(pathlib.Path, sys.argv[1:])
-def fix(path, old, new):   # idempotent: replace() is a no-op once applied
-    path.write_text(path.read_text().replace(old, new))
-# spl-pod's zk-sdk types moved to zk-sdk-pod upstream; same [u8;32] transparent wrapper
-fix(pod / "Cargo.toml", '[dependencies.solana-zk-sdk]\nversion = "4.0.0"',
-                        '[dependencies.solana-zk-sdk-pod]\nversion = "0.1.2"')
-fix(pod / "src/optional_keys.rs", "solana_zk_sdk::encryption::pod::elgamal::PodElGamalPubkey",
-                                  "solana_zk_sdk_pod::encryption::elgamal::PodElGamalPubkey")
-# the program crate's own cdylib cannot host-link; the rlib Charon reads is unchanged
-fix(t22 / "program/Cargo.toml", 'crate-type = ["cdylib", "lib"]', 'crate-type = ["lib"]')
-PY
-fi
 
 # scope.toml -> TSV: status \t repo \t crate \t name \t charon flags (space-joined; patterns
 # never contain spaces). `name` is the unique per-target output id (many targets share one
@@ -90,7 +56,8 @@ while IFS=$'\t' read -r st repo crate name flags; do
   echo "==> extract: $name"
   read -ra args <<< "--preset=aeneas $flags"
   rm -f "$OUT/$name.llbc"   # a failed Charon run must not leave Aeneas a stale llbc to reuse
-  ( cd "$ROOT/vendor/$repo/$crate" && "$CHARON" cargo "${args[@]}" --dest-file "$OUT/$name.llbc" ) \
+  # -- --locked: the crate graph must resolve exactly as the committed Cargo.lock
+  ( cd "$ROOT/vendor/$repo/$crate" && "$CHARON" cargo "${args[@]}" --dest-file "$OUT/$name.llbc" -- --locked ) \
     > "$OUT/charon-$name.log" 2>&1 || true
   if [ -f "$OUT/$name.llbc" ]; then
     rm -rf "${OUT:?}/${name:?}"; mkdir -p "$OUT/$name"

@@ -18,13 +18,15 @@ AENEAS="$ROOT/vendor/aeneas/bin/aeneas"
 
 export PATH="$HOME/.cargo/bin:$HOME/.elan/bin:$PATH"
 [ "$(uname -s)" = Darwin ] && command -v brew >/dev/null 2>&1 && export PATH="$(brew --prefix)/bin:$PATH"
-eval "$(opam env --switch=5.3.0 2>/dev/null)" || true
+eval "$(opam env --switch=ct-verification 2>/dev/null)" || true
 
 mkdir -p "$DEST"
 cd "$ZK/zk-sdk"
+# -- --locked: the crate graph must resolve exactly as the committed Cargo.lock
 "$CHARON" cargo --preset=aeneas \
   --start-from 'crate::encryption::pedersen::PedersenCommitment' \
-  --start-from 'crate::encryption::pedersen::PedersenOpening'
+  --start-from 'crate::encryption::pedersen::PedersenOpening' \
+  -- --locked
 "$AENEAS" -backend lean -split-files "$ZK/solana_zk_sdk.llbc" -dest "$DEST"
 
 echo "regenerated $DEST/{Types,Funs,TypesExternal_Template}.lean"

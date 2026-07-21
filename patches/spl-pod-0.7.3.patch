@@ -1,0 +1,34 @@
+spl-pod 0.7.3 (sha256-verified crates.io tarball, unpacked by
+scripts/fetch-repos.sh into vendor/patched/): its solana-zk-sdk 4.0.0
+dependency - backing only OptionalNonZeroElGamalPubkey, which nothing in the
+extraction graph uses - is swapped to the release-pinned solana-zk-sdk-pod
+0.1.2 (the same [u8;32] transparent wrapper), so exactly one zk-sdk lineage
+exists across both tracks. Upstreaming this swap is a freeze-agenda item
+(docs/m0.md).
+
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-07-21 22:33:41
++++ b/Cargo.toml	2026-07-21 22:33:41
+@@ -88,8 +88,8 @@
+ version = "1.0.0"
+ features = ["bytemuck"]
+ 
+-[dependencies.solana-zk-sdk]
+-version = "4.0.0"
++[dependencies.solana-zk-sdk-pod]
++version = "0.1.2"
+ 
+ [dependencies.thiserror]
+ version = "2.0"
+diff -ruN a/src/optional_keys.rs b/src/optional_keys.rs
+--- a/src/optional_keys.rs	2026-07-21 22:33:41
++++ b/src/optional_keys.rs	2026-07-21 22:33:41
+@@ -6,7 +6,7 @@
+     solana_program_error::ProgramError,
+     solana_program_option::COption,
+     solana_pubkey::Pubkey,
+-    solana_zk_sdk::encryption::pod::elgamal::PodElGamalPubkey,
++    solana_zk_sdk_pod::encryption::elgamal::PodElGamalPubkey,
+ };
+ #[cfg(feature = "serde-traits")]
+ use {

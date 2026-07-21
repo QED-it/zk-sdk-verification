@@ -6,7 +6,8 @@ Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no infla
 - [`docs/`](docs/) - proposal and plans ([`docs/full-proposal.md`](docs/full-proposal.md), [`docs/m0.md`](docs/m0.md)).
 - [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - pinned, shallow checkouts of the source
   under verification (`zk-elgamal-proof`, `token-2022`) and the verification toolchain
-  (`aeneas`, `charon`) into `vendor/` (gitignored).
+  (`aeneas`, `charon`) into `vendor/` (gitignored); downloads are sha256-verified and the
+  committed [`patches/`](patches/) (host-build fixes, rationale in `docs/m0.md`) are applied on checkout.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds Charon + Aeneas from those pinned commits.
 - [`verification/`](verification/) - the Lean 4 proof package ([`lakefile.toml`](verification/lakefile.toml), [`lean-toolchain`](verification/lean-toolchain)).
 
@@ -16,7 +17,9 @@ Works on macOS and Linux. Prerequisites, installed once:
 
 - `rustup` - provides Charon's pinned Rust nightly automatically.
 - `elan` - Lean toolchain manager (installs Lean v4.31.0, pinned by `verification/lean-toolchain`).
-- `opam` (2.5+) - OCaml package manager for Aeneas; uses an OCaml 5.3.0 switch.
+- `opam` (2.5+) - OCaml package manager for Aeneas; setup creates a dedicated
+  `ct-verification` switch (OCaml 5.3.0) whose only repository is a pinned
+  opam-repository commit, so the resolved package set cannot drift.
 - GNU `make` >= 4 - the default `make` on Linux; on macOS `brew install make` provides `gmake`.
 
 System libraries (e.g. `gmp` for zarith) are installed automatically by opam through
