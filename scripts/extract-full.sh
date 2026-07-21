@@ -66,8 +66,8 @@ fi
 
 # scope.toml -> TSV: status \t repo \t crate \t name \t charon flags (space-joined; patterns
 # never contain spaces). `name` is the unique per-target output id (many targets share one
-# crate); `opaque` defaults to [defaults].opaque unless the target overrides it, and
-# `opaque_extra` always appends.
+# crate); each of opaque/exclude/include defaults to [defaults].<key> unless the target
+# overrides it, and `<key>_extra` always appends.
 targets="$(python3 - "$SCOPE" <<'PY'
 import sys, tomllib
 data = tomllib.load(open(sys.argv[1], "rb"))
@@ -75,7 +75,7 @@ d = data.get("defaults", {})
 for t in data.get("target", []):
     name = t.get("name") or t["crate"].replace("/", "-")
     flags = [f for p in t.get("start_from", []) for f in ("--start-from", p)]
-    for key in ("opaque", "exclude"):
+    for key in ("opaque", "exclude", "include"):
         pats = t.get(key, d.get(key, [])) + t.get(key + "_extra", [])
         flags += [f for p in pats for f in ("--" + key, p)]
     print("\t".join([t.get("status", ""), t["repo"], t["crate"], name, " ".join(flags)]))

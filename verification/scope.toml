@@ -18,6 +18,12 @@
 #   exclude       - Charon --exclude patterns, same override/extra semantics as opaque.
 #                   Patterns must not contain spaces (flags are space-joined by
 #                   extract-full.sh): write `<_,_>`, not `<_, _>`.
+#   include       - Charon --include patterns, same override/extra semantics. Forces items
+#                   back to transparent under a wider opaque pattern (most-specific wins).
+#                   Needed for ADTs whose values the translated code CONSTRUCTS: opaque
+#                   construction fatally crashes Aeneas (whole target emits no Lean; see
+#                   docs/issues/aeneas-opaque-adt-construction-crash.md). Only include
+#                   plain-data types so the trusted surface does not grow.
 #   proves        - theorem ids (docs/full-proposal.md A1-B3) -> the source item
 #
 # Freeze this with the Solana team at the end of M0 (Step 2 + Step 7).
@@ -151,6 +157,11 @@ crate = "zk-sdk"
 name = "zksdk-range-proof"
 status = "extracting"
 start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
+# ADTs constructed by range_proof code (fields are plain data). Validated 2026-07-19:
+# docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()
+# workaround there (Charon bug, docs/issues/charon-cloned-mismatched-trait-clause.md).
+include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
+           "curve25519_dalek::ristretto::CompressedRistretto"]
 proves = [{ theorem = "A2.8", item = "RangeProof::verify" }]
 
 # ============================ Track B: token path ==============================
