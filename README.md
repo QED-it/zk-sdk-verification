@@ -1,4 +1,5 @@
 # ct-verification
+
 Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no inflation, conservation, correct gating.
 
 ## Layout
@@ -7,7 +8,9 @@ Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no infla
 - [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) — pinned, shallow checkouts of the source
   under verification (`zk-elgamal-proof`, `token-2022`) and the verification toolchain
   (`aeneas`, `charon`) into `vendor/` (gitignored).
-- [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) — builds Charon + Aeneas from those pinned commits.
+- [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) — builds the translator binaries (Charon + Aeneas) from those pinned commits.
+- [`scripts/setup-verification.sh`](scripts/setup-verification.sh) — warms the Lean side: fetches the Mathlib olean
+  cache, compiles the Aeneas Lean library once, builds the spec. After this, `lake build` is fast.
 - [`verification/`](verification/) — the Lean 4 proof package ([`lakefile.toml`](verification/lakefile.toml), [`lean-toolchain`](verification/lean-toolchain)).
 
 ## Setup
@@ -20,7 +23,9 @@ Works on macOS and Linux. Prerequisites, installed once:
 - GNU `make` ≥ 4 — the default `make` on Linux; on macOS `brew install make` provides `gmake`.
 
 System libraries (e.g. `gmp` for zarith) are installed automatically by opam through
-your platform's package manager. Then build the toolchain from the pinned commits:
+your platform's package manager. Then build from the pinned commits, in two ordered steps.
+
+**1. Build the translator binaries** (Charon + Aeneas; Rust + OCaml):
 
 ```sh
 ./scripts/setup-toolchain.sh
@@ -29,23 +34,30 @@ your platform's package manager. Then build the toolchain from the pinned commit
 This fetches `vendor/`, installs Aeneas's opam deps, builds `vendor/charon/bin/charon`
 and `vendor/aeneas/bin/aeneas`.
 
+**2. Warm the Lean side** (Mathlib cache + Aeneas Lean library + spec):
+
+```sh
+./scripts/setup-verification.sh
+```
+
+This fetches the Mathlib olean cache, compiles the Aeneas Lean library from source once
+(a long one-time build; it is not covered by the Mathlib cache), and builds the spec.
+Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
+
+Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the
+`vendor/aeneas` checkout that step 1 fetches. Run them in order.
+
 ## Example: Pedersen commitment (A1.1)
 
 A worked slice: extracted code, the spec it feeds, and the bridge tying them together.
 
 **Spec.** Committed under [`verification/CtVerification/Spec/`](verification/CtVerification/Spec/):
 [`Curve.lean`](verification/CtVerification/Spec/Curve.lean) axiomatizes the Ristretto group; [`Pedersen.lean`](verification/CtVerification/Spec/Pedersen.lean) states
-`commit(x,r) = x·G + r·H` and proves the additive homomorphism. Build and inspect the
-trust surface:
+`commit(x,r) = x·G + r·H` and proves the additive homomorphism. `scripts/setup-verification.sh`
+already built these (the default `lake build` target); open them to inspect the trust surface.
 
-```sh
-cd verification
-lake exe cache get   # first time only: fetch the Mathlib v4.31.0 olean cache
-lake build           # builds the spec (default target)
-```
-
-**Extraction + bridge.** Translate the Pedersen types from the pinned source and check
-they connect to the spec's curve interface:
+**Extraction + bridge.** From the repo root, translate the Pedersen types from the pinned
+source and check they connect to the spec's curve interface:
 
 ```sh
 ./scripts/extract-pedersen.sh          # Charon + Aeneas -> verification/SolanaZkSdk/{Types,Funs}.lean
