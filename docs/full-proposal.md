@@ -102,6 +102,8 @@ Formalizing implied invariants across the whole extension set is possible, but a
 
 **Code under verification.** Two repos: `solana-program/zk-elgamal-proof` (the `zk-sdk` encryption, sigma proofs, range proof, and transcript) and `solana-program/token-2022` (the `confidential_transfer`, `confidential_transfer_fee`, and `confidential_mint_burn` extensions, proof extraction, and the named extension interactions).
 
+**What `zk-elgamal-proof` covers.** The ZK ElGamal Proof *program* is not in that repo - it is a builtin compiled into the validator ([`agave/programs/zk-elgamal-proof`](https://github.com/anza-xyz/agave/blob/master/programs/zk-elgamal-proof/src/lib.rs)); the repo holds the `zk-sdk` library it links. Track A verifies the cryptography the program calls, not the program. The residual wrapper - instruction dispatch, proof-data deserialization, context-state writing - is trusted (Tier 2), and stays narrow because A2 verifies the `verify` functions it dispatches to. Consequently B1.2 proves token-2022 *reads* a context-state account correctly; that its contents reflect a proof that verified rests on that wrapper.
+
 **Proof artifact.** Lean 4 plus Mathlib. Rust is translated to Lean functional models with Charon/Aeneas. Theorem statements are human-written and reviewed, and proofs may come from any mix of humans, classical automation, and LLM agents, with the kernel as the judge.
 
 **What we prove, and what we don't.** This effort establishes CT's integrity: no inflation, value conservation, and correct gating. It does not establish confidentiality (amount-hiding and zero-knowledge), which is carried as a named assumption. The complete assumption set is enumerated at the end and enforced in CI.
@@ -260,17 +262,21 @@ Substitute Track A's discharged theorems for the cited assumptions to obtain one
 - correct gating holds: no state mutation occurs anywhere in the sequence without the required authority (B2.5), and
 - compositional safety: these invariants are preserved at every step under composition with the named in-scope extensions (B3).
 
-**Acceptance:** one top-level theorem whose printed assumptions equal exactly the undischarged Tier 1 plus Tier 2 below, with CI green on a clean clone and the residual assumptions stated prominently rather than buried.
+**Acceptance:** one top-level theorem passing the three assumption-set checks below, with CI green on a clean clone and the residual assumptions stated prominently rather than buried.
 
 ## Assumptions and out of scope
 
 **Tier 1 - cryptographic assumptions** (in `Assumption.lean`): special soundness of the three CT-critical sigma proofs (discharged in A3), soundness of the other four sigma proofs, honest-verifier zero-knowledge for all proofs, DL assumption, twisted-ElGamal IND-CPA amount-hiding under DDH, Bulletproofs range-proof soundness, Fiat-Shamir soundness in the random-oracle model, and hashes modelled as ideal sponges. Assumptions 3 and 4 are the confidentiality claim and the chief reason this is an integrity result, not a privacy one.
 
-**Tier 2 - trusted base:** curve25519-dalek arithmetic behind the axiomatized interface (differential-tested, not proven), Aeneas translation faithfulness, hand-written external models, and the Solana runtime.
+**Tier 2 - trusted base:** curve25519-dalek arithmetic behind the axiomatized interface (differential-tested, not proven), Aeneas translation faithfulness, hand-written external models, the compilers (rustc's sBPF backend for token-2022, native compilation into the validator for the ZK ElGamal Proof builtin - we verify Rust source, so no theorem here constrains the emitted code), the ZK ElGamal Proof builtin's instruction dispatch and context-state writing, and the Solana runtime.
 
 **Tier 3 - out of scope:** Constant-time and side-channel freedom. Client-side proof generation. Transfer-hook internals and liveness or economic properties.
 
-Milestone C's printed assumption set must equal Tier 1 (undischarged) plus Tier 2 exactly, and CI fails on anything else.
+**How the assumption set is enforced.** `#print axioms` sees Lean-level axioms only, so it cannot be the whole check - most of Tier 2 is meta-level. Three checks, together exhaustive:
+
+1. **Printed axioms** must be a subset of the whitelist: Lean's own three (`propext`, `Classical.choice`, `Quot.sound`) plus the `Spec/Curve.lean` curve-interface axioms. Anything else fails CI.
+2. **Cited assumptions.** `Assumption.lean` entries are *hypotheses*, not `axiom` declarations - milestone C substitutes Track A's discharged theorems for them, and an `axiom` cannot be substituted for. They therefore appear in the theorem's statement, not in its printed axioms. CI diffs the top-level theorem's assumption binders against the `Assumption.lean` manifest and fails on drift in either direction.
+3. **Meta-level register.** The Tier 2 items not expressible in Lean - Aeneas translation faithfulness, external-model faithfulness, the compilers, the ZK builtin wrapper, the Solana runtime - are enumerated in the trust ledger with the evidence carried for each. Reviewed, not machine-checked, and stated as such.
 
 ## Schedule - 3 people, 6 months (LLM-assisted)
 

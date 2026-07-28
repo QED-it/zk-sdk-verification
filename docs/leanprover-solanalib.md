@@ -3,7 +3,7 @@
 Evaluated 2026-07-28 against commit `6c115ef` (2026-06-17). Apache-2.0.
 
 **Verdict: do not adopt as a dependency.** No overlap with Track A, marginal overlap with
-Track B, and a versioning policy that conflicts with our pinning discipline. Two things are
+Track B, and a versioning policy that conflicts with our pinning discipline. One thing is
 worth taking without a dependency (see "Worth taking"). The evaluation also surfaced a
 scope fact we need to state explicitly regardless (see "Byproduct").
 
@@ -116,22 +116,13 @@ different multi-year project.
 
 ## Worth taking (without a dependency)
 
-1. **`skills/lean-best-practices/SKILL.md`** (403 lines) - file template, naming conventions,
-   the `abbrev` / `notation` / `UInt64` trade-offs, bundled-structures-over-typeclasses, and
-   numeric-bridge discipline. Relevant to keeping M0's `Spec/` skeleton consistent across
-   three people. **Adopted:** `.claude/skills/lean-best-practices/SKILL.md`, derived from
-   `6c115ef` with Apache-2.0 attribution and a modification notice. Condensed, with their
-   DeFi/Fraction material dropped, and extended with our pinning rule, the generated/committed
-   boundary, the spec-traces-to-protocol-math and `Assumption.lean` citation rules, and the M0
-   CI guardrails.
-2. **The dual-representation pattern** (`Lamports = UInt64` beside `LamportsUnchecked = Nat`,
-   no-overflow obligations in operation signatures, `_toNat` bridge lemmas) - **evaluated and
-   rejected.** Aeneas already ships the bridge (`UScalar.val : ℕ`, `UScalar.hBounds`,
-   `scalar_tac`), a parallel `UInt64` layer would be a third representation, and upstream's
-   precondition style makes overflow unrepresentable where Aeneas correctly models it as a
-   reachable `Result` failure - so adopting it would assume B2.1 rather than prove it. Kept:
-   the convention of stating conservation at `ℕ` level. Rules and file/line citations are in
-   the vendored skill's §Numerics, which replaces upstream's §"Bounded types".
+**`skills/lean-best-practices/SKILL.md`** (403 lines) - file template, naming conventions,
+bundled-structures-over-typeclasses, and proof style. Relevant to keeping M0's `Spec/`
+skeleton consistent across three people. **Adopted:**
+`.claude/skills/lean-best-practices/SKILL.md`, derived from `6c115ef` with Apache-2.0
+attribution and a modification notice. Condensed, with their DeFi/Fraction material dropped,
+and extended with our pinning rule, the generated/committed boundary, the
+spec-traces-to-protocol-math and `Assumption.lean` citation rules, and the M0 CI guardrails.
 
 ## Why not a dependency
 

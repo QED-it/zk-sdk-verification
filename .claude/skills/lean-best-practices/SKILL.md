@@ -101,7 +101,7 @@ lemmas follow Mathlib's `<conclusion>_of_<hypothesis>`, or `<def>_<field>` for p
   (`Aeneas/Std/Scalar/Ops/Add.lean:14`), failing with `integerOverflow`. Never restate an
   extracted operation with a no-overflow hypothesis in its signature - B2.1
   `no_overflow_underflow` is the claim that this path is unreachable, so assuming it proves
-  nothing. Rationale: `docs/leanprover-solanalib.md`.
+  nothing.
 
 ## Generated vs committed
 
