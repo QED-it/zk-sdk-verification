@@ -10,6 +10,9 @@
 # macOS
 .DS_Store
 
+# Claude Code per-machine settings (holds absolute paths); .claude/skills/ is committed
+/.claude/settings.local.json
+
 # Aeneas-generated model files (regenerated via scripts/extract-pedersen.sh);
 # the hand-written bridge SolanaZkSdk/TypesExternal.lean is committed.
 /verification/SolanaZkSdk/Types.lean

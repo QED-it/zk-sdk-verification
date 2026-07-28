@@ -1,0 +1,197 @@
+---
+name: lean-best-practices
+description: Lean 4 conventions for this project - file template, naming, proof style, numerics against Aeneas scalars, the generated/hand-written module boundary, Assumption.lean citation discipline, and the M0 CI guardrails. Use when adding a Lean theorem or module, reviewing Lean code, or working on `.lean` / `lakefile.toml` / `lean-toolchain` files.
+metadata:
+  derived-from: solana-foundation/leanprover-solanalib
+  source-commit: 6c115ef1ef6a0cde8dbd6fd875b7dc87d60939ec
+  source-license: Apache-2.0
+  version: 0.2.0
+---
+
+<!--
+Derived from https://github.com/solana-foundation/leanprover-solanalib at commit 6c115ef,
+path skills/lean-best-practices/SKILL.md.
+
+  Copyright 2026 Solana Foundation
+  Licensed under the Apache License, Version 2.0.
+  http://www.apache.org/licenses/LICENSE-2.0
+
+MODIFIED from the original: condensed, DeFi/Solanalib-specific material removed, and the
+upstream "Bounded types" numeric guidance replaced (see §Numerics). Not tracked upstream.
+See docs/leanprover-solanalib.md for why we copy rather than depend.
+-->
+
+# Lean 4 conventions
+
+Mathlib4 style, adapted for a Charon/Aeneas extraction pipeline. Applies to committed,
+hand-written `.lean` files only - see §Generated vs committed.
+
+## Defaults
+
+- **Everything is pinned.** `lean-toolchain` is `v4.31.0` because `vendor/aeneas/backends/lean`
+  requires it, and Aeneas is pinned by `repos.lock`. Lean moves only when that pin moves.
+  Never bump to track Mathlib `master`, and never add a `lake update` cron: milestone C needs a
+  reproducible build from a clean clone, and an auto-rewritten manifest breaks the trust
+  ledger's theorem-to-commit mapping.
+- `lake build` locally before pushing. Commit `verification/lake-manifest.json`, never `.lake/`.
+- `autoImplicit := false` stays off. Write binders explicitly.
+- Copyright line is `CT Verification Contributors`, never personal names.
+
+## File template
+
+```lean
+/-
+Copyright (c) <YEAR> QEDIT. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: CT Verification Contributors
+-/
+import CtVerification.<dep>          -- alphabetical within block
+
+/-!
+# <Module title>
+
+<What this module gives the rest of the development.>
+
+## Main definitions
+* `CT.Foo` - <gloss>
+
+## Main statements
+* `foo_property` - <what it proves, and its proposal id>
+-/
+
+namespace CT
+
+end CT
+```
+
+Ordering is load-bearing: copyright `/- -/` block, then imports, then the `/-! -/` module
+docstring. The docstring is a declaration, not a comment, so it cannot precede `import`.
+
+## Naming
+
+| Kind | Convention | Example |
+|---|---|---|
+| Types, structures, classes | `UpperCamelCase` | `ProofContext` |
+| Defs, functions, fields | `lowerCamelCase` | `commit`, `sourcePubkey` |
+| Theorems, lemmas | `snake_case` | `transfer_cross_binding` |
+| Files, folders | `UpperCamelCase` | `Pedersen.lean`, `Spec/` |
+
+Top-level theorem names come from `docs/full-proposal.md` (A1.1-B3.7, C) and are not invented:
+`pedersen_correct`, `no_inflation`. Each cites its proposal id in its docstring. Supporting
+lemmas follow Mathlib's `<conclusion>_of_<hypothesis>`, or `<def>_<field>` for projections.
+
+## Numerics
+
+| Role | Use |
+|---|---|
+| Spec-level statements | `ℕ` (unbounded) |
+| Extracted code | `UScalar ty` / `IScalar ty` - Aeneas-emitted, never redeclared by us |
+| Bridge to `ℕ` | `UScalar.val` (`Aeneas/Std/Scalar/Core.lean:74`, `= x.bv.toNat`) |
+| Range facts | `UScalar.hBounds`, `hSize`, `hrBounds`, `hmax` (`Core.lean:382-408`) |
+| Arithmetic closer | `scalar_tac` (`Aeneas/Tactic/Solver/ScalarTac/`), not bare `omega` |
+| Bit-level / wrap-aware goals | `bvify`, `.toBitVec`, `bv_omega` - only where wrapping is the subject |
+
+- **Never declare a scalar type.** No `notation "Amount" => UInt64`, no `abbrev` over `Nat`
+  standing in for a machine word. Charon/Aeneas emit the scalar types; a parallel `UInt64`
+  layer would be a third representation needing bridges among all three.
+- **State conservation and range theorems over `ℕ`.** At `ℕ` level they need no "RHS does not
+  overflow" side condition.
+- **Overflow is a reachable `Result` failure, never a precondition.** Aeneas models
+  `checked_add` faithfully: `UScalar.add = UScalar.tryMk ty (x.val + y.val)`
+  (`Aeneas/Std/Scalar/Ops/Add.lean:14`), failing with `integerOverflow`. Never restate an
+  extracted operation with a no-overflow hypothesis in its signature - B2.1
+  `no_overflow_underflow` is the claim that this path is unreachable, so assuming it proves
+  nothing. Rationale: `docs/leanprover-solanalib.md`.
+
+## Generated vs committed
+
+| Kind | Path | Committed |
+|---|---|---|
+| Aeneas-generated model | `SolanaZkSdk/{Types,Funs}.lean`, `CtVerification/Generated/` | no |
+| Hand-written external model | `SolanaZkSdk/TypesExternal.lean`, `FunsExternal` | yes |
+| Bridge to spec | `SolanaZkSdk/Bridge.lean` | yes |
+| Spec | `CtVerification/Spec/` | yes |
+
+Generated output is regenerated by `scripts/extract-*.sh`. Never hand-edit it, lint it, or add
+headers to it. Prefer a bridge lemma provable by `rfl` - e.g.
+`PedersenCommitment = CT.Curve.Point` - which types extracted code against the trusted
+interface instead of fresh axioms. If a bridge needs a real proof, say why in its docstring.
+
+## Spec and assumptions
+
+- **`Spec/` predicates come from the protocol math, never from the Rust** (proposal line 139).
+  Each carries its source in its docstring: paper section, protocol doc, or "reviewed with the
+  Solana team, no external spec exists". A predicate read off the implementation proves the
+  code against itself.
+- **Every Track B theorem cites `Assumption.lean` by name**, as an explicit hypothesis or
+  `variable` - never a local `axiom`, never `sorry`. Milestone C substitutes Track A's
+  discharged theorems for exactly those citations.
+- **Axioms live only in `Spec/Curve.lean` (curve interface) or `Assumption.lean` (named
+  cryptographic assumptions).** An `axiom` anywhere else silently widens the trust base.
+
+## CI guardrails (M0 deliverable, proposal line 141)
+
+- **No `sorry`**, including on WIP branches.
+- **`#print axioms` whitelist.** Each top-level theorem's printed axioms must be a subset of
+  it; a new one, even `Classical.choice`, fails CI until explicitly admitted.
+- **`native_decide` banned** - it relocates trust into the compiler. `decide` is fine.
+- **Vacuity witness per top-level theorem**: an `example` exhibiting a state satisfying the
+  hypotheses. B1.3 and B1.4 also need an adversarial suite of mutated contexts that must be
+  rejected (proposal line 217); B3 needs an accepting trace per allowed case and a rejecting
+  trace per blocked case.
+
+## Proof style
+
+- Prefer term mode (`:= rfl`, `:= by simp`) where feasible.
+- `by` at the end of the preceding line. Tactic blocks indented 2 spaces. Subgoals marked `·`.
+- `scalar_tac` for Aeneas scalars, `omega` for `ℕ`/`ℤ` linear arithmetic, `linarith` for
+  ordered fields, `decide` for closed decidable goals.
+- Terminal `simp` stays unsqueezed (Mathlib's guidance - squeezing makes proofs brittle to
+  renames). Squeeze non-terminal `simp` to `simp only [...]` for performance.
+
+## Structures, not classes
+
+For a domain concept bundling several properties, use a `structure` with the proofs as fields,
+as Mathlib does for `OrderHom`, `RingHom`, `LinearMap`. A value is passed explicitly, so there
+are no instance-resolution surprises. Reach for `class` only for genuine type-level interfaces
+where instance resolution does useful work (`Monoid α`, `AddCommGroup α`).
+
+## Attributes
+
+- `@[ext]` on every `structure`. Costs nothing, saves writing the lemma later.
+- `@[simp]` only on lemmas rewriting *toward* a normal form - typically projection lemmas.
+  Never on a headline result; that is a theorem, not a rewrite rule.
+
+## Layout
+
+```
+verification/CtVerification.lean          -- root
+verification/CtVerification/Spec/*.lean   -- spec, organised by concept
+verification/SolanaZkSdk/*.lean           -- extracted model + bridge
+```
+
+Organise by domain concept, not by consumer. When a `Basic.lean` passes ~5 lemmas, split into
+`Defs.lean` (definitions) and `Basic.lean` (API + simp lemmas) to keep recompiles sane.
+Differential tests against Rust run from `scripts/`, not in Lean.
+
+## Forbidden (Mathlib lint)
+
+- `λ` - use `fun x ↦ y` (mapsto, not `=>`)
+- `$` - use `<|` or `|>`
+- Lines over 100 characters
+- Empty lines inside a single declaration
+- Indented `namespace` / `section` bodies (flush left)
+- Bucket imports (`import Mathlib`) without justification - import the specific module
+
+## Common errors
+
+**`invalid 'import' command, it must be used in the beginning of the file`** - a `/-! -/`
+module docstring or other declaration sits above the imports. See §File template.
+
+**`omega could not prove the goal: No usable constraints found`** - the goal is over Aeneas
+scalars, not `ℕ`. Use `scalar_tac`, or bridge with `UScalar.val` first. See §Numerics.
+
+## References
+
+- [Mathlib4 style guide](https://leanprover-community.github.io/contribute/style.html)
+- [Mathlib4 naming conventions](https://leanprover-community.github.io/contribute/naming.html)
