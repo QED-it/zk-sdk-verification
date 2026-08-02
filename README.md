@@ -1,6 +1,67 @@
 # ct-verification
 Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no inflation, conservation, correct gating.
 
+## Pipeline
+
+The Rust under verification is *translated* to Lean, not re-modelled by hand: Charon lowers
+Rust to LLBC (borrows made explicit), Aeneas turns LLBC into pure Lean functions. The theorems
+are therefore about the source, and re-running the pipeline on a new commit re-derives the
+model instead of inviting drift. Whatever falls outside Aeneas's supported subset is not
+silently lost — it surfaces as a named hole, and each hole is resolved on the record:
+
+![Charon/Aeneas gap-resolution chain](docs/charon_aeneas_gap_resolution_chain.png)
+
+*Axiomatized* items assert properties with no body, backed by differential testing against
+reference vectors; *hand-modelled* items get a Lean definition plus a refinement obligation
+back to the source. The complete classification is the M0 Step 2 deliverable, frozen with the
+Solana team before proof work begins, so the trust surface is a reviewed artifact rather than
+a residue.
+
+Two things make that work in practice.
+
+**The boundary is chosen up front.** Extraction starts from named items (Charon's
+`--start-from`) with the curve and runtime crates left opaque, so the cut lands at a clean type
+seam: `RistrettoPoint` stays an opaque type that `Spec/Curve.lean` can axiomatize as a group,
+and each target's LLBC stays small enough for Aeneas. Those selections currently live in the
+per-target extraction scripts; they are intended to become one committed scope file
+(`verification/scope.toml`) frozen alongside the gap classification.
+
+**The holes come named.** Aeneas's `-split-files` emits `TypesExternal_Template.lean` /
+`FunsExternal_Template.lean` listing exactly what to supply. Filling them against the trusted
+interface types the generated model against `Spec/Curve.lean` rather than against fresh,
+disconnected axioms — the Pedersen example below walks that path end to end.
+
+```
+                       scope selection
+        named items in; curve + runtime crates opaque
+                              │
+                              ▼
+                         Rust source
+                              │  charon
+                              ▼
+                            LLBC
+                              │  aeneas
+                              ▼
+            ┌─────────────────┴─────────────────┐
+            ▼                                   ▼
+  Types.lean, Funs.lean              *External_Template.lean
+   the extracted model                   the named holes
+            │                                   │  fill by hand
+            │                                   ▼
+            │                          TypesExternal.lean
+            │                          @[rust_type] bridge
+            │                                   │
+            │                                   ▼
+            │                            Spec/Curve.lean
+            │                           trusted interface
+            │                                   │
+            └─────────────────┬─────────────────┘
+                              ▼
+                  Bridge.lean, Spec/*.lean
+            extracted model  =  trusted interface
+          kernel-checked; the theorems build on it
+```
+
 ## Layout
 
 - [`docs/`](docs/) — proposal and plans ([`docs/full-proposal.md`](docs/full-proposal.md), [`docs/m0.md`](docs/m0.md)).
