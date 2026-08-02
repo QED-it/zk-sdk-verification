@@ -253,6 +253,12 @@ def main() -> int:
     w("or *hand-modeled* (with a refinement proof obligation back to source), and the")
     w("classification frozen with Solana before A1/B1 begin.")
     w("")
+    # Rendered relative to the file's own directory. `extract-full.sh` moves
+    # the generated GAPS.md back to $ROOT/docs.
+    w("![Extraction pipeline: Rust to LLBC via Charon, LLBC to Lean via Aeneas, "
+      "with untranslated items resolved as axiomatised or hand-modelled]"
+      "(charon_aeneas_gap_resolution_chain.png)")
+    w("")
 
     # Section 1: the run itself. This has to come first - every count below is
     # meaningless for a target that emitted no Lean.

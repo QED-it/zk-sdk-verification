@@ -254,3 +254,9 @@ if [ "${EXTRACT_STRICT:-0}" = 1 ]; then
     exit 1
   fi
 fi
+
+# GAPS.md's canonical home is docs/ (committed, CI-diffable per docs/m0.md Step
+# 6). The OUT_DIR copy stays next to the logs it describes; the diagram is
+# copied alongside it so the image link resolves in both places.
+cp "$OUT/GAPS.md" "$ROOT/docs/GAPS.md"
+cp "$ROOT/docs/charon_aeneas_gap_resolution_chain.png" "$OUT/" 2>/dev/null || true
