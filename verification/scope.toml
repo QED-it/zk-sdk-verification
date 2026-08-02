@@ -16,8 +16,6 @@
 #                   unit is the submodule holding the verifier + its proof type.
 #   opaque        - overrides [defaults].opaque; opaque_extra always appends to it
 #   exclude       - Charon --exclude patterns, same override/extra semantics as opaque.
-#                   Patterns must not contain spaces (flags are space-joined by
-#                   extract-full.sh): write `<_,_>`, not `<_, _>`.
 #   include       - Charon --include patterns, same override/extra semantics. Forces items
 #                   back to transparent under a wider opaque pattern (most-specific wins).
 #                   Needed for ADTs whose values the translated code CONSTRUCTS: opaque
