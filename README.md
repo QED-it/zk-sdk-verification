@@ -31,12 +31,27 @@ per-target extraction scripts; they are intended to become one committed scope f
 interface types the generated model against `Spec/Curve.lean` rather than against fresh,
 disconnected axioms — the Pedersen example below walks that path end to end.
 
+**Both halves of the CT path enter the same way.** They ship very differently: token-2022's
+`confidential_transfer{,_fee,_mint_burn}` extensions are compiled to sBPF and deployed on-chain,
+while the zk-sdk verifiers are compiled natively into the validator as the ZK ElGamal Proof
+builtin and never see sBPF. The on-chain side links only the pod types and proof-data encodings,
+not the verifiers, so that encoding is the seam binding the two halves. Both enter the pipeline
+as Rust source, upstream of either compiler — which is why the compilers stay named assumptions
+rather than something the proofs cross.
+
 ```
+       token-2022                       zk-elgamal-proof
+ confidential_transfer*                 zk-sdk verifiers
+ sBPF, deployed on-chain             native in the validator
+                                      (builtin, never sBPF)
+            │                                   │
+            │        shared pod types +         │
+            │       proof-data encodings        │
+            └─────────────────┬─────────────────┘
+                              ▼
                        scope selection
         named items in; curve + runtime crates opaque
                               │
-                              ▼
-                         Rust source
                               │  charon
                               ▼
                             LLBC
