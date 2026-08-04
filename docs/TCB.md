@@ -1,129 +1,136 @@
 # Trusted Computing Base (TCB)
 
-Living inventory of what this development **assumes** versus what it **proves**.
-Aligned with the tier list in [`full-proposal.md`](full-proposal.md) (§ Assumptions and out of scope).
-Milestone C's acceptance criterion: a top-level theorem whose `#print axioms` equals exactly
-the undischarged Tier 1 plus Tier 2 below — nothing else.
+Living inventory of what this development proves, assumes, or leaves outside its
+claims. It refines the tier list in [`full-proposal.md`](full-proposal.md) without
+freezing the eventual Lean interface: M0 Step 4 is **in progress**.
 
-**Integrity, not confidentiality.** Theorems target no inflation, value conservation, and
-correct gating. Amount-hiding and zero-knowledge sit in Tier 1 as named assumptions.
+The target claim is integrity (no inflation, value conservation, and correct
+gating), not confidentiality. An entry belongs in the future `Assumption.lean`
+only when a theorem actually consumes it as a logical premise. Toolchain,
+deployment, and checker trust remain visible here instead of becoming artificial
+cryptographic axioms.
 
----
+## Tier 1 — candidate logical assumptions
 
-## Tier 1 — Cryptographic assumptions
+These names and groupings are provisional until the theorem skeleton supplies
+stable predicates and makes their dependencies explicit.
 
-To live in `Assumption.lean` (M0 Step 4; **not yet written**). Track B cites these by name;
-Track A discharges the three CT-critical special-soundness entries (A3); the rest carry
-into milestone C unchanged.
+| Candidate | Claim relevance | Planned disposition | Status |
+| --- | --- | --- | --- |
+| Special soundness: ciphertext-commitment equality | CT integrity | Discharge in A3.1 | Predicate not yet defined |
+| Special soundness: grouped-ciphertext validity (3 handles) | CT integrity | Discharge in A3.2 | Predicate not yet defined |
+| Special soundness: percentage-with-cap | CT integrity | Discharge in A3.3 | Predicate not yet defined |
+| Soundness of the other four sigma proofs | Depends on reachable CT verifier use | Carry only where cited | Relevance review pending |
+| Bulletproofs range-proof soundness | Range guarantee used by integrity proofs | Carry; A2.8 proves verifier wiring, not the paper | Predicate not yet defined |
+| Fiat-Shamir soundness in the random-oracle model | Sigma-proof soundness | Carry where cited | Predicate not yet defined |
+| Hashes modelled as ideal sponges | Fiat-Shamir/transcript reasoning | Carry where cited | Exact surface pending |
+| Discrete-log assumption | Pedersen binding reduction (A1.2) | Carry where cited | Predicate not yet defined |
+| Honest-verifier zero-knowledge | Confidentiality only | Do not attach to integrity theorems without a demonstrated dependency | Relevance review pending |
+| Twisted-ElGamal IND-CPA under DDH | Confidentiality only | Do not attach to integrity theorems without a demonstrated dependency | Relevance review pending |
 
-| Assumption | Disposition |
-| --- | --- |
-| Special soundness: ciphertext-commitment equality | Discharged in A3.1 |
-| Special soundness: grouped-ciphertext validity (3 handles) | Discharged in A3.2 |
-| Special soundness: percentage-with-cap | Discharged in A3.3 |
-| Soundness of the other four sigma proofs | Carried |
-| Honest-verifier zero-knowledge (all proofs) | Carried (confidentiality) |
-| Discrete-log assumption | Carried |
-| Twisted-ElGamal IND-CPA (amount-hiding under DDH) | Carried (confidentiality) |
-| Bulletproofs range-proof soundness | Carried (paper-level; we prove verifier *correctness* / wiring in A2.8) |
-| Fiat-Shamir soundness (ROM) | Carried |
-| Hashes as ideal sponges | Carried |
+`#print axioms` reports global Lean axiom dependencies; explicit premises also
+appear in theorem signatures. The eventual trust ledger must inspect both rather
+than forcing every human trust statement into a global Lean axiom.
 
----
+### Gate for `Assumption.lean`
 
-## Tier 2 — Trusted base
+Do not create the module merely to mirror this table. Add it once:
 
-Components we rely on without proving them from first principles. Every axiom that appears
-in a theorem's `#print axioms` must be accounted for here (or in Tier 1).
+1. the relevant theorem predicates and their types exist;
+2. each candidate is shown to be required by at least one in-scope theorem;
+3. names and meanings have been reviewed with Solana; and
+4. each entry has a declared outcome: discharged by Track A or carried to C.
 
-### 2.1 Curve arithmetic (`curve25519-dalek`)
+## Tier 2 — model and deployment trust
 
-Axiomatized in [`verification/CtVerification/Spec/Curve.lean`](../verification/CtVerification/Spec/Curve.lean)
-as `CT.Curve` (`Scalar`, `Point`, field/group/module instances, generators `G`/`H`).
+These are components or correspondence claims relied on without proof from first
+principles. They are not automatically logical premises of every theorem.
 
-Rationale: dalek is `unsafe`, SIMD, platform-specific field code — outside Aeneas by design.
-Backed by differential tests against dalek / Fiat-Crypto / HACL\* vectors (planned; vectors
-not yet in-repo). Binding of `H` w.r.t. `G` is a DL statement (A1.2), not a curve axiom.
+### Curve arithmetic
 
-### 2.2 Hand-written external models and bridges
+[`Spec/Curve.lean`](../verification/CtVerification/Spec/Curve.lean) axiomatizes the
+Ristretto scalar field, point group, scalar action, and Pedersen generators. The
+boundary is deliberate because `curve25519-dalek` uses unsafe, SIMD, and
+platform-specific code outside Aeneas's intended subset.
 
-Aeneas emits opaque holes (`*External_Template.lean`). Filled by hand so the generated
-model types against `CT.Curve`, not fresh disconnected axioms:
+The current interface is Pedersen-scoped. Differential tests against dalek and
+independent vectors are planned, not present. The unknown discrete-log relation
+between `G` and `H` is a Tier-1 binding premise, not a curve-arithmetic law.
 
-| File | Role | Status |
+### External models and bridges
+
+Aeneas emits `*External_Template.lean` for opaque or unsupported items. Hand-written
+files fill those holes and must be accounted for by the
+[`gap decision register`](GAP-DECISIONS.md).
+
+| Artifact | Role | Status |
 | --- | --- | --- |
-| `SolanaZkSdk/TypesExternal.lean` | `RistrettoPoint`/`Scalar` ≡ `CT.Curve.Point`/`Scalar` | Present (Pedersen) |
-| `SolanaZkSdk/Bridge.lean` | `rfl` checks identifying extracted types with the curve | Present |
-| Future `FunsExternal.lean` / other bridges | Opaque bodies (e.g. `H` LazyLock, `multiscalar_mul`) | As gaps appear |
-| Gap inventory (M0 Step 2) | Each non-translatable item: axiomatized *or* hand-modelled + refinement | Not frozen |
+| `SolanaZkSdk/TypesExternal.lean` | Identifies extracted dalek point/scalar types with `CT.Curve` | Present for Pedersen |
+| `SolanaZkSdk/Bridge.lean` | Checks those type identifications by reduction | Present |
+| Function externals and future bridges | Supply opaque behavior | Not yet classified |
 
-Each axiomatized gap is Tier 2; each hand model is Tier 2 until its refinement proof lands.
+An axiomatized external remains trusted. A hand model remains trusted until its
+refinement obligation to the pinned Rust source is discharged.
 
-### 2.3 Translation faithfulness (Charon / Aeneas)
+### Translation and source correspondence
 
-Pinned in `repos.lock`: Charon `cb50ff1`, Aeneas `bc2eb6f` (Lean backend requires
-`lean-toolchain` **v4.31.0**).
+`repos.lock` pins both Charon and Aeneas. We rely on Charon's Rust-to-LLBC lowering
+and Aeneas's LLBC-to-Lean translation preserving the supported source semantics.
+Unsupported constructs must surface in the generated inventory rather than being
+silently treated as verified.
 
-We trust that, for code inside the supported subset, the LLBC→Lean model preserves the
-source semantics. Unsupported constructs must surface as named holes (2.2), never silently
-drop. Compilers that *deploy* the Rust (sBPF for token-2022; native linkage of the ZK
-ElGamal Proof builtin) are also Tier 2: proofs reason about Rust *upstream* of those
-compilers, not about bytecode.
+The proofs currently concern pinned Rust source upstream of native and sBPF
+compilation. Correspondence between that source and deployed binaries is a separate
+deployment assumption; this project does not prove compiler correctness or bytecode
+equivalence.
 
-### 2.4 Solana runtime
+### Solana runtime boundary
 
-Account model, CPI, instruction dispatch outside the CT path under verification, sysvar
-semantics, and anything beyond the scoped Token-2022 / zk-sdk surface. Transfer-hook
-*callbacks* are untrusted boundaries: we prove CT invariants hold regardless of hook
-behavior, not the hook program itself (see Tier 3).
+The model relies on the scoped semantics of accounts, sysvars, CPI, and instruction
+dispatch that cross into the verified CT path. This is not a blanket assumption that
+all runtime behavior is correct. Transfer-hook callbacks remain arbitrary: the goal
+is to preserve CT invariants for any callback behavior, not to trust the callback.
 
-### 2.5 Proof assistant
+## Foundational checker trust
 
-Lean 4 kernel (v4.31.0) and the Mathlib fragments imported by the development. CI
-(planned, M0 Step 6) will whitelist `#print axioms` and ban `sorry` / `native_decide`.
+Lean's kernel is trusted to check the proof terms. Mathlib proofs are kernel-checked
+dependencies, not an additional collection of unverified axioms; any actual axioms
+they introduce must still appear in the theorem audit. CI guardrails will separately
+ban `sorry` and `native_decide` and review the allowed axiom surface.
 
----
+## Out of scope — not assumed security claims
 
-## Tier 3 — Out of scope (not assumed as security claims)
+- Constant-time and side-channel freedom.
+- Client-side proof generation, beyond in-scope encoding consistency.
+- Transfer-hook internals, liveness, and economic properties.
+- Confidentiality as a proved result.
 
-- Constant-time / side-channel freedom
-- Client-side proof generation (beyond encoding consistency of what reaches the verifier)
-- Transfer-hook internals; liveness / economic properties
-- Confidentiality as a theorem (carried in Tier 1 instead)
+Out of scope means no theorem is claimed. It must not be converted into a premise
+that makes an integrity theorem appear stronger than it is.
 
----
+## Repository map
 
-## Repo map (trust vs subject)
-
+```text
+vendor/zk-elgamal-proof, vendor/token-2022       SUBJECT (pinned Rust)
+vendor/charon, vendor/aeneas                    TCB (translation)
+verification/SolanaZkSdk/{Types,Funs}.lean      SUBJECT (generated model)
+verification/SolanaZkSdk/TypesExternal.lean     TCB (hand-written bridge)
+verification/SolanaZkSdk/Bridge.lean            CHECK between model and spec
+verification/CtVerification/Spec/Curve.lean     TCB (axiomatized interface)
+verification/CtVerification/Spec/Pedersen.lean  SPEC plus proved lemmas
+Assumption.lean                                 DEFERRED logical interface
 ```
-vendor/zk-elgamal-proof, vendor/token-2022     SUBJECT  (pinned source)
-vendor/charon, vendor/aeneas                  TCB 2.3  (translator pins)
-verification/SolanaZkSdk/Types.lean           SUBJECT  (generated model; gitignored)
-verification/SolanaZkSdk/Funs.lean            SUBJECT  (generated model; gitignored)
-verification/SolanaZkSdk/TypesExternal.lean   TCB 2.2  (hand bridge)
-verification/SolanaZkSdk/Bridge.lean          checks 2.2 ↔ Spec
-verification/CtVerification/Spec/Curve.lean   TCB 2.1  (axiomatized curve)
-verification/CtVerification/Spec/Pedersen.lean  SPEC   (protocol math; proved against TCB)
-Assumption.lean (planned)                     TCB 1    (named crypto assumptions)
-```
 
-**Spec vs TCB.** `Spec/*.lean` states protocol intent. Only the *axiomatic* parts of Spec
-(today: `Curve.lean`) are Tier 2. Proved lemmas in Spec (e.g. `CT.Pedersen.commit_add`)
-rest on those axioms plus the kernel — they are not additional trust.
-
----
-
-## Status
+## Current status
 
 | Item | State |
 | --- | --- |
-| `Spec/Curve.lean` first cut | In tree; Pedersen-scoped |
-| TypesExternal / Bridge (Pedersen) | In tree |
-| `Assumption.lean` | Not started (M0 Step 4) |
-| Full gap inventory + freeze | Not started (M0 Step 2) |
-| Differential curve vectors | Not started |
-| CI axiom whitelist | Not started (M0 Step 6) |
-| Trust ledger (`#print axioms` per theorem) | Milestone C |
+| Human TCB ledger | In progress; initial categories and candidates recorded |
+| Gap inventory | First full snapshot generated; classification in progress |
+| Curve interface | Present, Pedersen-scoped; vectors pending |
+| Pedersen type bridge | Present |
+| `Assumption.lean` | Deferred until the entry gate above is met |
+| CI axiom/trust ledger | M0 Step 6 / milestone C work |
 
-When `Assumption.lean` lands, keep this file and that module in lockstep: Tier 1 names here
-must match the Lean identifiers Track B cites.
+This document, the gap decisions, theorem signatures, and printed Lean axioms must
+eventually agree. None is a substitute for the others.
