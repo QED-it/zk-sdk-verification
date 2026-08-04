@@ -1,8 +1,14 @@
 name: Lean guardrails
 
 on:
-  pull_request:
   push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -16,10 +22,32 @@ jobs:
       - name: Fetch pinned Lean dependency
         run: ./scripts/fetch-repos.sh
 
-      - name: Set up Lean
+      - name: Restore Lean dependency cache
+        id: lake-deps-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: verification/.lake/packages
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}
+
+      - name: Set up Lean environment
         uses: leanprover/lean-action@v1
         with:
           lake-package-directory: verification
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+          use-mathlib-cache: false
+
+      - name: Fetch Mathlib build cache
+        if: steps.lake-deps-cache.outputs.cache-hit != 'true'
+        working-directory: verification
+        run: lake exe cache get
+
+      - name: Build proof package
+        working-directory: verification
+        run: lake build
 
       - name: Check native_decide guardrail
         run: |
@@ -27,3 +55,10 @@ jobs:
             echo 'error: native_decide is forbidden in Lean sources' >&2
             exit 1
           fi
+
+      - name: Save Lean dependency cache
+        if: success() && steps.lake-deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: verification/.lake/packages
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}
