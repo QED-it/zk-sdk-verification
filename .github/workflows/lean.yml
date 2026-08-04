@@ -17,17 +17,24 @@ jobs:
   guardrails:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      - name: Determine Mathlib imports
+        id: mathlib-imports
+        run: |
+          modules="$(./scripts/fetch-mathlib-cache.sh --list)"
+          printf '%s\n' "$modules"
+          echo "hash=$(printf '%s\n' "$modules" | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
       - name: Fetch pinned Lean dependency
         run: ./scripts/fetch-repos.sh
 
       - name: Restore Lean dependency cache
         id: lake-deps-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: verification/.lake/packages
-          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
 
       - name: Set up Lean environment
         uses: leanprover/lean-action@v1
@@ -42,8 +49,7 @@ jobs:
 
       - name: Fetch Mathlib build cache
         if: steps.lake-deps-cache.outputs.cache-hit != 'true'
-        working-directory: verification
-        run: lake exe cache get
+        run: ./scripts/fetch-mathlib-cache.sh
 
       - name: Build proof package
         working-directory: verification
@@ -58,7 +64,7 @@ jobs:
 
       - name: Save Lean dependency cache
         if: success() && steps.lake-deps-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: verification/.lake/packages
-          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}

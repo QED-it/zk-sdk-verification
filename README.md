@@ -154,3 +154,5 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 ## Lean guardrails
 
 CI runs `lake build` and rejects `native_decide` in the Lean sources.
+Its Mathlib cache is derived dynamically from the `Mathlib.*` imports in the tracked
+Lean files, so ordinary proof changes reuse the cache while import changes refresh it.
