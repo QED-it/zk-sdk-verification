@@ -150,3 +150,7 @@ trusted interface, not fresh axioms. (Generated `Types.lean`/`Funs.lean` are git
 Aeneas can't translate the `H` generator (`LazyLock` + hashing → closure) or serde
 `derive` impls, so extraction starts from the target types rather than the whole module;
 see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto the M0 steps.
+
+## Lean guardrails
+
+CI runs `lake build` and rejects `native_decide` in the Lean sources.

@@ -1,0 +1,29 @@
+name: Lean guardrails
+
+on:
+  pull_request:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch pinned Lean dependency
+        run: ./scripts/fetch-repos.sh
+
+      - name: Set up Lean
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: verification
+
+      - name: Check native_decide guardrail
+        run: |
+          if grep -R -n --include='*.lean' --exclude-dir='.lake' 'native_decide' verification; then
+            echo 'error: native_decide is forbidden in Lean sources' >&2
+            exit 1
+          fi
