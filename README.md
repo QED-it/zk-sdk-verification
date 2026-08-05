@@ -43,8 +43,9 @@ rather than something the proofs cross.
 ```
        token-2022                       zk-elgamal-proof
  confidential_transfer*                 zk-sdk verifiers
- sBPF, deployed on-chain             native in the validator
-                                      (builtin, never sBPF)
+    process_transfer,             twisted ElGamal, Pedersen, etc.
+  process_withdraw, etc.             native in the validator
+ sBPF, deployed on-chain              (builtin, never sBPF)
             │                                   │
             │        shared pod types +         │
             │       proof-data encodings        │
@@ -60,16 +61,22 @@ rather than something the proofs cross.
                               ▼
             ┌─────────────────┴─────────────────┐
             ▼                                   ▼
-  Types.lean, Funs.lean              *External_Template.lean
+  Types.lean, Funs.lean        {Types,Funs}External_Template.lean
    the extracted model                   the named holes
-            │                                   │  fill by hand
+            │                                   │
+            │                    ┌──────────────┴──────────────┐
+            │                    ▼                             ▼
+            │               axiomatized                  hand-modelled
+            │           properties, no body            Lean definition +
+            │           differential-tested          refinement obligation
+            │                    └──────────────┬──────────────┘
             │                                   ▼
-            │                          TypesExternal.lean
-            │                          @[rust_type] bridge
+            │                       {Types,Funs}External.lean
+            │             filled against the trusted interface
             │                                   │
             │                                   ▼
-            │                            Spec/Curve.lean
-            │                           trusted interface
+            │                         Spec/{Curve,..}.lean
+            │                          trusted interfaces
             │                                   │
             └─────────────────┬─────────────────┘
                               ▼
