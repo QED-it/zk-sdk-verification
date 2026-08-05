@@ -22,7 +22,7 @@ jobs:
       - name: Determine Mathlib imports
         id: mathlib-imports
         run: |
-          modules="$(./scripts/fetch-mathlib-cache.sh --list)"
+          modules="$(./.github/workflows/fetch-mathlib-cache.sh --list)"
           printf '%s\n' "$modules"
           echo "hash=$(printf '%s\n' "$modules" | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
@@ -49,7 +49,7 @@ jobs:
 
       - name: Fetch Mathlib build cache
         if: steps.lake-deps-cache.outputs.cache-hit != 'true'
-        run: ./scripts/fetch-mathlib-cache.sh
+        run: ./.github/workflows/fetch-mathlib-cache.sh
 
       - name: Build proof package
         working-directory: verification
