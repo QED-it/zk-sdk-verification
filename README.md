@@ -75,8 +75,8 @@ rather than something the proofs cross.
             │             filled against the trusted interface
             │                                   │
             │                                   ▼
-            │                            Spec/Curve.lean
-            │                           trusted interface
+            │                         Spec/{Curve,..}.lean
+            │                          trusted interfaces
             │                                   │
             └─────────────────┬─────────────────┘
                               ▼
