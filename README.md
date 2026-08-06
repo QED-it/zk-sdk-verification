@@ -60,12 +60,18 @@ rather than something the proofs cross.
                               ▼
             ┌─────────────────┴─────────────────┐
             ▼                                   ▼
-  Types.lean, Funs.lean              *External_Template.lean
+  Types.lean, Funs.lean        {Types,Funs}External_Template.lean
    the extracted model                   the named holes
-            │                                   │  fill by hand
+            │                                   │
+            │                    ┌──────────────┴──────────────┐
+            │                    ▼                             ▼
+            │               axiomatized                  hand-modelled
+            │           properties, no body            Lean definition +
+            │           differential-tested          refinement obligation
+            │                    └──────────────┬──────────────┘
             │                                   ▼
-            │                          TypesExternal.lean
-            │                          @[rust_type] bridge
+            │                       {Types,Funs}External.lean
+            │             filled against the trusted interface
             │                                   │
             │                                   ▼
             │                            Spec/Curve.lean
