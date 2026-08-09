@@ -59,6 +59,10 @@ TSV_COLUMNS = {
     "targets.tsv": ["status", "repo", "crate", "name", "dest"],
     "proves.tsv": ["name", "theorem", "item"],
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
+    "summary.tsv": ["name", "status", "llbc_bytes", "lean_files", "defs",
+                    "sorry_defs", "charon_errors", "aeneas_errors",
+                    "skipped_bodies", "axioms", "ax_chosen", "ax_unclassified",
+                    "verdict"],
 }
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -114,12 +118,7 @@ def charon_pattern_to_regex(pat: str) -> re.Pattern:
 
 
 def read_log(path: Path):
-    """Decode a tool log into lines, tolerating everything the tools emit.
-
-    Progress-bar redraws glue output together with carriage returns, so \\r is a
-    line separator here as much as \\n - otherwise a whole run's errors hide on
-    one physical line. (This was the bug that made earlier gap counts too low.)
-    """
+    """Decode a tool log into lines, tolerating everything the tools emit."""
     if not path.exists():
         return []
     txt = path.read_bytes().decode("utf-8", errors="replace").replace("\x00", "")
@@ -190,116 +189,136 @@ def read_tsv(out: Path, name: str):
     return [dict(zip(cols, r)) for r in rows]
 
 
-def main(out_dir=None) -> int:
+def scan_target(out: Path, target: dict, run: dict) -> dict:
+    """Everything the report knows about one target.
+
+    Split out of main() so extract.py can call it immediately after each
+    target runs and print a structured line, instead of the pipeline
+    counting Lean files itself.
+    """
+    status, repo, crate, name = (target[k] for k in ("status", "repo", "crate", "name"))
+    llbc = out / f"{name}.llbc"
+    dest = out / name
+
+    # The filesystem, not the exit code, is the ground truth for success.
+    lean_files = sorted(p.name for p in dest.glob("*.lean")) if dest.is_dir() else []
+
+    charon_lines = read_log(out / f"charon-{name}.log")
+    charon_errors = [ln for ln in charon_lines if CHARON_ERR.match(ln)]
+
+    # Catch all Aeneas [Error] fragments written on one physical line
+    aeneas_msgs = []
+    for ln in read_log(out / f"aeneas-{name}.log"):
+        for part in ln.split("[Error]")[1:]:
+            part = part.strip()
+            if part:
+                aeneas_msgs.append(part)
+
+    skipped_bodies = sorted({
+        m.group(1) for msg in aeneas_msgs
+        for m in [IGNORED_BODY.search(msg)] if m
+    })
+
+    # *External_Template.lean is where Aeneas names everything it couldn't translate
+    axioms = []
+    for tpl in sorted(dest.glob("*External_Template.lean")) if dest.is_dir() else []:
+        for ln in read_log(tpl):
+            if ln.startswith("axiom "):
+                axioms.append(ln.strip())
+
+    # Split the trusted surface by WHY the item is external. Everything
+    # arrives as an `axiom`, but there are 2 main classifications:
+    #   chosen       - matches an --opaque pattern from scope.toml, i.e. we
+    #                  decided not to translate it. Deliberate boundary.
+    #   unclassified - everything else. E.g. Aeneas could not handle the
+    #                  construct, or Charon had no body to give it.
+    rxs = [charon_pattern_to_regex(p)
+           for p in opaque_patterns(out / "args" / f"{name}.txt")]
+    ax_chosen, ax_other = [], []
+    for a in sorted(set(axioms)):
+        m = AXIOM_NAME.match(a)
+        item = m.group(1) if m else ""
+        (ax_chosen if any(r.match(item) for r in rxs) else ax_other).append(a)
+
+    n_defs, sorry_names, bare_sorry = 0, [], 0
+    for f in (sorted(dest.glob("*.lean")) if dest.is_dir() else []):
+        if f.name.endswith("External_Template.lean"):
+            continue
+        d, s_names, bare = count_defs(f.read_text(errors="replace"))
+        n_defs += d
+        sorry_names += s_names
+        bare_sorry += bare
+
+
+    if status != "extracting":
+        verdict = Verdict.skipped(status)
+    elif run.get("charon_rc") == Verdict.NOT_RUN:
+        verdict = Verdict.NOT_RUN
+    elif not llbc.exists():
+        verdict = Verdict.NO_LLBC
+    elif not lean_files:
+        verdict = Verdict.NO_LEAN
+    elif n_defs and len(sorry_names) == n_defs:
+        verdict = Verdict.STUB
+    elif aeneas_msgs or charon_errors:
+        verdict = Verdict.PARTIAL
+    else:
+        verdict = Verdict.CLEAN
+
+    return dict(
+        status=status, repo=repo, crate=crate, verdict=verdict,
+        llbc_bytes=llbc.stat().st_size if llbc.exists() else 0,
+        lean_files=lean_files,
+        n_defs=n_defs, sorry_names=sorted(sorry_names), bare_sorry=bare_sorry,
+        charon_errors=charon_errors,
+        aeneas_msgs=aeneas_msgs,
+        skipped_bodies=skipped_bodies,
+        axioms=sorted(set(axioms)),
+        ax_chosen=ax_chosen, ax_other=ax_other,
+        charon_secs=run.get("charon_secs", "0"),
+        aeneas_secs=run.get("aeneas_secs", "0"),
+    )
+
+
+def format_target(rec: dict) -> str:
+    """One console line for a target, from the same counts the report uses."""
+    v = rec["verdict"]
+    if v in HARD_BLOCKERS:
+        return f"FAIL {v}: {VERDICT_HELP.get(v, '')}"
+    n, stubs = len(rec["lean_files"]), len(rec["sorry_names"])
+    detail = f"{n} Lean file(s)"
+    if rec["n_defs"]:
+        detail += f", {rec['n_defs'] - stubs}/{rec['n_defs']} defs with bodies"
+    return f"{v}: {detail}"
+
+
+def main(out_dir=None, records=None) -> int:
+    """Render the report. `records` skips a re-scan when the pipeline already did one."""
     out = Path(out_dir or sys.argv[1]).resolve()
 
     targets = read_tsv(out, "targets.tsv")
     proves = read_tsv(out, "proves.tsv")
     runs = {r["name"]: r for r in read_tsv(out, "run.tsv")}
 
-    by_target = {}
-
-    for t_row in targets:
-        status, repo, crate, name = (t_row[k] for k in ("status", "repo", "crate", "name"))
-        llbc = out / f"{name}.llbc"
-        dest = out / name
-
-        # The filesystem, not the exit code, is the ground truth for success.
-        lean_files = sorted(p.name for p in dest.glob("*.lean")) if dest.is_dir() else []
-
-        charon_lines = read_log(out / f"charon-{name}.log")
-        charon_errors = [ln for ln in charon_lines if CHARON_ERR.match(ln)]
-
-        # Catch all Aeneas [Error] fragments written on one physical line
-        aeneas_msgs = []
-        for ln in read_log(out / f"aeneas-{name}.log"):
-            for part in ln.split("[Error]")[1:]:
-                part = part.strip()
-                if part:
-                    aeneas_msgs.append(part)
-
-        skipped_bodies = sorted({
-            m.group(1) for msg in aeneas_msgs
-            for m in [IGNORED_BODY.search(msg)] if m
-        })
-
-        # *External_Template.lean is where Aeneas names everything it couldn't translate
-        axioms = []
-        for tpl in sorted(dest.glob("*External_Template.lean")) if dest.is_dir() else []:
-            for ln in read_log(tpl):
-                if ln.startswith("axiom "):
-                    axioms.append(ln.strip())
-
-        # Split the trusted surface by WHY the item is external. Everything
-        # arrives as an `axiom`, but there are 2 main classifications:
-        #   chosen       - matches an --opaque pattern from scope.toml, i.e. we
-        #                  decided not to translate it. Deliberate boundary.
-        #   unclassified - everything else. E.g. Aeneas could not handle the
-        #                  construct, or Charon had no body to give it.
-        rxs = [charon_pattern_to_regex(p)
-               for p in opaque_patterns(out / "args" / f"{name}.txt")]
-        ax_chosen, ax_other = [], []
-        for a in sorted(set(axioms)):
-            m = AXIOM_NAME.match(a)
-            item = m.group(1) if m else ""
-            (ax_chosen if any(r.match(item) for r in rxs) else ax_other).append(a)
-
-        n_defs, sorry_names, bare_sorry = 0, [], 0
-        for f in (sorted(dest.glob("*.lean")) if dest.is_dir() else []):
-            if f.name.endswith("External_Template.lean"):
-                continue
-            d, s_names, bare = count_defs(f.read_text(errors="replace"))
-            n_defs += d
-            sorry_names += s_names
-            bare_sorry += bare
-
-        run = runs.get(name, {})
-
-        if status != "extracting":
-            verdict = Verdict.skipped(status)
-        elif run.get("charon_rc") == Verdict.NOT_RUN:
-            verdict = Verdict.NOT_RUN
-        elif not llbc.exists():
-            verdict = Verdict.NO_LLBC
-        elif not lean_files:
-            verdict = Verdict.NO_LEAN
-        elif n_defs and len(sorry_names) == n_defs:
-            verdict = Verdict.STUB
-        elif aeneas_msgs or charon_errors:
-            verdict = Verdict.PARTIAL
-        else:
-            verdict = Verdict.CLEAN
-
-        by_target[name] = dict(
-            status=status, repo=repo, crate=crate, verdict=verdict,
-            llbc_bytes=llbc.stat().st_size if llbc.exists() else 0,
-            lean_files=lean_files,
-            n_defs=n_defs, sorry_names=sorted(sorry_names), bare_sorry=bare_sorry,
-            charon_errors=charon_errors,
-            aeneas_msgs=aeneas_msgs,
-            skipped_bodies=skipped_bodies,
-            axioms=sorted(set(axioms)),
-            ax_chosen=ax_chosen, ax_other=ax_other,
-            charon_secs=run.get("charon_secs", "0"),
-            aeneas_secs=run.get("aeneas_secs", "0"),
-        )
+    # Fill in anything the caller did not scan (skipped and not-run targets),
+    # and order by scope.toml so the inventory is complete however it was invoked.
+    records = dict(records or {})
+    for t in targets:
+        records.setdefault(t["name"], scan_target(out, t, runs.get(t["name"], {})))
+    by_target = {t["name"]: records[t["name"]] for t in targets}
 
     # ---- summary.tsv --------------------------------------------------------
     # This is the file the CI can diff on to catch a regression
     # (docs/m0.md Step 6 proposes committing extraction output and
     # running `git diff --exit-code`).
-    rows = ["name\tstatus\tllbc_bytes\tlean_files\tdefs\tsorry_defs"
-            "\tcharon_errors\taeneas_errors"
-            "\tskipped_bodies\taxioms\tax_chosen\tax_unclassified\tverdict"]
-    for name, t in by_target.items():
-        rows.append("\t".join([
-            name, t["status"], str(t["llbc_bytes"]), str(len(t["lean_files"])),
-            str(t["n_defs"]), str(len(t["sorry_names"])),
-            str(len(t["charon_errors"])), str(len(t["aeneas_msgs"])),
-            str(len(t["skipped_bodies"])), str(len(t["axioms"])),
-            str(len(t["ax_chosen"])), str(len(t["ax_other"])), t["verdict"],
-        ]))
-    (out / "summary.tsv").write_text("\n".join(rows) + "\n")
+    write_tsv(out, "summary.tsv", [dict(
+        name=name, status=t["status"], llbc_bytes=t["llbc_bytes"],
+        lean_files=len(t["lean_files"]), defs=t["n_defs"],
+        sorry_defs=len(t["sorry_names"]), charon_errors=len(t["charon_errors"]),
+        aeneas_errors=len(t["aeneas_msgs"]), skipped_bodies=len(t["skipped_bodies"]),
+        axioms=len(t["axioms"]), ax_chosen=len(t["ax_chosen"]),
+        ax_unclassified=len(t["ax_other"]), verdict=t["verdict"],
+    ) for name, t in by_target.items()])
 
     # ---- GAPS.md ------------------------------------------------------------
     L = []

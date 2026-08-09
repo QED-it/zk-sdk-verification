@@ -29,7 +29,6 @@ The `gap_report.py` script stays runnable on its own against a finished OUT_DIR.
 """
 
 import argparse
-import csv
 import os
 import re
 import resource
@@ -164,7 +163,10 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
     return rc, int(time.time() - t0)
 
 
-def describe_rc(rc: int) -> str:
+def describe_rc(rc) -> str:
+    """Human form of an exit code; "-" means the tool never ran."""
+    if not isinstance(rc, int):
+        return "not run"
     if rc >= 0:
         return f"exit {rc}"
     try:
@@ -200,17 +202,10 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
              "-dest", str(dest)],
             out / f"aeneas-{name}.log", env)
 
-    # Charon errors are non-fatal, so the filesystem is the ground truth for output.
-    n_lean = len(list(dest.glob("*.lean"))) if dest.is_dir() else 0
-    if not llbc.exists():
-        print(f"    FAIL charon ({describe_rc(crc)}): no llbc emitted")
-    elif n_lean == 0:
-        print(f"    FAIL aeneas ({describe_rc(arc)}): llbc present, no Lean emitted")
-    else:
-        note = "" if crc == 0 and arc == 0 else \
-            f"  [charon {describe_rc(crc)}, aeneas {describe_rc(arc)}]"
-        print(f"    ok: {n_lean} Lean file(s){note}")
-    return run_row(name, crc, csec, arc, asec), n_lean
+    # The verdict comes from gap_report so it is computed in exactly one place.
+    note = "" if crc == 0 and arc == 0 else \
+        f"  [charon {describe_rc(crc)}, aeneas {describe_rc(arc)}]"
+    return run_row(name, crc, csec, arc, asec), note
 
 
 def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
@@ -238,14 +233,10 @@ def publish(out: Path, root: Path):
     print(f"==> published {docs / 'GAPS.md'}")
 
 
-def blockers(out: Path):
-    """Targets whose verdict means no usable model. Read as data, not grepped."""
-    path = out / "summary.tsv"
-    if not path.exists():
-        return []
-    with path.open() as fh:
-        return [r["name"] for r in csv.DictReader(fh, delimiter="\t")
-                if r.get("verdict") in gap_report.HARD_BLOCKERS]
+def blockers(records: dict):
+    """Targets whose verdict means no usable model."""
+    return [n for n, r in records.items()
+            if r["verdict"] in gap_report.HARD_BLOCKERS]
 
 
 # --------------------------------------------------------------------------
@@ -303,7 +294,7 @@ def main() -> int:
     subprocess.run([str(root / "scripts/fetch-repos.sh")], check=True, env=env)
 
     only = {n for n in args.only.split(",") if n}
-    rows, ran, filtered = [], 0, 0
+    rows, records, ran, filtered = [], {}, 0, 0
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -320,20 +311,27 @@ def main() -> int:
             continue
 
         print(f"==> extract: {name}")
-        row, n_lean = extract_one(name, repo, crate, root, out, charon, aeneas, env)
+        row, note = extract_one(name, repo, crate, root, out, charon, aeneas, env)
         rows.append(row)
         ran += 1
 
-        # Only sync a successful extraction: a failed one must not wipe the model.
-        if dest and n_lean and not args.no_sync:
+        # Count this target now, so the run reports as it goes.
+        rec = gap_report.scan_target(out, t, row)
+        records[name] = rec
+        print(f"    {gap_report.format_target(rec)}{note}")
+
+        # Only sync a usable extraction: a failed one must not wipe the model.
+        usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
+        if dest and usable and not args.no_sync:
             print(f"    synced to {dest}: {', '.join(sync_dest(out / name, root / dest))}")
-        elif dest and not n_lean:
-            print(f"    not synced to {dest}: no Lean emitted")
+        elif dest and not usable:
+            print(f"    not synced to {dest}: {rec['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
 
     print()
-    gap_report.main(out)
+    # Records already scanned above; skipped and not-run targets are filled in there.
+    gap_report.main(out, records)
     print(f"==> models in {out}/<target>/")
     print(f"==> report  {out}/GAPS.md   (summary: {out}/summary.tsv)")
 
@@ -347,7 +345,7 @@ def main() -> int:
               f"Use --publish to override.")
 
     if args.strict:
-        bad = blockers(out)
+        bad = blockers(records)
         if bad:
             print(f"!! --strict: {len(bad)} target(s) produced no usable model: "
                   + ", ".join(bad), file=sys.stderr)
