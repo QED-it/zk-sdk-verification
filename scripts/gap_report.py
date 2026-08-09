@@ -16,11 +16,39 @@ Runnable on its own against a finished run.
 import re
 import sys
 from collections import Counter, defaultdict
+from enum import StrEnum
 from pathlib import Path
 
 
 # Shared vocabulary. extract.py imports all of this rather than restating it.
-HARD_BLOCKERS = {"no-llbc", "no-lean", "stub"}
+class Verdict(StrEnum):
+    """Outcome of one target. The value is what lands in summary.tsv."""
+
+    CLEAN = "clean"          # Lean emitted, no errors
+    PARTIAL = "partial"      # Lean emitted, with holes
+    STUB = "stub"            # files emitted, every definition is a sorry
+    NO_LEAN = "no-lean"      # Aeneas produced nothing
+    NO_LLBC = "no-llbc"      # Charon produced nothing
+    NOT_RUN = "not-run"      # filtered out by --only
+    SKIPPED = "skip"         # written as skip:<scope.toml status>
+
+    @classmethod
+    def skipped(cls, status: str) -> str:
+        return f"{cls.SKIPPED}:{status or 'unset'}"
+
+
+# No usable model came out. extract.py imports this for --strict.
+HARD_BLOCKERS = frozenset({Verdict.NO_LLBC, Verdict.NO_LEAN, Verdict.STUB})
+
+# One line each, for the report legend; keeps the prose in step with the enum.
+VERDICT_HELP = {
+    Verdict.CLEAN: "Lean emitted, no errors",
+    Verdict.PARTIAL: "Lean emitted, with holes",
+    Verdict.STUB: "files emitted, every definition is a `sorry`",
+    Verdict.NO_LEAN: "Aeneas produced nothing",
+    Verdict.NO_LLBC: "Charon produced nothing",
+    Verdict.NOT_RUN: "filtered out by --only",
+}
 
 # The files Aeneas generates.
 GENERATED = ("Types.lean", "Funs.lean",
@@ -228,19 +256,19 @@ def main(out_dir=None) -> int:
         run = runs.get(name, {})
 
         if status != "extracting":
-            verdict = f"skip:{status or 'unset'}"
-        elif run.get("charon_rc") == "notrun":
-            verdict = "not-run"
+            verdict = Verdict.skipped(status)
+        elif run.get("charon_rc") == Verdict.NOT_RUN:
+            verdict = Verdict.NOT_RUN
         elif not llbc.exists():
-            verdict = "no-llbc"        # Charon produced nothing: hard blocker
+            verdict = Verdict.NO_LLBC
         elif not lean_files:
-            verdict = "no-lean"        # Aeneas crashed: hard blocker
+            verdict = Verdict.NO_LEAN
         elif n_defs and len(sorry_names) == n_defs:
-            verdict = "stub"           # files exist, every body is a sorry
+            verdict = Verdict.STUB
         elif aeneas_msgs or charon_errors:
-            verdict = "partial"        # Lean exists, but with holes
+            verdict = Verdict.PARTIAL
         else:
-            verdict = "clean"
+            verdict = Verdict.CLEAN
 
         by_target[name] = dict(
             status=status, repo=repo, crate=crate, verdict=verdict,
@@ -292,10 +320,11 @@ def main(out_dir=None) -> int:
     # meaningless for a target that emitted no Lean.
     w("## 1. Run summary")
     w("")
-    w("`verdict`: `clean` = Lean emitted, no errors; `partial` = Lean emitted with")
-    w("holes; `stub` = files emitted but every definition is a `sorry`; `no-lean` =")
-    w("Aeneas produced nothing; `no-llbc` = Charon produced nothing. The last three")
-    w("are hard blockers.")
+    # Legend generated from the enum so it cannot drift from the verdicts used.
+    w("`verdict`: " + "; ".join(f"`{v}` = {h}" for v, h in VERDICT_HELP.items()) + ".")
+    w("")
+    w("Hard blockers (no usable model): "
+      + ", ".join(f"`{v}`" for v in sorted(HARD_BLOCKERS)) + ".")
     w("")
     w("`defs` counts emitted definitions; `sorry` counts those whose body Aeneas could")
     w("not fill. A definition with a `sorry` body is a name with no model - it is not")
@@ -312,7 +341,7 @@ def main(out_dir=None) -> int:
     w("")
 
     blocked = [n for n, t in by_target.items()
-               if t["verdict"] in ("no-llbc", "no-lean", "stub")]
+               if t["verdict"] in HARD_BLOCKERS]
     if blocked:
         w("**Hard blockers (no Lean emitted): " + ", ".join(f"`{n}`" for n in blocked) + "**")
         w("")

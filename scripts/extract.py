@@ -310,11 +310,11 @@ def main() -> int:
         name, dest = t["name"], t["dest"]
         # `blocked` and `out-of-scope` are states, not omissions; they stay in the report.
         if status != "extracting":
-            rows.append(run_row(name, f"skip:{status}"))
+            rows.append(run_row(name, gap_report.Verdict.skipped(status)))
             print(f"==> skip ({status}): {name}")
             continue
         if only and name not in only:
-            rows.append(run_row(name, "notrun"))
+            rows.append(run_row(name, gap_report.Verdict.NOT_RUN))
             print(f"==> not run (--only): {name}")
             filtered += 1
             continue
