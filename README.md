@@ -63,7 +63,9 @@ already built these (the default `lake build` target); open them to inspect the 
 source and check they connect to the spec's curve interface:
 
 ```sh
-./scripts/extract-pedersen.sh          # Charon + Aeneas -> verification/SolanaZkSdk/{Types,Funs}.lean
+python3 -m venv env
+source env/bin/activate
+python scripts/extract.py --only zksdk-pedersen-slice
 cd verification && lake build SolanaZkSdk.Bridge
 ```
 
