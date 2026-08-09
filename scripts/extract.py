@@ -5,39 +5,27 @@ Charon + Aeneas, and regenerate the translation-gap inventory.
 
     scripts/extract.py [OUT_DIR] [options]
 
-Replaces scripts/extract-full.sh. Same pipeline, same outputs, same run.tsv
-column layout - scripts/gap-report.py consumes this unchanged.
-
-WHAT THIS IS FOR
-----------------
-M0 Step 2 asks for one artifact: an enumeration of every place the Rust falls
-outside Aeneas's supported safe-Rust subset, each gap classified as
-"axiomatized" or "hand-modeled", frozen with the Solana team before A1/B1 begin
-(docs/m0.md, Step 2 + Step 7).
-
-This script produces the raw material for that classification. It does not
-classify - that is a human judgement. What it must do is make the raw material
-honest:
-
-  1. run every in-scope target,
-  2. say, per target, whether it produced Lean at all,
-  3. record what actually happened, including crashes,
-  4. leave the report to scripts/gap-report.py.
-
-PIPELINE SHAPE
---------------
+PIPELINE
+--------
   verification/scope.toml   the source of truth for WHAT is translated
           |
           v  (parsed once, into per-target argument files)
-  Charon (rustc driver)  ->  <target>.llbc          low-level borrow calculus
+  Charon (rustc driver)  ->  OUT/<target>.llbc       low-level borrow calculus
           |
           v
-  Aeneas -backend lean   ->  <target>/*.lean        pure functional model
-          |                  <target>/*External_Template.lean
+  Aeneas -backend lean   ->  OUT/<target>/*.lean     pure functional model
+          |                  OUT/<target>/*External_Template.lean
           |                                          <- the trusted surface
           v
-  scripts/gap-report.py  ->  GAPS.md + summary.tsv
+  scripts/gap_report.py  ->  GAPS.md + summary.tsv
 
+Aeneas always writes to OUT/<target>/. A target with `dest` in scope.toml then
+gets its generated files copied into that in-repo directory, leaving any
+hand-written files there untouched.
+
+gap_report.py is imported so that verdicts and the blocker set
+are defined once (avoiding code duplication and limiting possible inconsistencies).
+The `gap_report.py` script stays runnable on its own against a finished OUT_DIR.
 """
 
 import argparse
@@ -53,38 +41,17 @@ import time
 import tomllib
 from pathlib import Path
 
-# Verdicts that mean "no usable model came out of this target". Must stay in
-# sync with the verdict logic in scripts/gap-report.py - that file is the
-# definition, this is the consumer. (If you rename gap-report.py to
-# gap_report.py it becomes importable and this can be `from gap_report import
-# HARD_BLOCKERS` instead, which removes the duplication entirely.)
-HARD_BLOCKERS = {"no-llbc", "no-lean", "stub"}
-
-# Charon's traversal recurses deeply on token-2022's program crate; the default
-# 8MB stack overflows. 64MB covers everything currently in scope. It is NOT
-# enough for the three per-extension process_instruction dispatchers - upstream
-# Charon bug, excluded in scope.toml and specified directly instead.
-STACK_KB = 65520
+import gap_report
 
 
-# --------------------------------------------------------------------------
-# Environment
-# --------------------------------------------------------------------------
+# --- environment ----------------------------------------------------------
 
-def build_env(root: Path) -> dict:
-    """Assemble the environment the tools need.
-
-    Charon is a rustc driver, so it needs the pinned nightly on PATH. Aeneas is
-    an OCaml binary whose runtime deps come from the dedicated opam switch.
-    Lean/lake is not used here but stays on PATH so a follow-up `lake build` in
-    the same shell works.
-    """
+def build_env() -> dict:
+    """PATH for the pinned nightly and Lean, plus the opam switch Aeneas needs."""
     env = dict(os.environ)
     parts = [str(Path.home() / ".cargo/bin"), str(Path.home() / ".elan/bin")]
-
-    # macOS: Homebrew's bin is absent from a non-login shell's PATH, and the
-    # extraction needs brew-provided tools. Guarded so Linux is unaffected.
     if sys.platform == "darwin" and shutil.which("brew"):
+        # Homebrew's bin is absent from a non-login shell's PATH.
         try:
             prefix = subprocess.run(["brew", "--prefix"], capture_output=True,
                                     text=True, timeout=30).stdout.strip()
@@ -92,49 +59,32 @@ def build_env(root: Path) -> dict:
                 parts.insert(0, str(Path(prefix) / "bin"))
         except (OSError, subprocess.SubprocessError):
             pass
-
     env["PATH"] = os.pathsep.join(parts + [env.get("PATH", "")])
-    env.update(opam_env("ct-verification"))
+    env.update(opam_env("ct-verification", env))
     return env
 
 
-def opam_env(switch: str) -> dict:
-    """Read the pinned opam switch's environment.
-
-    The bash version did `eval "$(opam env ...)"`, which is exactly the kind of
-    thing not to port literally. `--shell=sh` forces a predictable output format
-    regardless of the user's shell, and the result is parsed rather than
-    executed.
-
-    Failure is not fatal: the switch is only needed for the local-dev path. In
-    CI, Aeneas is built statically via nix and carries no opam dependency.
-    """
+def opam_env(switch: str, env: dict) -> dict:
+    """Parse `opam env` output rather than eval'ing it. An absent switch is not fatal."""
     try:
         r = subprocess.run(
             ["opam", "env", f"--switch={switch}", "--shell=sh", "--set-switch"],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, timeout=30, env=env)
     except (OSError, subprocess.SubprocessError):
         return {}
     if r.returncode != 0:
         return {}
-
     out = {}
     for line in r.stdout.splitlines():
         m = re.match(r"([A-Za-z_][A-Za-z0-9_]*)='(.*)'; export \1;\s*$", line)
         if m:
-            # opam escapes a literal quote as '\'' inside its single-quoted value.
             out[m.group(1)] = m.group(2).replace("'\\''", "'")
     return out
 
 
-def raise_stack_limit() -> str:
-    """Raise RLIMIT_STACK so Charon's deep recursion does not segfault.
-
-    Set in this process; children inherit it. Reported rather than silently
-    swallowed, because if it fails the symptom is a target dying by SIGSEGV with
-    an empty log, which looks like a Charon bug rather than a sandbox limit.
-    """
-    want = STACK_KB * 1024
+def raise_stack_limit(stack_kb: int) -> str:
+    """Raise RLIMIT_STACK; children inherit it."""
+    want = stack_kb * 1024
     soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
     if hard != resource.RLIM_INFINITY:
         want = min(want, hard)
@@ -147,198 +97,144 @@ def raise_stack_limit() -> str:
         return f"WARNING: could not raise stack limit ({e}); Charon may segfault"
 
 
-# --------------------------------------------------------------------------
-# scope.toml
-# --------------------------------------------------------------------------
+# --- scope.toml -----------------------------------------------------------
 
-def parse_scope(scope: Path, out: Path):
-    """scope.toml -> per-target argument files, targets.tsv, proves.tsv.
-
-    Done once, in one place, with validation. scope.toml's override semantics
-    (`opaque` replaces [defaults].opaque, `opaque_extra` always appends) are
-    easy to get subtly wrong, and a mistake there surfaces as a mysterious
-    200-error Aeneas log two hours later rather than as an error here.
-
-    Arguments are written one per line rather than space-joined. That removes
-    the "patterns must not contain spaces" rule the bash version imposed, makes
-    the exact Charon invocation for any target inspectable afterwards
-    (`cat OUT/args/<name>.txt`), and is what gap-report.py reads back to split
-    the trusted surface into "boundary we chose" versus "toolchain limitation".
-    """
+def parse_scope(scope: Path, out: Path, root: Path):
+    """scope.toml -> per-target argument files, targets.tsv, proves.tsv."""
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
     (out / "args").mkdir(parents=True, exist_ok=True)
-
     targets, proves, seen = [], [], set()
 
     for t in data.get("target", []):
-        # Every artifact path derives from `name`, so a duplicate silently
-        # overwrites the first target's llbc, Lean and logs. Eleven targets
-        # already share the crate `zk-sdk`, which is the default when `name` is
-        # omitted, so this is easy to hit as scope.toml grows.
         name = t.get("name") or t["crate"].replace("/", "-")
+        # Every artifact path derives from `name`; a duplicate silently clobbers.
         if name in seen:
             sys.exit(f"scope.toml: duplicate target name {name!r}")
         seen.add(name)
 
         args = []
-
-        # --start-from: EXACTLY the roots of the translation. Everything
-        # reachable from these is translated; everything else stays external.
-        # This is what bounds each llbc.
         for p in t.get("start_from", []):
+            # Charon comma-splits this flag's value itself.
             if "," in p:
-                sys.exit(f"scope.toml [{name}]: Charon comma-splits --start-from; "
-                         f"{p!r} must not contain ','")
+                sys.exit(f"scope.toml [{name}]: {p!r} must not contain ','")
             args += ["--start-from", p]
-
-        # opaque  - translate the signature, not the body; the item becomes an
-        #           axiom in *External_Template.lean, i.e. trusted surface.
-        # exclude - do not translate at all. Only safe when nothing transparent
-        #           references the item.
-        # include - force back to transparent under a wider opaque pattern.
-        #           Required for ADTs the translated code CONSTRUCTS: opaque
-        #           construction crashes Aeneas for the whole target
-        #           (docs/issues/aeneas-opaque-adt-construction-crash.md).
         for key in ("opaque", "exclude", "include"):
             for p in t.get(key, defaults.get(key, [])) + t.get(key + "_extra", []):
                 args += ["--" + key, p]
-
         (out / "args" / f"{name}.txt").write_text("".join(a + "\n" for a in args))
-        targets.append((t.get("status", ""), t["repo"], t["crate"], name))
 
-        # `proves` maps theorem ids (docs/full-proposal.md A1-B3) to source
-        # items, so the report can answer "which theorems does this run
-        # unblock" - the question the freeze gate asks. Targets carrying only a
-        # `track` label show up as unmapped, deliberately visible: that mapping
-        # has to be pinned before the freeze too.
+        targets.append(dict(status=t.get("status", ""), repo=t["repo"],
+                            crate=t["crate"], name=name,
+                            dest=check_dest(t.get("dest", ""), name, root)))
         for pr in t.get("proves", []):
-            proves.append((name, pr.get("theorem", "?"), pr.get("item", "")))
+            proves.append(dict(name=name, theorem=pr.get("theorem", "?"),
+                               item=pr.get("item", "")))
 
-    write_tsv(out / "targets.tsv", targets)
-    write_tsv(out / "proves.tsv", proves)
+    gap_report.write_tsv(out, "targets.tsv", targets)
+    gap_report.write_tsv(out, "proves.tsv", proves)
     return targets
 
 
-def write_tsv(path: Path, rows):
-    path.write_text("".join("\t".join(map(str, r)) + "\n" for r in rows))
+def check_dest(dest: str, name: str, root: Path) -> str:
+    """Reject a `dest` that escapes the repo; scope.toml should not write anywhere."""
+    if not dest:
+        return ""
+    p = (root / dest).resolve()
+    if root not in p.parents and p != root:
+        sys.exit(f"scope.toml [{name}]: dest {dest!r} is outside the repo")
+    return dest
 
 
-# --------------------------------------------------------------------------
-# Running the tools
-# --------------------------------------------------------------------------
+# --- running the tools ----------------------------------------------------
 
 def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
-    """Run one tool, capture its output, return (returncode, seconds).
-
-    stdin is /dev/null: cargo reads stdin under some conditions, and a
-    subprocess that consumes the driver's input is a classic and very
-    hard-to-diagnose failure.
-
-    The return code is returned, not discarded. On POSIX a negative value means
-    the process was killed by that signal - which is how a Charon stack overflow
-    presents, and it is invisible if you only look for a non-zero exit.
-    """
+    """Run one tool; a negative code means killed by signal."""
     t0 = time.time()
     try:
         with log.open("wb") as fh:
+            # stdin from /dev/null: cargo otherwise eats the driver's input.
             p = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                                stdout=fh, stderr=subprocess.STDOUT)
         rc = p.returncode
     except OSError as e:
-        # The tool could not be launched at all - missing vendor crate directory,
-        # binary not executable, and so on. That is a failure of ONE target, not
-        # of the run: the remaining fourteen still have useful information. Write
-        # the reason into the log so the report attributes it correctly, and use
-        # 127 (the shell's "command not found") as the recorded code.
+        # Missing vendor dir or unexecutable binary: one target fails, not the run.
         log.write_text(f"extract.py: could not run {cmd[0]}: {e}\n")
         rc = 127
     return rc, int(time.time() - t0)
 
 
 def describe_rc(rc: int) -> str:
-    if rc < 0:
-        try:
-            nm = signal.Signals(-rc).name
-        except ValueError:
-            nm = "unknown"
-        extra = " - likely stack overflow" if -rc in (signal.SIGSEGV, signal.SIGBUS) else ""
-        return f"killed by {nm}{extra}"
-    return f"exit {rc}"
+    if rc >= 0:
+        return f"exit {rc}"
+    try:
+        nm = signal.Signals(-rc).name
+    except ValueError:
+        nm = "unknown"
+    hint = " - likely stack overflow" if -rc in (signal.SIGSEGV, signal.SIGBUS) else ""
+    return f"killed by {nm}{hint}"
 
 
 def extract_one(name, repo, crate, root, out, charon, aeneas, env):
-    """Extract a single target. Returns the run.tsv row."""
+    """Extract one target into OUT. Returns (run.tsv row, number of Lean files)."""
     llbc = out / f"{name}.llbc"
     dest = out / name
-
-    # Clear BOTH before the run. If only the llbc were cleared, a failed Charon
-    # re-run would leave the previous run's Lean in place and the target would
-    # look healthy on every downstream check.
+    # Clear both: a stale Lean dir from a previous run would look like success.
     llbc.unlink(missing_ok=True)
     shutil.rmtree(dest, ignore_errors=True)
 
-    args = ["--preset=aeneas"] + (out / "args" / f"{name}.txt").read_text().split("\n")
-    args = [a for a in args if a]
+    args = [a for a in (out / "args" / f"{name}.txt").read_text().split("\n") if a]
 
-    # Charon runs inside the crate so cargo resolves the same graph the build
-    # would. `-- --locked` forwards to cargo: the graph must resolve exactly as
-    # the committed Cargo.lock, or the extraction is not reproducible and the
-    # pinned zk-sdk lineage guarantee is void.
+    # `-- --locked`: the crate graph must resolve exactly as the committed Cargo.lock.
     crc, csec = run_tool(
-        [str(charon), "cargo"] + args + ["--dest-file", str(llbc), "--", "--locked"],
+        [str(charon), "cargo", "--preset=aeneas"] + args
+        + ["--dest-file", str(llbc), "--", "--locked"],
         out / f"charon-{name}.log", env, cwd=root / "vendor" / repo / crate)
 
     arc, asec = "-", 0
     if llbc.exists():
         dest.mkdir(parents=True, exist_ok=True)
-        # -split-files makes Aeneas emit Types/Funs separately AND, crucially,
-        # *External_Template.lean for every opaque or unresolvable item. Those
-        # templates ARE the trusted surface: every `axiom` in them is something
-        # the development assumes rather than proves, and each needs a Step 2
-        # classification before the freeze.
+        # -split-files also emits *External_Template.lean: the trusted surface.
         arc, asec = run_tool(
             [str(aeneas), "-backend", "lean", "-split-files", str(llbc),
              "-dest", str(dest)],
             out / f"aeneas-{name}.log", env)
 
-    # Console verdict. Charon errors are non-fatal by design - it reports and
-    # continues, still emitting an llbc - so a zero exit does not mean no
-    # errors, and a non-zero exit does not mean no output. The filesystem is the
-    # ground truth for what came out; the exit code says how it ended.
+    # Charon errors are non-fatal, so the filesystem is the ground truth for output.
     n_lean = len(list(dest.glob("*.lean"))) if dest.is_dir() else 0
     if not llbc.exists():
         print(f"    FAIL charon ({describe_rc(crc)}): no llbc emitted")
     elif n_lean == 0:
         print(f"    FAIL aeneas ({describe_rc(arc)}): llbc present, no Lean emitted")
     else:
-        note = "" if crc == 0 and arc == 0 else f"  [charon {describe_rc(crc)}, aeneas {describe_rc(arc)}]"
+        note = "" if crc == 0 and arc == 0 else \
+            f"  [charon {describe_rc(crc)}, aeneas {describe_rc(arc)}]"
         print(f"    ok: {n_lean} Lean file(s){note}")
+    return run_row(name, crc, csec, arc, asec), n_lean
 
-    return (name, crc, csec, arc, asec)
+
+def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
+    """One run.tsv row, built against the schema gap_report defines."""
+    return dict(name=name, charon_rc=charon_rc, charon_secs=charon_secs,
+                aeneas_rc=aeneas_rc, aeneas_secs=aeneas_secs)
 
 
-# --------------------------------------------------------------------------
-# Publication
-# --------------------------------------------------------------------------
+def sync_dest(staging: Path, dest: Path):
+    """Copy the generated files into an in-repo dest, leaving hand-written ones alone."""
+    dest.mkdir(parents=True, exist_ok=True)
+    copied = [n for n in gap_report.GENERATED if (staging / n).exists()]
+    for n in copied:
+        shutil.copy2(staging / n, dest / n)
+    return copied
+
+
+# --- publication ----------------------------------------------------------
 
 def publish(out: Path, root: Path):
-    """Copy the inventory to its canonical home in docs/.
-
-    GAPS.md is committed so CI can diff it (docs/m0.md Step 6). The diagram is
-    copied next to the OUT_DIR copy as well, so the relative image link resolves
-    in both places.
-
-    Gated by the caller: publishing a partial run would overwrite the committed
-    full inventory with one where most targets read "not-run". Git would show
-    the diff, but it is an easy accidental commit.
-    """
+    """Copy the inventory to docs/"""
     docs = root / "docs"
     docs.mkdir(exist_ok=True)
     shutil.copy2(out / "GAPS.md", docs / "GAPS.md")
-    diagram = docs / "charon_aeneas_gap_resolution_chain.png"
-    if diagram.exists():
-        shutil.copy2(diagram, out / diagram.name)
     print(f"==> published {docs / 'GAPS.md'}")
 
 
@@ -348,8 +244,8 @@ def blockers(out: Path):
     if not path.exists():
         return []
     with path.open() as fh:
-        rows = list(csv.DictReader(fh, delimiter="\t"))
-    return [r["name"] for r in rows if r.get("verdict") in HARD_BLOCKERS]
+        return [r["name"] for r in csv.DictReader(fh, delimiter="\t")
+                if r.get("verdict") in gap_report.HARD_BLOCKERS]
 
 
 # --------------------------------------------------------------------------
@@ -359,38 +255,31 @@ def main() -> int:
     default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "ct-extract-full"
 
     ap = argparse.ArgumentParser(
-        description="Run Charon + Aeneas over the targets in verification/scope.toml.",
-        formatter_class=argparse.RawDescriptionHelpFormatter)
+        description="Run Charon + Aeneas over the targets in verification/scope.toml.")
     ap.add_argument("out_dir", nargs="?", default=str(default_out),
-                    help="output directory (default: a temp dir; llbcs are large "
-                         "and regenerable, so they do not live in the repo)")
+                    help="output directory (default: a temp dir; llbcs are large)")
     ap.add_argument("--only", default=os.environ.get("EXTRACT_ONLY", ""),
-                    help="comma-separated target names; others are recorded as "
-                         "'not run' rather than silently missing")
+                    help="comma-separated target names; others recorded as 'not run'")
     ap.add_argument("--strict", action="store_true",
                     default=os.environ.get("EXTRACT_STRICT") == "1",
-                    help=f"exit non-zero if any target's verdict is in "
-                         f"{sorted(HARD_BLOCKERS)} (for CI, once the expected set is green)")
+                    help=f"exit non-zero on any verdict in {sorted(gap_report.HARD_BLOCKERS)}")
+    ap.add_argument("--no-sync", action="store_true",
+                    help="do not copy generated files into targets' scope.toml `dest`")
     ap.add_argument("--publish", dest="publish", action="store_true", default=None,
-                    help="force copying GAPS.md to docs/ even after a partial run")
+                    help="copy GAPS.md to docs/ even after a partial run")
     ap.add_argument("--no-publish", dest="publish", action="store_false",
                     help="never copy GAPS.md to docs/")
     ap.add_argument("--dry-run", action="store_true",
-                    help="parse and validate scope.toml, write args/targets/proves, "
-                         "then stop without running any tool")
+                    help="validate scope.toml and write args, then stop")
     args = ap.parse_args()
 
     charon = root / "vendor/charon/bin/charon"
     aeneas = root / "vendor/aeneas/bin/aeneas"
     scope = root / "verification/scope.toml"
-    report = root / "scripts/gap-report.py"
 
-    # Fail early with an actionable message. A missing binary otherwise surfaces
-    # fifteen targets later as fifteen identical empty logs.
     for p, msg in ((charon, "run scripts/setup-toolchain.sh first"),
                    (aeneas, "run scripts/setup-toolchain.sh first"),
-                   (scope, f"missing {scope}"),
-                   (report, f"missing {report}")):
+                   (scope, f"missing {scope}")):
         if not p.exists():
             print(msg, file=sys.stderr)
             return 1
@@ -398,60 +287,64 @@ def main() -> int:
     out = Path(args.out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
 
-    targets = parse_scope(scope, out)
+    targets = parse_scope(scope, out, root)
     print("==> targets in scope.toml:")
-    for status, _, crate, name in targets:
-        print(f"    [{status:<12}] {name} ({crate})")
+    for t in targets:
+        arrow = f" -> {t['dest']}" if t["dest"] else ""
+        print(f"    [{t['status']:<12}] {t['name']} ({t['crate']}){arrow}")
     print()
 
     if args.dry_run:
-        print(f"==> dry run: scope.toml valid, {len(targets)} target(s), "
-              f"args written to {out / 'args'}")
+        print(f"==> dry run: scope.toml valid, {len(targets)} target(s)")
         return 0
 
-    env = build_env(root)
-    print(f"==> {raise_stack_limit()}")
-
-    # Materialises vendor/ at the commits pinned in repos.lock and applies the
-    # committed patches under patches/. Idempotent; fast when already present.
+    env = build_env()
+    print(f"==> {raise_stack_limit(65520)}")
     subprocess.run([str(root / "scripts/fetch-repos.sh")], check=True, env=env)
 
     only = {n for n in args.only.split(",") if n}
-    rows, ran, skipped_by_filter = [], 0, 0
+    rows, ran, filtered = [], 0, 0
 
-    for status, repo, crate, name in targets:
-        # `blocked` and `out-of-scope` are first-class states, not omissions -
-        # they appear in the report so the inventory is complete by construction.
+    for t in targets:
+        status, repo, crate = t["status"], t["repo"], t["crate"]
+        name, dest = t["name"], t["dest"]
+        # `blocked` and `out-of-scope` are states, not omissions; they stay in the report.
         if status != "extracting":
-            rows.append((name, f"skip:{status}", 0, "-", 0))
+            rows.append(run_row(name, f"skip:{status}"))
             print(f"==> skip ({status}): {name}")
             continue
         if only and name not in only:
-            rows.append((name, "notrun", 0, "-", 0))
+            rows.append(run_row(name, "notrun"))
             print(f"==> not run (--only): {name}")
-            skipped_by_filter += 1
+            filtered += 1
             continue
+
         print(f"==> extract: {name}")
-        rows.append(extract_one(name, repo, crate, root, out, charon, aeneas, env))
+        row, n_lean = extract_one(name, repo, crate, root, out, charon, aeneas, env)
+        rows.append(row)
         ran += 1
 
-    write_tsv(out / "run.tsv", rows)
+        # Only sync a successful extraction: a failed one must not wipe the model.
+        if dest and n_lean and not args.no_sync:
+            print(f"    synced to {dest}: {', '.join(sync_dest(out / name, root / dest))}")
+        elif dest and not n_lean:
+            print(f"    not synced to {dest}: no Lean emitted")
+
+    gap_report.write_tsv(out, "run.tsv", rows)
 
     print()
-    subprocess.run([sys.executable, str(report), str(out)], check=True)
+    gap_report.main(out)
     print(f"==> models in {out}/<target>/")
     print(f"==> report  {out}/GAPS.md   (summary: {out}/summary.tsv)")
 
-    # A run is complete when no target was filtered out. Only a complete run may
-    # overwrite the committed inventory; --publish forces it, --no-publish
-    # forbids it.
-    complete = skipped_by_filter == 0 and ran > 0
+    # Only a complete run may overwrite the committed inventory.
+    complete = filtered == 0 and ran > 0
     do_publish = complete if args.publish is None else args.publish
     if do_publish:
         publish(out, root)
     elif args.publish is None:
-        print(f"==> not published: partial run ({skipped_by_filter} target(s) "
-              f"filtered out). Use --publish to override.")
+        print(f"==> not published: partial run ({filtered} filtered out). "
+              f"Use --publish to override.")
 
     if args.strict:
         bad = blockers(out)
