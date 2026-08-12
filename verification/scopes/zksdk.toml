@@ -1,0 +1,135 @@
+# Track A: solana-zk-sdk cryptography (repo zk-elgamal-proof, crate zk-sdk).
+#
+#     scripts/extract.py --scope zksdk
+#
+# Field reference: ./README.md
+
+description = "Track A: zk-sdk encryption, transcript, sigma proofs, range proof"
+
+[defaults]
+# curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
+opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
+          "zeroize::_", "core::_", "alloc::_"]
+# serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
+exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-pedersen"
+status = "extracting"
+start_from = ["crate::encryption::pedersen"]
+proves = [
+  { theorem = "A1.1", item = "Pedersen::with, PedersenCommitment" },
+  { theorem = "A1.2", item = "pedersen binding reduction" },
+]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-elgamal"
+status = "extracting"
+start_from = ["crate::encryption::elgamal"]
+opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
+proves = [
+  { theorem = "A1.3", item = "ElGamalKeypair, ElGamalSecretKey" },
+  { theorem = "A1.4", item = "ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log)" },
+]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-auth-encryption"
+status = "extracting"
+start_from = ["crate::encryption::auth_encryption", "crate::encryption::derivation"]
+proves = [{ theorem = "A1.5", item = "AeKey / KDF (deterministic, version-domain-separated)" }]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-transcript"
+status = "extracting"
+start_from = ["crate::transcript"]
+proves = [
+  { theorem = "A1.6", item = "challenge is a function of the absorbed sequence" },
+  { theorem = "A1.7", item = "validate_and_append_point: identity rejected" },
+  { theorem = "A1.8", item = "challenge_scalar: unbiased wide reduction" },
+]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-ct-ct-equality"
+status = "extracting"
+start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
+proves = [{ theorem = "A2.1", item = "CiphertextCiphertextEqualityProof::verify" }]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-ct-commitment-equality"
+status = "extracting"
+start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
+proves = [
+  { theorem = "A2.2", item = "CiphertextCommitmentEqualityProof::verify" },
+  { theorem = "A3.1", item = "soundness extractor (same proof)" },
+]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-percentage-with-cap"
+status = "extracting"
+start_from = ["crate::sigma_proofs::percentage_with_cap"]
+proves = [
+  { theorem = "A2.3", item = "PercentageWithCapProof::verify" },
+  { theorem = "A3.3", item = "soundness extractor (same proof)" },
+]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-pubkey-validity"
+status = "extracting"
+start_from = ["crate::sigma_proofs::pubkey_validity"]
+proves = [{ theorem = "A2.4", item = "PubkeyValidityProof::verify" }]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-zero-ciphertext"
+status = "extracting"
+start_from = ["crate::sigma_proofs::zero_ciphertext"]
+proves = [{ theorem = "A2.5", item = "ZeroCiphertextProof::verify" }]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-batched-grouped-validity"
+status = "extracting"
+start_from = ["crate::sigma_proofs::batched_grouped_ciphertext_validity"]
+proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify" }]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-grouped-validity"
+status = "extracting"
+start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
+proves = [
+  { theorem = "A2.7", item = "GroupedCiphertext{2,3}HandlesValidityProof::verify" },
+  { theorem = "A3.2", item = "soundness extractor (handles_3)" },
+]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+name = "zksdk-range-proof"
+status = "extracting"
+start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
+# ADTs constructed by range_proof code (fields are plain data). Validated 2026-07-19:
+# docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()
+# workaround there (Charon bug, docs/issues/charon-cloned-mismatched-trait-clause.md).
+include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
+           "curve25519_dalek::ristretto::CompressedRistretto"]
+proves = [{ theorem = "A2.8", item = "RangeProof::verify" }]

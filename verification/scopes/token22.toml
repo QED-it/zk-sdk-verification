@@ -1,0 +1,62 @@
+# Track B: the token-2022 confidential-transfer path.
+#
+#     scripts/extract.py --scope token22
+#
+# Field reference: ./README.md
+
+description = "Track B: token-2022 confidential transfer path"
+
+[defaults]
+opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
+          "zeroize::_", "core::_", "alloc::_"]
+exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
+
+[[target]]
+repo = "token-2022"
+crate = "confidential/proof-extraction"
+name = "proof-extraction"
+status = "extracting"
+opaque = []
+start_from = ["crate"]
+proves = [
+  { theorem = "B1.1", item = "instruction (decode_proof_instruction: sysvar-path context)" },
+  { theorem = "B1.2", item = "instruction (context_state: account-path context)" },
+  { theorem = "B1.3", item = "transfer::TransferProofContext::verify_and_extract" },
+  { theorem = "B1.4", item = "transfer_with_fee::TransferWithFeeProofContext::verify_and_extract" },
+  { theorem = "B1.5", item = "mint::MintProofContext::verify_and_extract" },
+  { theorem = "B1.6", item = "burn::BurnProofContext::verify_and_extract" },
+  { theorem = "B1.7", item = "withdraw::WithdrawProofContext::verify_and_extract" },
+]
+
+[[target]]
+repo = "token-2022"
+crate = "confidential/ciphertext-arithmetic"
+name = "ciphertext-arithmetic"
+status = "extracting"
+opaque = []
+track = "B2"                                   # encrypted-balance arithmetic (feeds the state machine)
+start_from = ["crate"]
+
+[[target]]
+repo = "token-2022"
+crate = "program"
+name = "token-2022-program"
+status = "extracting"
+track = "B2, B3"                               # CT state machine, gating, composed invariants
+# Needs the host-build fixes extract-full.sh applies (spl-pod swap, [patch], crate-type).
+# The per-extension `process_instruction` dispatchers overflow Charon's stack even at 64MB
+# (upstream bug); they are thin match dispatch - excluded, to be specified directly.
+exclude_extra = ["crate::extension::confidential_transfer::processor::process_instruction",
+                 "crate::extension::confidential_transfer_fee::processor::process_instruction",
+                 "crate::extension::confidential_mint_burn::processor::process_instruction"]
+start_from = ["crate::extension::confidential_transfer",
+              "crate::extension::confidential_transfer_fee",
+              "crate::extension::confidential_mint_burn"]
+
+[[target]]
+repo = "token-2022"
+crate = "confidential/proof-generation"
+name = "proof-generation"
+status = "out-of-scope"
+reason = "client-side; proposal verifies only that its encodings are consistent, not the process"
+start_from = ["crate"]

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-scripts/extract.py - M0 Step 2: run the source under verification through
+scripts/extract.py: Run the source under verification through
 Charon + Aeneas, and regenerate the translation-gap inventory.
 
-    scripts/extract.py [OUT_DIR] [options]
+    scripts/extract.py --scope NAME [OUT_ROOT] [options]
 
 PIPELINE
 --------
-  verification/scope.toml   the source of truth for WHAT is translated
+  verification/scopes/<NAME>.toml   the source of truth for WHAT is translated
           |
           v  (parsed once, into per-target argument files)
   Charon (rustc driver)  ->  OUT/<target>.llbc       low-level borrow calculus
@@ -19,8 +19,17 @@ PIPELINE
           v
   scripts/gap_report.py  ->  GAPS.md + summary.tsv
 
-Aeneas always writes to OUT/<target>/. A target with `dest` in scope.toml then
-gets its generated files copied into that in-repo directory, leaving any
+SCOPES
+------
+A scope is one named extraction. One run extracts one scope.
+
+The scope IS the namespace: OUT above means OUT_ROOT/<NAME>/, and every artifact
+of the run lands under it - llbcs, logs, per-target Lean, the handover TSVs, the
+report. Target names, and therefore every artifact path, are only unique within
+a scope.
+
+Aeneas always writes to OUT/<target>/. A target with `dest` in the scope file
+then gets its generated files copied into that in-repo directory, leaving any
 hand-written files there untouched.
 
 gap_report.py is imported so that verdicts and the blocker set
@@ -42,8 +51,12 @@ from pathlib import Path
 
 import gap_report
 
+# Where --scope looks. One file per extraction, each must be self-contained
+SCOPE_DIR = "verification/scopes"
+
 
 # --- environment ----------------------------------------------------------
+
 
 def build_env() -> dict:
     """PATH for the pinned nightly and Lean, plus the opam switch Aeneas needs."""
@@ -52,8 +65,9 @@ def build_env() -> dict:
     if sys.platform == "darwin" and shutil.which("brew"):
         # Homebrew's bin is absent from a non-login shell's PATH.
         try:
-            prefix = subprocess.run(["brew", "--prefix"], capture_output=True,
-                                    text=True, timeout=30).stdout.strip()
+            prefix = subprocess.run(
+                ["brew", "--prefix"], capture_output=True, text=True, timeout=30
+            ).stdout.strip()
             if prefix:
                 parts.insert(0, str(Path(prefix) / "bin"))
         except (OSError, subprocess.SubprocessError):
@@ -68,7 +82,11 @@ def opam_env(switch: str, env: dict) -> dict:
     try:
         r = subprocess.run(
             ["opam", "env", f"--switch={switch}", "--shell=sh", "--set-switch"],
-            capture_output=True, text=True, timeout=30, env=env)
+            capture_output=True,
+            text=True,
+            timeout=30,
+            env=env,
+        )
     except (OSError, subprocess.SubprocessError):
         return {}
     if r.returncode != 0:
@@ -96,56 +114,178 @@ def raise_stack_limit(stack_kb: int) -> str:
         return f"WARNING: could not raise stack limit ({e}); Charon may segfault"
 
 
-# --- scope.toml -----------------------------------------------------------
+# --- scope selection ------------------------------------------------------
+
+
+def scope_files(root: Path):
+    """Every scope file, sorted. The set --scope chooses from."""
+    d = root / SCOPE_DIR
+    return sorted(d.glob("*.toml")) if d.is_dir() else []
+
+
+def scope_path(ref: str, root: Path) -> Path:
+    """`--scope zksdk` -> verification/scopes/zksdk.toml.
+
+    A file name or path is also accepted.
+    """
+    cands = (
+        [Path(ref), root / ref]
+        if ref.endswith(".toml")
+        else [root / SCOPE_DIR / f"{ref}.toml"]
+    )
+    for c in cands:
+        if c.is_file():
+            return c.resolve()
+    sys.exit(f"no such scope {ref!r}. Available: {scope_names(root)}")
+
+
+def scope_names(root: Path) -> str:
+    """Comma-separated scope names, for error messages and --help."""
+    return ", ".join(p.stem for p in scope_files(root)) or f"none in {SCOPE_DIR}/"
+
+
+def rel(p: Path, root: Path) -> str:
+    """Repo-relative path for printing; absolute if it lies outside the repo."""
+    return str(p.relative_to(root)) if root in p.parents else str(p)
+
+
+def list_scopes(root: Path) -> int:
+    """Print the available scopes."""
+    files = scope_files(root)
+    if not files:
+        print(f"no scope files in {root / SCOPE_DIR}", file=sys.stderr)
+        return 1
+    print(f"==> scopes in {SCOPE_DIR}/")
+    for f in files:
+        data = tomllib.loads(f.read_text())
+        ts = data.get("target", [])
+        run = len([t for t in ts if t.get("status") == "extracting"])
+        print(
+            f"    {f.stem:<20} [{run:>2} extracting/{len(ts):<2}] "
+            f"{data.get('description', '')}"
+        )
+    return 0
+
+
+# --- one scope file -------------------------------------------------------
+
 
 def parse_scope(scope: Path, out: Path, root: Path):
-    """scope.toml -> per-target argument files, targets.tsv, proves.tsv."""
+    """One scope file -> per-target argument files, targets.tsv, proves.tsv, scope.tsv."""
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
     (out / "args").mkdir(parents=True, exist_ok=True)
-    targets, proves, seen = [], [], set()
+    # Destinations claimed by the OTHER scope files, resolved once up front.
+    claims = dest_claims(scope, root)
+    targets, proves, seen, dests = [], [], set(), {}
 
     for t in data.get("target", []):
         name = t.get("name") or t["crate"].replace("/", "-")
-        # Every artifact path derives from `name`; a duplicate silently clobbers.
         if name in seen:
-            sys.exit(f"scope.toml: duplicate target name {name!r}")
+            sys.exit(f"{scope.name}: duplicate target name {name!r}")
         seen.add(name)
 
         args = []
         for p in t.get("start_from", []):
             # Charon comma-splits this flag's value itself.
             if "," in p:
-                sys.exit(f"scope.toml [{name}]: {p!r} must not contain ','")
+                sys.exit(f"{scope.name} [{name}]: {p!r} must not contain ','")
             args += ["--start-from", p]
         for key in ("opaque", "exclude", "include"):
             for p in t.get(key, defaults.get(key, [])) + t.get(key + "_extra", []):
                 args += ["--" + key, p]
         (out / "args" / f"{name}.txt").write_text("".join(a + "\n" for a in args))
 
-        targets.append(dict(status=t.get("status", ""), repo=t["repo"],
-                            crate=t["crate"], name=name,
-                            dest=check_dest(t.get("dest", ""), name, root)))
+        dest = check_dest(t.get("dest", ""), name, scope, root, claims, dests)
+        if dest:
+            dests[dest] = name
+
+        targets.append(
+            dict(
+                status=t.get("status", ""),
+                repo=t["repo"],
+                crate=t["crate"],
+                name=name,
+                dest=dest,
+            )
+        )
         for pr in t.get("proves", []):
-            proves.append(dict(name=name, theorem=pr.get("theorem", "?"),
-                               item=pr.get("item", "")))
+            proves.append(
+                dict(name=name, theorem=pr.get("theorem", "?"), item=pr.get("item", ""))
+            )
 
     gap_report.write_tsv(out, "targets.tsv", targets)
     gap_report.write_tsv(out, "proves.tsv", proves)
+    # Which scope produced this output dir.
+    gap_report.write_tsv(
+        out,
+        "scope.tsv",
+        [
+            dict(
+                name=scope.stem,
+                path=rel(scope, root),
+                description=data.get("description", ""),
+            )
+        ],
+    )
     return targets
 
 
-def check_dest(dest: str, name: str, root: Path) -> str:
-    """Reject a `dest` that escapes the repo; scope.toml should not write anywhere."""
+def dest_claims(scope: Path, root: Path) -> dict:
+    """dest -> "<file> [<target>]" for every scope file except this one.
+
+    `dest` is the one output path a scope does not namespace: it is in-repo by
+    design. Two scopes writing the same directory would make the committed model
+    depend on which ran last, so the claim is checked across all scope files.
+    """
+    claims = {}
+    for f in scope_files(root):
+        if f.resolve() == scope:
+            continue
+        try:
+            data = tomllib.loads(f.read_text())
+        except tomllib.TOMLDecodeError as e:
+            # An unparseable file must not block this run;
+            print(f"warning: {rel(f, root)}: cannot check dest ({e})", file=sys.stderr)
+            continue
+        for t in data.get("target", []):
+            d = t.get("dest", "")
+            if d:
+                who = t.get("name") or t.get("crate", "?").replace("/", "-")
+                claims.setdefault(d, f"{f.name} [{who}]")
+    return claims
+
+
+def check_dest(
+    dest: str, name: str, scope: Path, root: Path, claims: dict, dests: dict
+) -> str:
+    """Validate a `dest`: inside the repo, and claimed by no other target.
+
+    Three ways this fails:
+      - outside the repo: a scope file should not be able to write anywhere
+      - claimed by another scope file: last run wins, invisibly
+      - claimed twice in this file: same, within one run
+    """
     if not dest:
         return ""
     p = (root / dest).resolve()
     if root not in p.parents and p != root:
-        sys.exit(f"scope.toml [{name}]: dest {dest!r} is outside the repo")
+        sys.exit(f"{scope.name} [{name}]: dest {dest!r} is outside the repo")
+    if dest in claims:
+        sys.exit(
+            f"{scope.name} [{name}]: dest {dest!r} is also claimed by "
+            f"{claims[dest]}"
+        )
+    if dest in dests:
+        sys.exit(
+            f"{scope.name} [{name}]: dest {dest!r} is already used by "
+            f"target {dests[dest]!r} in this scope"
+        )
     return dest
 
 
 # --- running the tools ----------------------------------------------------
+
 
 def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
     """Run one tool; a negative code means killed by signal."""
@@ -153,8 +293,14 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
     try:
         with log.open("wb") as fh:
             # stdin from /dev/null: cargo otherwise eats the driver's input.
-            p = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-                               stdout=fh, stderr=subprocess.STDOUT)
+            p = subprocess.run(
+                cmd,
+                cwd=cwd,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=fh,
+                stderr=subprocess.STDOUT,
+            )
         rc = p.returncode
     except OSError as e:
         # Missing vendor dir or unexecutable binary: one target fails, not the run.
@@ -178,7 +324,7 @@ def describe_rc(rc) -> str:
 
 
 def extract_one(name, repo, crate, root, out, charon, aeneas, env):
-    """Extract one target into OUT. Returns (run.tsv row, number of Lean files)."""
+    """Extract one target into OUT. Returns (run.tsv row, console note)."""
     llbc = out / f"{name}.llbc"
     dest = out / name
     # Clear both: a stale Lean dir from a previous run would look like success.
@@ -189,29 +335,50 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
 
     # `-- --locked`: the crate graph must resolve exactly as the committed Cargo.lock.
     crc, csec = run_tool(
-        [str(charon), "cargo", "--preset=aeneas"] + args
+        [str(charon), "cargo", "--preset=aeneas"]
+        + args
         + ["--dest-file", str(llbc), "--", "--locked"],
-        out / f"charon-{name}.log", env, cwd=root / "vendor" / repo / crate)
+        out / f"charon-{name}.log",
+        env,
+        cwd=root / "vendor" / repo / crate,
+    )
 
     arc, asec = "-", 0
     if llbc.exists():
         dest.mkdir(parents=True, exist_ok=True)
         # -split-files also emits *External_Template.lean: the trusted surface.
         arc, asec = run_tool(
-            [str(aeneas), "-backend", "lean", "-split-files", str(llbc),
-             "-dest", str(dest)],
-            out / f"aeneas-{name}.log", env)
+            [
+                str(aeneas),
+                "-backend",
+                "lean",
+                "-split-files",
+                str(llbc),
+                "-dest",
+                str(dest),
+            ],
+            out / f"aeneas-{name}.log",
+            env,
+        )
 
     # The verdict comes from gap_report so it is computed in exactly one place.
-    note = "" if crc == 0 and arc == 0 else \
-        f"  [charon {describe_rc(crc)}, aeneas {describe_rc(arc)}]"
+    note = (
+        ""
+        if crc == 0 and arc == 0
+        else f"  [charon {describe_rc(crc)}, aeneas {describe_rc(arc)}]"
+    )
     return run_row(name, crc, csec, arc, asec), note
 
 
 def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
     """One run.tsv row, built against the schema gap_report defines."""
-    return dict(name=name, charon_rc=charon_rc, charon_secs=charon_secs,
-                aeneas_rc=aeneas_rc, aeneas_secs=aeneas_secs)
+    return dict(
+        name=name,
+        charon_rc=charon_rc,
+        charon_secs=charon_secs,
+        aeneas_rc=aeneas_rc,
+        aeneas_secs=aeneas_secs,
+    )
 
 
 def sync_dest(staging: Path, dest: Path):
@@ -225,75 +392,138 @@ def sync_dest(staging: Path, dest: Path):
 
 # --- publication ----------------------------------------------------------
 
-def publish(out: Path, root: Path):
-    """Copy the inventory to docs/"""
-    docs = root / "docs"
-    docs.mkdir(exist_ok=True)
-    shutil.copy2(out / "GAPS.md", docs / "GAPS.md")
-    print(f"==> published {docs / 'GAPS.md'}")
+
+def publish(out: Path, root: Path, scope_name: str):
+    """Copy this scope's inventory to docs/gaps/<scope>.md"""
+    docs = root / "docs" / "gaps"
+    docs.mkdir(parents=True, exist_ok=True)
+    dst = docs / f"{scope_name}.md"
+    shutil.copy2(out / "GAPS.md", dst)
+    print(f"==> published {dst}")
 
 
 def blockers(records: dict):
     """Targets whose verdict means no usable model."""
-    return [n for n, r in records.items()
-            if r["verdict"] in gap_report.HARD_BLOCKERS]
+    return [n for n, r in records.items() if r["verdict"] in gap_report.HARD_BLOCKERS]
 
 
 # --------------------------------------------------------------------------
 
+
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
-    default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "ct-extract-full"
+    default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "ct-extract"
 
     ap = argparse.ArgumentParser(
-        description="Run Charon + Aeneas over the targets in verification/scope.toml.")
-    ap.add_argument("out_dir", nargs="?", default=str(default_out),
-                    help="output directory (default: a temp dir; llbcs are large)")
-    ap.add_argument("--only", default=os.environ.get("EXTRACT_ONLY", ""),
-                    help="comma-separated target names; others recorded as 'not run'")
-    ap.add_argument("--strict", action="store_true",
-                    default=os.environ.get("EXTRACT_STRICT") == "1",
-                    help=f"exit non-zero on any verdict in {sorted(gap_report.HARD_BLOCKERS)}")
-    ap.add_argument("--no-sync", action="store_true",
-                    help="do not copy generated files into targets' scope.toml `dest`")
-    ap.add_argument("--publish", dest="publish", action="store_true", default=None,
-                    help="copy GAPS.md to docs/ even after a partial run")
-    ap.add_argument("--no-publish", dest="publish", action="store_false",
-                    help="never copy GAPS.md to docs/")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="validate scope.toml and write args, then stop")
+        description="Run Charon + Aeneas over the targets in one "
+        f"{SCOPE_DIR}/ scope file."
+    )
+    ap.add_argument(
+        "out_dir",
+        nargs="?",
+        default=str(default_out),
+        help="output ROOT; this run writes to OUT_DIR/<scope>/ "
+        "(default: a temp dir; llbcs are large)",
+    )
+    ap.add_argument(
+        "--scope",
+        metavar="NAME",
+        default=os.environ.get("EXTRACT_SCOPE", ""),
+        help=f"which extraction to run: a file stem in {SCOPE_DIR}/, "
+        f"or a path to a scope file. Required.",
+    )
+    ap.add_argument(
+        "--list-scopes", action="store_true", help="print the available scopes and exit"
+    )
+    ap.add_argument(
+        "--only",
+        default=os.environ.get("EXTRACT_ONLY", ""),
+        help="comma-separated target names within the scope; "
+        "others recorded as 'not run'",
+    )
+    ap.add_argument(
+        "--strict",
+        action="store_true",
+        default=os.environ.get("EXTRACT_STRICT") == "1",
+        help=f"exit non-zero on any verdict in {sorted(gap_report.HARD_BLOCKERS)}",
+    )
+    ap.add_argument(
+        "--no-sync",
+        action="store_true",
+        help="do not copy generated files into targets' `dest`",
+    )
+    ap.add_argument(
+        "--publish",
+        dest="publish",
+        action="store_true",
+        default=None,
+        help="copy GAPS.md to docs/gaps/ even after a partial run",
+    )
+    ap.add_argument(
+        "--no-publish",
+        dest="publish",
+        action="store_false",
+        help="never copy GAPS.md to docs/gaps/",
+    )
+    ap.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate the scope and write args, then stop " "(no toolchain needed)",
+    )
     args = ap.parse_args()
 
-    charon = root / "vendor/charon/bin/charon"
-    aeneas = root / "vendor/aeneas/bin/aeneas"
-    scope = root / "verification/scope.toml"
+    if args.list_scopes:
+        return list_scopes(root)
+    # No default scope: silently extracting the wrong set of targets is a long
+    # wait for the wrong answer.
+    if not args.scope:
+        print(f"--scope is required. Available: {scope_names(root)}", file=sys.stderr)
+        return 2
 
-    for p, msg in ((charon, "run scripts/setup-toolchain.sh first"),
-                   (aeneas, "run scripts/setup-toolchain.sh first"),
-                   (scope, f"missing {scope}")):
-        if not p.exists():
-            print(msg, file=sys.stderr)
-            return 1
+    scope = scope_path(args.scope, root)
 
-    out = Path(args.out_dir).resolve()
+    # The scope is the namespace: everything this run writes lives under `out`,
+    # except a target's in-repo `dest` and docs/gaps/<scope>.md.
+    out = Path(args.out_dir).resolve() / scope.stem
     out.mkdir(parents=True, exist_ok=True)
 
     targets = parse_scope(scope, out, root)
-    print("==> targets in scope.toml:")
+
+    only = {n for n in args.only.split(",") if n}
+    unknown = only - {t["name"] for t in targets}
+    if unknown:
+        print(
+            f"--only: no such target(s) in {scope.stem}: " + ", ".join(sorted(unknown)),
+            file=sys.stderr,
+        )
+        return 2
+
+    print(f"==> scope {scope.stem} ({rel(scope, root)})")
+    print(f"==> output {out}")
     for t in targets:
         arrow = f" -> {t['dest']}" if t["dest"] else ""
-        print(f"    [{t['status']:<12}] {t['name']} ({t['crate']}){arrow}")
+        mark = "" if not only or t["name"] in only else "  (filtered out)"
+        print(f"    [{t['status']:<12}] {t['name']} ({t['crate']}){arrow}{mark}")
     print()
 
     if args.dry_run:
-        print(f"==> dry run: scope.toml valid, {len(targets)} target(s)")
+        print(
+            f"==> dry run: {rel(scope, root)} valid, {len(targets)} target(s), "
+            f"args in {out / 'args'}"
+        )
         return 0
+
+    charon = root / "vendor/charon/bin/charon"
+    aeneas = root / "vendor/aeneas/bin/aeneas"
+    for p in (charon, aeneas):
+        if not p.exists():
+            print(f"missing {p}: run scripts/setup-toolchain.sh first", file=sys.stderr)
+            return 1
 
     env = build_env()
     print(f"==> {raise_stack_limit(65520)}")
     subprocess.run([str(root / "scripts/fetch-repos.sh")], check=True, env=env)
 
-    only = {n for n in args.only.split(",") if n}
     rows, records, ran, filtered = [], {}, 0, 0
 
     for t in targets:
@@ -323,7 +553,9 @@ def main() -> int:
         # Only sync a usable extraction: a failed one must not wipe the model.
         usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
         if dest and usable and not args.no_sync:
-            print(f"    synced to {dest}: {', '.join(sync_dest(out / name, root / dest))}")
+            print(
+                f"    synced to {dest}: {', '.join(sync_dest(out / name, root / dest))}"
+            )
         elif dest and not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
@@ -335,20 +567,25 @@ def main() -> int:
     print(f"==> models in {out}/<target>/")
     print(f"==> report  {out}/GAPS.md   (summary: {out}/summary.tsv)")
 
-    # Only a complete run may overwrite the committed inventory.
+    # Only a complete run of this scope may overwrite its committed inventory.
     complete = filtered == 0 and ran > 0
     do_publish = complete if args.publish is None else args.publish
     if do_publish:
-        publish(out, root)
+        publish(out, root, scope.stem)
     elif args.publish is None:
-        print(f"==> not published: partial run ({filtered} filtered out). "
-              f"Use --publish to override.")
+        print(
+            f"==> not published: partial run ({filtered} filtered out). "
+            f"Use --publish to override."
+        )
 
     if args.strict:
         bad = blockers(records)
         if bad:
-            print(f"!! --strict: {len(bad)} target(s) produced no usable model: "
-                  + ", ".join(bad), file=sys.stderr)
+            print(
+                f"!! --strict: {len(bad)} target(s) in {scope.stem} produced "
+                f"no usable model: " + ", ".join(bad),
+                file=sys.stderr,
+            )
             return 1
     return 0
 

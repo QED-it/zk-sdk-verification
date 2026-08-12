@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-scripts/gap_report.py - turn an extraction run into an internal WIP M0 gap inventory.
+Turn an extraction run into the team's (internal) gap inventory.
 
     Usage: scripts/gap_report.py OUT_DIR
 
-Reads what scripts/extract.py left in OUT_DIR (targets.tsv, proves.tsv,
-run.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
+Reads what scripts/extract.py left in OUT_DIR (scope.tsv, targets.tsv,
+proves.tsv, run.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
 
-    OUT_DIR/GAPS.md      the inventory, for the freeze
+    OUT_DIR/GAPS.md      the internal inventory
     OUT_DIR/summary.tsv  one row per target, stable and diffable
 
-Runnable on its own against a finished run.
+OUT_DIR is one scope's output (extract.py writes OUT_ROOT/<scope>/), so a
+report covers exactly one scope.
+
+This script is runnable on its own against a finished run.
 """
 
 import re
@@ -24,13 +27,13 @@ from pathlib import Path
 class Verdict(StrEnum):
     """Outcome of one target. The value is what lands in summary.tsv."""
 
-    CLEAN = "clean"          # Lean emitted, no errors
-    PARTIAL = "partial"      # Lean emitted, with holes
-    STUB = "stub"            # files emitted, every definition is a sorry
-    NO_LEAN = "no-lean"      # Aeneas produced nothing
-    NO_LLBC = "no-llbc"      # Charon produced nothing
-    NOT_RUN = "not-run"      # filtered out by --only
-    SKIPPED = "skip"         # written as skip:<scope.toml status>
+    CLEAN = "clean"  # Lean emitted, no errors
+    PARTIAL = "partial"  # Lean emitted, with holes
+    STUB = "stub"  # files emitted, every definition is a sorry
+    NO_LEAN = "no-lean"  # Aeneas produced nothing
+    NO_LLBC = "no-llbc"  # Charon produced nothing
+    NOT_RUN = "not-run"  # filtered out by --only
+    SKIPPED = "skip"  # written as skip:<status from the scope file>
 
     @classmethod
     def skipped(cls, status: str) -> str:
@@ -51,18 +54,35 @@ VERDICT_HELP = {
 }
 
 # The files Aeneas generates.
-GENERATED = ("Types.lean", "Funs.lean",
-             "TypesExternal_Template.lean", "FunsExternal_Template.lean")
+GENERATED = (
+    "Types.lean",
+    "Funs.lean",
+    "TypesExternal_Template.lean",
+    "FunsExternal_Template.lean",
+)
 
 # Handover files between extract.py and this script.
 TSV_COLUMNS = {
+    # One row: which scope file produced this output dir.
+    "scope.tsv": ["name", "path", "description"],
     "targets.tsv": ["status", "repo", "crate", "name", "dest"],
     "proves.tsv": ["name", "theorem", "item"],
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
-    "summary.tsv": ["name", "status", "llbc_bytes", "lean_files", "defs",
-                    "sorry_defs", "charon_errors", "aeneas_errors",
-                    "skipped_bodies", "axioms", "ax_chosen", "ax_unclassified",
-                    "verdict"],
+    "summary.tsv": [
+        "name",
+        "status",
+        "llbc_bytes",
+        "lean_files",
+        "defs",
+        "sorry_defs",
+        "charon_errors",
+        "aeneas_errors",
+        "skipped_bodies",
+        "axioms",
+        "ax_chosen",
+        "ax_unclassified",
+        "verdict",
+    ],
 }
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -80,38 +100,37 @@ AXIOM_NAME = re.compile(r"^axiom\s+([A-Za-z0-9_.]+)")
 def opaque_patterns(args_file: Path):
     """The --opaque patterns extract.py passed to Charon for one target.
 
-    Read back out of the per-target argument file rather than re-parsing
-    scope.toml, so the report classifies against the flags that were actually
-    used. If scope.toml changed after the run, this stays honest about the run.
+    Read back out of the per-target argument file, not the scope file, so the
+    report classifies against the flags the run actually used.
     """
     if not args_file.exists():
         return []
     lines = args_file.read_text().splitlines()
-    return [lines[i + 1] for i, ln in enumerate(lines)
-            if ln == "--opaque" and i + 1 < len(lines)]
+    return [
+        lines[i + 1]
+        for i, ln in enumerate(lines)
+        if ln == "--opaque" and i + 1 < len(lines)
+    ]
 
 
 def charon_pattern_to_regex(pat: str) -> re.Pattern:
     """Translate a Charon name pattern into a matcher for an Aeneas axiom name.
 
-    Charon writes paths with '::' and uses '_' as a segment wildcard
-    ("curve25519_dalek::_" means anything in that crate). Aeneas writes the same
-    paths with '.' ("curve25519_dalek.scalar.Scalar.as_bytes"), so separators
-    need translating as well as wildcards.
+    Charon uses '::' and '_' as a segment wildcard; Aeneas writes the same paths
+    with '.', so separators and wildcards both need translating.
 
-    Two deliberate approximations, both erring towards "chosen":
-      - a trailing '_' matches any depth below that point, not one segment
-      - a leading 'crate' matches any first segment, because scope.toml says
-        "crate" while Aeneas emits the real crate name (solana_zk_sdk), and the
-        directory-name-to-crate-name mapping is not recoverable here.
-    Erring towards "chosen" is the safe direction: that bucket is the one a
-    reviewer reads line by line, so a misclassification surfaces rather than
-    hiding in the tail.
+    Two approximations, both erring towards "chosen" (7a), which is the bucket a
+    reviewer reads line by line - so a misclassification surfaces:
+      - trailing '_' matches any depth, not one segment
+      - leading 'crate' matches any first segment (the scope file says "crate",
+        Aeneas emits the real crate name, and the mapping is not recoverable here)
     """
     segs = pat.split("::")
     parts = []
     for i, s in enumerate(segs):
-        parts.append(r"[^.]+" if (s == "_" or (i == 0 and s == "crate")) else re.escape(s))
+        parts.append(
+            r"[^.]+" if (s == "_" or (i == 0 and s == "crate")) else re.escape(s)
+        )
     if segs[-1] == "_":
         parts[-1] = r".*"
     return re.compile(r"^" + r"\.".join(parts) + r"(\.|$)")
@@ -128,11 +147,8 @@ def read_log(path: Path):
 def error_kind(msg: str) -> str:
     """Collapse an Aeneas error to its class, without destroying identifiers.
 
-    Two normalisations, both narrow:
-      - a quoted name is the instance, not the kind ('...foo::bar' -> '...')
-      - everything after the first colon is instance detail
-        ("Invalid input for unop: cast<...>" -> "Invalid input for unop")
-    Digits are left alone, so curve25519 stays curve25519.
+    A quoted name is the instance, not the kind; everything after the first colon
+    is instance detail. Digits are left alone, so curve25519 stays curve25519.
     """
     m = re.sub(r"'[^']*'", "'…'", msg.strip())
     return m.split(":")[0].strip()
@@ -143,7 +159,9 @@ DECL = re.compile(
     r"^(?:@\[[^\]]*\]\s*)?"
     r"(?:(?:private|protected|noncomputable|partial|unsafe|divergent)\s+)*"
     r"(def|theorem|abbrev|instance|inductive|structure|axiom)\s+"
-    r"([A-Za-z0-9_.\u00ab\u00bb']+)", re.M)
+    r"([A-Za-z0-9_.\u00ab\u00bb']+)",
+    re.M,
+)
 
 # Aeneas writes an untranslatable body as a standalone `sorry` line, or `:= sorry`.
 SORRY = re.compile(r"^[ \t]*sorry[ \t]*$|:=[ \t]*sorry\b", re.M)
@@ -152,9 +170,9 @@ SORRY = re.compile(r"^[ \t]*sorry[ \t]*$|:=[ \t]*sorry\b", re.M)
 def count_defs(txt: str):
     """Return (n_defs, defs containing a sorry, extra sorry lines).
 
-    Blocks run from one top-level declaration to the next, not from one doc
-    comment to the next: consecutive defs without a `/--` header would otherwise
-    merge into a single block, undercounting defs and misattributing sorries.
+    Blocks run declaration-to-declaration, not doc-comment-to-doc-comment:
+    consecutive defs without a `/--` header would merge, undercounting defs and
+    misattributing sorries.
     """
     marks = [(m.start(), m.group(1), m.group(2)) for m in DECL.finditer(txt)]
     n_defs, names, total = 0, [], len(SORRY.findall(txt))
@@ -192,9 +210,8 @@ def read_tsv(out: Path, name: str):
 def scan_target(out: Path, target: dict, run: dict) -> dict:
     """Everything the report knows about one target.
 
-    Split out of main() so extract.py can call it immediately after each
-    target runs and print a structured line, instead of the pipeline
-    counting Lean files itself.
+    Split out of main() so extract.py can call it immediately after each target
+    runs and print a structured line.
     """
     status, repo, crate, name = (target[k] for k in ("status", "repo", "crate", "name"))
     llbc = out / f"{name}.llbc"
@@ -214,10 +231,9 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
             if part:
                 aeneas_msgs.append(part)
 
-    skipped_bodies = sorted({
-        m.group(1) for msg in aeneas_msgs
-        for m in [IGNORED_BODY.search(msg)] if m
-    })
+    skipped_bodies = sorted(
+        {m.group(1) for msg in aeneas_msgs for m in [IGNORED_BODY.search(msg)] if m}
+    )
 
     # *External_Template.lean is where Aeneas names everything it couldn't translate
     axioms = []
@@ -226,14 +242,13 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
             if ln.startswith("axiom "):
                 axioms.append(ln.strip())
 
-    # Split the trusted surface by WHY the item is external. Everything
-    # arrives as an `axiom`, but there are 2 main classifications:
-    #   chosen       - matches an --opaque pattern from scope.toml, i.e. we
-    #                  decided not to translate it. Deliberate boundary.
-    #   unclassified - everything else. E.g. Aeneas could not handle the
-    #                  construct, or Charon had no body to give it.
-    rxs = [charon_pattern_to_regex(p)
-           for p in opaque_patterns(out / "args" / f"{name}.txt")]
+    # Split the trusted surface by WHY the item is external:
+    #   chosen       - matches an --opaque pattern, i.e. a deliberate boundary
+    #   unclassified - everything else (Aeneas gap, or no body available)
+    rxs = [
+        charon_pattern_to_regex(p)
+        for p in opaque_patterns(out / "args" / f"{name}.txt")
+    ]
     ax_chosen, ax_other = [], []
     for a in sorted(set(axioms)):
         m = AXIOM_NAME.match(a)
@@ -248,7 +263,6 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         n_defs += d
         sorry_names += s_names
         bare_sorry += bare
-
 
     if status != "extracting":
         verdict = Verdict.skipped(status)
@@ -266,15 +280,21 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         verdict = Verdict.CLEAN
 
     return dict(
-        status=status, repo=repo, crate=crate, verdict=verdict,
+        status=status,
+        repo=repo,
+        crate=crate,
+        verdict=verdict,
         llbc_bytes=llbc.stat().st_size if llbc.exists() else 0,
         lean_files=lean_files,
-        n_defs=n_defs, sorry_names=sorted(sorry_names), bare_sorry=bare_sorry,
+        n_defs=n_defs,
+        sorry_names=sorted(sorry_names),
+        bare_sorry=bare_sorry,
         charon_errors=charon_errors,
         aeneas_msgs=aeneas_msgs,
         skipped_bodies=skipped_bodies,
         axioms=sorted(set(axioms)),
-        ax_chosen=ax_chosen, ax_other=ax_other,
+        ax_chosen=ax_chosen,
+        ax_other=ax_other,
         charon_secs=run.get("charon_secs", "0"),
         aeneas_secs=run.get("aeneas_secs", "0"),
     )
@@ -296,89 +316,99 @@ def main(out_dir=None, records=None) -> int:
     """Render the report. `records` skips a re-scan when the pipeline already did one."""
     out = Path(out_dir or sys.argv[1]).resolve()
 
+    meta = read_tsv(out, "scope.tsv")
     targets = read_tsv(out, "targets.tsv")
     proves = read_tsv(out, "proves.tsv")
     runs = {r["name"]: r for r in read_tsv(out, "run.tsv")}
 
+    # extract.py writes to OUT_ROOT/<scope>/, so the directory name is the scope
+    # name - the fallback for an output dir made by hand or before scope.tsv.
+    scope_name = meta[0]["name"] if meta else out.name
+
     # Fill in anything the caller did not scan (skipped and not-run targets),
-    # and order by scope.toml so the inventory is complete however it was invoked.
+    # and order by the scope file so the inventory is complete however invoked.
     records = dict(records or {})
     for t in targets:
         records.setdefault(t["name"], scan_target(out, t, runs.get(t["name"], {})))
     by_target = {t["name"]: records[t["name"]] for t in targets}
 
     # ---- summary.tsv --------------------------------------------------------
-    # This is the file the CI can diff on to catch a regression
-    # (docs/m0.md Step 6 proposes committing extraction output and
-    # running `git diff --exit-code`).
-    write_tsv(out, "summary.tsv", [dict(
-        name=name, status=t["status"], llbc_bytes=t["llbc_bytes"],
-        lean_files=len(t["lean_files"]), defs=t["n_defs"],
-        sorry_defs=len(t["sorry_names"]), charon_errors=len(t["charon_errors"]),
-        aeneas_errors=len(t["aeneas_msgs"]), skipped_bodies=len(t["skipped_bodies"]),
-        axioms=len(t["axioms"]), ax_chosen=len(t["ax_chosen"]),
-        ax_unclassified=len(t["ax_other"]), verdict=t["verdict"],
-    ) for name, t in by_target.items()])
+    # The file CI can diff to catch a regression (docs/m0.md Step 6). No scope
+    # column: one output dir is one scope.
+    write_tsv(
+        out,
+        "summary.tsv",
+        [
+            dict(
+                name=name,
+                status=t["status"],
+                llbc_bytes=t["llbc_bytes"],
+                lean_files=len(t["lean_files"]),
+                defs=t["n_defs"],
+                sorry_defs=len(t["sorry_names"]),
+                charon_errors=len(t["charon_errors"]),
+                aeneas_errors=len(t["aeneas_msgs"]),
+                skipped_bodies=len(t["skipped_bodies"]),
+                axioms=len(t["axioms"]),
+                ax_chosen=len(t["ax_chosen"]),
+                ax_unclassified=len(t["ax_other"]),
+                verdict=t["verdict"],
+            )
+            for name, t in by_target.items()
+        ],
+    )
 
     # ---- GAPS.md ------------------------------------------------------------
     L = []
     w = L.append
 
-    w("# Translation-gap inventory")
+    w(f"# Gaps - scope `{scope_name}`")
     w("")
-    w("Generated by `scripts/gap_report.py` from a `scripts/extract.py` run.")
-    w("Scope is `verification/scope.toml`; classification lives in `docs/m0.md`.")
-    w("")
-    w("Each gap below is still **unclassified**. M0 Step 2 requires every one to be")
-    w("marked *axiomatized* (backed by differential tests against reference vectors)")
-    w("or *hand-modeled* (with a refinement proof obligation back to source), and the")
-    w("classification frozen with Solana before A1/B1 begin.")
+    w("Generated by `scripts/gap_report.py`; classification in `docs/m0.md`.")
     w("")
 
-    # Section 1: the run itself. This has to come first - every count below is
-    # meaningless for a target that emitted no Lean.
     w("## 1. Run summary")
     w("")
     # Legend generated from the enum so it cannot drift from the verdicts used.
-    w("`verdict`: " + "; ".join(f"`{v}` = {h}" for v, h in VERDICT_HELP.items()) + ".")
+    w("Verdicts: " + "; ".join(f"`{v}` = {h}" for v, h in VERDICT_HELP.items()) + ".")
+    w(
+        "Hard blockers (no usable model): "
+        + ", ".join(f"`{v}`" for v in sorted(HARD_BLOCKERS))
+        + "."
+    )
+    w("A `sorry` body is a name with no model, so real coverage is `defs - sorry`.")
     w("")
-    w("Hard blockers (no usable model): "
-      + ", ".join(f"`{v}`" for v in sorted(HARD_BLOCKERS)) + ".")
-    w("")
-    w("`defs` counts emitted definitions; `sorry` counts those whose body Aeneas could")
-    w("not fill. A definition with a `sorry` body is a name with no model - it is not")
-    w("output, it only looks like output. Read `defs - sorry` as the real coverage.")
-    w("")
-    w("| Target | llbc (byte size) | Lean (nb files) | defs | sorry | Charon err | Aeneas err | Skipped fns | Axioms | Verdict |")
+    w(
+        "| Target | llbc | Lean files | defs | sorry | Charon err | Aeneas err | Skipped fns | Axioms | Verdict |"
+    )
     w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
     for name, t in by_target.items():
         size = f"{t['llbc_bytes']/1e6:.1f}M" if t["llbc_bytes"] else "-"
-        w("| `{}` | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
-            name, size, len(t["lean_files"]), t["n_defs"], len(t["sorry_names"]),
-            len(t["charon_errors"]), len(t["aeneas_msgs"]),
-            len(t["skipped_bodies"]), len(t["axioms"]), t["verdict"]))
+        w(
+            "| `{}` | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                name,
+                size,
+                len(t["lean_files"]),
+                t["n_defs"],
+                len(t["sorry_names"]),
+                len(t["charon_errors"]),
+                len(t["aeneas_msgs"]),
+                len(t["skipped_bodies"]),
+                len(t["axioms"]),
+                t["verdict"],
+            )
+        )
     w("")
 
-    blocked = [n for n, t in by_target.items()
-               if t["verdict"] in HARD_BLOCKERS]
+    blocked = [n for n, t in by_target.items() if t["verdict"] in HARD_BLOCKERS]
     if blocked:
-        w("**Hard blockers (no Lean emitted): " + ", ".join(f"`{n}`" for n in blocked) + "**")
-        w("")
-        w("Every theorem these targets claim is unreachable until they emit. Known")
-        w("causes: the Aeneas opaque-ADT construction crash (fix by `include`-ing the")
-        w("constructed plain-data ADT) and the Charon `.cloned()` trait-clause mismatch")
-        w("(fatal - Aeneas dies on the llbc). Both in `docs/issues/`.")
+        w("**No usable model: " + ", ".join(f"`{n}`" for n in blocked) + "** - every")
+        w("theorem they claim is unreachable. Known causes in `docs/issues/`: the")
+        w("Aeneas opaque-ADT construction crash (`include` the plain-data ADT) and the")
+        w("Charon `.cloned()` trait-clause mismatch (fatal on the llbc).")
         w("")
 
-    # Section 2: theorem reachability. This is the reason the report exists: the
-    # freeze gate asks what is provable, not what is broken.
     w("## 2. Theorem coverage")
-    w("")
-    w("From each target's `proves` in `scope.toml`. A theorem is only in play if its")
-    w("target emitted Lean **and** the specific item it names has a body. The second")
-    w("half is not machine-checked - `proves.item` is prose, not a Charon path - so the")
-    w("skipped-function list is printed alongside for manual cross-reference. Pinning")
-    w("`proves` to machine-checkable item paths is a freeze-agenda item.")
     w("")
     w("| Theorem | Target | Verdict | Item |")
     w("| --- | --- | --- | --- |")
@@ -388,26 +418,19 @@ def main(out_dir=None, records=None) -> int:
         w(f"| {theorem} | `{name}` | {v} | {item} |")
     w("")
 
-    unmapped = [n for n, t in by_target.items()
-                if t["status"] == "extracting" and not any(p["name"] == n for p in proves)]
+    unmapped = [
+        n
+        for n, t in by_target.items()
+        if t["status"] == "extracting" and not any(p["name"] == n for p in proves)
+    ]
     if unmapped:
-        w("Targets with no `proves` mapping yet: " + ", ".join(f"`{n}`" for n in unmapped)
-          + ". These carry only a `track` label; the theorem-to-item mapping must be")
-        w("pinned before the freeze.")
+        w("No `proves` mapping yet: " + ", ".join(f"`{n}`" for n in unmapped) + ".")
         w("")
 
-    # Section 3: functions with no model. The most directly actionable list -
-    # each of these is a named function that reached Aeneas and came out empty.
     w("## 3. Functions with no model")
     w("")
-    w("A target can look healthy on file count while the exact function a theorem is about has no body.")
-    w("This is because Aeneas processes a target function by function. When it hits something it cannot")
-    w("translate in one function, it does not abandon the whole target. It reports the error, drops that")
-    w("function, and carries on. Ignoring the body of 'X' because of previous error is Aeneas telling us:")
-    w("X exists as a name, but it has no definition. So, file count in the Aeneas target folder (where")
-    w("Aeneas writes the generated Lean from the LLBC) is a bad proxy for coverage of the extraction pipeline.")
-    w("A target can emit four files and still be missing the one function a theorem is about, so we need to")
-    w("track which theorems are excluded in the target.")
+    w("Names that exist with no definition. `skipped` = body dropped after an error,")
+    w("`stub` = emitted as `sorry`.")
     w("")
     any_skipped = False
     for name, t in by_target.items():
@@ -420,18 +443,16 @@ def main(out_dir=None, records=None) -> int:
         for fn in t["sorry_names"]:
             w(f"- stub: `{fn}`")
         if t["bare_sorry"] > len(t["sorry_names"]):
-            w(f"- plus {t['bare_sorry'] - len(t['sorry_names'])} bare `sorry` in "
-              "field positions - Aeneas could not complete a trait instance, so "
-              "those fields have no definition at all and the file will not parse")
+            w(
+                f"- plus {t['bare_sorry'] - len(t['sorry_names'])} bare `sorry` in field "
+                "positions - an incomplete trait instance, so the file will not parse"
+            )
         w("")
     if not any_skipped:
         w("_None._")
         w("")
 
-    # Section 4: Charon-level gaps, with the actual messages. Counts alone were
-    # not enough to act on - Charon errors are non-fatal, so the message is the
-    # only way to know whether the emitted llbc is trustworthy.
-    w("## 4. Charon-level gaps")
+    w("## 4. Charon errors")
     w("")
     any_charon = False
     for name, t in by_target.items():
@@ -446,22 +467,24 @@ def main(out_dir=None, records=None) -> int:
         w("_None._")
         w("")
 
-    # Section 5: Aeneas gaps, per target first and rolled up second.
-    w("## 5. Aeneas-level gaps, by target")
+    w("## 5. Aeneas errors, by target")
     w("")
+    any_aeneas = False
     for name, t in by_target.items():
         if not t["aeneas_msgs"]:
             continue
+        any_aeneas = True
         w(f"### `{name}` - {len(t['aeneas_msgs'])} error(s)")
         for k, c in Counter(error_kind(m) for m in t["aeneas_msgs"]).most_common():
             w(f"- {c:4d}  {k}")
         w("")
+    if not any_aeneas:
+        w("_None._")
+        w("")
 
-    w("## 6. Aeneas gap kinds, all targets")
+    w("## 6. Aeneas error kinds, all targets")
     w("")
-    w("The same errors rolled up. `targets` is the number of distinct targets a kind")
-    w("appears in - a kind hitting one target is a local fix, a kind hitting twelve is")
-    w("a single root cause and worth an upstream issue.")
+    w("`Targets` = distinct targets an error kind hits.")
     w("")
     w("| Count | Targets | Kind |")
     w("| ---: | ---: | --- |")
@@ -475,31 +498,17 @@ def main(out_dir=None, records=None) -> int:
     for k, c in total.most_common():
         w(f"| {c} | {len(spread[k])} | {k} |")
     w("")
-    w(f"**Total: {sum(total.values())} error(s) across "
-      f"{len([t for t in by_target.values() if t['status'] == 'extracting'])} extracting targets.**")
+    w(
+        f"**Total: {sum(total.values())} error(s) across "
+        f"{len([t for t in by_target.values() if t['status'] == 'extracting'])} extracting targets.**"
+    )
     w("")
 
-    # Section 7: the trusted surface. This is the part that outlives M0 - it
-    # feeds Spec/Curve.lean (Step 3) and Assumption.lean (Step 4).
     w("## 7. Trusted surface: external items to supply")
     w("")
-    w("Every line is an `axiom` in a `*External_Template.lean`, i.e. something the")
-    w("development will **assume** rather than prove. This list is the input to")
-    w("`Spec/Curve.lean` (Step 3) and `Assumption.lean` (Step 4), and it is the list")
-    w("Solana signs off at the freeze. `needed by` shows which targets depend on each,")
-    w("so the cost of un-axiomatising any one of them is visible.")
-    w("")
-    w("Split by **why** the item is external, matched against the `--opaque`")
-    w("patterns each target actually ran with:")
-    w("")
-    w("- **Chosen boundary** - we told Charon not to translate it. The classification")
-    w("  question is only *what properties do we assert about it*, e.g. the curve")
-    w("  interface in `Spec/Curve.lean`.")
-    w("- **Unclassified** - not covered by any `opaque` pattern, so it is external")
-    w("  because the toolchain could not do better: an Aeneas language gap, or an")
-    w("  item with no body available (syscalls, extern). Each needs a decision:")
-    w("  axiomatize, hand-model, or fix upstream. **This is the list that carries")
-    w("  the M0 Step 2 work.**")
+    w("- **7a chosen** - matched an `--opaque` pattern the target ran with.")
+    w("- **7b unclassified** - external: the toolchain could do no better")
+    w("  (Aeneas gap, or no body: syscall, extern).")
     w("")
     users = defaultdict(set)
     chosen_in = defaultdict(set)
@@ -513,9 +522,8 @@ def main(out_dir=None, records=None) -> int:
         w("_None emitted - check that targets produced Lean at all._")
         w("")
     else:
-        # An item can be opaque-by-choice in one target and not in another (the
-        # Track B crates run with `opaque = []`). That is worth seeing rather
-        # than collapsing, so it gets its own bucket.
+        # An item can be opaque-by-choice in one target and not another (Track B
+        # crates run with `opaque = []`), so that gets its own bucket.
         chosen, mixed, other = [], [], []
         for a in sorted(users):
             if not chosen_in[a]:
@@ -530,8 +538,10 @@ def main(out_dir=None, records=None) -> int:
                 w(f"- `{a}`")
                 w(f"  - needed by: {', '.join('`'+n+'`' for n in sorted(users[a]))}")
                 if note_mixed:
-                    w(f"  - opaque by choice only in: "
-                      f"{', '.join('`'+n+'`' for n in sorted(chosen_in[a]))}")
+                    w(
+                        f"  - opaque by choice only in: "
+                        f"{', '.join('`'+n+'`' for n in sorted(chosen_in[a]))}"
+                    )
             w("")
 
         w(f"### 7a. Chosen boundary ({len(chosen)})")
@@ -545,26 +555,35 @@ def main(out_dir=None, records=None) -> int:
         if mixed:
             w(f"### 7c. Mixed ({len(mixed)})")
             w("")
-            w("Opaque by choice in some targets, external for another reason in others.")
-            w("Usually a `[defaults].opaque` entry that a Track B target overrides with")
-            w("`opaque = []`. Worth checking the two boundaries are meant to differ.")
+            w(
+                "Opaque by choice in some targets, external for another reason elsewhere -"
+            )
+            w(
+                "usually a `[defaults].opaque` entry a target overrides with `opaque = []`."
+            )
+            w("Check the two boundaries are meant to differ.")
             w("")
             emit(mixed, note_mixed=True)
 
-        w(f"**Total: {len(users)} external item(s) - "
-          f"{len(chosen)} chosen, {len(other)} unclassified, {len(mixed)} mixed.**")
+        w(
+            f"**Total: {len(users)} external item(s) - "
+            f"{len(chosen)} chosen, {len(other)} unclassified, {len(mixed)} mixed.**"
+        )
         w("")
 
-    # Stale directories from a previous scope.toml are reported, never deleted:
-    # silently removing output is the kind of surprise that costs an afternoon.
+    # Reported, never deleted: silently removing output costs an afternoon.
     known = {n for n in by_target} | {"args"}
-    stale = sorted(p.name for p in out.iterdir()
-                   if p.is_dir() and p.name not in known)
+    stale = sorted(p.name for p in out.iterdir() if p.is_dir() and p.name not in known)
     if stale:
         w("## 8. Stale output directories")
         w("")
-        w("Present in the output dir but not in `scope.toml`. Left in place, not")
-        w("deleted - remove by hand or use a fresh OUT_DIR.")
+        w(
+            f"In the output dir but not in scope `{scope_name}`. Left in place; remove by"
+        )
+        w(
+            "hand or use a fresh OUT_DIR. If these look like another scope's targets, two"
+        )
+        w("scopes were pointed at one directory.")
         w("")
         for s in stale:
             w(f"- `{s}`")
@@ -572,12 +591,14 @@ def main(out_dir=None, records=None) -> int:
 
     (out / "GAPS.md").write_text("\n".join(L) + "\n")
 
-    # Console summary: the two numbers worth seeing without opening the file.
+    # Console summary
     hard = len(blocked)
     unclassified = len([a for a in users if not chosen_in[a]]) if users else 0
-    print(f"==> report written: {len(by_target)} target(s), "
-          f"{sum(total.values())} Aeneas error(s), {len(users)} external item(s) "
-          f"({unclassified} unclassified), {hard} hard blocker(s)")
+    print(
+        f"==> report written [{scope_name}]: {len(by_target)} target(s), "
+        f"{sum(total.values())} Aeneas error(s), {len(users)} external item(s) "
+        f"({unclassified} unclassified), {hard} hard blocker(s)"
+    )
     return 0
 
 
