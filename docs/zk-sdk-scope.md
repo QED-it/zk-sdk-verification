@@ -1,0 +1,99 @@
+# Formal Verification of the Solana zk-sdk
+
+## Scope
+
+The base engagement establishes verifier correctness: the verifiers are functionally correct implementations of their documented checks. Cryptographic soundness (that an accepting proof implies knowledge of the witness), confidentiality (amount-hiding and zero-knowledge), and Bulletproofs soundness are carried as named assumptions. Soundness extractors and confidentiality are available as separately scoped work, listed under Not included below. The complete assumption set is enumerated and enforced mechanically.
+
+## Method
+
+Rust is translated to pure Lean models with Charon and Aeneas, pinned to exact versions and exact upstream commits. Theorem statements live in a human-only `Spec/` directory and are derived from the protocol math and documented design, never from the Rust, with each predicate annotated with its source. This is what guarantees the code is proven against the intended protocol rather than against itself. Proof construction is LLM-assisted where useful, with the Lean kernel checking every proof and CI guardrails (no `sorry`, an axiom whitelist) keeping the trusted surface exactly as enumerated. An executable instantiation of the specification is differentially tested against the running Rust and against independently verified Fiat-Crypto and HACL* vectors, including negative cases such as identity-point rejection.
+
+---
+
+# Milestones
+
+**Code under verification.** `solana-program/zk-elgamal-proof` (the `zk-sdk` encryption, sigma proofs, range proof, and transcript).
+
+**Proof artifact.** Lean 4 plus Mathlib. Rust is translated to Lean functional models with Charon/Aeneas. Theorem statements are human-written and reviewed, and proofs may come from any mix of humans, classical automation, and LLM agents, with the kernel as the judge.
+
+### M0 - Foundations
+
+The setup sufficient for the milestones. Charon/Aeneas pipeline over `zk-sdk/src/{encryption, sigma_proofs, range_proof, transcript}` with a translation-gap inventory. The two small axiomatized interfaces with their differential-test harnesses: `Spec/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication) and `Spec/Transcript.lean` (the transcript sponge and key-derivation hash, modeled as a deterministic sponge). `Assumption.lean`, the enumerated assumption set. The `Spec/` statement skeleton, compiling and stubbed, written under the provenance discipline above. CI guardrails in place.
+
+**Acceptance:** a clean pipeline run from pinned commits, all statement stubs compiling, both differential-test harnesses passing, guardrails demonstrated on seeded violations.
+
+### A1 - Encryption and transcript core
+
+Correctness of the primitives everything else rests on.
+
+| # | Statement |
+| --- | --- |
+| A1.1 | Pedersen correctness: `commit(x,r) = x·G + r·H`, with additive homomorphism |
+| A1.2 | Pedersen binding reduces to discrete log between `G` and `H` |
+| A1.3 | ElGamal keypair well-formedness (zero scalar rejected) |
+| A1.4 | ElGamal round-trip and the ciphertext homomorphism used downstream |
+| A1.5 | Key derivation is deterministic and version-domain-separated |
+| A1.6 | Transcript challenges are a function of the absorbed message sequence |
+| A1.7 | The identity point is rejected before absorption |
+| A1.8 | Challenge reduction is unbiased (64-byte wide reduction) |
+
+**Acceptance:** all eight closed and axiom-audited, and the executable spec passes the zk-sdk test vectors, including negative cases for identity rejection.
+
+### A2 - Sigma verifier correctness
+
+For each of the seven sigma verifiers: the verifier accepts exactly when the documented algebraic verification equations hold over the transcript-derived challenges, with identity guards in force, and honest proofs are accepted (completeness).
+
+| # | Statement |
+| --- | --- |
+| A2.1 | Ciphertext-commitment equality: correctness and completeness of `verify` (the proof that a ciphertext and a Pedersen commitment hide the same value) |
+| A2.2 | Ciphertext-ciphertext equality: correctness and completeness (two ciphertexts, possibly under different keys, encrypt the same value) |
+| A2.3 | Zero-ciphertext: correctness and completeness (a ciphertext encrypts zero) |
+| A2.4 | Grouped-ciphertext validity, 2 handles: correctness and completeness (a grouped ciphertext is well-formed for both decryption handles) |
+| A2.5 | Grouped-ciphertext validity, 3 handles: correctness and completeness (well-formedness including the auditor handle) |
+| A2.6 | Batched grouped-ciphertext validity: correctness and completeness of the batched form (both 2- and 3-handle variants) |
+| A2.7 | Percentage-with-cap: correctness and completeness (the fee relation: proved amount equals the stated percentage or the cap) |
+| A2.8 | Pubkey validity: correctness and completeness (the prover knows the secret key for a stated ElGamal pubkey) |
+
+**Acceptance:** all eight theorem pairs closed, each Lean model differentially tested against the Rust `verify` on the crate's proptest vectors.
+
+### A3 - Range-proof verifier correctness (optional)
+
+The Bulletproofs range-proof verifier, the single heaviest theorem in the engagement, offered as its own optional milestone to contain that risk. Functional correctness only: no Bulletproofs-soundness claim is made.
+
+| # | Statement |
+| --- | --- |
+| A3.1 | Verifier correctness: `verify` accepts exactly when the aggregated Bulletproofs verification equation (including the inner-product argument check) holds over the transcript-derived challenges |
+| A3.2 | Completeness: an honestly generated range proof for in-range values is accepted |
+| A3.3 | Bit-length enforcement: a bit-length vector whose sum does not match the aggregate proof size is rejected, covering aggregation of multiple values and non-power-of-two bit-lengths |
+| A3.4 | Batch-variant consistency: the u64 and u128 batched entry points enforce the same verification equation with their respective aggregate sizes |
+
+**Acceptance:** all four closed and axiom-audited, differential tests against the Rust verifier on u64 and u128 vectors, including rejecting cases for mismatched bit-length vectors.
+
+## Not included
+
+Listed for completeness and available as separately scoped engagements on request.
+
+**A4 - Soundness, capstone, and release.** Special-soundness extractors for the three CT-critical sigma protocols, the packaged top-level theorem, the auto-generated trust ledger, and the reproducible release build.
+
+**A5 - Confidentiality.** Twisted-ElGamal IND-CPA under DDH, optionally with honest-verifier zero-knowledge simulators.
+
+**A6 - Residual sigma soundness.** Extractors for the remaining four sigma protocols.
+
+## Assumptions - the enumerated trusted base
+
+**Cryptographic assumptions**, carried in `Assumption.lean`: soundness of all sigma protocols and of the Bulletproofs range proof (extractor work is out of the base scope), honest-verifier zero knowledge for all proofs, ElGamal amount-hiding under DDH, and Fiat-Shamir soundness in the random-oracle model.
+
+**Foundational trusted base:**
+
+- **Two small axiomatized interfaces**, differentially tested against independent implementations, not proven from source: `Spec/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication; tested against Fiat-Crypto and HACL* vectors) and `Spec/Transcript.lean` (the sponge underlying merlin and the sha3 key derivation, modeled as a deterministic sponge). Transcript theorems are proven relative to this model; their content is that the sdk absorbs the right data in the right order.
+- **The Charon+Aeneas translation**, pinned to exact tool versions and upstream commits, differentially tested - including the enumerated bindings that link each external call in the translated code to its axiomatized interface.
+- **Hand-modeled code** for source outside the supported Rust subset: a proven refinement where a translation exists, a differentially tested modeling claim where it does not, recorded per item in the M0 translation-gap inventory.
+- **The Lean kernel** and its three standard built-in axioms, the base of the axiom whitelist.
+
+**Excluded by scope, not by axiom:** `auth_encryption.rs` and `discrete_log.rs` sit on the owner-side storage and decryption paths and are unreachable from any `verify` call graph. No theorem depends on them, no axiom asserts anything about them, and they add nothing to the trusted base. A1.4's round-trip is accordingly stated at the group-element level, with discrete-log amount recovery outside it.
+
+Every delivered theorem's printed assumptions must draw only from this list; the CI axiom whitelist is its mechanical form, and CI fails on anything else.
+
+## Schedule and policy
+
+Three people, milestone-based. The milestones are strictly ordered M0, A1, A2, with A3 available after A2 if taken. A2's seven verifiers are independent units, so an overrun sheds an individual verifier to named-assumption status (its statement still ships) rather than slipping the milestone. Never reduced: the A1 transcript theorems and the equality and validity verifiers in A2, since these carry the CT-critical path.

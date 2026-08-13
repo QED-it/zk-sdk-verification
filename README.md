@@ -1,6 +1,12 @@
-# ct-verification
+# zk-sdk-verification
 
-Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no inflation, conservation, correct gating.
+Lean 4 proofs of **verifier correctness** for Solana's zk-sdk (`solana-program/zk-elgamal-proof`):
+the verifiers are functionally correct implementations of their documented algebraic checks.
+Soundness and confidentiality are named assumptions, not theorems.
+
+The scope of record is [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md): what is proven, what is
+assumed, the milestones (M0 -> A1 -> A2, with the range proof A3 optional), and the enumerated
+trusted base. Read it before this file.
 
 ## Pipeline
 
@@ -8,90 +14,88 @@ The Rust under verification is *translated* to Lean, not re-modelled by hand: Ch
 Rust to LLBC (borrows made explicit), Aeneas turns LLBC into pure Lean functions. The theorems
 are therefore about the source, and re-running the pipeline on a new commit re-derives the
 model instead of inviting drift. Whatever falls outside Aeneas's supported subset is not
-silently lost — it surfaces as a named hole, and each hole is resolved on the record:
+silently lost - it surfaces as a named hole, and each hole is resolved on the record:
 
 ![Charon/Aeneas gap-resolution chain](docs/charon_aeneas_gap_resolution_chain.png)
 
 *Axiomatized* items assert properties with no body, backed by differential testing against
 reference vectors; *hand-modelled* items get a Lean definition plus a refinement obligation
-back to the source. The complete classification is the M0 Step 2 deliverable, frozen with the
-Solana team before proof work begins, so the trust surface is a reviewed artifact rather than
-a residue.
+back to the source. The complete classification is the M0 translation-gap inventory, frozen
+with the Solana team before proof work begins, so the trust surface is a reviewed artifact
+rather than a residue.
 
-Two things make that work in practice.
+Three things make that work in practice.
 
 **The boundary is chosen up front.** Extraction starts from named items (Charon's
 `--start-from`) with the curve and runtime crates left opaque, so the cut lands at a clean type
 seam: `RistrettoPoint` stays an opaque type that `Spec/Curve.lean` can axiomatize as a group,
-and each target's LLBC stays small enough for Aeneas. Those selections currently live in the
-per-target extraction scripts; they are intended to become one committed scope file
-(`verification/scope.toml`) frozen alongside the gap classification.
+and each target's LLBC stays small enough for Aeneas. Those selections live in
+[`verification/scopes/`](verification/scopes/), frozen alongside the gap classification.
 
 **The holes come named.** Aeneas's `-split-files` emits `TypesExternal_Template.lean` /
 `FunsExternal_Template.lean` listing exactly what to supply. Filling them against the trusted
 interface types the generated model against `Spec/Curve.lean` rather than against fresh,
-disconnected axioms — the Pedersen example below walks that path end to end.
+disconnected axioms - the Pedersen example below walks that path end to end.
 
-**Both halves of the CT path enter the same way.** They ship very differently: token-2022's
-`confidential_transfer{,_fee,_mint_burn}` extensions are compiled to sBPF and deployed on-chain,
-while the zk-sdk verifiers are compiled natively into the validator as the ZK ElGamal Proof
-builtin and never see sBPF. The on-chain side links only the pod types and proof-data encodings,
-not the verifiers, so that encoding is the seam binding the two halves. Both enter the pipeline
-as Rust source, upstream of either compiler — which is why the compilers stay named assumptions
-rather than something the proofs cross.
+**No compiler is crossed.** The zk-sdk verifiers are compiled natively into the validator as
+the ZK ElGamal Proof builtin; they never see sBPF. The pipeline reads them as Rust source,
+upstream of that compiler, which is why the compiler stays a named assumption rather than
+something the proofs traverse.
 
 ```
-       token-2022                       zk-elgamal-proof
- confidential_transfer*                 zk-sdk verifiers
-    process_transfer,             twisted ElGamal, Pedersen, etc.
-  process_withdraw, etc.             native in the validator
- sBPF, deployed on-chain              (builtin, never sBPF)
-            │                                   │
-            │        shared pod types +         │
-            │       proof-data encodings        │
-            └─────────────────┬─────────────────┘
-                              ▼
-                       scope selection
-        named items in; curve + runtime crates opaque
-                              │
-                              │  charon
-                              ▼
-                            LLBC
-                              │  aeneas
-                              ▼
-            ┌─────────────────┴─────────────────┐
-            ▼                                   ▼
-  Types.lean, Funs.lean        {Types,Funs}External_Template.lean
-   the extracted model                   the named holes
-            │                                   │
-            │                    ┌──────────────┴──────────────┐
-            │                    ▼                             ▼
-            │               axiomatized                  hand-modelled
-            │           properties, no body            Lean definition +
-            │           differential-tested          refinement obligation
-            │                    └──────────────┬──────────────┘
-            │                                   ▼
-            │                       {Types,Funs}External.lean
-            │             filled against the trusted interface
-            │                                   │
-            │                                   ▼
-            │                         Spec/{Curve,..}.lean
-            │                          trusted interfaces
-            │                                   │
-            └─────────────────┬─────────────────┘
-                              ▼
-                  Bridge.lean, Spec/*.lean
-            extracted model  =  trusted interface
-          kernel-checked; the theorems build on it
+                          zk-elgamal-proof
+                          zk-sdk verifiers
+             encryption, sigma_proofs, range_proof, transcript
+              native in the validator (builtin, never sBPF)
+                                  │
+                                  ▼
+                           scope selection
+             named items in; curve + runtime crates opaque
+                                  │
+                                  │  charon
+                                  ▼
+                                LLBC
+                                  │  aeneas
+                                  ▼
+            ┌─────────────────────┴──────────────────┐
+            ▼                                        ▼
+  Types.lean, Funs.lean            {Types,Funs}External_Template.lean
+   the extracted model                        the named holes
+            │                                        │
+            │                        ┌───────────────┴──────────────┐
+            │                        ▼                              ▼
+            │                   axiomatized                   hand-modelled
+            │               properties, no body             Lean definition +
+            │               differential-tested           refinement obligation
+            │                        └───────────────┬──────────────┘
+            │                                        ▼
+            │                            {Types,Funs}External.lean
+            │                  filled against the trusted interface
+            │                                        │
+            │                                        ▼
+            │                        Spec/{Curve,Transcript}.lean
+            │                            trusted interfaces
+            │                                        │
+            └─────────────────────┬──────────────────┘
+                                  ▼
+                      Bridge.lean, Spec/*.lean
+                extracted model  =  trusted interface
+              kernel-checked; the theorems build on it
 ```
+
+`Spec/Curve.lean` and `Spec/Transcript.lean` are the only two axiomatized interfaces the scope
+admits: the Ristretto group with its scalar field, and the transcript sponge with the
+key-derivation hash. Everything else in the trusted base is either the Charon+Aeneas
+translation itself or a hand-modelled item recorded in the gap inventory.
 
 ## Layout
 
-- [`docs/`](docs/) - proposal and plans ([`docs/full-proposal.md`](docs/full-proposal.md), [`docs/m0.md`](docs/m0.md)).
+- [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
+  of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
 - [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - pinned, shallow checkouts of the source
-  under verification (`zk-elgamal-proof`, `token-2022`) and the verification toolchain
-  (`aeneas`, `charon`) into `vendor/` (gitignored); downloads are sha256-verified and the
-  committed [`patches/`](patches/) (host-build fixes, rationale in `docs/m0.md`) are applied on checkout.
+  under verification (`zk-elgamal-proof`) and the verification toolchain (`aeneas`, `charon`)
+  into `vendor/` (gitignored); downloads are sha256-verified and the committed
+  [`patches/`](patches/) (host-build fixes, rationale in `docs/m0.md`) are applied on checkout.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the spec. After this, `lake build` is fast.
@@ -145,6 +149,11 @@ An extraction is one file in `verification/scopes/`. Each is self-contained - no
 inheritance between them - so the file you are reading is the whole story for the
 targets it declares.
 
+| Scope | Covers |
+| --- | --- |
+| `zksdk` | one target per verifier / primitive submodule: the A1-A3 surface |
+| `zksdk-pedersen` | the narrow Pedersen slice that must build; the worked example below |
+
 ```sh
 python scripts/extract.py --list-scopes                          # what exists
 python scripts/extract.py --scope NAME extractions               # run one
@@ -164,6 +173,7 @@ python scripts/gap_report.py extractions/NAME
 ## Example: Pedersen commitment (A1.1)
 
 A worked slice: extracted code, the spec it feeds, and the bridge tying them together.
+It is the one end-to-end path through the pipeline, and the template every other target follows.
 
 **Spec.** Committed under [`verification/CtVerification/Spec/`](verification/CtVerification/Spec/):
 [`Curve.lean`](verification/CtVerification/Spec/Curve.lean) axiomatizes the Ristretto group; [`Pedersen.lean`](verification/CtVerification/Spec/Pedersen.lean) states
@@ -191,6 +201,8 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 
 ## Lean guardrails
 
-CI runs `lake build` and rejects `native_decide` in the Lean sources, over the zk-sdk
-scope only. Its Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh`
-derives, so ordinary proof changes reuse the cache while import changes refresh it.
+CI runs `lake build` and rejects `native_decide` in the Lean sources. Its Mathlib cache is
+keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
+the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
+land once the statement skeleton stabilizes; the whitelist is the mechanical form of the
+trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
