@@ -195,6 +195,8 @@ def read_tsv(out: Path, name: str):
 def scan_target(out: Path, target: dict, run: dict) -> dict:
     """Everything the report knows about one target."""
     status, name = target["status"], target["name"]
+    if status != "extracting" or run.get("charon_rc") == Verdict.NOT_RUN:
+        out = out / "did-not-run"  # no artifacts this pass; ignore an earlier run's
     llbc = out / f"{name}.llbc"
     dest = out / name
 
@@ -209,7 +211,8 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         ln for ln in read_log(out / f"charon-{name}.log") if CHARON_ERR.match(ln)
     ]
 
-    aeneas_lines = read_log(out / f"aeneas-{name}.log")
+    # Aeneas ran only if Charon left an llbc; without one the log is an earlier run's.
+    aeneas_lines = read_log(out / f"aeneas-{name}.log") if llbc.exists() else []
     crash = crash_summary(aeneas_lines)
     aeneas_msgs = []
     for ln in aeneas_lines:
