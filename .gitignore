@@ -15,3 +15,7 @@
 /verification/SolanaZkSdk/Types.lean
 /verification/SolanaZkSdk/Funs.lean
 /verification/SolanaZkSdk/TypesExternal_Template.lean
+
+# Generated files
+extractions/*
+docs/gaps/*

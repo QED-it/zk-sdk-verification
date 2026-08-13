@@ -13,6 +13,9 @@ Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no infla
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the spec. After this, `lake build` is fast.
 - [`verification/`](verification/) - the Lean 4 proof package ([`lakefile.toml`](verification/lakefile.toml), [`lean-toolchain`](verification/lean-toolchain)).
+- [`verification/scopes/`](verification/scopes/) - one TOML per extraction: which crates, modules and items Charon translates, and which theorems each target claims. Field reference in [`verification/scopes/README.md`](verification/scopes/README.md).
+- `extractions/` (gitignored - optional) - work dir output root; one subdirectory per scope.
+- `docs/gaps/` (gitignored) - gap translation reports published per scope by a complete run.
 
 ## Setup
 
@@ -24,6 +27,7 @@ Works on macOS and Linux. Prerequisites, installed once:
   `ct-verification` switch (OCaml 5.3.0) whose only repository is a pinned
   opam-repository commit, so the resolved package set cannot drift.
 - GNU `make` >= 4 - the default `make` on Linux; on macOS `brew install make` provides `gmake`.
+- `python` >= 3.11+
 
 System libraries (e.g. `gmp` for zarith) are installed automatically by opam through
 your platform's package manager. Then build from the pinned commits, in two ordered steps.
@@ -50,6 +54,19 @@ Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the
 `vendor/aeneas` checkout that step 1 fetches. Run them in order.
 
+## Extraction scopes
+
+An extraction is one file in `verification/scopes/`. Each is self-contained - no
+inheritance between them - so the file you are reading is the whole story for the
+targets it declares.
+
+```sh
+python scripts/extract.py --list-scopes                          # what exists
+python scripts/extract.py --scope NAME extractions               # run one
+python scripts/extract.py --scope NAME --only TARGET extractions # one target of it
+python scripts/extract.py --scope NAME --dry-run                 # validate, no toolchain needed
+```
+
 ## Example: Pedersen commitment (A1.1)
 
 A worked slice: extracted code, the spec it feeds, and the bridge tying them together.
@@ -63,7 +80,7 @@ already built these (the default `lake build` target); open them to inspect the 
 source and check they connect to the spec's curve interface:
 
 ```sh
-./scripts/extract-pedersen.sh          # Charon + Aeneas -> verification/SolanaZkSdk/{Types,Funs}.lean
+python scripts/extract.py --scope zksdk-pedersen extractions
 cd verification && lake build SolanaZkSdk.Bridge
 ```
 
@@ -77,7 +94,3 @@ trusted interface, not fresh axioms. (Generated `Types.lean`/`Funs.lean` are git
 Aeneas can't translate the `H` generator (`LazyLock` + hashing -> closure) or serde
 `derive` impls, so extraction starts from the target types rather than the whole module;
 see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto the M0 steps.
-
-To run both full codebases through the pipeline and regenerate the translation-gap
-inventory, use [`scripts/extract-full.sh`](scripts/extract-full.sh); the findings are
-summarized under "Full-run gap inventory" in [`docs/m0.md`](docs/m0.md).
