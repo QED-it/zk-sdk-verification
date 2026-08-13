@@ -106,7 +106,7 @@ Formalizing implied invariants across the whole extension set is possible, but a
 
 A foundation step, two linear tracks, and a join. 
 
-**Track A** verifies the cryptography and is specified in full by [`docs/zk-sdk-scope.md`](zk-sdk-scope.md): M0 foundations, A1 encryption and transcript core, A2 sigma verifier correctness, A3 range-proof verifier correctness (optional). **Track B**, specified below, verifies the token path.
+**Track A** verifies the cryptography and is specified in full by [`docs/zk-sdk-scope.md`](zk-sdk-scope.md): M0 foundations, A1 encryption and transcript core, A2 sigma verifier correctness, A3 range-proof verifier correctness. **Track B**, specified below, verifies the token path.
 
 The decoupling device is `Assumption.lean`, a named-assumption file written in M0: every Track B theorem is proven *conditional on* named assumptions about the verifiers, and Track A discharges those its scope covers. What Track A as scoped discharges is verifier *correctness* - that each verifier implements its documented algebraic check. Proof-system *soundness* stays assumed, since the soundness extractors are Track A's separately scoped A4 and A6. The tracks share no dependency and run in parallel, meeting only at the join, which substitutes the discharged results into Track B for the end-to-end theorem.
 
@@ -148,7 +148,7 @@ The goal is explicit alignment on what is proven, what is assumed, and how each 
 
 Specified in full by [`docs/zk-sdk-scope.md`](zk-sdk-scope.md), which is the scope of record for
 this track: M0 foundations, A1 encryption and transcript core, A2 sigma verifier correctness, and
-A3 range-proof verifier correctness (optional). Soundness extractors, confidentiality, and the
+A3 range-proof verifier correctness. Soundness extractors, confidentiality, and the
 residual sigma soundness are listed there as separately scoped work (A4, A5, A6) and are not part
 of the base engagement. Track B and milestone C below therefore cite proof-system soundness as a
 named assumption, and inherit from Track A only the verifier-correctness statements.
@@ -236,7 +236,7 @@ The personnel include a Lean architecture expert (P1), a cryptographer (P2), and
 | M0, foundations | Month 1 | P1, P2, P3 |
 | A1, encryption and transcript | Month 2 | P2 |
 | A2, sigma verifier correctness | Months 3-4 | P2 |
-| A3, range-proof verifier correctness (optional) | Month 5 | P2 |
+| A3, range-proof verifier correctness | Month 5 | P2 |
 | B1, extraction and cross-binding | Months 2-3 | P1, P3 |
 | B2, CT state machine | Months 3-5 | P1, P3 |
 | B3, composed invariants | Months 5-6 | P1, P3 |
