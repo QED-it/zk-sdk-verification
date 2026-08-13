@@ -14,6 +14,7 @@ Lean 4 proofs of Confidential Transfer integrity for Solana Token-2022: no infla
   cache, compiles the Aeneas Lean library once, builds the spec. After this, `lake build` is fast.
 - [`verification/`](verification/) - the Lean 4 proof package ([`lakefile.toml`](verification/lakefile.toml), [`lean-toolchain`](verification/lean-toolchain)).
 - [`verification/scopes/`](verification/scopes/) - one TOML per extraction: which crates, modules and items Charon translates, and which theorems each target claims. Field reference in [`verification/scopes/README.md`](verification/scopes/README.md).
+- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas, then inventory what did not translate.
 - `extractions/` (gitignored - optional) - work dir output root; one subdirectory per scope.
 - `docs/gaps/` (gitignored) - gap translation reports published per scope by a complete run.
 
@@ -65,6 +66,15 @@ python scripts/extract.py --list-scopes                          # what exists
 python scripts/extract.py --scope NAME extractions               # run one
 python scripts/extract.py --scope NAME --only TARGET extractions # one target of it
 python scripts/extract.py --scope NAME --dry-run                 # validate, no toolchain needed
+```
+
+Each run writes its models, logs and a `GAPS.md` + `summary.tsv` inventory under
+`extractions/NAME/`; a complete run also publishes the inventory to `docs/gaps/NAME.md`.
+[`scripts/gap_report.py`](scripts/gap_report.py) regenerates that report from a finished
+output directory, without re-extracting:
+
+```sh
+python scripts/gap_report.py extractions/NAME
 ```
 
 ## Example: Pedersen commitment (A1.1)
