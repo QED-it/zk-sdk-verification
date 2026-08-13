@@ -32,6 +32,6 @@ Each file is self-contained: there is no inheritance between scope files, so `[d
 | `exclude` | list | Charon `--exclude`, same override semantics. |
 | `include` | list | Charon `--include`, same override semantics. Forces items back to transparent under a wider `opaque` pattern (most specific wins). |
 | `opaque_extra`<br>`exclude_extra`<br>`include_extra` | list | Appended to whichever of the two above applies. Use these to add without restating. |
-| `proves` | list of tables | `{ theorem = "A2.1", item = "..." }` — theorem ids from `docs/full-proposal.md` mapped to the source item. Used in the GAPS-generating script |
+| `proves` | list of tables | `{ theorem = "A2.1", item = "..." }` — theorem ids from `docs/zk-sdk-scope.md` mapped to the source item. Used in the GAPS-generating script |
 | `track` | string | Documentation only, not read by the scripts. For targets with no `proves` mapping yet. |
 | `reason` | string | Documentation only. Why a target is `blocked` or `out-of-scope`. |

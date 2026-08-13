@@ -42,15 +42,11 @@ Verifying real Rust against a proof assistant is now tractable for code of this 
 
 The objective is machine-checked theorems in Lean about the CT verification path, plus the infrastructure that produces and maintains them. The effort proves CT's **integrity** properties (no inflation, value conservation, correct gating). It does **not** prove CT's **confidentiality**. Amount-hiding (twisted-ElGamal IND-CPA) and zero-knowledge of the proofs are named assumptions rather than theorems (see Trusted base below).
 
-**Verifier correctness (all proof systems).** For every sigma protocol in the zk-sdk ([repo](https://github.com/solana-program/zk-elgamal-proof/tree/main/zk-sdk/src)) and for the Bulletproofs range-proof verifier, we prove the verifier is functionally correct. It accepts exactly when the documented algebraic verification equations hold over the transcript-derived challenges, with identity-point guards in force, and honest proofs are accepted.
+**Cryptographic layer (Track A).** Verifier correctness for every sigma protocol in the zk-sdk ([repo](https://github.com/solana-program/zk-elgamal-proof/tree/main/zk-sdk/src)) and for the Bulletproofs range-proof verifier, together with the encryption and transcript primitives beneath them, is specified in [`docs/zk-sdk-scope.md`](zk-sdk-scope.md) - a self-contained engagement this document treats as Track A in full. Its statements are not restated here. What matters below is the interface it exposes: each verifier accepts exactly when its documented algebraic verification equations hold over the transcript-derived challenges, with identity-point guards in force, and honest proofs are accepted. Proof-system soundness - the Bulletproofs range guarantee, sigma special soundness, and Fiat-Shamir in the random-oracle model - stays a named assumption unless Track A's separately scoped soundness milestones are taken.
 
-**Proof-system soundness (CT-critical subset).** For the three CT-critical sigma protocols, namely ciphertext-commitment equality, grouped-ciphertext validity (3 handles), and percentage-with-cap, we prove special soundness. An explicit extractor recovers a witness from two accepting transcripts with distinct challenges. Soundness of the remaining sigma protocols, soundness of the Fiat-Shamir transform in the random-oracle model, and Bulletproofs range-proof soundness are carried as named assumptions this timeline rather than theorems.
+**Public-input extraction and cross-binding.** We prove the token path computes expected public inputs itself rather than trusting submitted ones. This includes accepting a proof context only when its source instruction or account checks out, and the transfer cross-binding that ties the equality, validity, and range proofs to the same commitments and bit-lengths. This is what carries a Track A verifier statement onto the right values, and what feeds the range-proof assumption the exact commitments and bit-lengths it requires - the link that prevents balance and amount overflow attacks.
 
-**Range-proof handling (correctness, not soundness).** For the Bulletproofs range proof, we prove the verifier correctly enforces the structural conditions soundness depends on, including aggregation and non power of two bit-lengths. The cryptographic range guarantee itself stays a named assumption. What we prove is that the verifier feeds that assumption the exact commitments and bit-lengths it requires, the link that prevents balance and amount overflow attacks.
-
-**Public-input extraction and transcript construction.** We prove the verification path absorbs every instance parameter into the transcript and computes expected public inputs itself rather than trusting submitted ones. This includes accepting a proof context only when its source instruction or account checks out, and the transfer cross-binding that ties the equality, validity, and range proofs to the same commitments and bit-lengths.
-
-**Encoding and validation invariants.** We prove canonical-encoding and point-validation properties at the API boundary, notably rejection of the identity point before absorption and bias-free challenge reduction, and that instruction and proof-type ABI encodings are stable and unambiguous.
+**Encoding and validation invariants.** We prove that instruction and proof-type ABI encodings are stable and unambiguous at the token-path boundary. The corresponding point-validation properties (identity rejection before absorption, bias-free challenge reduction) are Track A statements.
 
 **Bounded composition safety.** We prove CT's security-relevant invariants are preserved under composition with a fixed, named set of extensions, within the model of Section 4.
 
@@ -100,7 +96,7 @@ Formalizing implied invariants across the whole extension set is possible, but a
 
 # Milestones
 
-**Code under verification.** Two repos: `solana-program/zk-elgamal-proof` (the `zk-sdk` encryption, sigma proofs, range proof, and transcript) and `solana-program/token-2022` (the `confidential_transfer`, `confidential_transfer_fee`, and `confidential_mint_burn` extensions, proof extraction, and the named extension interactions).
+**Code under verification.** Two repos: `solana-program/zk-elgamal-proof` (the `zk-sdk` encryption, sigma proofs, range proof, and transcript - Track A, scoped in [`docs/zk-sdk-scope.md`](zk-sdk-scope.md)) and `solana-program/token-2022` (the `confidential_transfer`, `confidential_transfer_fee`, and `confidential_mint_burn` extensions, proof extraction, and the named extension interactions - Track B, scoped below).
 
 **Proof artifact.** Lean 4 plus Mathlib. Rust is translated to Lean functional models with Charon/Aeneas. Theorem statements are human-written and reviewed, and proofs may come from any mix of humans, classical automation, and LLM agents, with the kernel as the judge.
 
@@ -110,9 +106,9 @@ Formalizing implied invariants across the whole extension set is possible, but a
 
 A foundation step, two linear tracks, and a join. 
 
-**Track A** verifies the cryptography, **Track B** verifies the token path. 
+**Track A** verifies the cryptography and is specified in full by [`docs/zk-sdk-scope.md`](zk-sdk-scope.md): M0 foundations, A1 encryption and transcript core, A2 sigma verifier correctness, A3 range-proof verifier correctness (optional). **Track B**, specified below, verifies the token path.
 
-The decoupling device is `Assumption.lean`, a named-assumption file written in M0: every Track B theorem is proven *conditional on* the named verifier-soundness assumptions, and Track A discharges those it can. The tracks share no dependency and run in parallel, meeting only at the join, which substitutes the discharged results into Track B for the end-to-end theorem.
+The decoupling device is `Assumption.lean`, a named-assumption file written in M0: every Track B theorem is proven *conditional on* named assumptions about the verifiers, and Track A discharges those its scope covers. What Track A as scoped discharges is verifier *correctness* - that each verifier implements its documented algebraic check. Proof-system *soundness* stays assumed, since the soundness extractors are Track A's separately scoped A4 and A6. The tracks share no dependency and run in parallel, meeting only at the join, which substitutes the discharged results into Track B for the end-to-end theorem.
 
 ![image.png](milestone-flow.png)
 
@@ -128,15 +124,13 @@ The decoupling device is `Assumption.lean`, a named-assumption file written in M
 
 ## M0 - Foundations
 
-Infrastructure only. Deliverables: the Charon/Aeneas pipeline producing compiling Lean models of both codebases with a translation-gap inventory. Each gap in this inventory is classified as either axiomatized (with differential testing against reference vectors) or hand-modeled. The classification is agreed with the Solana team and frozen before A1 and B1 begin.
+Infrastructure only, and shared by both tracks. Track A's half - the zk-sdk pipeline, the axiomatized `Spec/Curve.lean` and `Spec/Transcript.lean` interfaces with their differential-test harnesses, and the zk-sdk gap inventory - is specified in [`docs/zk-sdk-scope.md`](zk-sdk-scope.md). This document adds the token-2022 half.
 
-`Spec/Curve.lean`, the axiomatized curve-arithmetic interface (Ristretto group, scalar field, multiscalar-mul) tested against curve25519-dalek and Fiat-Crypto/HACL* vectors. 
+Deliverables here: the Charon/Aeneas pipeline producing compiling Lean models of the token-2022 CT extensions and the proof-extraction path, with a translation-gap inventory. Each gap in this inventory is classified as either axiomatized (with differential testing against reference vectors) or hand-modeled. The classification is agreed with the Solana team and frozen before A1 and B1 begin.
 
-Rationale: That arithmetic lives in `curve25519-dalek`, and it's exactly the code that cannot go through Aeneas. It's saturated with `unsafe`, hand-written SIMD (AVX2/AVX512 backends), platform-specific field representations, and constant-time bit-twiddling. Aeneas handles a safe-Rust subset and this is the opposite of that. Verifying it from source would be its own multi-year project. We axiomatize it to keep the timeline reasonable.
+`Assumption.lean`, the complete, enumerated set of named assumptions the development rests on. Track B cites the cryptographic ones, Track A discharges the verifier-correctness entries its scope covers, and everything else remains assumed and is carried verbatim into milestone C's assumption set.
 
-`Assumption.lean`, the complete, enumerated set of named assumptions the development rests on. Track B cites the cryptographic ones, Track A discharges the three CT-critical sigma soundness entries, and everything else remains assumed and is carried verbatim into milestone C's assumption set.
-
-`Spec/` skeleton: every A1-B3 theorem plus the C end-to-end theorem stated, compiling, and stubbed. Predicates are derived from the protocol math and documented design (not from Rust), each annotated with its source and reviewed with the Solana team where no external spec exists, so deliverables prove the code against the intended protocol rather than against itself.
+`Spec/` skeleton: every B1-B3 theorem plus the C end-to-end theorem stated, compiling, and stubbed, alongside Track A's own skeleton. Predicates are derived from the protocol math and documented design (not from Rust), each annotated with its source and reviewed with the Solana team where no external spec exists, so deliverables prove the code against the intended protocol rather than against itself.
 
 CI guardrails: no `sorry`, a `#print axioms` whitelist, a `native_decide` ban, and vacuity witnesses per top-level theorem.
 
@@ -152,51 +146,12 @@ The goal is explicit alignment on what is proven, what is assumed, and how each 
 
 ### Track A - Cryptography (zk-elgamal-proof)
 
-## A1 - Encryption and transcript core
-
-Correctness of the primitives CT is built on.
-
-| # | Statement |
-| --- | --- |
-| A1.1 | `pedersen_correct`: `commit(x,r) = x*G + r*H`, with additive homomorphism |
-| A1.2 | `pedersen_binding_reduction`: a binding break yields a discrete-log relation between `G` and `H` |
-| A1.3 | `elgamal_keypair_wellformed`: zero scalar rejected, `pk = s⁻¹*H` |
-| A1.4 | `elgamal_roundtrip`: decryption inverts encryption, with the ciphertext homomorphism CT uses |
-| A1.5 | `kdf_deterministic`: key derivation is deterministic and version-domain-separated |
-| A1.6 | `transcript_deterministic`: the challenge is a function of the absorbed message sequence |
-| A1.7 | `identity_rejected`: the identity point is rejected before absorption |
-| A1.8 | `challenge_unbiased`: challenges use unbiased wide reduction |
-
-**Acceptance:** all closed and axiom-audited, the executable spec passes the zk-sdk test vectors.
-
-## A2 - Verifier correctness
-
-For all seven sigma proofs and the Bulletproofs range proof, the verifier accepts exactly when its documented algebraic check holds, with identity guards in force, and honest proofs are accepted. This is **functional correctness only**; cryptographic soundness is handled in A3. The Bulletproofs verifier (`verify_range_correct`, plus the bit-length checks that aggregation and non-power-of-two lengths depend on) is the single heaviest item, since the inner-product equation dwarfs any sigma check.
-
-| # | Statement |
-| --- | --- |
-| A2.1 | `ciphertext_ciphertext_equality_correct` : the verifier accepts exactly when the verification equation relating the two ciphertexts holds |
-| A2.2 | `ciphertext_commitment_equality_correct` the verifier accepts exactly when the equation tying the ciphertext to the commitment holds |
-| A2.3 | `percentage_with_cap_correct` : the verifier accepts exactly when both the percentage equation and the cap bound are satisfied |
-| A2.4 | `pubkey_validity_correct` : the verifier accepts exactly when the submitted point passes the well-formedness check |
-| A2.5 | `zero_ciphertext_correct` : the verifier accepts exactly when the equation forcing the encrypted value to zero holds |
-| A2.6 | `batched_group_ciphertext_validity_correct` : the verifier accepts exactly when every ciphertext in the batch satisfies its validity equation |
-| A2.7 | `group_ciphertext_validity_correct` : the verifier accepts exactly when the validity equation holds across all handles of the grouped ciphertext |
-| A2.8 | `verify_range_correct` : the verifier accepts exactly when the range check holds |
-
-**Acceptance:** all sigma and range verifier theorems closed, each differentially tested against the Rust `verify` on the crate's proptest vectors.
-
-## A3 - Soundness
-
-**A3 - Soundness.** Special-soundness extractors for the three CT-critical sigma proofs (ciphertext-commitment equality, grouped-ciphertext validity with 3 handles, percentage-with-cap), each turning two accepting transcripts with distinct challenges into a witness. These are cheap, closed-form, and code-adjacent, so discharging their `Assumption.lean` entries shrinks the trust surface around the CT-critical path at little cost. Bulletproofs soundness is excluded on principle, not budget: it is a standalone peer-reviewed result, so re-mechanizing it would re-prove the paper rather than verify the code. It stays a named assumption, as do the four non-critical sigma proofs.
-
-| # | Statement |
-| --- | --- |
-| A3.1 | `soundness_ciphertext_commitment_equality` : given two accepting transcripts with distinct challenges, an explicit extractor recovers a witness proving the ciphertext and commitment encode the same value |
-| A3.2 | `soundness_grouped_ciphertext_validity` : given two accepting transcripts with distinct challenges, an explicit extractor recovers a witness proving the grouped ciphertext is well-formed across its three handles |
-| A3.3 | `soundness_percentage_with_cap` : given two accepting transcripts with distinct challenges, an explicit extractor recovers a witness proving the fee is the correct percentage within the declared cap |
-
-**Acceptance:** the three sigma assumptions discharged; the remainder carried explicitly through to the release as undischarged.
+Specified in full by [`docs/zk-sdk-scope.md`](zk-sdk-scope.md), which is the scope of record for
+this track: M0 foundations, A1 encryption and transcript core, A2 sigma verifier correctness, and
+A3 range-proof verifier correctness (optional). Soundness extractors, confidentiality, and the
+residual sigma soundness are listed there as separately scoped work (A4, A5, A6) and are not part
+of the base engagement. Track B and milestone C below therefore cite proof-system soundness as a
+named assumption, and inherit from Track A only the verifier-correctness statements.
 
 ### Track B - Token path
 
@@ -249,9 +204,9 @@ CT's integrity is preserved under composition with each extension that touches t
 
 ---
 
-## C - Join: composition, ledger, release (depends on A3 and B3)
+## C - Join: composition, ledger, release (depends on Track A and B3)
 
-Substitute Track A's discharged theorems for the cited assumptions to obtain one end-to-end theorem: verifier correctness plus the remaining named assumptions imply the B2 and B3 invariants for the full instruction-dispatch path. Ship the trust ledger (each theorem mapped to its commit and assumption set, auto-generated from `#print axioms`), a reproducible build, and a third-party-auditable report.
+Substitute Track A's discharged theorems for the cited assumptions to obtain one end-to-end theorem: verifier correctness plus the remaining named assumptions - proof-system soundness chief among them - imply the B2 and B3 invariants for the full instruction-dispatch path. Ship the trust ledger (each theorem mapped to its commit and assumption set, auto-generated from `#print axioms`), a reproducible build, and a third-party-auditable report.
 
 **End-to-end theorem (informal):** under ****the assumptions of `Assumption.lean`, for any valid mint state and any sequence of well-formed CT instructions processed through the full dispatch path, the resulting execution trace satisfies:
 
@@ -264,7 +219,7 @@ Substitute Track A's discharged theorems for the cited assumptions to obtain one
 
 ## Assumptions and out of scope
 
-**Tier 1 - cryptographic assumptions** (in `Assumption.lean`): special soundness of the three CT-critical sigma proofs (discharged in A3), soundness of the other four sigma proofs, honest-verifier zero-knowledge for all proofs, DL assumption, twisted-ElGamal IND-CPA amount-hiding under DDH, Bulletproofs range-proof soundness, Fiat-Shamir soundness in the random-oracle model, and hashes modelled as ideal sponges. Assumptions 3 and 4 are the confidentiality claim and the chief reason this is an integrity result, not a privacy one.
+**Tier 1 - cryptographic assumptions** (in `Assumption.lean`): special soundness of all seven sigma proofs, honest-verifier zero-knowledge for all proofs, DL assumption, twisted-ElGamal IND-CPA amount-hiding under DDH, Bulletproofs range-proof soundness, Fiat-Shamir soundness in the random-oracle model, and hashes modelled as ideal sponges. Sigma special soundness is discharged only if Track A's separately scoped soundness milestones (A4, A6) are taken. The zero-knowledge and amount-hiding entries are the confidentiality claim and the chief reason this is an integrity result, not a privacy one.
 
 **Tier 2 - trusted base:** curve25519-dalek arithmetic behind the axiomatized interface (differential-tested, not proven), Aeneas translation faithfulness, hand-written external models, and the Solana runtime.
 
@@ -274,14 +229,14 @@ Milestone C's printed assumption set must equal Tier 1 (undischarged) plus Tier 
 
 ## Schedule - 3 people, 6 months (LLM-assisted)
 
-The personnel include a Lean architecture expert (P1), a cryptographer (P2), and a Rust verification engineer (P3), with P1 and P3 sharing Track B. Total budget is 18 person-months.
+The personnel include a Lean architecture expert (P1), a cryptographer (P2), and a Rust verification engineer (P3), with P1 and P3 sharing Track B. Total budget is 18 person-months. The Track A rows below are the calendar view of [`docs/zk-sdk-scope.md`](zk-sdk-scope.md); its own acceptance criteria and reduction policy govern them.
 
 | Milestone | Calendar | Staffing |
 | --- | --- | --- |
 | M0, foundations | Month 1 | P1, P2, P3 |
 | A1, encryption and transcript | Month 2 | P2 |
-| A2, verifier correctness | Months 3-4 | P2 |
-| A3, soundness extractors | Month 5 | P2 |
+| A2, sigma verifier correctness | Months 3-4 | P2 |
+| A3, range-proof verifier correctness (optional) | Month 5 | P2 |
 | B1, extraction and cross-binding | Months 2-3 | P1, P3 |
 | B2, CT state machine | Months 3-5 | P1, P3 |
 | B3, composed invariants | Months 5-6 | P1, P3 |
