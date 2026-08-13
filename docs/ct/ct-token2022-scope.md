@@ -42,7 +42,7 @@ Verifying real Rust against a proof assistant is now tractable for code of this 
 
 The objective is machine-checked theorems in Lean about the CT verification path, plus the infrastructure that produces and maintains them. The effort proves CT's **integrity** properties (no inflation, value conservation, correct gating). It does **not** prove CT's **confidentiality**. Amount-hiding (twisted-ElGamal IND-CPA) and zero-knowledge of the proofs are named assumptions rather than theorems (see Trusted base below).
 
-**Cryptographic layer (Track A).** Verifier correctness for every sigma protocol in the zk-sdk ([repo](https://github.com/solana-program/zk-elgamal-proof/tree/main/zk-sdk/src)) and for the Bulletproofs range-proof verifier, together with the encryption and transcript primitives beneath them, is specified in [`docs/zk-sdk-scope.md`](zk-sdk-scope.md) - a self-contained engagement this document treats as Track A in full. Its statements are not restated here. What matters below is the interface it exposes: each verifier accepts exactly when its documented algebraic verification equations hold over the transcript-derived challenges, with identity-point guards in force, and honest proofs are accepted. Proof-system soundness - the Bulletproofs range guarantee, sigma special soundness, and Fiat-Shamir in the random-oracle model - stays a named assumption unless Track A's separately scoped soundness milestones are taken.
+**Cryptographic layer (Track A).** Verifier correctness for every sigma protocol in the zk-sdk ([repo](https://github.com/solana-program/zk-elgamal-proof/tree/main/zk-sdk/src)) and for the Bulletproofs range-proof verifier, together with the encryption and transcript primitives beneath them, is specified in [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md) - a self-contained engagement this document treats as Track A in full. Its statements are not restated here. What matters below is the interface it exposes: each verifier accepts exactly when its documented algebraic verification equations hold over the transcript-derived challenges, with identity-point guards in force, and honest proofs are accepted. Proof-system soundness - the Bulletproofs range guarantee, sigma special soundness, and Fiat-Shamir in the random-oracle model - stays a named assumption unless Track A's separately scoped soundness milestones are taken.
 
 **Public-input extraction and cross-binding.** We prove the token path computes expected public inputs itself rather than trusting submitted ones. This includes accepting a proof context only when its source instruction or account checks out, and the transfer cross-binding that ties the equality, validity, and range proofs to the same commitments and bit-lengths. This is what carries a Track A verifier statement onto the right values, and what feeds the range-proof assumption the exact commitments and bit-lengths it requires - the link that prevents balance and amount overflow attacks.
 
@@ -96,7 +96,7 @@ Formalizing implied invariants across the whole extension set is possible, but a
 
 # Milestones
 
-**Code under verification.** Two repos: `solana-program/zk-elgamal-proof` (the `zk-sdk` encryption, sigma proofs, range proof, and transcript - Track A, scoped in [`docs/zk-sdk-scope.md`](zk-sdk-scope.md)) and `solana-program/token-2022` (the `confidential_transfer`, `confidential_transfer_fee`, and `confidential_mint_burn` extensions, proof extraction, and the named extension interactions - Track B, scoped below).
+**Code under verification.** Two repos: `solana-program/zk-elgamal-proof` (the `zk-sdk` encryption, sigma proofs, range proof, and transcript - Track A, scoped in [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md)) and `solana-program/token-2022` (the `confidential_transfer`, `confidential_transfer_fee`, and `confidential_mint_burn` extensions, proof extraction, and the named extension interactions - Track B, scoped below).
 
 **Proof artifact.** Lean 4 plus Mathlib. Rust is translated to Lean functional models with Charon/Aeneas. Theorem statements are human-written and reviewed, and proofs may come from any mix of humans, classical automation, and LLM agents, with the kernel as the judge.
 
@@ -106,7 +106,7 @@ Formalizing implied invariants across the whole extension set is possible, but a
 
 A foundation step, two linear tracks, and a join. 
 
-**Track A** verifies the cryptography and is specified in full by [`docs/zk-sdk-scope.md`](zk-sdk-scope.md): M0 foundations, A1 encryption and transcript core, A2 sigma verifier correctness, A3 range-proof verifier correctness. **Track B**, specified below, verifies the token path.
+**Track A** verifies the cryptography and is specified in full by [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md): M0 foundations, A1 encryption and transcript core, A2 sigma verifier correctness, A3 range-proof verifier correctness. **Track B**, specified below, verifies the token path.
 
 The decoupling device is `Assumption.lean`, a named-assumption file written in M0: every Track B theorem is proven *conditional on* named assumptions about the verifiers, and Track A discharges those its scope covers. What Track A as scoped discharges is verifier *correctness* - that each verifier implements its documented algebraic check. Proof-system *soundness* stays assumed, since the soundness extractors are Track A's separately scoped A4 and A6. The tracks share no dependency and run in parallel, meeting only at the join, which substitutes the discharged results into Track B for the end-to-end theorem.
 
@@ -124,7 +124,7 @@ The decoupling device is `Assumption.lean`, a named-assumption file written in M
 
 ## M0 - Foundations
 
-Infrastructure only, and shared by both tracks. Track A's half - the zk-sdk pipeline, the axiomatized `Spec/Curve.lean` and `Spec/Transcript.lean` interfaces with their differential-test harnesses, and the zk-sdk gap inventory - is specified in [`docs/zk-sdk-scope.md`](zk-sdk-scope.md). This document adds the token-2022 half.
+Infrastructure only, and shared by both tracks. Track A's half - the zk-sdk pipeline, the axiomatized `Spec/Curve.lean` and `Spec/Transcript.lean` interfaces with their differential-test harnesses, and the zk-sdk gap inventory - is specified in [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md). This document adds the token-2022 half.
 
 Deliverables here: the Charon/Aeneas pipeline producing compiling Lean models of the token-2022 CT extensions and the proof-extraction path, with a translation-gap inventory. Each gap in this inventory is classified as either axiomatized (with differential testing against reference vectors) or hand-modeled. The classification is agreed with the Solana team and frozen before A1 and B1 begin.
 
@@ -146,7 +146,7 @@ The goal is explicit alignment on what is proven, what is assumed, and how each 
 
 ### Track A - Cryptography (zk-elgamal-proof)
 
-Specified in full by [`docs/zk-sdk-scope.md`](zk-sdk-scope.md), which is the scope of record for
+Specified in full by [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md), which is the scope of record for
 this track: M0 foundations, A1 encryption and transcript core, A2 sigma verifier correctness, and
 A3 range-proof verifier correctness. Soundness extractors, confidentiality, and the
 residual sigma soundness are listed there as separately scoped work (A4, A5, A6) and are not part
@@ -229,7 +229,7 @@ Milestone C's printed assumption set must equal Tier 1 (undischarged) plus Tier 
 
 ## Schedule - 3 people, 6 months (LLM-assisted)
 
-The personnel include a Lean architecture expert (P1), a cryptographer (P2), and a Rust verification engineer (P3), with P1 and P3 sharing Track B. Total budget is 18 person-months. The Track A rows below are the calendar view of [`docs/zk-sdk-scope.md`](zk-sdk-scope.md); its own acceptance criteria and reduction policy govern them.
+The personnel include a Lean architecture expert (P1), a cryptographer (P2), and a Rust verification engineer (P3), with P1 and P3 sharing Track B. Total budget is 18 person-months. The Track A rows below are the calendar view of [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md); its own acceptance criteria and reduction policy govern them.
 
 | Milestone | Calendar | Staffing |
 | --- | --- | --- |
