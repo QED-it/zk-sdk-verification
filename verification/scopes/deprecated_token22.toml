@@ -41,7 +41,7 @@ crate = "program"
 name = "Token2022Program"
 status = "extracting"
 track = "B2, B3"                               # CT state machine, gating, composed invariants
-# Needs the host-build fixes extract-full.sh applies (spl-pod swap, [patch], crate-type).
+# Needs the host-build fixes fetch-repos.sh applies (spl-pod swap, [patch], crate-type).
 # The per-extension `process_instruction` dispatchers overflow Charon's stack even at 64MB
 # (upstream bug); they are thin match dispatch - excluded, to be specified directly.
 exclude_extra = ["crate::extension::confidential_transfer::processor::process_instruction",
