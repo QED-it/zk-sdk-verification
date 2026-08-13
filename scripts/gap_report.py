@@ -110,7 +110,7 @@ NO_BODY = re.compile(
 )
 
 # `sorry` Lean keyword
-SORRY = re.compile(r"^[ \t]*sorry[ \t]*$|:=[ \t]*sorry\b", re.M)
+SORRY = re.compile(r"^[ \t]*sorry[ \t]*$|:=[ \t]*sorry\b", re.MULTILINE)
 
 
 def describe_rc(rc) -> str:
@@ -258,19 +258,19 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
     else:
         verdict = Verdict.CLEAN
 
-    return dict(
-        status=status,
-        verdict=verdict,
-        llbc_bytes=llbc.stat().st_size if llbc.exists() else 0,
-        lean_files=lean_files,
-        n_sorry=n_sorry,
-        charon_errors=charon_errors,
-        aeneas_msgs=aeneas_msgs,
-        skipped_bodies=skipped_bodies,
-        crash=crash,
-        aborts=died,
-        axioms=sorted(axioms),
-    )
+    return {
+        "status": status,
+        "verdict": verdict,
+        "llbc_bytes": llbc.stat().st_size if llbc.exists() else 0,
+        "lean_files": lean_files,
+        "n_sorry": n_sorry,
+        "charon_errors": charon_errors,
+        "aeneas_msgs": aeneas_msgs,
+        "skipped_bodies": skipped_bodies,
+        "crash": crash,
+        "aborts": died,
+        "axioms": sorted(axioms),
+    }
 
 
 def format_target(rec: dict) -> str:
@@ -318,18 +318,18 @@ def main(out_dir=None, records=None) -> int:
         out,
         "summary.tsv",
         [
-            dict(
-                name=name,
-                status=t["status"],
-                llbc_bytes=t["llbc_bytes"],
-                lean_files=len(t["lean_files"]),
-                sorry=t["n_sorry"],
-                charon_errors=len(t["charon_errors"]),
-                aeneas_errors=len(t["aeneas_msgs"]),
-                skipped_bodies=len(t["skipped_bodies"]),
-                axioms=len(t["axioms"]),
-                verdict=t["verdict"],
-            )
+            {
+                "name": name,
+                "status": t["status"],
+                "llbc_bytes": t["llbc_bytes"],
+                "lean_files": len(t["lean_files"]),
+                "sorry": t["n_sorry"],
+                "charon_errors": len(t["charon_errors"]),
+                "aeneas_errors": len(t["aeneas_msgs"]),
+                "skipped_bodies": len(t["skipped_bodies"]),
+                "axioms": len(t["axioms"]),
+                "verdict": t["verdict"],
+            }
             for name, t in by_target.items()
         ],
     )

@@ -64,7 +64,11 @@ def build_env() -> dict:
         # Homebrew's bin is absent from a non-login shell's PATH.
         try:
             prefix = subprocess.run(
-                ["brew", "--prefix"], capture_output=True, text=True, timeout=30
+                ["brew", "--prefix"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
             ).stdout.strip()
             if prefix:
                 parts.insert(0, str(Path(prefix) / "bin"))
@@ -84,6 +88,7 @@ def opam_env(switch: str, env: dict) -> dict:
             text=True,
             timeout=30,
             env=env,
+            check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return {}
@@ -197,17 +202,21 @@ def parse_scope(scope: Path, out: Path, root: Path):
             dests[dest] = name
 
         targets.append(
-            dict(
-                status=t.get("status", ""),
-                repo=t["repo"],
-                crate=t["crate"],
-                name=name,
-                dest=dest,
-            )
+            {
+                "status": t.get("status", ""),
+                "repo": t["repo"],
+                "crate": t["crate"],
+                "name": name,
+                "dest": dest,
+            }
         )
         for pr in t.get("proves", []):
             proves.append(
-                dict(name=name, theorem=pr.get("theorem", "?"), item=pr.get("item", ""))
+                {
+                    "name": name,
+                    "theorem": pr.get("theorem", "?"),
+                    "item": pr.get("item", ""),
+                }
             )
 
     gap_report.write_tsv(out, "targets.tsv", targets)
@@ -217,11 +226,11 @@ def parse_scope(scope: Path, out: Path, root: Path):
         out,
         "scope.tsv",
         [
-            dict(
-                name=scope.stem,
-                path=rel(scope, root),
-                description=data.get("description", ""),
-            )
+            {
+                "name": scope.stem,
+                "path": rel(scope, root),
+                "description": data.get("description", ""),
+            }
         ],
     )
     return targets
@@ -298,7 +307,7 @@ def check_dest(
 STACK_KB = 65520  # macOS's hard cap; Linux's is unlimited
 
 
-def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
+def run_tool(cmd, log: Path, env: dict, cwd: Path | None = None):
     """Run one tool; a negative code means killed by signal."""
     t0 = time.time()
     shell = ["/bin/sh", "-c", f'ulimit -s {STACK_KB} 2>/dev/null; exec "$@"', "sh"]
@@ -312,6 +321,7 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
                 stdin=subprocess.DEVNULL,
                 stdout=fh,
                 stderr=subprocess.STDOUT,
+                check=False,
             )
         rc = p.returncode
     except OSError as e:
@@ -367,19 +377,19 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
 
 def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
     """One run.tsv row, built against the schema gap_report defines."""
-    return dict(
-        name=name,
-        charon_rc=charon_rc,
-        charon_secs=charon_secs,
-        aeneas_rc=aeneas_rc,
-        aeneas_secs=aeneas_secs,
-    )
+    return {
+        "name": name,
+        "charon_rc": charon_rc,
+        "charon_secs": charon_secs,
+        "aeneas_rc": aeneas_rc,
+        "aeneas_secs": aeneas_secs,
+    }
 
 
 # Generated files cross-import their siblings as <Prefix>.<Stem>, where <Prefix>
 # is the camel-cased llbc basename.
 GEN_IMPORT = re.compile(
-    r"^import\s+(\S+)\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.M
+    r"^import\s+(\S+)\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.MULTILINE
 )
 
 
@@ -536,7 +546,7 @@ def main() -> int:
 
     env = build_env()
     fetch = root / "scripts/fetch-repos.sh"
-    if subprocess.run([str(fetch)], env=env).returncode:
+    if subprocess.run([str(fetch)], env=env, check=False).returncode:
         print(f"{rel(fetch, root)} failed: see its output above", file=sys.stderr)
         return 1
 
