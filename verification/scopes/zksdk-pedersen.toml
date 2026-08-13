@@ -16,8 +16,6 @@ exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 status = "extracting"
-# Aeneas derives the Lean module prefix from its output directory's basename, so
-# this name must match `dest`'s basename.
 name = "SolanaZkSdk"
 dest = "verification/SolanaZkSdk"
 # Start from the two types, not the module: whole-module traversal force-enqueues

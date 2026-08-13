@@ -180,7 +180,16 @@ def parse_scope(scope: Path, out: Path, root: Path):
     targets, proves, seen, dests = [], [], set(), {}
 
     for t in data.get("target", []):
-        name = t.get("name") or t["crate"].replace("/", "-")
+        name = t.get("name", "")
+        if not name:
+            sys.exit(
+                f"{scope.name}: target in crate {t.get('crate', '?')!r} has no name"
+            )
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name):
+            sys.exit(
+                f"{scope.name} [{name}]: Unsupported name format. `name` becomes a Lean module "
+                f"prefix in the generated imports - use [A-Z][A-Za-z0-9_]*"
+            )
         if name in seen:
             sys.exit(f"{scope.name}: duplicate target name {name!r}")
         seen.add(name)
@@ -498,8 +507,6 @@ def main() -> int:
 
     if args.list_scopes:
         return list_scopes(root)
-    # No default scope: silently extracting the wrong set of targets is a long
-    # wait for the wrong answer.
     if not args.scope:
         print(f"--scope is required. Available: {scope_names(root)}", file=sys.stderr)
         return 2

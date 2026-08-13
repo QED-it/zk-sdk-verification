@@ -282,8 +282,6 @@ def main(out_dir=None, records=None) -> int:
     )
     w("")
 
-    # Section 1 leads because every count below is meaningless for a target that
-    # emitted nothing - and such a target scores zero on all of them.
     w("## 1. Run summary")
     w("")
     w("`verdict`: " + "; ".join(f"`{v}` = {h}" for v, h in VERDICT_HELP.items()) + ".")

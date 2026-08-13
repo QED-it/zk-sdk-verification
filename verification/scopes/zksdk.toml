@@ -16,7 +16,7 @@ exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-pedersen"
+name = "ZksdkPedersen"
 status = "extracting"
 start_from = ["crate::encryption::pedersen"]
 proves = [
@@ -27,7 +27,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-elgamal"
+name = "ZksdkElgamal"
 status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
@@ -39,7 +39,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-auth-encryption"
+name = "ZksdkAuthEncryption"
 status = "extracting"
 start_from = ["crate::encryption::auth_encryption", "crate::encryption::derivation"]
 proves = [{ theorem = "A1.5", item = "AeKey / KDF (deterministic, version-domain-separated)" }]
@@ -47,7 +47,7 @@ proves = [{ theorem = "A1.5", item = "AeKey / KDF (deterministic, version-domain
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-transcript"
+name = "ZksdkTranscript"
 status = "extracting"
 start_from = ["crate::transcript"]
 proves = [
@@ -59,7 +59,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-ct-ct-equality"
+name = "ZksdkCtCtEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
 proves = [{ theorem = "A2.1", item = "CiphertextCiphertextEqualityProof::verify" }]
@@ -67,7 +67,7 @@ proves = [{ theorem = "A2.1", item = "CiphertextCiphertextEqualityProof::verify"
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-ct-commitment-equality"
+name = "ZksdkCtCommitmentEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
 proves = [
@@ -78,7 +78,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-percentage-with-cap"
+name = "ZksdkPercentageWithCap"
 status = "extracting"
 start_from = ["crate::sigma_proofs::percentage_with_cap"]
 proves = [
@@ -89,7 +89,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-pubkey-validity"
+name = "ZksdkPubkeyValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::pubkey_validity"]
 proves = [{ theorem = "A2.4", item = "PubkeyValidityProof::verify" }]
@@ -97,7 +97,7 @@ proves = [{ theorem = "A2.4", item = "PubkeyValidityProof::verify" }]
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-zero-ciphertext"
+name = "ZksdkZeroCiphertext"
 status = "extracting"
 start_from = ["crate::sigma_proofs::zero_ciphertext"]
 proves = [{ theorem = "A2.5", item = "ZeroCiphertextProof::verify" }]
@@ -105,7 +105,7 @@ proves = [{ theorem = "A2.5", item = "ZeroCiphertextProof::verify" }]
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-batched-grouped-validity"
+name = "ZksdkBatchedGroupedValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::batched_grouped_ciphertext_validity"]
 proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify" }]
@@ -113,7 +113,7 @@ proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidi
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-grouped-validity"
+name = "ZksdkGroupedValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
 proves = [
@@ -124,7 +124,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "zksdk-range-proof"
+name = "ZksdkRangeProof"
 status = "extracting"
 start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
 # ADTs constructed by range_proof code (fields are plain data). Validated 2026-07-19:

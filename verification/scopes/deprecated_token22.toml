@@ -1,7 +1,5 @@
 # Track B: the token-2022 confidential-transfer path.
 #
-#     scripts/extract.py --scope token22
-#
 # Field reference: ./README.md
 
 description = "Track B: token-2022 confidential transfer path"
@@ -14,7 +12,7 @@ exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>
 [[target]]
 repo = "token-2022"
 crate = "confidential/proof-extraction"
-name = "proof-extraction"
+name = "ProofExtraction"
 status = "extracting"
 opaque = []
 start_from = ["crate"]
@@ -31,7 +29,7 @@ proves = [
 [[target]]
 repo = "token-2022"
 crate = "confidential/ciphertext-arithmetic"
-name = "ciphertext-arithmetic"
+name = "CiphertextArithmetic"
 status = "extracting"
 opaque = []
 track = "B2"                                   # encrypted-balance arithmetic (feeds the state machine)
@@ -40,7 +38,7 @@ start_from = ["crate"]
 [[target]]
 repo = "token-2022"
 crate = "program"
-name = "token-2022-program"
+name = "Token2022Program"
 status = "extracting"
 track = "B2, B3"                               # CT state machine, gating, composed invariants
 # Needs the host-build fixes extract-full.sh applies (spl-pod swap, [patch], crate-type).
@@ -56,7 +54,7 @@ start_from = ["crate::extension::confidential_transfer",
 [[target]]
 repo = "token-2022"
 crate = "confidential/proof-generation"
-name = "proof-generation"
+name = "ProofGeneration"
 status = "out-of-scope"
 reason = "client-side; proposal verifies only that its encodings are consistent, not the process"
 start_from = ["crate"]
