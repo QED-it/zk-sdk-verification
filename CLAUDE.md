@@ -27,13 +27,6 @@ Project documentation lives in the `docs/` folder.
 - `docs/zk-sdk-scope.md` - **the scope of record.** Start here. What is proven (verifier
   correctness: the verifiers are functionally correct implementations of their documented
   algebraic checks), what is assumed (soundness, confidentiality, Bulletproofs soundness),
-  the milestones (M0 -> A1 -> A2, range proof A3 optional), the enumerated trusted base, and
+  the milestones (M0 -> A1 -> A2 -> A3, the last being the range proof), the trusted base, and
   the schedule policy. Any doc that conflicts with this file is stale, not authoritative.
 - `docs/m0.md` - M0 step breakdown, extraction-target tables, and current progress.
-- `docs/token2022-ct-scope.md` - **parked, out of current scope.** The earlier Token-2022
-  confidential-transfer engagement, preserved for later. All Token-2022 material belongs in
-  that document and nowhere else. Do not plan against it, do not reference it from the README.
-
-Token-2022 artifacts still in the tree (the `token22-ct-paths` extraction scope, `patches/`,
-the `token-2022` pin in `repos.lock`) are preserved deliberately. Leave them in place unless
-asked; do not extend them.

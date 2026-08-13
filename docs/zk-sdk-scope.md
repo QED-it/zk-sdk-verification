@@ -56,9 +56,9 @@ For each of the seven sigma verifiers: the verifier accepts exactly when the doc
 
 **Acceptance:** all eight theorem pairs closed, each Lean model differentially tested against the Rust `verify` on the crate's proptest vectors.
 
-### A3 - Range-proof verifier correctness (optional)
+### A3 - Range-proof verifier correctness
 
-The Bulletproofs range-proof verifier, the single heaviest theorem in the engagement, offered as its own optional milestone to contain that risk. Functional correctness only: no Bulletproofs-soundness claim is made.
+The Bulletproofs range-proof verifier, the single heaviest theorem in the engagement, carried as its own milestone so that its risk is tracked and reported separately. Functional correctness only: no Bulletproofs-soundness claim is made.
 
 | # | Statement |
 | --- | --- |
@@ -96,4 +96,4 @@ Every delivered theorem's printed assumptions must draw only from this list; the
 
 ## Schedule and policy
 
-Three people, milestone-based. The milestones are strictly ordered M0, A1, A2, with A3 available after A2 if taken. A2's seven verifiers are independent units, so an overrun sheds an individual verifier to named-assumption status (its statement still ships) rather than slipping the milestone. Never reduced: the A1 transcript theorems and the equality and validity verifiers in A2, since these carry the CT-critical path.
+Three people, milestone-based. The milestones are strictly ordered M0, A1, A2, A3. A2's seven verifiers are independent units, so an overrun sheds an individual verifier to named-assumption status (its statement still ships) rather than slipping the milestone. Never reduced: the A1 transcript theorems and the equality and validity verifiers in A2, since these carry the CT-critical path.

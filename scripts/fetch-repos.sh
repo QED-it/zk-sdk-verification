@@ -3,7 +3,8 @@
 #   - repos.lock ............. git repos fetched shallow at exact commits (--depth 1, single ref)
 #   - patches/<name>.patch ... committed host-build fixes, applied right after checkout
 #   - spl-pod ................ sha256-verified crates.io tarball + patches/spl-pod-<ver>.patch,
-#                              materialized with token-2022 (whose patch points at it)
+#                              materialized only alongside token-2022, whose patch points at it
+#                              (that entry is commented out in repos.lock; see docs/ct-m0.md)
 #
 # Usage: fetch-repos.sh [name ...] - with names, only those repos.lock entries are
 # materialized (CI fetches just its subset); with none, all of them.
@@ -38,6 +39,7 @@ apply_patch() {
   fi
 }
 
+got_token22=0
 while read -r name url sha; do
   [ -z "${name:-}" ] && continue
   case "$name" in \#*) continue ;; esac
@@ -59,6 +61,7 @@ while read -r name url sha; do
     echo "ok   $name @ $sha"
   fi
   [ -f "$ROOT/patches/$name.patch" ] && apply_patch "$dir" "$ROOT/patches/$name.patch"
+  [ "$name" = token-2022 ] && got_token22=1
 done < "$LOCK"
 
 # spl-pod: not a git repo but a crates.io tarball, sha256-pinned here (rationale for the
@@ -67,7 +70,7 @@ done < "$LOCK"
 POD_VERSION=0.7.3
 POD_SHA256=2f9c6e142cdf1e7e77f480053ec9f0ce989890768ddf91f619b50f39d1b456f5
 POD="$VENDOR/patched/spl-pod-$POD_VERSION"
-if wanted token-2022; then
+if [ "$got_token22" = 1 ]; then
   if [ ! -d "$POD" ]; then
     echo "fetch spl-pod $POD_VERSION (crates.io)"
     crate="$(mktemp)"

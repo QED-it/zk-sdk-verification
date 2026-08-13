@@ -5,7 +5,7 @@ the verifiers are functionally correct implementations of their documented algeb
 Soundness and confidentiality are named assumptions, not theorems.
 
 The scope of record is [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md): what is proven, what is
-assumed, the milestones (M0 -> A1 -> A2, with the range proof A3 optional), and the enumerated
+assumed, the milestones (M0 -> A1 -> A2 -> A3, the last being the range proof), and the enumerated
 trusted base. Read it before this file.
 
 ## Pipeline
@@ -92,10 +92,9 @@ translation itself or a hand-modelled item recorded in the gap inventory.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
-- [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - pinned, shallow checkouts of the source
-  under verification (`zk-elgamal-proof`) and the verification toolchain (`aeneas`, `charon`)
-  into `vendor/` (gitignored); downloads are sha256-verified and the committed
-  [`patches/`](patches/) (host-build fixes, rationale in `docs/m0.md`) are applied on checkout.
+- [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - commit-pinned, shallow checkouts
+  of the source under verification (`zk-elgamal-proof`) and the verification toolchain
+  (`aeneas`, `charon`) into `vendor/` (gitignored).
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the spec. After this, `lake build` is fast.
