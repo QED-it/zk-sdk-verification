@@ -13,8 +13,8 @@ transcript core, A1.1-A1.8) -> A2 (seven sigma verifiers, A2.1-A2.8) -> A3 (Bull
 proof, A3.1-A3.4). Soundness extractors (A4, A6) and confidentiality
 (A5) are listed there as separately scoped work and are *not* in the base engagement.
 
-**Parked, not deleted: `docs/token2022-ct-scope.md`** (was `docs/full-proposal.md`) and
-`docs/ct-m0.md`. Track A detail is gone from the scope doc, replaced by a pointer to the zk-sdk
+**Parked, not deleted: `docs/ct/ct-token2022-scope.md`** (was `docs/full-proposal.md`) and
+`docs/ct/ct-m0.md`. Track A detail is gone from the scope doc, replaced by a pointer to the zk-sdk
 scope; Track B (B1-B3) and the join C are intact. The `token22-ct-paths` extraction scope, the
 commented-out `token-2022` pin in `repos.lock`, and `patches/` are all still in the tree on
 purpose. Do not extend them, do not delete them, and keep Token-2022 out of README.md and
@@ -38,11 +38,18 @@ CLAUDE.md - it is named in neither, by choice.
   aborts on an uncaught OCaml exception; the 12th, `ZksdkTranscript`, emits Lean only partially).
   Only the narrow `zksdk-pedersen` slice builds end-to-end, and it is the worked example the
   README documents.
+- **Naming convention: CT-only docs live in `docs/ct/` and keep a `ct-` filename prefix.** Anything
+  that belongs to the parked Token-2022 CT track, and only to it, goes there -
+  `docs/ct/ct-token2022-scope.md`, `docs/ct/ct-m0.md`. Everything directly under `docs/` is zk-sdk
+  or shared. The prefix is kept even inside the folder so a path fragment alone still identifies the
+  track. Apply this to any new parked-track file and when renaming an existing one. Non-doc assets
+  (`docs/ct/milestone-flow.png`) live in the folder too and are CT-only by location; the prefix rule
+  is for docs.
 - Plain ASCII punctuation in all prose: `-` not an em dash, `->` not an arrow.
 
 ## Steps
 
-1. ~~Rewrite `docs/m0.md` against the new scope.~~ **Done.** The CT delta is `docs/ct-m0.md`;
+1. ~~Rewrite `docs/m0.md` against the new scope.~~ **Done.** The CT delta is `docs/ct/ct-m0.md`;
    the `token-2022` pin is commented out in `repos.lock`. Left open inside `m0.md`: the gap
    inventory counts are marked *pending re-run* and must be filled from a zk-sdk-only
    `scripts/extract.py` run (total `[Error]` lines, external items, per-class counts).
@@ -72,8 +79,3 @@ CLAUDE.md - it is named in neither, by choice.
    validated `.cloned()` workaround agreed with Solana as an upstream refactor.
 9. **Decide repo identity.** The README says `zk-sdk-verification` while the directory, the Lean
    package `CtVerification`, and the opam switch all say `ct-verification`.
-
-## Housekeeping
-
-`docs/GAPS.md` is untracked and stale - a gap report at the wrong path (`docs/gaps/` is the
-gitignored output dir). Delete or move it.

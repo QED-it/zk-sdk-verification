@@ -6,7 +6,7 @@ recoverable rather than lost.
 
 Read `docs/m0.md` first. The pipeline, the two axiomatized interfaces, `Assumption.lean`, the
 statement skeleton, and the CI guardrails are shared and are not repeated here - this is the
-delta only. The engagement scope for this track is `docs/token2022-ct-scope.md`.
+delta only. The engagement scope for this track is `docs/ct/ct-token2022-scope.md`.
 
 ---
 
