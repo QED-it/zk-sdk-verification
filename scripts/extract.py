@@ -41,7 +41,6 @@ import argparse
 import os
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import time
@@ -313,20 +312,6 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
     return rc, int(time.time() - t0)
 
 
-def describe_rc(rc) -> str:
-    """Human form of an exit code; "-" means the tool never ran."""
-    if not isinstance(rc, int):
-        return "not run"
-    if rc >= 0:
-        return f"exit {rc}"
-    try:
-        nm = signal.Signals(-rc).name
-    except ValueError:
-        nm = "unknown"
-    hint = " - likely stack overflow" if -rc in (signal.SIGSEGV, signal.SIGBUS) else ""
-    return f"killed by {nm}{hint}"
-
-
 def extract_one(name, repo, crate, root, out, charon, aeneas, env):
     """Extract one target into OUT. Returns (run.tsv row, console note)."""
     llbc = out / f"{name}.llbc"
@@ -366,11 +351,8 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
         )
 
     # The verdict comes from gap_report so it is computed in exactly one place.
-    note = (
-        ""
-        if crc == 0 and arc == 0
-        else f"  [charon {describe_rc(crc)}, aeneas {describe_rc(arc)}]"
-    )
+    rcs = f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
+    note = "" if crc == 0 and arc == 0 else f"  [{rcs}]"
     return run_row(name, crc, csec, arc, asec), note
 
 

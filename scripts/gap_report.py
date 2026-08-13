@@ -20,6 +20,7 @@ a finished OUT_DIR - report changes should never cost a re-extraction.
 """
 
 import re
+import signal
 import sys
 from collections import Counter, defaultdict
 from enum import StrEnum
@@ -32,6 +33,7 @@ class Verdict(StrEnum):
     CLEAN = "clean"  # Lean emitted, no errors, no sorry
     PARTIAL = "partial"  # Lean emitted, with errors
     STUB = "stub"  # Lean emitted, but some of it is `sorry`
+    ABORTED = "aborted"  # a tool died; whatever it wrote is truncated
     NO_LEAN = "no-lean"  # Aeneas produced nothing
     NO_LLBC = "no-llbc"  # Charon produced nothing
     NOT_RUN = "not-run"  # filtered out by --only
@@ -43,12 +45,15 @@ class Verdict(StrEnum):
 
 
 # No usable model came out. extract.py imports this for --strict.
-HARD_BLOCKERS = frozenset({Verdict.NO_LLBC, Verdict.NO_LEAN, Verdict.STUB})
+HARD_BLOCKERS = frozenset(
+    {Verdict.NO_LLBC, Verdict.NO_LEAN, Verdict.STUB, Verdict.ABORTED}
+)
 
 VERDICT_HELP = {
     Verdict.CLEAN: "Lean emitted, no errors",
     Verdict.PARTIAL: "Lean emitted, with errors",
     Verdict.STUB: "Lean emitted, but some of it is `sorry`",
+    Verdict.ABORTED: "a tool died mid-run, leaving truncated Lean",
     Verdict.NO_LEAN: "Aeneas produced nothing",
     Verdict.NO_LLBC: "Charon produced nothing",
     Verdict.NOT_RUN: "filtered out by --only",
@@ -101,6 +106,42 @@ NO_BODY = re.compile(
 
 # `sorry` Lean keyword
 SORRY = re.compile(r"^[ \t]*sorry[ \t]*$|:=[ \t]*sorry\b", re.M)
+
+
+def describe_rc(rc) -> str:
+    """Human form of an exit code; "-" means the tool never ran."""
+    if not isinstance(rc, int):
+        return "not run"
+    if rc >= 0:
+        return f"exit {rc}"
+    try:
+        nm = signal.Signals(-rc).name
+    except ValueError:
+        nm = "unknown"
+    hint = " - likely stack overflow" if -rc in (signal.SIGSEGV, signal.SIGBUS) else ""
+    return f"killed by {nm}{hint}"
+
+
+def aborts(run: dict, charon_errors, aeneas_errors) -> list[str]:
+    """Tools that died without saying so in their log.
+
+    Aeneas writes Types.lean before Funs.lean, so a signal mid-run leaves a
+    truncated model behind a log with nothing wrong in it; the exit code is the
+    only evidence. A code the tool did explain with an error line is left to the
+    log parsers, which say more about it than a number can.
+    """
+    out = []
+    for tool, col, explained in (
+        ("Charon", "charon_rc", charon_errors),
+        ("Aeneas", "aeneas_rc", aeneas_errors),
+    ):
+        try:
+            rc = int(run.get(col, ""))
+        except (TypeError, ValueError):
+            continue  # never ran, or holds a verdict sentinel
+        if rc and (rc < 0 or not explained):
+            out.append(f"{tool} {describe_rc(rc)}")
+    return out
 
 
 def read_log(path: Path):
@@ -188,6 +229,8 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         for tpl in sorted(dest.glob("*External_Template.lean")):
             axioms |= {ln.strip() for ln in read_log(tpl) if ln.startswith("axiom ")}
 
+    died = aborts(run, charon_errors, aeneas_msgs)
+
     if status != "extracting":
         verdict = Verdict.skipped(status)
     elif run.get("charon_rc") == Verdict.NOT_RUN:
@@ -196,9 +239,12 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         verdict = Verdict.NO_LLBC
     elif not lean_files:
         verdict = Verdict.NO_LEAN
+    # Ahead of the Lean: a truncated model can look complete.
+    elif died or crash:
+        verdict = Verdict.ABORTED
     elif n_sorry:
         verdict = Verdict.STUB
-    elif aeneas_msgs or charon_errors or crash:
+    elif aeneas_msgs or charon_errors:
         verdict = Verdict.PARTIAL
     else:
         verdict = Verdict.CLEAN
@@ -213,6 +259,7 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         aeneas_msgs=aeneas_msgs,
         skipped_bodies=skipped_bodies,
         crash=crash,
+        aborts=died,
         axioms=sorted(axioms),
     )
 
@@ -221,7 +268,9 @@ def format_target(rec: dict) -> str:
     """One concise console line for a target."""
     v = rec["verdict"]
     if v in HARD_BLOCKERS:
-        if rec["crash"]:
+        if rec["aborts"]:
+            extra = f" - {'; '.join(rec['aborts'])}"
+        elif rec["crash"]:
             extra = f" - {rec['crash'][0][:60]}"
         elif rec["n_sorry"]:
             extra = f" ({rec['n_sorry']} sorry)"
@@ -345,10 +394,12 @@ def main(out_dir=None, records=None) -> int:
     w("")
     any_gap = False
     for name, t in by_target.items():
-        if not (t["skipped_bodies"] or t["n_sorry"] or t["crash"]):
+        if not (t["skipped_bodies"] or t["n_sorry"] or t["crash"] or t["aborts"]):
             continue
         any_gap = True
         w(f"### `{name}`")
+        for a in t["aborts"]:
+            w(f"- {a}: the Lean it left is truncated, not a partial model")
         for c in t["crash"]:
             w(f"- Aeneas crashed: `{c}`")
         for fn in t["skipped_bodies"]:
