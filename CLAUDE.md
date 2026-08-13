@@ -17,10 +17,6 @@ After heavy edits to them, optionally lint with ruff — via `uvx`, so nothing i
 uvx ruff check --target-version py311 scripts/
 ```
 
-`--target-version` is required: without it ruff assumes an older Python, treats `tomllib`
-as third-party, and reports a bogus import-order fix. Not part of CI; a judgement call,
-not a gate.
-
 ## Documentation
 
 Project documentation lives in the `docs/` folder.
