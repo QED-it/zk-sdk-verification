@@ -94,7 +94,3 @@ trusted interface, not fresh axioms. (Generated `Types.lean`/`Funs.lean` are git
 Aeneas can't translate the `H` generator (`LazyLock` + hashing -> closure) or serde
 `derive` impls, so extraction starts from the target types rather than the whole module;
 see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto the M0 steps.
-
-To run both full codebases through the pipeline and regenerate the translation-gap
-inventory, use [`scripts/extract-full.sh`](scripts/extract-full.sh); the findings are
-summarized under "Full-run gap inventory" in [`docs/m0.md`](docs/m0.md).
