@@ -1,0 +1,77 @@
+name: Lean guardrails
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # zk-sdk scope only: aeneas is the lake path dep, zk-elgamal-proof the source.
+      - name: Fetch pinned sources
+        run: ./scripts/fetch-repos.sh aeneas zk-elgamal-proof
+
+      # After the fetch: the module list covers the Aeneas backend under vendor/ too.
+      - name: Determine Mathlib imports
+        id: mathlib-imports
+        run: |
+          modules="$(./scripts/fetch-mathlib-cache.sh --list)"
+          printf '%s\n' "$modules"
+          echo "hash=$(printf '%s\n' "$modules" | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      # A partial hit off restore-keys leaves cache-hit false, so the fetch below tops
+      # the restored packages up with whatever the current module list adds.
+      - name: Restore Lean dependency cache
+        id: lake-deps-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: verification/.lake/packages
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
+          restore-keys: lake-deps-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Set up Lean environment
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: verification
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false           # its key is read from the repo root, not verification/
+          check-reservoir-eligibility: false # a private repo is never eligible, and it exits 1
+
+      - name: Fetch Mathlib build cache
+        if: steps.lake-deps-cache.outputs.cache-hit != 'true'
+        run: ./scripts/fetch-mathlib-cache.sh
+
+      - name: Build proof package
+        working-directory: verification
+        run: lake build
+
+      # Before the guardrail below, so a rejected PR still leaves the cache populated.
+      - name: Save Lean dependency cache
+        if: steps.lake-deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: verification/.lake/packages
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
+
+      - name: Check native_decide guardrail
+        run: |
+          if grep -R -n --include='*.lean' --exclude-dir='.lake' 'native_decide' verification; then
+            echo 'error: native_decide is forbidden in Lean sources' >&2
+            exit 1
+          fi

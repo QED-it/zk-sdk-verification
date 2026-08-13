@@ -131,7 +131,8 @@ and `vendor/aeneas/bin/aeneas`.
 ./scripts/setup-verification.sh
 ```
 
-This fetches the Mathlib olean cache, compiles the Aeneas Lean library from source once
+This fetches the Mathlib oleans we and Aeneas import (~1/6 of Mathlib, via
+[`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)), compiles the Aeneas Lean library from source once
 (a long one-time build; it is not covered by the Mathlib cache), and builds the spec.
 Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 
@@ -187,3 +188,9 @@ trusted interface, not fresh axioms. (Generated `Types.lean`/`Funs.lean` are git
 Aeneas can't translate the `H` generator (`LazyLock` + hashing -> closure) or serde
 `derive` impls, so extraction starts from the target types rather than the whole module;
 see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto the M0 steps.
+
+## Lean guardrails
+
+CI runs `lake build` and rejects `native_decide` in the Lean sources, over the zk-sdk
+scope only. Its Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh`
+derives, so ordinary proof changes reuse the cache while import changes refresh it.
