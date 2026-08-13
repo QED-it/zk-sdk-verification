@@ -40,7 +40,6 @@ The `gap_report.py` script stays runnable on its own against a finished OUT_DIR.
 import argparse
 import os
 import re
-import resource
 import shutil
 import signal
 import subprocess
@@ -97,21 +96,6 @@ def opam_env(switch: str, env: dict) -> dict:
         if m:
             out[m.group(1)] = m.group(2).replace("'\\''", "'")
     return out
-
-
-def raise_stack_limit(stack_kb: int) -> str:
-    """Raise RLIMIT_STACK; children inherit it."""
-    want = stack_kb * 1024
-    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
-    if hard != resource.RLIM_INFINITY:
-        want = min(want, hard)
-    if soft == resource.RLIM_INFINITY or soft >= want:
-        return f"stack limit already {soft // 1024}KB"
-    try:
-        resource.setrlimit(resource.RLIMIT_STACK, (want, hard))
-        return f"stack limit raised to {want // 1024}KB"
-    except (ValueError, OSError) as e:
-        return f"WARNING: could not raise stack limit ({e}); Charon may segfault"
 
 
 # --- scope selection ------------------------------------------------------
@@ -301,15 +285,20 @@ def check_dest(
 
 # --- running the tools ----------------------------------------------------
 
+# Charon needs more than the default 8MB stack. Set through a shell: CPython's
+# setrlimit cannot raise RLIMIT_STACK on macOS, the `ulimit` builtin can.
+STACK_KB = 65520  # macOS's hard cap; Linux's is unlimited
+
 
 def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
     """Run one tool; a negative code means killed by signal."""
     t0 = time.time()
+    shell = ["/bin/sh", "-c", f'ulimit -s {STACK_KB} 2>/dev/null; exec "$@"', "sh"]
     try:
         with log.open("wb") as fh:
             # stdin from /dev/null: cargo otherwise eats the driver's input.
             p = subprocess.run(
-                cmd,
+                shell + cmd,
                 cwd=cwd,
                 env=env,
                 stdin=subprocess.DEVNULL,
@@ -552,7 +541,6 @@ def main() -> int:
             return 1
 
     env = build_env()
-    print(f"==> {raise_stack_limit(65520)}")
     subprocess.run([str(root / "scripts/fetch-repos.sh")], check=True, env=env)
 
     rows, records, ran, filtered = [], {}, 0, 0
