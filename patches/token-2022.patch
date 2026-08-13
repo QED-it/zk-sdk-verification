@@ -1,0 +1,88 @@
+Host-build fixes for extracting token-2022 through Charon (applied by
+scripts/fetch-repos.sh right after checkout; rationale in docs/m0.md):
+
+- Cargo.toml: [patch.crates-io] redirects solana-zk-sdk, solana-zk-sdk-pod, and
+  solana-zk-elgamal-proof-interface to the vendored zk-elgamal-proof checkout
+  (both tracks extract the same source) and spl-pod to the patched copy under
+  vendor/patched/ (single zk-sdk lineage; see patches/spl-pod-0.7.3.patch).
+- program/Cargo.toml: drop cdylib (the host dylib cannot link; the rlib Charon
+  reads is unchanged).
+- Cargo.lock: the resolution delta of the redirects above, committed so Charon
+  can run cargo with --locked (the rest of the crate graph stays pinned).
+
+diff --git a/Cargo.lock b/Cargo.lock
+index 8246d49..3314246 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -10547,8 +10547,6 @@ dependencies = [
+ [[package]]
+ name = "solana-zk-elgamal-proof-interface"
+ version = "0.1.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d8da7f01db2148a1dc16261ff1dc6f3930a1e255a33cece4f1b56658694f27f7"
+ dependencies = [
+  "bytemuck",
+  "bytemuck_derive",
+@@ -10651,8 +10649,6 @@ dependencies = [
+ [[package]]
+ name = "solana-zk-sdk"
+ version = "7.0.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "96cd8535d2f40d43a1d47af2849e1c86706a597a2ad84207441f51a50f09d8fd"
+ dependencies = [
+  "aes-gcm-siv",
+  "base64 0.22.1",
+@@ -10684,8 +10680,6 @@ dependencies = [
+ [[package]]
+ name = "solana-zk-sdk-pod"
+ version = "0.1.2"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a800583b7a4cea3e851686af162cc6e4712eef97fa91dfa9aca2459b95c84777"
+ dependencies = [
+  "base64 0.22.1",
+  "bytemuck",
+@@ -10838,8 +10832,6 @@ dependencies = [
+ [[package]]
+ name = "spl-pod"
+ version = "0.7.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "2f9c6e142cdf1e7e77f480053ec9f0ce989890768ddf91f619b50f39d1b456f5"
+ dependencies = [
+  "borsh",
+  "bytemuck",
+@@ -10851,7 +10843,7 @@ dependencies = [
+  "solana-program-option",
+  "solana-pubkey 3.0.0",
+  "solana-zero-copy",
+- "solana-zk-sdk 4.0.0",
++ "solana-zk-sdk-pod",
+  "thiserror 2.0.18",
+ ]
+ 
+diff --git a/Cargo.toml b/Cargo.toml
+index 2a0d676..eba98aa 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -52,3 +52,9 @@ consolidate-commits = false
+ 
+ [workspace.metadata.cli]
+ solana = "4.0.1"
++
++[patch.crates-io]
++solana-zk-sdk = { path = "../zk-elgamal-proof/zk-sdk" }
++solana-zk-sdk-pod = { path = "../zk-elgamal-proof/zk-sdk-pod" }
++solana-zk-elgamal-proof-interface = { path = "../zk-elgamal-proof/interface" }
++spl-pod = { path = "../patched/spl-pod-0.7.3" }
+diff --git a/program/Cargo.toml b/program/Cargo.toml
+index 140fc4d..88031f2 100644
+--- a/program/Cargo.toml
++++ b/program/Cargo.toml
+@@ -60,7 +60,7 @@ test-case = "3.3.1"
+ tokio = { version = "1", features = ["macros", "rt"] }
+ 
+ [lib]
+-crate-type = ["cdylib", "lib"]
++crate-type = ["lib"]
+ 
+ [package.metadata.docs.rs]
+ targets = ["x86_64-unknown-linux-gnu"]

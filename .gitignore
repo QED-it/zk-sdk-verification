@@ -10,8 +10,15 @@
 # macOS
 .DS_Store
 
-# Aeneas-generated model files (regenerated via scripts/extract-pedersen.sh);
+# Python bytecode (extract.py imports gap_report)
+__pycache__/
+
+# Aeneas-generated model files (regenerated via scripts/extract.py --scope zksdk-pedersen);
 # the hand-written bridge SolanaZkSdk/TypesExternal.lean is committed.
 /verification/SolanaZkSdk/Types.lean
 /verification/SolanaZkSdk/Funs.lean
 /verification/SolanaZkSdk/TypesExternal_Template.lean
+
+# Generated files
+extractions/*
+docs/gaps/*
