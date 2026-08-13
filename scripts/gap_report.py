@@ -92,10 +92,11 @@ CHARON_ERR = re.compile(r"^error(\[[A-Z0-9]+\])?:")
 # Aeneas dies with an OCaml exception and no [Error] marker.
 CRASH = re.compile(r"^Uncaught exception|^\s*\((?:Invalid_argument|Failure|Not_found)")
 
-# Both wordings name a function left with no model; the second is tagged Warn,
-# so this is matched against every line rather than [Error] fragments only.
+# Both wordings name a function with no model (the second is tagged Warn, so match
+# every line). The name runs to the reason: it holds lifetimes and no closing quote.
 NO_BODY = re.compile(
-    r"(?:Ignoring the body of|Could not translate the body of function) '([^']+)'"
+    r"(?:Ignoring the body of|Could not translate the body of function) "
+    r"'(.+?)'? because of previous error"
 )
 
 # `sorry` Lean keyword
@@ -177,7 +178,7 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
                 aeneas_msgs.append(part.strip())
 
     skipped_bodies = sorted(
-        {m.group(1) for ln in aeneas_lines for m in [NO_BODY.search(ln)] if m}
+        {m.group(1) for ln in aeneas_lines for m in NO_BODY.finditer(ln)}
     )
 
     # *External_Template.lean is where Aeneas names what it could not translate and
