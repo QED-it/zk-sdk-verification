@@ -168,10 +168,11 @@ def parse_scope(scope: Path, out: Path, root: Path):
             sys.exit(
                 f"{scope.name}: target in crate {t.get('crate', '?')!r} has no name"
             )
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name):
+        # Aeneas camel-cases the llbc basename; this set survives that unchanged.
+        if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", name):
             sys.exit(
                 f"{scope.name} [{name}]: Unsupported name format. `name` becomes a Lean module "
-                f"prefix in the generated imports - use [A-Z][A-Za-z0-9_]*"
+                f"prefix in the generated imports - use [A-Z][A-Za-z0-9]*"
             )
         if name in seen:
             sys.exit(f"{scope.name}: duplicate target name {name!r}")
@@ -263,8 +264,8 @@ def check_dest(
     if Path(dest).name != name:
         sys.exit(
             f"{scope.name} [{name}]: dest {dest!r} basename must equal the "
-            f"target name - Aeneas derives the Lean module prefix from its "
-            f"output directory, so the generated imports would be wrong"
+            f"target name - Aeneas derives the Lean module prefix from the "
+            f"llbc filename, so the generated imports would be wrong"
         )
     p = (root / dest).resolve()
     if root not in p.parents and p != root:
@@ -368,7 +369,7 @@ def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
 
 
 # Generated files cross-import their siblings as <Prefix>.<Stem>, where <Prefix>
-# is the basename of Aeneas's output directory.
+# is the camel-cased llbc basename.
 GEN_IMPORT = re.compile(
     r"^import\s+(\S+)\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.M
 )
@@ -384,7 +385,7 @@ def sync_dest(staging: Path, dest: Path):
             if prefix != dest.name:
                 sys.exit(
                     f"{n}: imports {prefix}.{stem}, expected {dest.name}.{stem}. "
-                    f"Aeneas took its module prefix from {staging.name!r}; the "
+                    f"Aeneas took its module prefix from {staging.name}.llbc; the "
                     f"target name must equal the dest basename."
                 )
 
