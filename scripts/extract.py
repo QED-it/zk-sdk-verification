@@ -40,9 +40,7 @@ The `gap_report.py` script stays runnable on its own against a finished OUT_DIR.
 import argparse
 import os
 import re
-import resource
 import shutil
-import signal
 import subprocess
 import sys
 import time
@@ -97,21 +95,6 @@ def opam_env(switch: str, env: dict) -> dict:
         if m:
             out[m.group(1)] = m.group(2).replace("'\\''", "'")
     return out
-
-
-def raise_stack_limit(stack_kb: int) -> str:
-    """Raise RLIMIT_STACK; children inherit it."""
-    want = stack_kb * 1024
-    soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
-    if hard != resource.RLIM_INFINITY:
-        want = min(want, hard)
-    if soft == resource.RLIM_INFINITY or soft >= want:
-        return f"stack limit already {soft // 1024}KB"
-    try:
-        resource.setrlimit(resource.RLIMIT_STACK, (want, hard))
-        return f"stack limit raised to {want // 1024}KB"
-    except (ValueError, OSError) as e:
-        return f"WARNING: could not raise stack limit ({e}); Charon may segfault"
 
 
 # --- scope selection ------------------------------------------------------
@@ -185,14 +168,18 @@ def parse_scope(scope: Path, out: Path, root: Path):
             sys.exit(
                 f"{scope.name}: target in crate {t.get('crate', '?')!r} has no name"
             )
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name):
+        # Aeneas camel-cases the llbc basename; this set survives that unchanged.
+        if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", name):
             sys.exit(
                 f"{scope.name} [{name}]: Unsupported name format. `name` becomes a Lean module "
-                f"prefix in the generated imports - use [A-Z][A-Za-z0-9_]*"
+                f"prefix in the generated imports - use [A-Z][A-Za-z0-9]*"
             )
         if name in seen:
             sys.exit(f"{scope.name}: duplicate target name {name!r}")
         seen.add(name)
+        for k in ("repo", "crate"):
+            if k not in t:
+                sys.exit(f"{scope.name} [{name}]: missing key {k!r}")
 
         args = []
         for p in t.get("start_from", []):
@@ -246,6 +233,8 @@ def dest_claims(scope: Path, root: Path) -> dict:
     `dest` is the one output path a scope does not namespace: it is in-repo by
     design. Two scopes writing the same directory would make the committed model
     depend on which ran last, so the claim is checked across all scope files.
+
+    Keyed on the canonical form, so that two spellings of one directory collide.
     """
     claims = {}
     for f in scope_files(root):
@@ -261,14 +250,15 @@ def dest_claims(scope: Path, root: Path) -> dict:
             d = t.get("dest", "")
             if d:
                 who = t.get("name") or t.get("crate", "?").replace("/", "-")
-                claims.setdefault(d, f"{f.name} [{who}]")
+                key = os.path.relpath((root / d).resolve(), root)
+                claims.setdefault(key, f"{f.name} [{who}]")
     return claims
 
 
 def check_dest(
     dest: str, name: str, scope: Path, root: Path, claims: dict, dests: dict
 ) -> str:
-    """Validate a `dest`: inside the repo, and claimed by no other target.
+    """Validate a `dest`, and return it repo-relative and normalized.
 
     Three ways this fails:
       - outside the repo: a scope file should not be able to write anywhere
@@ -280,12 +270,14 @@ def check_dest(
     if Path(dest).name != name:
         sys.exit(
             f"{scope.name} [{name}]: dest {dest!r} basename must equal the "
-            f"target name - Aeneas derives the Lean module prefix from its "
-            f"output directory, so the generated imports would be wrong"
+            f"target name - Aeneas derives the Lean module prefix from the "
+            f"llbc filename, so the generated imports would be wrong"
         )
     p = (root / dest).resolve()
     if root not in p.parents and p != root:
         sys.exit(f"{scope.name} [{name}]: dest {dest!r} is outside the repo")
+    # One spelling per directory, from here on: './x', 'x/' and 'x' must collide.
+    dest = os.path.relpath(p, root)
     if dest in claims:
         sys.exit(
             f"{scope.name} [{name}]: dest {dest!r} is also claimed by "
@@ -301,15 +293,20 @@ def check_dest(
 
 # --- running the tools ----------------------------------------------------
 
+# Charon needs more than the default 8MB stack. Set through a shell: CPython's
+# setrlimit cannot raise RLIMIT_STACK on macOS, the `ulimit` builtin can.
+STACK_KB = 65520  # macOS's hard cap; Linux's is unlimited
+
 
 def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
     """Run one tool; a negative code means killed by signal."""
     t0 = time.time()
+    shell = ["/bin/sh", "-c", f'ulimit -s {STACK_KB} 2>/dev/null; exec "$@"', "sh"]
     try:
         with log.open("wb") as fh:
             # stdin from /dev/null: cargo otherwise eats the driver's input.
             p = subprocess.run(
-                cmd,
+                shell + cmd,
                 cwd=cwd,
                 env=env,
                 stdin=subprocess.DEVNULL,
@@ -322,20 +319,6 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path = None):
         log.write_text(f"extract.py: could not run {cmd[0]}: {e}\n")
         rc = 127
     return rc, int(time.time() - t0)
-
-
-def describe_rc(rc) -> str:
-    """Human form of an exit code; "-" means the tool never ran."""
-    if not isinstance(rc, int):
-        return "not run"
-    if rc >= 0:
-        return f"exit {rc}"
-    try:
-        nm = signal.Signals(-rc).name
-    except ValueError:
-        nm = "unknown"
-    hint = " - likely stack overflow" if -rc in (signal.SIGSEGV, signal.SIGBUS) else ""
-    return f"killed by {nm}{hint}"
 
 
 def extract_one(name, repo, crate, root, out, charon, aeneas, env):
@@ -377,11 +360,8 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
         )
 
     # The verdict comes from gap_report so it is computed in exactly one place.
-    note = (
-        ""
-        if crc == 0 and arc == 0
-        else f"  [charon {describe_rc(crc)}, aeneas {describe_rc(arc)}]"
-    )
+    rcs = f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
+    note = "" if crc == 0 and arc == 0 else f"  [{rcs}]"
     return run_row(name, crc, csec, arc, asec), note
 
 
@@ -397,23 +377,26 @@ def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
 
 
 # Generated files cross-import their siblings as <Prefix>.<Stem>, where <Prefix>
-# is the basename of Aeneas's output directory.
+# is the camel-cased llbc basename.
 GEN_IMPORT = re.compile(
     r"^import\s+(\S+)\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.M
 )
 
 
 def sync_dest(staging: Path, dest: Path):
-    """Copy the generated files into an in-repo dest, leaving hand-written ones alone."""
+    """Copy the generated files into an in-repo dest, leaving hand-written ones alone.
+
+    Raises ValueError on a mismatch: one target's sync fails, not the run.
+    """
     copied = [n for n in gap_report.GENERATED if (staging / n).exists()]
 
     # Validate everything before copying anything.
     for n in copied:
         for prefix, stem in GEN_IMPORT.findall((staging / n).read_text()):
             if prefix != dest.name:
-                sys.exit(
+                raise ValueError(
                     f"{n}: imports {prefix}.{stem}, expected {dest.name}.{stem}. "
-                    f"Aeneas took its module prefix from {staging.name!r}; the "
+                    f"Aeneas took its module prefix from {staging.name}.llbc; the "
                     f"target name must equal the dest basename."
                 )
 
@@ -520,7 +503,7 @@ def main() -> int:
 
     targets = parse_scope(scope, out, root)
 
-    only = {n for n in args.only.split(",") if n}
+    only = {n.strip() for n in args.only.split(",") if n.strip()}
     unknown = only - {t["name"] for t in targets}
     if unknown:
         print(
@@ -552,10 +535,12 @@ def main() -> int:
             return 1
 
     env = build_env()
-    print(f"==> {raise_stack_limit(65520)}")
-    subprocess.run([str(root / "scripts/fetch-repos.sh")], check=True, env=env)
+    fetch = root / "scripts/fetch-repos.sh"
+    if subprocess.run([str(fetch)], env=env).returncode:
+        print(f"{rel(fetch, root)} failed: see its output above", file=sys.stderr)
+        return 1
 
-    rows, records, ran, filtered = [], {}, 0, 0
+    rows, records, ran, filtered, unsynced = [], {}, 0, 0, []
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -584,9 +569,12 @@ def main() -> int:
         # Only sync a usable extraction: a failed one must not wipe the model.
         usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
         if dest and usable and not args.no_sync:
-            print(
-                f"    synced to {dest}: {', '.join(sync_dest(out / name, root / dest))}"
-            )
+            try:
+                copied = sync_dest(out / name, root / dest)
+                print(f"    synced to {dest}: {', '.join(copied)}")
+            except ValueError as e:
+                unsynced.append(name)
+                print(f"    not synced to {dest}: {e}", file=sys.stderr)
         elif dest and not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
@@ -604,10 +592,8 @@ def main() -> int:
     if do_publish:
         publish(out, root, scope.stem)
     elif args.publish is None:
-        print(
-            f"==> not published: partial run ({filtered} filtered out). "
-            f"Use --publish to override."
-        )
+        why = f"partial run ({filtered} filtered out)" if filtered else "nothing ran"
+        print(f"==> not published: {why}. Use --publish to override.")
 
     if args.strict:
         bad = blockers(records)
@@ -618,6 +604,10 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
+    # A sync that failed left that dest holding an older model: not a success.
+    if unsynced:
+        print(f"!! sync failed: {', '.join(unsynced)}", file=sys.stderr)
+        return 1
     return 0
 
 
