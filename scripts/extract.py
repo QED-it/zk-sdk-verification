@@ -268,6 +268,12 @@ def check_dest(
     """
     if not dest:
         return ""
+    if Path(dest).name != name:
+        sys.exit(
+            f"{scope.name} [{name}]: dest {dest!r} basename must equal the "
+            f"target name - Aeneas derives the Lean module prefix from its "
+            f"output directory, so the generated imports would be wrong"
+        )
     p = (root / dest).resolve()
     if root not in p.parents and p != root:
         sys.exit(f"{scope.name} [{name}]: dest {dest!r} is outside the repo")
@@ -381,10 +387,28 @@ def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
     )
 
 
+# Generated files cross-import their siblings as <Prefix>.<Stem>, where <Prefix>
+# is the basename of Aeneas's output directory.
+GEN_IMPORT = re.compile(
+    r"^import\s+(\S+)\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.M
+)
+
+
 def sync_dest(staging: Path, dest: Path):
     """Copy the generated files into an in-repo dest, leaving hand-written ones alone."""
-    dest.mkdir(parents=True, exist_ok=True)
     copied = [n for n in gap_report.GENERATED if (staging / n).exists()]
+
+    # Validate everything before copying anything.
+    for n in copied:
+        for prefix, stem in GEN_IMPORT.findall((staging / n).read_text()):
+            if prefix != dest.name:
+                sys.exit(
+                    f"{n}: imports {prefix}.{stem}, expected {dest.name}.{stem}. "
+                    f"Aeneas took its module prefix from {staging.name!r}; the "
+                    f"target name must equal the dest basename."
+                )
+
+    dest.mkdir(parents=True, exist_ok=True)
     for n in copied:
         shutil.copy2(staging / n, dest / n)
     return copied
