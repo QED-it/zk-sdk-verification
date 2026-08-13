@@ -233,6 +233,8 @@ def dest_claims(scope: Path, root: Path) -> dict:
     `dest` is the one output path a scope does not namespace: it is in-repo by
     design. Two scopes writing the same directory would make the committed model
     depend on which ran last, so the claim is checked across all scope files.
+
+    Keyed on the canonical form, so that two spellings of one directory collide.
     """
     claims = {}
     for f in scope_files(root):
@@ -248,14 +250,15 @@ def dest_claims(scope: Path, root: Path) -> dict:
             d = t.get("dest", "")
             if d:
                 who = t.get("name") or t.get("crate", "?").replace("/", "-")
-                claims.setdefault(d, f"{f.name} [{who}]")
+                key = os.path.relpath((root / d).resolve(), root)
+                claims.setdefault(key, f"{f.name} [{who}]")
     return claims
 
 
 def check_dest(
     dest: str, name: str, scope: Path, root: Path, claims: dict, dests: dict
 ) -> str:
-    """Validate a `dest`: inside the repo, and claimed by no other target.
+    """Validate a `dest`, and return it repo-relative and normalized.
 
     Three ways this fails:
       - outside the repo: a scope file should not be able to write anywhere
@@ -273,6 +276,8 @@ def check_dest(
     p = (root / dest).resolve()
     if root not in p.parents and p != root:
         sys.exit(f"{scope.name} [{name}]: dest {dest!r} is outside the repo")
+    # One spelling per directory, from here on: './x', 'x/' and 'x' must collide.
+    dest = os.path.relpath(p, root)
     if dest in claims:
         sys.exit(
             f"{scope.name} [{name}]: dest {dest!r} is also claimed by "
@@ -379,14 +384,17 @@ GEN_IMPORT = re.compile(
 
 
 def sync_dest(staging: Path, dest: Path):
-    """Copy the generated files into an in-repo dest, leaving hand-written ones alone."""
+    """Copy the generated files into an in-repo dest, leaving hand-written ones alone.
+
+    Raises ValueError on a mismatch: one target's sync fails, not the run.
+    """
     copied = [n for n in gap_report.GENERATED if (staging / n).exists()]
 
     # Validate everything before copying anything.
     for n in copied:
         for prefix, stem in GEN_IMPORT.findall((staging / n).read_text()):
             if prefix != dest.name:
-                sys.exit(
+                raise ValueError(
                     f"{n}: imports {prefix}.{stem}, expected {dest.name}.{stem}. "
                     f"Aeneas took its module prefix from {staging.name}.llbc; the "
                     f"target name must equal the dest basename."
@@ -495,7 +503,7 @@ def main() -> int:
 
     targets = parse_scope(scope, out, root)
 
-    only = {n for n in args.only.split(",") if n}
+    only = {n.strip() for n in args.only.split(",") if n.strip()}
     unknown = only - {t["name"] for t in targets}
     if unknown:
         print(
@@ -527,9 +535,12 @@ def main() -> int:
             return 1
 
     env = build_env()
-    subprocess.run([str(root / "scripts/fetch-repos.sh")], check=True, env=env)
+    fetch = root / "scripts/fetch-repos.sh"
+    if subprocess.run([str(fetch)], env=env).returncode:
+        print(f"{rel(fetch, root)} failed: see its output above", file=sys.stderr)
+        return 1
 
-    rows, records, ran, filtered = [], {}, 0, 0
+    rows, records, ran, filtered, unsynced = [], {}, 0, 0, []
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -558,9 +569,12 @@ def main() -> int:
         # Only sync a usable extraction: a failed one must not wipe the model.
         usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
         if dest and usable and not args.no_sync:
-            print(
-                f"    synced to {dest}: {', '.join(sync_dest(out / name, root / dest))}"
-            )
+            try:
+                copied = sync_dest(out / name, root / dest)
+                print(f"    synced to {dest}: {', '.join(copied)}")
+            except ValueError as e:
+                unsynced.append(name)
+                print(f"    not synced to {dest}: {e}", file=sys.stderr)
         elif dest and not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
@@ -578,10 +592,8 @@ def main() -> int:
     if do_publish:
         publish(out, root, scope.stem)
     elif args.publish is None:
-        print(
-            f"==> not published: partial run ({filtered} filtered out). "
-            f"Use --publish to override."
-        )
+        why = f"partial run ({filtered} filtered out)" if filtered else "nothing ran"
+        print(f"==> not published: {why}. Use --publish to override.")
 
     if args.strict:
         bad = blockers(records)
@@ -592,6 +604,10 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
+    # A sync that failed left that dest holding an older model: not a success.
+    if unsynced:
+        print(f"!! sync failed: {', '.join(unsynced)}", file=sys.stderr)
+        return 1
     return 0
 
 

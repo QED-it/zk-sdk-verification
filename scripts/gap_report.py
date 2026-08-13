@@ -57,6 +57,8 @@ VERDICT_HELP = {
     Verdict.NO_LEAN: "Aeneas produced nothing",
     Verdict.NO_LLBC: "Charon produced nothing",
     Verdict.NOT_RUN: "filtered out by --only",
+    # Printed with the scope status appended, so the legend names the prefix.
+    Verdict.SKIPPED: "not attempted, shown as skip:<status from the scope file>",
 }
 
 # The files Aeneas generates, in the order they are worth reading.
@@ -87,6 +89,9 @@ TSV_COLUMNS = {
         "verdict",
     ],
 }
+
+# In a TSV field a tab silently truncates it on read-back, a newline splits the row.
+FLAT = str.maketrans({"\t": " ", "\n": " ", "\r": " "})
 
 # Aeneas' logs have tons of ANSI escapes e.g. `[[91mError[39m]`
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
@@ -173,10 +178,10 @@ def error_kind(msg: str) -> str:
 
 
 def write_tsv(out: Path, name: str, rows):
-    """Write a handover TSV with its header row."""
+    """Write a handover TSV with its header row. One row per line, always."""
     cols = TSV_COLUMNS[name]
     lines = ["\t".join(cols)]
-    lines += ["\t".join(str(r.get(c, "")) for c in cols) for r in rows]
+    lines += ["\t".join(str(r.get(c, "")).translate(FLAT) for c in cols) for r in rows]
     (out / name).write_text("\n".join(lines) + "\n")
 
 
@@ -195,7 +200,8 @@ def read_tsv(out: Path, name: str):
 def scan_target(out: Path, target: dict, run: dict) -> dict:
     """Everything the report knows about one target."""
     status, name = target["status"], target["name"]
-    if status != "extracting" or run.get("charon_rc") == Verdict.NOT_RUN:
+    rc = run.get("charon_rc", Verdict.NOT_RUN)  # no run row: this pass did not run it
+    if status != "extracting" or rc == Verdict.NOT_RUN:
         out = out / "did-not-run"  # no artifacts this pass; ignore an earlier run's
     llbc = out / f"{name}.llbc"
     dest = out / name
@@ -236,7 +242,7 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
 
     if status != "extracting":
         verdict = Verdict.skipped(status)
-    elif run.get("charon_rc") == Verdict.NOT_RUN:
+    elif rc == Verdict.NOT_RUN:
         verdict = Verdict.NOT_RUN
     elif not llbc.exists():
         verdict = Verdict.NO_LLBC
@@ -289,7 +295,12 @@ def format_target(rec: dict) -> str:
 
 def main(out_dir=None, records=None) -> int:
     """Render the report. `records` skips a re-scan when the pipeline did one."""
+    if out_dir is None and len(sys.argv) != 2:
+        sys.exit("usage: gap_report.py OUT_DIR")
     out = Path(out_dir or sys.argv[1]).resolve()
+    # extract.py writes targets.tsv before extracting anything, so it is always there.
+    if not (out / "targets.tsv").exists():
+        sys.exit(f"{out}: not an extraction directory (no targets.tsv)")
 
     targets = read_tsv(out, "targets.tsv")
     proves = read_tsv(out, "proves.tsv")
