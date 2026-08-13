@@ -13,7 +13,7 @@ name = "CtVerification"
 
 # Aeneas-generated model of the vendored solana-zk-sdk (Pedersen slice) plus its
 # hand-written curve bridge (SolanaZkSdk/TypesExternal.lean). Generated modules are
-# regenerated via scripts/extract-pedersen.sh and gitignored.
+# regenerated via `python scripts/extract.py --scope zksdk-pedersen` and gitignored.
 [[lean_lib]]
 name = "SolanaZkSdk"
 globs = ["SolanaZkSdk", "SolanaZkSdk.+"]
