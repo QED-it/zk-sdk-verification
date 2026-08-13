@@ -177,6 +177,9 @@ def parse_scope(scope: Path, out: Path, root: Path):
         if name in seen:
             sys.exit(f"{scope.name}: duplicate target name {name!r}")
         seen.add(name)
+        for k in ("repo", "crate"):
+            if k not in t:
+                sys.exit(f"{scope.name} [{name}]: missing key {k!r}")
 
         args = []
         for p in t.get("start_from", []):
