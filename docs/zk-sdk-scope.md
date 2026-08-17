@@ -2,25 +2,31 @@
 
 ## Scope
 
-The base engagement establishes verifier correctness: the verifiers are functionally correct implementations of their documented checks. Cryptographic soundness (that an accepting proof implies knowledge of the witness), confidentiality (amount-hiding and zero-knowledge), and Bulletproofs soundness are carried as named assumptions. Soundness extractors and confidentiality are available as separately scoped work, listed under Not included below. The complete assumption set is enumerated and enforced mechanically.
+The base engagement establishes two things: (1) correctness of the encryption and transcript core the verifiers rest on, and (2) verifier correctness - each `verify` accepts if and only if its documented algebraic checks hold. Cryptographic soundness (that an accepting proof implies knowledge of the witness), confidentiality (amount-hiding and zero-knowledge), and Bulletproofs soundness are carried as named assumptions. Soundness extractors and confidentiality are available as separately scoped work, listed under not included below. The complete assumption set is enumerated and enforced mechanically.
 
 ## Method
 
-Rust is translated to pure Lean models with Charon and Aeneas, pinned to exact versions and exact upstream commits. Theorem statements live in a human-only `Spec/` directory and are derived from the protocol math and documented design, never from the Rust, with each predicate annotated with its source. This is what guarantees the code is proven against the intended protocol rather than against itself. Proof construction is LLM-assisted where useful, with the Lean kernel checking every proof and CI guardrails (no `sorry`, an axiom whitelist) keeping the trusted surface exactly as enumerated. An executable instantiation of the specification is differentially tested against the running Rust and against independently verified Fiat-Crypto and HACL* vectors, including negative cases such as identity-point rejection.
+### Translate Source Code from Rust into Lean
+
+Rust is translated to pure Lean models with Charon and Aeneas, pinned to exact versions and exact upstream commits. Any incomplete aspects of the translation are added manually and documented clearly in a `patches/` directory to be scrutinized. The pure Lean models are differentially tested against the running Rust and against independently verified Fiat-Crypto and HACL* vectors, including negative cases such as identity-point rejection.
+
+### Specification and Verification
+
+Theorem statements live in a human-only `Spec/` directory and are derived from the protocol math and documented design, never from the Rust, with each predicate annotated with its source. This is what guarantees the code is proven against the intended protocol rather than against itself. Proof construction is LLM-assisted where useful, with the Lean kernel checking every proof and CI guardrails (no `sorry`, an axiom whitelist) keeping the trusted surface exactly as enumerated.
 
 ---
 
 # Milestones
 
-**Code under verification.** `solana-program/zk-elgamal-proof` (the `zk-sdk` encryption, sigma proofs, range proof, and transcript).
+**Code under verification.** The `zk-sdk` crate of `solana-program/zk-elgamal-proof`: `encryption` (except `auth_encryption.rs` and `discrete_log.rs`), `sigma_proofs`, `range_proof`, and `transcript`. The native program, POD instruction wrappers, and `rustc`/LLVM that produce the validator builtin are not under verification; the compiler is in the trusted base.
 
 **Proof artifact.** Lean 4 plus Mathlib. Rust is translated to Lean functional models with Charon/Aeneas. Theorem statements are human-written and reviewed, and proofs may come from any mix of humans, classical automation, and LLM agents, with the kernel as the judge.
 
 ### M0 - Foundations
 
-The setup sufficient for the milestones. Charon/Aeneas pipeline over `zk-sdk/src/{encryption, sigma_proofs, range_proof, transcript}` with a translation-gap inventory. The two small axiomatized interfaces with their differential-test harnesses: `Spec/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication) and `Spec/Transcript.lean` (the transcript sponge and key-derivation hash, modeled as a deterministic sponge). `Assumption.lean`, the enumerated assumption set. The `Spec/` statement skeleton, compiling and stubbed, written under the provenance discipline above. CI guardrails in place.
+The setup sufficient for the milestones. Charon/Aeneas pipeline over `zk-sdk/src/{encryption, sigma_proofs, range_proof, transcript}` with a translation-gap inventory. The two axiomatized interfaces with their differential-test harnesses: `Spec/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication) and `Spec/Transcript.lean` (the transcript sponge and key-derivation hash, modeled as a deterministic sponge). `Assumption.lean`, the enumerated assumption set. `patches/`, the manual edits to the extraction. `TCB.lean`, documentation  of the trusted computing base. The `Spec/` statement skeleton, compiling and stubbed, written under the provenance discipline above. CI guardrails in place.
 
-**Acceptance:** a clean pipeline run from pinned commits, all statement stubs compiling, both differential-test harnesses passing, guardrails demonstrated on seeded violations.
+**Acceptance:** a clean pipeline run from pinned commits, all statement stubs compiling after patching, both differential-test harnesses passing, guardrails demonstrated on seeded violations.
 
 ### A1 - Encryption and transcript core
 
@@ -37,7 +43,7 @@ Correctness of the primitives everything else rests on.
 | A1.7 | The identity point is rejected before absorption |
 | A1.8 | Challenge reduction is unbiased (64-byte wide reduction) |
 
-**Acceptance:** all eight closed and axiom-audited, and the executable spec passes the zk-sdk test vectors, including negative cases for identity rejection.
+**Acceptance:** all eight statements closed and axiom-audited, and the executable spec passes the zk-sdk test vectors, including negative cases for identity rejection.
 
 ### A2 - Sigma verifier correctness
 
