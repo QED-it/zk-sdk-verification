@@ -30,3 +30,7 @@ Project documentation lives in the `docs/` folder.
   the milestones (M0 -> A1 -> A2 -> A3, the last being the range proof), the trusted base, and
   the schedule policy. Any doc that conflicts with this file is stale, not authoritative.
 - `docs/m0.md` - M0 step breakdown, extraction-target tables, and current progress.
+- `docs/extraction-roadmap.md` - current extraction work order and next blocker.
+
+When advancing extraction, Charon/Aeneas errors, or EX-* work items, use
+`.codex/skills/extraction-next-blocker/SKILL.md`. One blocker per session.
