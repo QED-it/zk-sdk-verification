@@ -98,13 +98,21 @@ jobs:
       - name: Fetch pinned source and translators
         run: ./scripts/fetch-repos.sh zk-elgamal-proof aeneas charon
 
+      # Charon's pinned Rust toolchain includes MIR sysroots for eight platforms.
+      # The hosted runner otherwise exhausts its small root disk while Nix realizes them.
+      - name: Free disk space for translator builds
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo docker image prune --all --force
+          df -h /
+
       - name: Install Nix
         uses: cachix/install-nix-action@v31
 
       - name: Build pinned translators
         run: |
-          nix build path:vendor/charon#charon-portable --out-link /tmp/charon-portable
-          nix build path:vendor/aeneas#aeneas-static --out-link /tmp/aeneas-static
+          nix build --max-jobs 2 path:vendor/charon#charon-portable --out-link /tmp/charon-portable
+          nix build --max-jobs 2 path:vendor/aeneas#aeneas-static --out-link /tmp/aeneas-static
           mkdir -p vendor/charon/bin vendor/aeneas/bin
           cp /tmp/charon-portable/bin/charon /tmp/charon-portable/bin/charon-driver vendor/charon/bin/
           cp /tmp/aeneas-static/bin/aeneas vendor/aeneas/bin/aeneas

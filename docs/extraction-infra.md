@@ -18,7 +18,7 @@ flowchart TD
     Fetch --> Source[vendor/zk-elgamal-proof<br/>pristine pinned checkout]
     Fetch --> Tools[vendor/charon + vendor/aeneas<br/>pinned translators]
 
-    Scope[verification/scopes/*.toml<br/>start points and opaque boundary] --> Extract[scripts/extract.py]
+    Scope[verification scope files<br/>start points and opaque boundary] --> Extract[scripts/extract.py]
     Manifest[patches/extraction/manifest.toml<br/>reviewed transformations] --> Extract
     Source --> Extract
     Tools --> Extract
@@ -62,7 +62,7 @@ flowchart LR
         External[TypesExternal.lean<br/>hand-written boundary mapping]
         Types[Types.lean<br/>generated Rust types]
         Funs[Funs.lean<br/>generated Rust functions]
-        Template -. filled by .-> External
+        Template -->|filled by| External
         External --> Types
         Types --> Funs
     end
@@ -72,7 +72,7 @@ flowchart LR
     Pedersen --> Refinement[refinement theorem<br/>extracted function = specification]
     Funs --> Refinement
 
-    Missing[Current narrow slice:<br/>Funs.lean has no Pedersen body] -. blocks .-> Refinement
+    Missing[Current narrow slice:<br/>Funs.lean has no Pedersen body] -->|blocks| Refinement
 ```
 
 The curve and transcript interfaces, hand-written external models, semantic patch claims, and
@@ -96,8 +96,8 @@ flowchart TD
     Pristine --> PatchCompare[exact pristine vs patched comparison]
     Patched --> PatchCompare
 
-    subgraph Today[Today: boundary.*]
-        LeanExe --> Guard{operation is boundary.*?}
+    subgraph Today[Today: boundary operations]
+        LeanExe --> Guard{boundary operation?}
         Guard -->|yes| BoundaryOracle[Rust boundary oracle]
         Guard -->|no| Reject[reject delegation]
         BoundaryOracle --> BoundaryResult[boundary adapter result]
@@ -106,13 +106,13 @@ flowchart TD
     Pristine --> BoundaryCompare[protocol/result comparison]
     BoundaryResult --> BoundaryCompare
 
-    subgraph Future[Future: model.*]
+    subgraph Future[Future: model operations]
         ModelHandler[Lean model handler] --> ExtractedFunction[SolanaZkSdk.Funs<br/>extracted function]
         ExtractedFunction --> ModelResult[Lean-computed result]
     end
 
-    Controller -. model case .-> ModelHandler
-    Pristine -. independent comparison .-> ModelCompare[Rust vs extracted Lean]
+    Controller -->|model case| ModelHandler
+    Pristine -->|independent comparison| ModelCompare[Rust vs extracted Lean]
     ModelResult -.-> ModelCompare
 ```
 
