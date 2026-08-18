@@ -1,0 +1,9 @@
+{"v":1,"id":"basepoint-0","op":"boundary.ristretto_basepoint_mul","input":{"scalar":0},"expected":{"ok":true,"output":{"point":"0000000000000000000000000000000000000000000000000000000000000000"}}}
+{"v":1,"id":"basepoint-1","op":"boundary.ristretto_basepoint_mul","input":{"scalar":1},"expected":{"ok":true,"output":{"point":"e2f2ae0a6abc4e71a884a961c500515f58e30b6aa582dd8db6a65945e08d2d76"}}}
+{"v":1,"id":"basepoint-15","op":"boundary.ristretto_basepoint_mul","input":{"scalar":15},"expected":{"ok":true,"output":{"point":"e0c418f7c8d9c4cdd7395b93ea124f3ad99021bb681dfc3302a9d99a2e53e64e"}}}
+{"v":1,"id":"decode-identity","op":"boundary.ristretto_decode","input":{"point":"0000000000000000000000000000000000000000000000000000000000000000"},"expected":{"ok":true,"output":{"point":"0000000000000000000000000000000000000000000000000000000000000000"}}}
+{"v":1,"id":"decode-invalid-negative","op":"boundary.ristretto_decode","input":{"point":"0100000000000000000000000000000000000000000000000000000000000000"},"expected":{"ok":false,"error":"invalid_point"}}
+{"v":1,"id":"reduce-zero","op":"boundary.scalar_reduce_wide","input":{"wide":"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"}}
+{"v":1,"id":"pedersen-zero","op":"boundary.pedersen_with_u64","input":{"amount":0,"opening":"0000000000000000000000000000000000000000000000000000000000000000"}}
+{"v":1,"id":"transcript-empty","op":"boundary.transcript_challenge","input":{"domain":"63742d6d30","messages":[],"challenge_label":"63"}}
+{"v":1,"id":"transcript-ordered","op":"boundary.transcript_challenge","input":{"domain":"63742d6d30","messages":[{"label":"61","data":"00ff"},{"label":"62","data":"0102"}],"challenge_label":"63"}}

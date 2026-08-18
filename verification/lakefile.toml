@@ -17,3 +17,7 @@ name = "CtVerification"
 [[lean_lib]]
 name = "SolanaZkSdk"
 globs = ["SolanaZkSdk", "SolanaZkSdk.+"]
+
+[[lean_exe]]
+name = "ct-differential"
+root = "CtVerification.Differential.Main"

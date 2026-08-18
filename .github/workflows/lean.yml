@@ -19,6 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Validate extraction metadata and seeded guardrails
+        run: |
+          python3 -m unittest discover -s verification/tooling/tests -v
+          python3 verification/tooling/trust_boundary.py --check-doc
+          python3 verification/tooling/lean_guardrails.py
+
       # zk-sdk scope only: aeneas is the lake path dep, zk-elgamal-proof the source.
       - name: Fetch pinned sources
         run: ./scripts/fetch-repos.sh aeneas zk-elgamal-proof
@@ -59,9 +65,24 @@ jobs:
 
       - name: Build proof package
         working-directory: verification
-        run: lake build
+        run: |
+          lake build
+          lake build ct-differential
 
-      # Before the guardrail below, so a rejected PR still leaves the cache populated.
+      - name: Build differential oracles
+        run: |
+          python3 differential/build_oracle.py --source vendor/zk-elgamal-proof --out differential/bin/rust-oracle-pristine
+          python3 differential/build_oracle.py --source vendor/zk-elgamal-proof --scope zksdk --target ZksdkRangeProof --out differential/bin/rust-oracle-patched
+
+      - name: Differential tests
+        run: |
+          python3 differential/run.py \
+            --rust differential/bin/rust-oracle-pristine \
+            --patched differential/bin/rust-oracle-patched \
+            --lean verification/.lake/build/bin/ct-differential \
+            --generated 256
+
+      # Save after all Lean and differential checks have reused the restored packages.
       - name: Save Lean dependency cache
         if: steps.lake-deps-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
@@ -69,9 +90,26 @@ jobs:
           path: verification/.lake/packages
           key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
 
-      - name: Check native_decide guardrail
+  extraction-reproducibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fetch pinned source and translators
+        run: ./scripts/fetch-repos.sh zk-elgamal-proof aeneas charon
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+
+      - name: Build pinned translators
         run: |
-          if grep -R -n --include='*.lean' --exclude-dir='.lake' 'native_decide' verification; then
-            echo 'error: native_decide is forbidden in Lean sources' >&2
-            exit 1
-          fi
+          nix build path:vendor/charon#charon-portable --out-link /tmp/charon-portable
+          nix build path:vendor/aeneas#aeneas-static --out-link /tmp/aeneas-static
+          mkdir -p vendor/charon/bin vendor/aeneas/bin
+          cp /tmp/charon-portable/bin/charon /tmp/charon-portable/bin/charon-driver vendor/charon/bin/
+          cp /tmp/aeneas-static/bin/aeneas vendor/aeneas/bin/aeneas
+
+      - name: Reproduce committed extraction
+        run: |
+          python3 scripts/extract.py --scope zksdk-pedersen --strict --check --no-publish /tmp/ct-extraction
+          python3 verification/tooling/trust_boundary.py /tmp/ct-extraction/zksdk-pedersen

@@ -4,21 +4,17 @@
 # vendored upstream source, restored from repos.lock via scripts/fetch-repos.sh
 /vendor/
 
-# Aeneas-generated Lean models (regenerated from vendored source, not committed)
-/verification/CtVerification/Generated/
-
 # macOS
 .DS_Store
 
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
-# Aeneas-generated model files (regenerated via scripts/extract.py --scope zksdk-pedersen);
-# the hand-written bridge SolanaZkSdk/TypesExternal.lean is committed.
-/verification/SolanaZkSdk/Types.lean
-/verification/SolanaZkSdk/Funs.lean
-/verification/SolanaZkSdk/TypesExternal_Template.lean
-
 # Generated files
 extractions/*
 docs/gaps/*
+
+# Locally built differential oracle binaries
+/differential/bin/
+/differential/.cargo-target/
+/differential/.oracle-worktree/

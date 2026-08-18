@@ -1,0 +1,13 @@
+[package]
+name = "ct-differential-rust-oracle"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+curve25519-dalek = { version = "4.1.3", features = ["digest"] }
+merlin = "3"
+serde_json = "1"
+solana-zk-sdk = { path = "../../vendor/zk-elgamal-proof/zk-sdk" }

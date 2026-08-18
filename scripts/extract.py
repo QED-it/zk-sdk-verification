@@ -49,6 +49,11 @@ from pathlib import Path
 
 import gap_report
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from verification.tooling import extraction
+
 # Where --scope looks. One file per extraction, each must be self-contained
 SCOPE_DIR = "verification/scopes"
 
@@ -331,7 +336,7 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path | None = None):
     return rc, int(time.time() - t0)
 
 
-def extract_one(name, repo, crate, root, out, charon, aeneas, env):
+def extract_one(name, source_root, crate, out, charon, aeneas, env, post_patches):
     """Extract one target into OUT. Returns (run.tsv row, console note)."""
     llbc = out / f"{name}.llbc"
     dest = out / name
@@ -348,7 +353,7 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
         + ["--dest-file", str(llbc), "--", "--locked"],
         out / f"charon-{name}.log",
         env,
-        cwd=root / "vendor" / repo / crate,
+        cwd=source_root / crate,
     )
 
     arc, asec = "-", 0
@@ -368,6 +373,8 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
             out / f"aeneas-{name}.log",
             env,
         )
+        if arc == 0:
+            extraction.apply_post_patches(dest, post_patches)
 
     # The verdict comes from gap_report so it is computed in exactly one place.
     rcs = f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
@@ -437,7 +444,7 @@ def blockers(records: dict):
 
 
 def main() -> int:
-    root = Path(__file__).resolve().parent.parent
+    root = REPO_ROOT
     default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "ct-extract"
 
     ap = argparse.ArgumentParser(
@@ -479,6 +486,11 @@ def main() -> int:
         help="do not copy generated files into targets' `dest`",
     )
     ap.add_argument(
+        "--check",
+        action="store_true",
+        help="regenerate and fail if a target's committed generated files differ; never sync",
+    )
+    ap.add_argument(
         "--publish",
         dest="publish",
         action="store_true",
@@ -512,6 +524,11 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     targets = parse_scope(scope, out, root)
+    try:
+        extraction_patches = extraction.load_patches(root)
+    except (OSError, ValueError) as e:
+        print(f"invalid extraction patch manifest: {e}", file=sys.stderr)
+        return 2
 
     only = {n.strip() for n in args.only.split(",") if n.strip()}
     unknown = only - {t["name"] for t in targets}
@@ -550,7 +567,41 @@ def main() -> int:
         print(f"{rel(fetch, root)} failed: see its output above", file=sys.stderr)
         return 1
 
-    rows, records, ran, filtered, unsynced = [], {}, 0, 0, []
+    revisions = extraction.pinned_revisions(root / "repos.lock")
+    selected = [
+        t
+        for t in targets
+        if t["status"] == "extracting" and (not only or t["name"] in only)
+    ]
+    source_roots, source_provenance = {}, {}
+    try:
+        for repo in sorted({t["repo"] for t in selected}):
+            if repo not in revisions:
+                raise RuntimeError(f"{repo}: no active pin in repos.lock")
+            target_names = {t["name"] for t in selected if t["repo"] == repo}
+            pre = [
+                p
+                for p in extraction_patches
+                if p.repo == repo
+                and p.stage == "pre-extraction"
+                and p.scope == scope.stem
+                and target_names.intersection(p.targets)
+            ]
+            derived, applied = extraction.prepare_derived_tree(
+                root, out, repo, revisions[repo], pre
+            )
+            source_roots[repo] = derived
+            source_provenance[repo] = {
+                "revision": revisions[repo],
+                "derived_tree": str(derived),
+                "patches": applied,
+            }
+    except (OSError, RuntimeError) as e:
+        print(f"could not prepare immutable extraction source: {e}", file=sys.stderr)
+        return 1
+
+    rows, records, ran, filtered, unsynced, drifted = [], {}, 0, 0, [], []
+    target_provenance = {}
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -567,7 +618,18 @@ def main() -> int:
             continue
 
         print(f"==> extract: {name}")
-        row, note = extract_one(name, repo, crate, root, out, charon, aeneas, env)
+        post = [
+            p
+            for p in extraction_patches
+            if p.applies_to(scope.stem, name, "post-extraction")
+        ]
+        try:
+            row, note = extract_one(
+                name, source_roots[repo], crate, out, charon, aeneas, env, post
+            )
+        except RuntimeError as e:
+            print(f"    post-extraction patch failed: {e}", file=sys.stderr)
+            row, note = run_row(name, 0, 0, 1, 0), "  [post-patch failure]"
         rows.append(row)
         ran += 1
 
@@ -575,10 +637,31 @@ def main() -> int:
         rec = gap_report.scan_target(out, t, row)
         records[name] = rec
         print(f"    {gap_report.format_target(rec)}{note}")
+        target_provenance[name] = {
+            "args": [
+                a
+                for a in (out / "args" / f"{name}.txt").read_text().splitlines()
+                if a
+            ],
+            "post_patches": [
+                {"id": p.id, "sha256": extraction.sha256(p.path)} for p in post
+            ],
+            "generated": extraction.generated_hashes(out / name),
+            "verdict": str(rec["verdict"]),
+        }
 
         # Only sync a usable extraction: a failed one must not wipe the model.
         usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
-        if dest and usable and not args.no_sync:
+        if dest and usable and args.check:
+            changed = extraction.compare_generated(
+                out / name, root / dest, gap_report.GENERATED
+            )
+            if changed:
+                drifted.append(name)
+                print(f"    generated drift in {dest}: {', '.join(changed)}", file=sys.stderr)
+            else:
+                print(f"    committed generated files match {dest}")
+        elif dest and usable and not args.no_sync:
             try:
                 copied = sync_dest(out / name, root / dest)
                 print(f"    synced to {dest}: {', '.join(copied)}")
@@ -589,6 +672,19 @@ def main() -> int:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
+    extraction.write_provenance(
+        out / "run-manifest.json",
+        {
+            "schema_version": 1,
+            "scope": scope.stem,
+            "scope_sha256": extraction.sha256(scope),
+            "sources": source_provenance,
+            "tool_revisions": {
+                name: revisions.get(name, "") for name in ("charon", "aeneas")
+            },
+            "targets": target_provenance,
+        },
+    )
 
     print()
     # Records already scanned above; skipped and not-run targets are filled in there.
@@ -617,6 +713,9 @@ def main() -> int:
     # A sync that failed left that dest holding an older model: not a success.
     if unsynced:
         print(f"!! sync failed: {', '.join(unsynced)}", file=sys.stderr)
+        return 1
+    if drifted:
+        print(f"!! generated model drift: {', '.join(drifted)}", file=sys.stderr)
         return 1
     return 0
 

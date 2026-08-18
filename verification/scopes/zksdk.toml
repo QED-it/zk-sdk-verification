@@ -18,6 +18,7 @@ exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkPedersen"
+dest = "verification/Generated/ZksdkPedersen"
 status = "extracting"
 start_from = ["crate::encryption::pedersen"]
 proves = [
@@ -29,6 +30,7 @@ proves = [
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkElgamal"
+dest = "verification/Generated/ZksdkElgamal"
 status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
@@ -41,6 +43,7 @@ proves = [
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkDerivation"
+dest = "verification/Generated/ZksdkDerivation"
 status = "extracting"
 # auth_encryption.rs is excluded by scope (unreachable from any verify call graph),
 # so this target is derivation only.
@@ -51,6 +54,7 @@ proves = [{ theorem = "A1.5", item = "KDF (deterministic, version-domain-separat
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkTranscript"
+dest = "verification/Generated/ZksdkTranscript"
 status = "extracting"
 start_from = ["crate::transcript"]
 proves = [
@@ -63,6 +67,7 @@ proves = [
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkCtCtEquality"
+dest = "verification/Generated/ZksdkCtCtEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
 proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" }]
@@ -71,6 +76,7 @@ proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify"
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkCtCommitmentEquality"
+dest = "verification/Generated/ZksdkCtCommitmentEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
 proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
@@ -79,6 +85,7 @@ proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify"
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkPercentageWithCap"
+dest = "verification/Generated/ZksdkPercentageWithCap"
 status = "extracting"
 start_from = ["crate::sigma_proofs::percentage_with_cap"]
 proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
@@ -87,6 +94,7 @@ proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkPubkeyValidity"
+dest = "verification/Generated/ZksdkPubkeyValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::pubkey_validity"]
 proves = [{ theorem = "A2.8", item = "PubkeyValidityProof::verify" }]
@@ -95,6 +103,7 @@ proves = [{ theorem = "A2.8", item = "PubkeyValidityProof::verify" }]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkZeroCiphertext"
+dest = "verification/Generated/ZksdkZeroCiphertext"
 status = "extracting"
 start_from = ["crate::sigma_proofs::zero_ciphertext"]
 proves = [{ theorem = "A2.3", item = "ZeroCiphertextProof::verify" }]
@@ -103,6 +112,7 @@ proves = [{ theorem = "A2.3", item = "ZeroCiphertextProof::verify" }]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkBatchedGroupedValidity"
+dest = "verification/Generated/ZksdkBatchedGroupedValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::batched_grouped_ciphertext_validity"]
 proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify" }]
@@ -111,6 +121,7 @@ proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidi
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkGroupedValidity"
+dest = "verification/Generated/ZksdkGroupedValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
 proves = [
@@ -122,6 +133,7 @@ proves = [
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "ZksdkRangeProof"
+dest = "verification/Generated/ZksdkRangeProof"
 status = "extracting"
 start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
 # ADTs constructed by range_proof code (fields are plain data). Validated 2026-07-19:

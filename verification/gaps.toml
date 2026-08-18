@@ -1,0 +1,268 @@
+version = 1
+
+[[gap]]
+id = "GAP-CURVE-EXTERNALS"
+title = "Ristretto and scalar arithmetic boundary"
+targets = ["*"]
+stage = "external"
+classification = "axiomatized"
+mechanism = "external-binding"
+status = "classified"
+match_external = ["curve25519_dalek::", "curve25519_dalek.", "solana_curve25519::", "solana_curve25519.", "IsIdentity", "RistrettoPoint.", "Scalar.", "subtle.", "std.sync.lazy_lock."]
+contract = "Canonical scalar/point encodings and group operations agree with the byte-level curve backend."
+evidence = ["DIFF-CURVE-RFC9496", "DIFF-CURVE-BOUNDARY"]
+trust = "Curve operations and their algebraic laws are in the proof TCB."
+
+[[gap]]
+id = "GAP-TRANSCRIPT-EXTERNALS"
+title = "Merlin transcript and SHA-3 derivation boundary"
+targets = ["ZksdkTranscript", "ZksdkDerivation", "Zksdk*"]
+stage = "external"
+classification = "axiomatized"
+mechanism = "external-binding"
+status = "classified"
+match_external = ["merlin::Transcript", "merlin.Transcript", "merlin.transcript.", "sha3::", "sha3."]
+match_error = ["solana_zk_sdk::transcript::", "Could not lookup the translated function"]
+contract = "Absorb operations, challenge bytes, and KDF output agree for the same ordered byte messages."
+evidence = ["DIFF-TRANSCRIPT-RUST", "DIFF-SHA3-HACL"]
+trust = "The deterministic sponge behavior is in the proof TCB."
+
+[[gap]]
+id = "GAP-PEDERSEN-H"
+title = "LazyLock Pedersen H generator"
+targets = ["ZksdkPedersen", "Zksdk*"]
+stage = "aeneas"
+classification = "axiomatized"
+mechanism = "external-binding"
+status = "classified"
+match_external = ["pedersen::H", "pedersen.H", "pedersen::Pedersen::with", "pedersen.Pedersen.with", "encryption.pedersen.Pedersen.with"]
+match_error = ["solana_zk_sdk::encryption::pedersen::H"]
+contract = "H is the SHA3-512 hash-to-Ristretto of the compressed canonical generator and Pedersen::with computes x*G+r*H."
+evidence = ["DIFF-PEDERSEN-H", "DIFF-PEDERSEN-WITH"]
+trust = "The constant and opaque multiscalar implementation are in the curve boundary."
+
+[[gap]]
+id = "GAP-SERDE-DERIVES"
+title = "Serde visitor closures"
+targets = ["*"]
+stage = "scope"
+classification = "hand-modeled"
+mechanism = "scope-exclusion"
+status = "classified"
+match_error = ["arrow type", "serde_core::"]
+contract = "Serialization-only derived implementations are unreachable from every theorem-bearing verifier call graph."
+evidence = ["SCOPE-REACHABILITY-SERDE"]
+trust = "The reachability analysis, rather than a functional model, justifies this exclusion."
+
+[[gap]]
+id = "GAP-CHARON-CLONED"
+title = "Iterator cloned trait-clause mismatch"
+targets = ["ZksdkRangeProof"]
+stage = "charon"
+classification = "hand-modeled"
+mechanism = "pre-extraction-patch"
+status = "classified"
+match_error = ["mismatched trait clause", ".cloned()"]
+contract = "Replacing cloned() with map(|x| *x) preserves the sequence for the Copy element types used by the range proof."
+artifact = "patches/extraction/pre/zksdk/range-proof-cloned.patch"
+evidence = ["DIFF-PATCH-RANGE-001", "docs/issues/charon-cloned-mismatched-trait-clause.md"]
+trust = "Until a refinement proof is closed, this semantic rewrite remains in the proof TCB."
+
+[[gap]]
+id = "GAP-OPAQUE-ADT-CONSTRUCTION"
+title = "Construction of opaque plain-data ADTs"
+targets = ["ZksdkRangeProof"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "scope-include"
+status = "classified"
+match_error = ["opaque ADT", "Option", "Result", "CompressedRistretto"]
+contract = "Option, Result, Range, and CompressedRistretto are translated transparently with their source field layout."
+artifact = "verification/scopes/zksdk.toml"
+evidence = ["docs/issues/aeneas-opaque-adt-construction-crash.md"]
+trust = "No new axiom is introduced; the ordinary Charon/Aeneas translation remains trusted."
+
+[[gap]]
+id = "GAP-OPTIONAL-SLICE-CLOSURES"
+title = "Optional-slice helper closures"
+targets = ["Zksdk*"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "pending"
+status = "open"
+match_error = ["from_optional_slice"]
+contract = "The model must preserve None versus Some and the exact borrowed slice contents."
+evidence = ["DIFF-OPTIONAL-SLICE"]
+trust = "M0 is blocked until the model and refinement obligation are supplied."
+
+[[gap]]
+id = "GAP-EARLY-RETURN-LOOPS"
+title = "Early returns inside verifier loops"
+targets = ["ZksdkRangeProof"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "pending"
+status = "open"
+match_error = ["early return", "Early returns", "verification_scalars"]
+contract = "The model must return the same first error or the same complete scalar sequence."
+evidence = ["DIFF-RANGE-VERIFICATION-SCALARS"]
+trust = "M0 is blocked until the model and refinement obligation are supplied."
+
+[[gap]]
+id = "GAP-RUST-LIBRARY-MODELS"
+title = "Rust core and allocation library operations"
+targets = ["Zksdk*"]
+stage = "external"
+classification = "hand-modeled"
+mechanism = "external-binding"
+status = "open"
+match_external = ["axiom core.", "axiom alloc.", "axiom Mut0I.", "axiom Shared0T.", "axiom Usize."]
+contract = "Iterator, slice, option/result, borrow, integer, and vector models preserve Rust's safe-library behavior."
+evidence = ["DIFF-RUST-LIBRARY-MODELS"]
+trust = "These standard-library externals remain in the proof TCB until replaced with Aeneas library models or refinement-proven definitions."
+
+[[gap]]
+id = "GAP-TRANSCRIPT-IMPLEMENTATION-DEPS"
+title = "SHA-3 implementation dependency graph"
+targets = ["Zksdk*"]
+stage = "external"
+classification = "axiomatized"
+mechanism = "external-binding"
+status = "classified"
+match_external = ["axiom digest.", "axiom block_buffer.", "axiom generic_array.", "axiom typenum."]
+contract = "These implementation details are hidden behind the single transcript/KDF sponge contract rather than exposed as independent axioms."
+evidence = ["DIFF-SHA3-HACL"]
+trust = "They are part of the transcript axiomatized interface, not additional cryptographic assumptions."
+
+[[gap]]
+id = "GAP-RANGE-HANDMODELS"
+title = "Range-proof helper bodies dropped by Aeneas"
+targets = ["ZksdkRangeProof"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "pending"
+status = "open"
+match_external = ["axiom range_proof."]
+match_error = ["solana_zk_sdk::range_proof::"]
+exclude_error = ["verification_scalars"]
+contract = "Each helper preserves success/error behavior, vector order, and scalar/point outputs of the corresponding Rust function."
+evidence = ["DIFF-RANGE-HELPERS"]
+trust = "M0 is blocked until each emitted helper has a definition and refinement obligation."
+
+[[gap]]
+id = "GAP-POD-CONSTANTS"
+title = "zk-sdk POD serialized-size constants"
+targets = ["ZksdkRangeProof"]
+stage = "external"
+classification = "hand-modeled"
+mechanism = "external-binding"
+status = "open"
+match_external = ["axiom solana_zk_sdk_pod."]
+contract = "Each Lean natural equals the pinned Rust serialized-size constant."
+evidence = ["DIFF-POD-SIZES"]
+trust = "The literal bindings remain trusted until proved from translated POD layouts."
+
+[[gap]]
+id = "GAP-PROVER-RNG"
+title = "Prover-only operating-system randomness"
+targets = ["ZksdkRangeProof"]
+stage = "scope"
+classification = "hand-modeled"
+mechanism = "scope-overapproximation"
+status = "open"
+match_external = ["axiom rand_core."]
+contract = "No theorem-bearing verifier call graph reaches OsRng or proof construction."
+evidence = ["SCOPE-REACHABILITY-RANGE-VERIFY"]
+trust = "M0 is blocked until start_from excludes prover-only code and these externals disappear."
+
+[[gap]]
+id = "GAP-ARROW-CLOSURES"
+title = "Residual closure and arrow types"
+targets = ["Zksdk*"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "pending"
+status = "open"
+match_error = ["Arrow types"]
+contract = "Every closure replacement preserves captured values, call order, and produced iterator sequence or constant."
+evidence = ["DIFF-ARROW-CLOSURES"]
+trust = "M0 is blocked until each residual closure is refactored or modeled."
+
+[[gap]]
+id = "GAP-DISCRIMINANT-READS"
+title = "Opaque discriminant reads"
+targets = ["Zksdk*"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "scope-include"
+status = "open"
+match_error = ["error reading the discriminant"]
+contract = "Included enums preserve their Rust variants and payloads across every match and try operation."
+evidence = ["DIFF-ENUM-DISCRIMINANTS"]
+trust = "M0 is blocked until all required enum types are translated transparently."
+
+[[gap]]
+id = "GAP-AENEAS-INTERNALS"
+title = "Residual Aeneas type and abstraction failures"
+targets = ["Zksdk*"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "pending"
+status = "open"
+match_error = ["Internal error", "input arguments don't have the proper type", "pushed variables and their values do not have the same type", "Can't end abstraction", "Inconsistent projection", "Assertion failed", "Can't get the list of fields", "ty_regions shouldn't be called"]
+contract = "Resolution must restore a typed translation without changing source-level results or errors."
+evidence = ["DIFF-RESIDUAL-HANDMODELS"]
+trust = "M0 is blocked; this class may not be discharged by a generic axiom."
+
+[[gap]]
+id = "GAP-ELGAMAL-SCOPE-OVERREACH"
+title = "ElGamal owner-side and formatting APIs"
+targets = ["ZksdkElgamal"]
+stage = "scope"
+classification = "hand-modeled"
+mechanism = "scope-overapproximation"
+status = "open"
+match_error = ["Dynamic trait types", "Unsized cast between dynamic traits", "solana_zk_sdk::encryption::elgamal::"]
+exclude_error = ["serde_core::"]
+contract = "Signer, seed phrase, JSON/key-file, Debug, and owner-side deserialization APIs are unreachable from the A1.3-A1.4 group-level statements and verifier call graphs."
+evidence = ["SCOPE-REACHABILITY-ELGAMAL"]
+trust = "M0 is blocked until start_from selects only theorem-bearing constructors and group operations."
+
+[[gap]]
+id = "GAP-PEDERSEN-SCOPE-OVERREACH"
+title = "Pedersen formatting and byte-decoding APIs"
+targets = ["ZksdkPedersen"]
+stage = "scope"
+classification = "hand-modeled"
+mechanism = "scope-overapproximation"
+status = "open"
+match_error = ["solana_zk_sdk::encryption::pedersen::{impl core::fmt::Debug", "PedersenOpening}::from_bytes"]
+contract = "Formatting and unrelated decoding bodies are unreachable from A1.1-A1.2."
+evidence = ["SCOPE-REACHABILITY-PEDERSEN"]
+trust = "M0 is blocked until start_from names only the commitment operations and types."
+
+[[gap]]
+id = "GAP-DERIVATION-HANDMODEL"
+title = "Confidential key derivation body"
+targets = ["ZksdkDerivation"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "pending"
+status = "open"
+match_error = ["solana_zk_sdk::encryption::derivation::derive_confidential_keys", "Dynamic trait types"]
+contract = "The same signature bytes and derivation label produce identical encryption and authenticated-encryption keys."
+evidence = ["DIFF-DERIVATION"]
+trust = "M0 is blocked until the body is modeled and differentially tested against pinned Rust."
+
+[[gap]]
+id = "GAP-SIGMA-HANDMODELS"
+title = "Sigma proof parsing, transcript binding, and verifier bodies"
+targets = ["ZksdkCtCtEquality", "ZksdkCtCommitmentEquality", "ZksdkPercentageWithCap", "ZksdkPubkeyValidity", "ZksdkZeroCiphertext", "ZksdkBatchedGroupedValidity", "ZksdkGroupedValidity"]
+stage = "aeneas"
+classification = "hand-modeled"
+mechanism = "pending"
+status = "open"
+match_error = ["solana_zk_sdk::sigma_proofs::ciphertext_", "solana_zk_sdk::sigma_proofs::percentage_with_cap::", "solana_zk_sdk::sigma_proofs::pubkey_validity::", "solana_zk_sdk::sigma_proofs::zero_ciphertext::", "solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::", "solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::"]
+contract = "Parsing, transcript absorption, verifier equations, and error variants agree exactly with the corresponding pinned Rust functions."
+evidence = ["DIFF-SIGMA-VERIFIERS"]
+trust = "M0 is blocked until each theorem-bearing verifier has generated or refinement-proven Lean."

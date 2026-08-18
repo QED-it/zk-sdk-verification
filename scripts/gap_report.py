@@ -489,7 +489,7 @@ def main(out_dir=None, records=None) -> int:
         w("_None emitted - check that targets produced Lean at all._")
     w("")
 
-    known = {t["name"] for t in targets} | {"args"}
+    known = {t["name"] for t in targets} | {"args", "derived"}
     stale = sorted(p.name for p in out.iterdir() if p.is_dir() and p.name not in known)
     if stale:
         w("## 7. Stale output directories")

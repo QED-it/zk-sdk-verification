@@ -1,0 +1,21 @@
+# Ordered transformations used only to derive the source tree translated by Charon.
+# The checkout under vendor/ remains byte-for-byte at the commit in repos.lock.
+version = 1
+
+[[patch]]
+id = "PRE-RANGE-CLONED-001"
+gap_id = "GAP-CHARON-CLONED"
+stage = "pre-extraction"
+scope = "zksdk"
+targets = ["ZksdkRangeProof"]
+repo = "zk-elgamal-proof"
+path = "pre/zksdk/range-proof-cloned.patch"
+classification = "hand-modeled"
+symbols = ["crate::range_proof::range::RangeProof::prove", "crate::range_proof::range::RangeProof::verification_scalars"]
+reason = "Charon emits mismatched Iterator trait clauses for reachable .cloned() calls."
+semantic_claim = ".map(|x| *x) is extensionally equal to .cloned() for the Copy scalar and point elements used here."
+evidence = ["DIFF-PATCH-RANGE-001", "docs/issues/charon-cloned-mismatched-trait-clause.md"]
+upstream_issue = "docs/issues/charon-cloned-mismatched-trait-clause.md"
+
+# Post-extraction patches use the same schema and stage = "post-extraction".
+# Their `repo` is omitted and `targets` selects the generated module directory.
