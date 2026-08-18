@@ -89,35 +89,3 @@ jobs:
         with:
           path: verification/.lake/packages
           key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
-
-  extraction-reproducibility:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Fetch pinned source and translators
-        run: ./scripts/fetch-repos.sh zk-elgamal-proof aeneas charon
-
-      # Charon's pinned Rust toolchain includes MIR sysroots for eight platforms.
-      # The hosted runner otherwise exhausts its small root disk while Nix realizes them.
-      - name: Free disk space for translator builds
-        run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          sudo docker image prune --all --force
-          df -h /
-
-      - name: Install Nix
-        uses: cachix/install-nix-action@v31
-
-      - name: Build pinned translators
-        run: |
-          nix build --max-jobs 2 path:vendor/charon#charon-portable --out-link /tmp/charon-portable
-          nix build --max-jobs 2 path:vendor/aeneas#aeneas-static --out-link /tmp/aeneas-static
-          mkdir -p vendor/charon/bin vendor/aeneas/bin
-          cp /tmp/charon-portable/bin/charon /tmp/charon-portable/bin/charon-driver vendor/charon/bin/
-          cp /tmp/aeneas-static/bin/aeneas vendor/aeneas/bin/aeneas
-
-      - name: Reproduce committed extraction
-        run: |
-          python3 scripts/extract.py --scope zksdk-pedersen --strict --check --no-publish /tmp/ct-extraction
-          python3 verification/tooling/trust_boundary.py /tmp/ct-extraction/zksdk-pedersen

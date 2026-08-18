@@ -42,7 +42,9 @@ See the diagrams for the full provenance, trust, and testing flows.
 
 ## Current state
 
-- The toolchain, derived-worktree patching, provenance, gap ledger, and CI guardrails are in place.
+- The toolchain, derived-worktree patching, provenance, gap ledger, and fast CI guardrails are in
+  place. Byte-for-byte re-extraction is currently a local/release check; cached CI execution is
+  tracked as EX-00F in the roadmap.
 - The narrow Pedersen slice reproducibly extracts and builds its two types, but no executable
   Pedersen function yet.
 - The full scope has twelve blocked targets: ten emit no Lean; transcript and range proof emit

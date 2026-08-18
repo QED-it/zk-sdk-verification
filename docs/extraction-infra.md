@@ -36,11 +36,14 @@ flowchart TD
     Extract --> Provenance[run-manifest.json<br/>revisions, patch and output hashes]
     Ledger[verification/gaps.toml<br/>canonical gap ledger] --> Trust[docs/trust-boundary.md]
     Blockers --> Ledger
-    Generated --> Drift[CI re-extraction<br/>byte-for-byte drift check]
+    Generated --> Drift[local byte-for-byte<br/>re-extraction check]
+    Drift --> FutureCI[future cached CI check<br/>tracked as EX-00F]
 ```
 
 The committed generated model is accepted only when extraction produces a usable result. A
-failed extraction cannot overwrite the last usable model.
+failed extraction cannot overwrite the last usable model. The re-extraction check is currently
+run locally: building Charon's full eight-platform MIR sysroots on each hosted CI runner proved
+too slow. Restoring a fast cached CI check is tracked as EX-00F.
 
 ## Lean model, specification, and trust boundary
 

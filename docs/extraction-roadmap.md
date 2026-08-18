@@ -106,10 +106,28 @@ actionable boundary.
 - [x] **EX-00A — immutable inputs:** exact source/tool pins and pristine-checkout validation.
 - [x] **EX-00B — derived patches:** manifest-driven pre/post-extraction transformations and
   provenance hashes.
-- [x] **EX-00C — reproducibility:** committed narrow generated files and CI drift checking.
+- [x] **EX-00C — reproducibility:** committed narrow generated files and a local byte-for-byte
+  drift checker.
 - [x] **EX-00D — gap accounting:** canonical ledger, generated trust report, and observed-gap
   validation.
 - [x] **EX-00E — harness skeleton:** versioned JSONL cases, Rust oracle, and Lean boundary adapter.
+
+### CI follow-up
+
+- [ ] **EX-00F — restore fast extraction drift checking in CI.** The first implementation built
+  Charon's eight-platform MIR sysroots from scratch on every hosted runner; it exhausted the
+  runner disk at full parallelism and remained in the translator build for more than 25 minutes
+  with constrained parallelism. Until this item closes, the required local/release check is:
+
+  ```sh
+  python3 scripts/extract.py --scope zksdk-pedersen --strict --check --no-publish /tmp/ct-extraction
+  python3 verification/tooling/trust_boundary.py /tmp/ct-extraction/zksdk-pedersen
+  ```
+
+  - [ ] Cache or publish pinned Charon/Aeneas binaries keyed by `repos.lock` and toolchain inputs.
+  - [ ] Verify downloaded tools against recorded revisions/checksums.
+  - [ ] Run the existing byte-for-byte extraction and trust-boundary checks using those tools.
+  - [ ] Make the job required only after a cold-cache run is reliable and acceptably fast.
 
 ### Pedersen vertical slice
 
@@ -197,7 +215,7 @@ can become stale.
 | Extracted types change | Bridge equalities, serializers used by differential handlers, and all affected specifications |
 | First executable function appears | `Differential/Main.lean`; `differential/protocol.md`; Rust oracle; JSONL fixtures; generated-case controller |
 | A `model.*` operation is added | Confirm the Lean path calls `SolanaZkSdk.Funs` directly; add positive, negative, boundary, and error cases; update CI command/corpus if needed |
-| A target becomes clean | Commit generated files; add/check its `dest`; import/build the module; extend CI re-extraction from the narrow scope toward that target |
+| A target becomes clean | Commit generated files; add/check its `dest`; import/build the module; extend the local re-extraction check and, after EX-00F, CI toward that target |
 | A gap changes status | `verification/gaps.toml`; evidence identifiers; regenerate `docs/trust-boundary.md`; update the shared blocker board |
 | A refinement obligation becomes expressible | Relevant `CtVerification/Spec/*.lean`; bridge/refinement theorem; eventual axiom whitelist |
 | Every target reaches state 6 | Make full-scope extraction/differential checks required in CI; retire any misleading boundary-only comparison claims |
