@@ -33,4 +33,7 @@ Project documentation lives in the `docs/` folder.
 - `docs/extraction-roadmap.md` - current extraction work order and next blocker.
 
 When advancing extraction, Charon/Aeneas errors, or EX-* work items, use
-`.codex/skills/extraction-next-blocker/SKILL.md`. One blocker per session.
+`.agents/skills/extraction-next-blocker/SKILL.md`. One blocker per session.
+When writing or repairing Lean for an extraction treatment, follow
+`.agents/skills/lean-proof/SKILL.md`. Extraction rules still win: no `sorry`
+or `native_decide` on the required body.

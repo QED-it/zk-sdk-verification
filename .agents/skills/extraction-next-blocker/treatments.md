@@ -91,7 +91,9 @@ mismatch by editing the controller.
 **Treatment.** Bind it through `TypesExternal.lean` / a future
 `FunsExternal.lean` to `CtVerification.Spec.Curve` (or the future
 transcript spec). Classify the gap. Do not grow this surface with verifier
-logic.
+logic. When writing the Lean binding, follow `../lean-proof/SKILL.md`.
+Extraction rules still win: no `sorry` or `native_decide` on the required
+body.
 
 **Evidence.** Reviewed contract in `gaps.toml` plus independent vectors
 (`boundary.*` is acceptable here; that is what the boundary harness is for).
@@ -107,7 +109,8 @@ theorem-bearing body, emits `sorry`, or produces no usable definition.
 **Treatment.** Hand model with a named refinement obligation. Write Lean
 that matches the pinned Rust behavior, record it as a post-extraction patch
 or a dest-local hand-written file that `extract.py` will not overwrite, and
-add `model.*` cases.
+add `model.*` cases. Follow `../lean-proof/SKILL.md` for the Lean edit.
+`lean-proof`'s `by sorry` rule does not apply to the required entry point.
 
 This is not a "small translation fix." Say hand model in the gap, the
 roadmap, and the session report.
@@ -149,7 +152,9 @@ error order, or values do not match Rust.
 **Treatment.** Post-extraction patch aimed at Rust equivalence. Same
 manifest schema with `stage = "post-extraction"`; omit `repo`; `targets`
 selects the generated module directory. `extract.py` applies these only
-after a successful Aeneas run.
+after a successful Aeneas run. Follow `../lean-proof/SKILL.md` for the Lean
+edit. Extraction rules still win: no `sorry` or `native_decide` on the
+required body.
 
 If you are writing the function from scratch because the body was dropped,
 that is treatment 5, not this row.

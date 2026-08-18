@@ -30,6 +30,11 @@ working notes. Canonical files stay authoritative.
 Supporting recipes: [treatments.md](treatments.md), [patch-schema.md](patch-schema.md),
 [examples.md](examples.md), [pr-template.md](pr-template.md).
 
+When a treatment writes or repairs Lean, follow `../lean-proof/SKILL.md`.
+Extraction rules still win: no `sorry` or `native_decide` on the required
+body, match pinned Rust, and add `model.*` cases if the function is
+executable. Do not use `lean-pr` or Mathlib PR conventions for this repo.
+
 ## Hard rules
 
 - One target, one first failure. Do not work from the total error count.

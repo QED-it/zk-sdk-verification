@@ -8,6 +8,5 @@ Canonical extraction docs: `docs/extraction-roadmap.md`,
 `docs/extraction-infra.md`. Scope of record: `docs/zk-sdk-scope.md`.
 Working style: `CLAUDE.md`.
 
-Repository-wide Codex skills live in `.agents/skills/`. The Lean skills there are pinned
-snapshots from `leanprover/skills`; provenance and update instructions are in that directory's
-`README.md`.
+Repository-wide Codex skills live in `.agents/skills/`. The only vendored Lean
+skill is `lean-proof`; provenance is in that directory's `README.md`.
