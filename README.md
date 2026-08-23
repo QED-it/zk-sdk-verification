@@ -175,6 +175,9 @@ python scripts/extract.py --list-scopes                       # what exists
 python scripts/extract.py --scope NAME OUT_DIR                # run one
 python scripts/extract.py --scope NAME --only TARGET          # one target of it
 python scripts/extract.py --scope NAME --dry-run              # validate, no toolchain needed
+
+# For all commands, use `--help`
+python scripts/extract.py --help
 ```
 
 A run extracts into `extractions/NAME/`, then copies each target's generated `.lean` into
