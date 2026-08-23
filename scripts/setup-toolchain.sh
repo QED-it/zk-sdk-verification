@@ -5,7 +5,7 @@
 #                                 applies the committed patches/ and verifies tarball sha256s)
 #   - crate graphs .............. upstream Cargo.locks (+ the patch delta), enforced by the
 #                                 extract scripts passing --locked to cargo
-#   - Lean version .............. verification/lean-toolchain (== Aeneas backends/lean, v4.31.0)
+#   - Lean version .............. lean-toolchain (== Aeneas backends/lean, v4.31.0)
 #   - Charon's Rust nightly ..... vendor/charon/rust-toolchain.toml (auto-installed by rustup)
 #   - Aeneas's OCaml deps ....... exact versions below, resolved against the OPAM_REPO_SHA
 #                                 commit of opam-repository (the whole universe is pinned)

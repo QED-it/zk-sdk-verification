@@ -22,7 +22,7 @@ CLAUDE.md - it is named in neither, by choice.
 
 ### Vital info
 
-- **Theorem ids moved.** `verification/scopes/zksdk.toml` and `docs/m0.md` were renumbered to
+- **Theorem ids moved.** `scopes/ZkSdk.toml` and `docs/m0.md` were renumbered to
   the new scope. Ct-commitment and ct-ct equality swapped (A2.1 / A2.2), grouped validity split
   into A2.4 (2 handles) and A2.5 (3 handles), percentage-with-cap is A2.7, pubkey validity A2.8,
   and the range proof moved from A2.8 to A3.1-A3.4. Any pre-refocus reference to an A-number is
@@ -36,8 +36,8 @@ CLAUDE.md - it is named in neither, by choice.
   group-element level.
 - **Nothing in A2/A3 extracts today.** 11 of `zksdk.toml`'s 12 targets are `no-lean` (Aeneas
   aborts on an uncaught OCaml exception; the 12th, `ZksdkTranscript`, emits Lean only partially).
-  Only the narrow `zksdk-pedersen` slice builds end-to-end, and it is the worked example the
-  README documents.
+  Only the `Example` (which is the narrow Pedersen slice) builds end-to-end, and it is the worked
+  example the README documents.
 - **Naming convention: CT-only docs live in `docs/ct/` and keep a `ct-` filename prefix.** Anything
   that belongs to the parked Token-2022 CT track, and only to it, goes there -
   `docs/ct/ct-token2022-scope.md`, `docs/ct/ct-m0.md`. Everything directly under `docs/` is zk-sdk
@@ -62,7 +62,7 @@ CLAUDE.md - it is named in neither, by choice.
    into `Spec/Curve.lean` and `Spec/Transcript.lean` - decide deliberately whether that
    absorption is right before freezing.
 4. **Build the statement skeleton A1.1 -> A3.4.** 19 of 20 remain; A1.1 (Pedersen) is done in
-   `verification/CtVerification/Spec/Pedersen.lean`. This is the schedule long pole.
+   `libs/ZkSdk/Spec/Pedersen.lean`. This is the schedule long pole.
 5. **Two differential-test harnesses.** M0 acceptance requires them passing *and* the guardrails
    demonstrated on seeded violations - a stronger bar than "CI is green". Curve vectors go
    against Fiat-Crypto and HACL*; transcript vectors against the running Rust. Include the
@@ -78,4 +78,4 @@ CLAUDE.md - it is named in neither, by choice.
    root-caused upstream bugs in `docs/issues/` are still unfiled, and the range proof needs its
    validated `.cloned()` workaround agreed with Solana as an upstream refactor.
 9. **Decide repo identity.** The README says `zk-sdk-verification` while the directory, the Lean
-   package `CtVerification`, and the opam switch all say `ct-verification`.
+   package `ZkSdk`, and the opam switch all say `ct-verification`.

@@ -85,9 +85,7 @@ Listed for completeness and available as separately scoped engagements on reques
 
 **Foundational trusted base:**
 
-- **Two small axiomatized interfaces**, differentially tested against independent implementations, not proven from source: `Spec/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication; tested against Fiat-Crypto and HACL* vectors) and `Spec/Transcript.lean` (the sponge underlying merlin and the sha3 key derivation, modeled as a deterministic sponge). -> EDIT: Why Sha3?? I can see Sha2 when I look at the code, at the specified commit: see zk-sdk/src/encryption/derivation.rs (commit baecd1c)
-
-Transcript theorems are proven relative to this model; their content is that the sdk absorbs the right data in the right order.
+- **Two small axiomatized interfaces**, differentially tested against independent implementations, not proven from source: `Spec/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication; tested against Fiat-Crypto and HACL* vectors) and `Spec/Transcript.lean` (the sponge underlying merlin and the sha3 key derivation, modeled as a deterministic sponge). Transcript theorems are proven relative to this model; their content is that the sdk absorbs the right data in the right order.
 - **The Charon+Aeneas translation**, pinned to exact tool versions and upstream commits, differentially tested - including the enumerated bindings that link each external call in the translated code to its axiomatized interface.
 - **Hand-modeled code** for source outside the supported Rust subset: a proven refinement where a translation exists, a differentially tested modeling claim where it does not, recorded per item in the M0 translation-gap inventory.
 - **The Lean kernel** and its three standard built-in axioms, the base of the axiom whitelist.

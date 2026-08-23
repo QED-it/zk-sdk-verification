@@ -1,11 +1,11 @@
-# The narrow Pedersen slice: one target, synced into verification/PedersenSlice and
+# The narrow Pedersen slice: one target, synced into libs/Example/PedersenSlice and
 # built by lakefile.toml.
 #
-#     scripts/extract.py --scope pedersen-slice
+#     scripts/extract.py --scope Example
 #
 # Field reference: ./README.md
 
-description = "Narrow Pedersen slice; syncs into verification/PedersenSlice and must build. Mostly used as a PoC / example."
+description = "Narrow Pedersen slice; syncs into libs/Example/PedersenSlice and must build."
 
 [defaults]
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",

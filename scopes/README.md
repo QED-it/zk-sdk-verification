@@ -1,6 +1,6 @@
 # Scope files
 
-One file per extraction. `verification/scopes/<name>.toml` is run with:
+One file per extraction. `scopes/<name>.toml` is run with:
 
 ```sh
 scripts/extract.py --scope <name>        # scripts/extract.py --list-scopes
