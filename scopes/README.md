@@ -10,6 +10,8 @@ scripts/extract.py --scope <name>        # scripts/extract.py --list-scopes
 
 Each file is self-contained: there is no inheritance between scope files, so `[defaults]` is duplicated across them on purpose. Changing a default in one file is not a decision about the others.
 
+**WARNING:** Each scope file must be named in CamelCase because the name is used as a Lean module (same as targets' `name` field documentation below)
+
 ## Top level
 
 | Key | Type | Meaning |
@@ -24,8 +26,7 @@ Each file is self-contained: there is no inheritance between scope files, so `[d
 | --- | --- | --- |
 | `repo` | string | Repo from `repos.lock`. Charon runs in `vendor/<repo>/<crate>`. |
 | `crate` | string | Cargo crate path within the repo. |
-| `name` | string | Unique output id — <name>.llbc, <name>/, every log and every report row. Also becomes the Lean module prefix in the generated imports - Aeneas camel-cases the llbc basename, capitalising the first letter and stripping underscores -, so it must be a valid Lean module name that camel-casing leaves unchanged: `[A-Z][A-Za-z0-9]*` - see [Lean Documentation](https://lean-lang.org/doc/reference/latest/Source-Files-and-Modules/#keywords-and-identifiers). Recommended format: CamelCase. When used with `dest`, `name` must equal `dest`'s basename. |
-| `dest` | string | Repo-relative directory to copy the generated `.lean` into after a usable run. Hand-written files there are left alone. Must stay inside the repo. |
+| `name` | string | Unique output id — <name>.llbc, <name>/, every log and every report row. Also becomes the Lean module prefix in the generated imports - Aeneas camel-cases the llbc basename, capitalising the first letter and stripping underscores -, so it must be a valid Lean module name that camel-casing leaves unchanged: `[A-Z][A-Za-z0-9]*` - see [Lean Documentation](https://lean-lang.org/doc/reference/latest/Source-Files-and-Modules/#keywords-and-identifiers). Format expected: CamelCase. |
 | `status` | string | `extracting` (run it), `blocked` (in scope, not yet extractable), `out-of-scope`. Only `extracting` is run; the others still appear in the report, because they are states, not omissions. |
 | `start_from` | list | Charon `--start-from`: exactly the items to translate. |
 | `opaque` | list | Charon `--opaque`. Replaces `[defaults].opaque` entirely, including `opaque = []`. |

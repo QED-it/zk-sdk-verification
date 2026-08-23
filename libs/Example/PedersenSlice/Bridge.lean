@@ -1,10 +1,10 @@
 -- Bridge verification: the Aeneas-extracted solana-zk-sdk types reduce, through the
--- hand-written TypesExternal bridge, to the trusted interface in CtVerification.Spec.Curve.
+-- hand-written TypesExternal bridge, to the trusted interface in ZkSdk.Spec.Curve.
 -- These `rfl`s hold only because TypesExternal identifies curve25519-dalek's opaque types
 -- with `CT.Curve.Point`/`CT.Curve.Scalar` — i.e. the extracted code is typed against the
 -- axiomatized curve, not against disconnected fresh axioms.
-import SolanaZkSdk.Types
-import CtVerification.Spec.Pedersen
+import Example.PedersenSlice.Types
+import ZkSdk.Spec.Pedersen
 
 open CT
 

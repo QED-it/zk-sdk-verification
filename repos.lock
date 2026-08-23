@@ -4,10 +4,6 @@
 # crates/modules within them are actually translated and proven)
 zk-elgamal-proof    https://github.com/solana-program/zk-elgamal-proof   baecd1c506809127afa5bbcfd9b5ad35c163a5a0
 
-# Parked with the Token-2022 CT track (docs/ct-m0.md). Uncomment to restore the checkout;
-# fetch-repos.sh then also materializes the patched spl-pod copy that only this track needs.
-# token-2022        https://github.com/solana-program/token-2022         2ef15740f0d41622f9a06a7446ba0cb10a5e2ba3
-
 # verification toolchain (charon commit == aeneas's charon-pin; lean == aeneas backends/lean/lean-toolchain: v4.31.0)
 aeneas              https://github.com/AeneasVerif/aeneas                bc2eb6f941369fa3c695e30598b5758b11e4f0de
 charon              https://github.com/AeneasVerif/charon                cb50ff16b9f1066b8a97dc06da704de2da2fa41c

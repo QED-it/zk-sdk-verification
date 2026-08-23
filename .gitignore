@@ -4,9 +4,6 @@
 # vendored upstream source, restored from repos.lock via scripts/fetch-repos.sh
 /vendor/
 
-# Aeneas-generated Lean models (regenerated from vendored source, not committed)
-/verification/CtVerification/Generated/
-
 # macOS
 .DS_Store
 
@@ -14,10 +11,10 @@
 __pycache__/
 
 # Aeneas-generated model files (regenerated via scripts/extract.py --scope zksdk-pedersen);
-# the hand-written bridge SolanaZkSdk/TypesExternal.lean is committed.
-/verification/SolanaZkSdk/Types.lean
-/verification/SolanaZkSdk/Funs.lean
-/verification/SolanaZkSdk/TypesExternal_Template.lean
+# the hand-written bridge Example/TypesExternal.lean is committed.
+/libs/Example/PedersenSlice/Types.lean
+/libs/Example/PedersenSlice/Funs.lean
+/libs/Example/PedersenSlice/TypesExternal_Template.lean
 
 # Generated files
 extractions/*

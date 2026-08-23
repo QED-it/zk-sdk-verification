@@ -13,7 +13,7 @@ which the extracted code will be proven. In the Aeneas model of `zk-sdk/encrypti
 Depth (b): the spec is stated, and the algebraic content that does not depend on the
 opaque body — the additive homomorphism, half of A1.1 — is *proven* here (no `sorry`).
 -/
-import CtVerification.Spec.Curve
+import ZkSdk.Spec.Curve
 import Mathlib.Tactic.Abel
 
 namespace CT.Pedersen

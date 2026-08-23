@@ -1,11 +1,11 @@
-# The narrow Pedersen slice: one target, synced into verification/SolanaZkSdk and
+# The narrow Pedersen slice: one target, synced into verification/PedersenSlice and
 # built by lakefile.toml.
 #
-#     scripts/extract.py --scope zksdk-pedersen
+#     scripts/extract.py --scope pedersen-slice
 #
 # Field reference: ./README.md
 
-description = "Narrow Pedersen slice; syncs into verification/SolanaZkSdk and must build"
+description = "Narrow Pedersen slice; syncs into verification/PedersenSlice and must build. Mostly used as a PoC / example."
 
 [defaults]
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
@@ -16,8 +16,7 @@ exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 status = "extracting"
-name = "SolanaZkSdk"
-dest = "verification/SolanaZkSdk"
+name = "PedersenSlice"
 # Start from the two types, not the module: whole-module traversal force-enqueues
 # the `H` LazyLock generator (a closure Aeneas rejects) and the serde derives.
 start_from = ["crate::encryption::pedersen::PedersenCommitment",
