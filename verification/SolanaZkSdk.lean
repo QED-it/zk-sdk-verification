@@ -3,3 +3,4 @@
 -- hand-written curve bridge to CtVerification.Spec.Curve.
 import SolanaZkSdk.Types
 import SolanaZkSdk.Funs
+import SolanaZkSdk.FunsExternal

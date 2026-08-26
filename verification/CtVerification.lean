@@ -11,4 +11,5 @@
 
 -- Spec: protocol-math specifications the extracted code is proven against.
 import CtVerification.Spec.Curve
+import CtVerification.Spec.Transcript
 import CtVerification.Spec.Pedersen
