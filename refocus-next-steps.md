@@ -34,8 +34,8 @@ CLAUDE.md - it is named in neither, by choice.
 - **`auth_encryption.rs` and `discrete_log.rs` are excluded by scope**, unreachable from any
   `verify` call graph. A1.5 is `encryption::derivation` only; A1.4's round-trip is stated at the
   group-element level.
-- **Nothing in A2/A3 extracts today.** 11 of `zksdk.toml`'s 12 targets are `no-lean` (Aeneas
-  aborts on an uncaught OCaml exception; the 12th, `ZksdkTranscript`, emits Lean only partially).
+- **Nothing in A2/A3 extracts today.** 11 of `ZkSdk.toml`'s 12 targets are `no-lean` (Aeneas
+  aborts on an uncaught OCaml exception; the 12th, `Transcript`, emits Lean only partially).
   Only the `Example` (which is the narrow Pedersen slice) builds end-to-end, and it is the worked
   example the README documents.
 - **Naming convention: CT-only docs live in `docs/ct/` and keep a `ct-` filename prefix.** Anything
@@ -77,5 +77,6 @@ CLAUDE.md - it is named in neither, by choice.
 8. **Unblock the 12 `no-lean` zk-sdk targets.** Every A2/A3 target dies in Aeneas. The two
    root-caused upstream bugs in `docs/issues/` are still unfiled, and the range proof needs its
    validated `.cloned()` workaround agreed with Solana as an upstream refactor.
-9. **Decide repo identity.** The README says `zk-sdk-verification` while the directory, the Lean
-   package `ZkSdk`, and the opam switch all say `ct-verification`.
+9. **Decide repo identity.** Three names disagree: the README says `zk-sdk-verification`, the
+   Lean package says `SolanaZkSdkVerification`, and the directory and opam switch say
+   `ct-verification`.

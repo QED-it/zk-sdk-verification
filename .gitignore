@@ -10,8 +10,8 @@
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
-# Aeneas-generated model files (regenerated via scripts/extract.py --scope zksdk-pedersen);
-# the hand-written bridge Example/TypesExternal.lean is committed.
+# Aeneas-generated model files (regenerated via scripts/extract.py --scope Example);
+# the hand-written bridges (TypesExternal.lean, FunsExternal.lean, Bridge.lean) are committed.
 /libs/Example/PedersenSlice/Types.lean
 /libs/Example/PedersenSlice/Funs.lean
 /libs/Example/PedersenSlice/TypesExternal_Template.lean

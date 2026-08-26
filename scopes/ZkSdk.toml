@@ -1,7 +1,7 @@
 # solana-zk-sdk cryptography (repo zk-elgamal-proof, crate zk-sdk).
 # Theorem ids are those of docs/zk-sdk-scope.md.
 #
-#     scripts/extract.py --scope zksdk
+#     scripts/extract.py --scope ZkSdk
 #
 # Field reference: ./README.md
 
