@@ -125,9 +125,20 @@ end ZkSdk.Transcript
 ## Key derivation (A1.5)
 
 `encryption::derivation` derives `(ElGamalKeypair, AeKey)` through **HKDF-SHA512** (RFC 5869)
-- not a sponge, and not sha3: at pin `baecd1c` the only in-scope sha3 use is the Pedersen `H`
-generator, which lives in `Spec/Curve.lean`. It shares this file because it is the same kind
-of object (a trusted, differentially-tested hash interface), not because it shares a model.
+- not a sponge, and not sha3. It shares this file because it is the same kind of object (a
+trusted, differentially-tested hash interface), not because it shares a model.
+
+The in-scope sha3 uses at pin `baecd1c` are elsewhere, and neither is modeled here:
+
+* the Pedersen `H` generator (`Sha3_512` hash-to-point), which lives in `Spec/Curve.lean`;
+* the Bulletproofs `GeneratorsChain` (`Shake256`, `range_proof/generators.rs`), reachable
+  from `RangeProof::verify` through `RangeProofGens::new`. The `RangeProof` extraction
+  currently axiomatizes it as raw `sha3`/`digest` externals (`sha3.Shake256Core`,
+  `sha3.Shake256ReaderCore`, the `digest` API). Which trusted interface that chain belongs
+  to is a Step-7 classification, deliberately not settled here.
+
+(`elgamal.rs` also carries a `#[deprecated]` `Sha3_512` KDF, on the owner-side provisioning
+path and unreachable from any `verify`.)
 -/
 
 namespace ZkSdk.Kdf
