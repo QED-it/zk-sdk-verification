@@ -96,7 +96,7 @@ Listed for completeness and available as separately scoped engagements on reques
 - **Hand-modeled code** for source outside the supported Rust subset: a proven refinement where a translation exists, a differentially tested modeling claim where it does not, recorded per item in the M0 translation-gap inventory.
 - **The Lean kernel** and its three standard built-in axioms, the base of the axiom whitelist.
 
-**Excluded by scope, not by axiom:** `auth_encryption.rs` and `discrete_log.rs` sit on the owner-side storage and decryption paths and are unreachable from any `verify` call graph. No theorem depends on them, no axiom asserts anything about them, and they add nothing to the trusted base. A1.4's round-trip is accordingly stated at the group-element level, with discrete-log amount recovery outside it.
+**Excluded by scope, not by axiom:** `auth_encryption.rs` and `discrete_log.rs` sit on the owner-side storage and decryption paths and are unreachable from any `verify` call graph. No theorem depends on them, and no axiom asserts anything about them. A1.4's round-trip is accordingly stated at the group-element level, with discrete-log amount recovery outside it. Exclusion is implemented as an opaque boundary (`opaque_extra` in `scopes/ZkSdk.toml`), so these items do appear in the whitelist as uninterpreted symbols carrying no properties - expected entries, not drift.
 
 Every delivered theorem's printed assumptions must draw only from this list; the CI axiom whitelist is its mechanical form, and CI fails on anything else.
 
