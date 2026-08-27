@@ -42,9 +42,11 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "Derivation"
 status = "extracting"
-# auth_encryption.rs is excluded by scope (unreachable from any verify call graph),
-# so this target is derivation only.
 start_from = ["crate::encryption::derivation"]
+# derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target.
+# It is excluded by scope (unreachable from any verify call graph), so seal it as an
+# opaque boundary - the same treatment discrete_log gets under Elgamal.
+opaque_extra = ["crate::encryption::auth_encryption::_"]
 proves = [{ theorem = "A1.5", item = "KDF (deterministic, version-domain-separated)" }]
 
 [[target]]

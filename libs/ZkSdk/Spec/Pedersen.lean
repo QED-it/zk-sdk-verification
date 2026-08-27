@@ -2,7 +2,7 @@
 `Spec/Pedersen.lean` - the Pedersen commitment specification (theorem A1.1).
 
 This is the *protocol-math* spec (derived from the design, not from the Rust), against
-which the extracted code will be proven. In the Aeneas model of `zk-sdk/encryption/pedersen.rs`:
+which the extracted code will be proven. In the Aeneas model of `zk-sdk/src/encryption/pedersen.rs`:
   * `PedersenCommitment := RistrettoPoint`   (here `ZkSdk.Curve.Point`)
   * `PedersenOpening    := Scalar`           (here `ZkSdk.Curve.Scalar`)
   * `Pedersen::with` translates to an *opaque axiom* - its body dereferences the

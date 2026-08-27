@@ -48,9 +48,9 @@ here, so cross-reference section 3.
 | A2.7 | `PercentageWithCap` | no-lean | PercentageWithCapProof::verify |
 | A2.8 | `PubkeyValidity` | no-lean | PubkeyValidityProof::verify |
 | A2.3 | `ZeroCiphertext` | no-lean | ZeroCiphertextProof::verify |
-| A2.6 | `BatchedGroupedValidity` | no-lean | BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify |
-| A2.4 | `GroupedValidity` | no-lean | GroupedCiphertext2HandlesValidityProof::verify |
-| A2.5 | `GroupedValidity` | no-lean | GroupedCiphertext3HandlesValidityProof::verify |
+| A2.6 | `BatchedGroupedValidity` | no-lean | BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi |
+| A2.4 | `GroupedValidity` | no-lean | GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
+| A2.5 | `GroupedValidity` | no-lean | GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
 | A3.1 | `RangeProof` | stub | RangeProof::verify (aggregated equation + inner product) |
 | A3.2 | `RangeProof` | stub | RangeProof::verify (completeness on honest proofs) |
 | A3.3 | `RangeProof` | stub | RangeProof::verify (bit-length vector enforcement) |
