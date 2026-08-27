@@ -18,7 +18,7 @@ Theorem statements live in a human-only `Spec/` directory and are derived from t
 
 # Milestones
 
-**Code under verification.** The `zk-sdk` crate of `solana-program/zk-elgamal-proof`: `encryption` (except `auth_encryption.rs` and `discrete_log.rs`), `sigma_proofs`, `range_proof`, and `transcript`. The native program, POD instruction wrappers, and `rustc`/LLVM that produce the validator builtin are not under verification; the compiler is in the trusted base.
+**Code under verification.** The `zk-sdk` crate of `solana-program/zk-elgamal-proof`: `encryption` (`pedersen.rs`, `elgamal.rs`, `grouped_elgamal.rs`, `derivation.rs`; not `auth_encryption.rs` or `discrete_log.rs`), `sigma_proofs`, `range_proof`, and `transcript`. The native program, POD instruction wrappers, and `rustc`/LLVM that produce the validator builtin are not under verification; the compiler is in the trusted base.
 
 **Proof artifact.** Lean 4 plus Mathlib. Rust is translated to Lean functional models with Charon/Aeneas. Theorem statements are human-written and reviewed, and proofs may come from any mix of humans, classical automation, and LLM agents, with the kernel as the judge.
 
@@ -54,9 +54,9 @@ For each of the seven sigma verifiers: the verifier accepts exactly when the doc
 | A2.1 | Ciphertext-commitment equality: correctness and completeness of `verify` (the proof that a ciphertext and a Pedersen commitment hide the same value) |
 | A2.2 | Ciphertext-ciphertext equality: correctness and completeness (two ciphertexts, possibly under different keys, encrypt the same value) |
 | A2.3 | Zero-ciphertext: correctness and completeness (a ciphertext encrypts zero) |
-| A2.4 | Grouped-ciphertext validity, 2 handles: correctness and completeness (a grouped ciphertext is well-formed for both decryption handles) |
-| A2.5 | Grouped-ciphertext validity, 3 handles: correctness and completeness (well-formedness including the auditor handle) |
-| A2.6 | Batched grouped-ciphertext validity: correctness and completeness of the batched form (both 2- and 3-handle variants) |
+| A2.4 | Grouped-ciphertext validity, 2 handles: correctness and completeness (a grouped ciphertext is well-formed for both decryption handles), including that the challenge is bound to the ciphertext the verifier was given, via `GroupedElGamalCiphertext::to_bytes` |
+| A2.5 | Grouped-ciphertext validity, 3 handles: correctness and completeness (well-formedness including the auditor handle), with the same binding obligation as A2.4 |
+| A2.6 | Batched grouped-ciphertext validity: correctness and completeness of the batched form (both 2- and 3-handle variants), with the same binding obligation over both the `lo` and `hi` ciphertexts |
 | A2.7 | Percentage-with-cap: correctness and completeness (the fee relation: proved amount equals the stated percentage or the cap) |
 | A2.8 | Pubkey validity: correctness and completeness (the prover knows the secret key for a stated ElGamal pubkey) |
 
