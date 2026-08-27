@@ -79,7 +79,7 @@ The Bulletproofs range-proof verifier, the single heaviest theorem in the engage
 
 Listed for completeness and available as separately scoped engagements on request.
 
-**A4 - Soundness, capstone, and release.** Special-soundness extractors for the three CT-critical sigma protocols, the packaged top-level theorem, the auto-generated trust ledger, and the reproducible release build.
+**A4 - Soundness, capstone, and release.** Special-soundness extractors for the three sigma protocols on the balance-integrity path, the packaged top-level theorem, the auto-generated trust ledger, and the reproducible release build.
 
 **A5 - Confidentiality.** Twisted-ElGamal IND-CPA under DDH, optionally with honest-verifier zero-knowledge simulators.
 
@@ -102,4 +102,4 @@ Every delivered theorem's printed assumptions must draw only from this list; the
 
 ## Schedule and policy
 
-Three people, milestone-based. The milestones are strictly ordered M0, A1, A2, A3. A2's seven verifiers are independent units, so an overrun sheds an individual verifier to named-assumption status (its statement still ships) rather than slipping the milestone. Never reduced: the A1 transcript theorems and the equality and validity verifiers in A2, since these carry the CT-critical path.
+Three people, milestone-based. The milestones are strictly ordered M0, A1, A2, A3. A2's seven verifiers are independent units, so an overrun sheds an individual verifier to named-assumption status (its statement still ships) rather than slipping the milestone. Never reduced: the A1 transcript theorems and the equality and validity verifiers in A2, since these carry the balance-integrity path.

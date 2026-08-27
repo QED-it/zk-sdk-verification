@@ -15,11 +15,21 @@ delta only. The engagement scope for this track is `docs/ct/ct-token2022-scope.m
 `solana-program/token-2022`: the `confidential_transfer`, `confidential_transfer_fee`, and
 `confidential_mint_burn` extensions, proof extraction, and the named extension interactions.
 
-Its line in `repos.lock` is commented out. Uncomment it to restore the checkout;
-`scripts/fetch-repos.sh` then also materializes the sha256-verified `spl-pod` crates.io tarball,
-which exists only for this track.
+**Restoring it.** Nothing for this track is left in the working tree - the repo keeps no CT or
+Token-2022 trace outside this folder. Everything below is recoverable from git history; it was
+last present at `c97af7f`, and survives on `master`.
 
-**Host-build fixes** (committed under `patches/`, applied by `fetch-repos.sh` right after
+1. The `repos.lock` entry:
+   `token-2022  https://github.com/solana-program/token-2022  2ef15740f0d41622f9a06a7446ba0cb10a5e2ba3`
+2. The two patches: `git show c97af7f:patches/token-2022.patch > patches/token-2022.patch`,
+   likewise `patches/spl-pod-0.7.3.patch`.
+3. `scripts/fetch-repos.sh`'s `spl-pod` block, gated on token-2022 being fetched: it downloads
+   the crates.io tarball for `spl-pod` 0.7.3, checks it against sha256
+   `2f9c6e142cdf1e7e77f480053ec9f0ce989890768ddf91f619b50f39d1b456f5`, unpacks it into
+   `vendor/patched/spl-pod-0.7.3/` and applies the patch there. That helper needs `sha256()`,
+   which is still in the script.
+
+**Host-build fixes** (the two patches above, applied by `fetch-repos.sh` right after
 checkout; all metadata-level, no verified source changes):
 
 1. `spl-pod` is patched to a copy whose unused zk-sdk 4.0.0 dependency (backing only

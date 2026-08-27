@@ -224,8 +224,8 @@ lake build Example.PedersenSlice.Bridge
 
 The extracted `PedersenCommitment` is `curve25519_dalek::ristretto::RistrettoPoint`, an
 opaque external. The hand-written bridge [`TypesExternal.lean`](libs/Example/PedersenSlice/TypesExternal.lean)
-identifies it with `CT.Curve.Point`, so [`Bridge.lean`](libs/Example/PedersenSlice/Bridge.lean)
-can prove `PedersenCommitment = CT.Curve.Point` by `rfl` - the extracted code is typed against
+identifies it with `ZkSdk.Curve.Point`, so [`Bridge.lean`](libs/Example/PedersenSlice/Bridge.lean)
+can prove `PedersenCommitment = ZkSdk.Curve.Point` by `rfl` - the extracted code is typed against
 the trusted interface, not fresh axioms. (Generated `Types.lean`/`Funs.lean` are gitignored;
 `TypesExternal.lean` and `Bridge.lean` are committed.)
 

@@ -62,7 +62,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "CtCtEquality"
+name = "CiphertextCiphertextEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
 proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" }]
@@ -70,7 +70,7 @@ proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify"
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "CtCommitmentEquality"
+name = "CiphertextCommitmentEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
 proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]

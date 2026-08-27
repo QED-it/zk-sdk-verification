@@ -14,16 +14,16 @@ set_option linter.hashCommand false
 set_option linter.unusedVariables false
 
 @[rust_type "curve25519_dalek::ristretto::RistrettoPoint"]
-def curve25519_dalek.ristretto.RistrettoPoint : Type := CT.Curve.Point
+def curve25519_dalek.ristretto.RistrettoPoint : Type := ZkSdk.Curve.Point
 
 @[rust_type "curve25519_dalek::scalar::Scalar"]
-def curve25519_dalek.scalar.Scalar : Type := CT.Curve.Scalar
+def curve25519_dalek.scalar.Scalar : Type := ZkSdk.Curve.Scalar
 
 @[rust_type "curve25519_dalek::ristretto::CompressedRistretto"]
-def curve25519_dalek.ristretto.CompressedRistretto : Type := CT.Curve.CompressedPoint
+def curve25519_dalek.ristretto.CompressedRistretto : Type := ZkSdk.Curve.CompressedPoint
 
 -- The merlin transcript, filled ahead of the ZkSdk scope's `Transcript` target: its
 -- FunsExternal template is already emitted and stable, even though the sdk-side
 -- wrappers still fail in Aeneas.
 @[rust_type "merlin::transcript::Transcript"]
-def merlin.transcript.Transcript : Type := CT.Transcript.State
+def merlin.transcript.Transcript : Type := ZkSdk.Transcript.State

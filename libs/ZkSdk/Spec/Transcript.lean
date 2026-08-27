@@ -24,7 +24,7 @@ import ZkSdk.Spec.Curve
 /- Everything downstream of the `challengeOf`/`hkdf` axioms is noncomputable. -/
 noncomputable section
 
-namespace CT.Transcript
+namespace ZkSdk.Transcript
 
 /-- A transcript label — the `&'static [u8]` first argument of every merlin operation. -/
 abbrev Label := Bytes
@@ -119,7 +119,7 @@ theorem challenge_injective {t u : State} (l : Label)
     (h : (squeeze t l).2 = (squeeze u l).2) : t = u :=
   challengeOf_injective l h
 
-end CT.Transcript
+end ZkSdk.Transcript
 
 /-!
 ## Key derivation (A1.5)
@@ -130,7 +130,7 @@ generator, which lives in `Spec/Curve.lean`. It shares this file because it is t
 of object (a trusted, differentially-tested hash interface), not because it shares a model.
 -/
 
-namespace CT.Kdf
+namespace ZkSdk.Kdf
 
 /-- HKDF-SHA512 as `Extract(salt, ikm)` then `Expand(info, len)`, collapsed into the one
     deterministic function the sdk actually calls. -/
@@ -158,4 +158,4 @@ theorem elgamalSecret_spec (ikm : Bytes) :
     Curve.toZMod (elgamalSecret ikm) = (leNat (hkdf salt ikm elgamalInfo 64) : ZMod Curve.ell) :=
   Curve.ofBytesWide_spec _ (hkdf_length _ _ _ _)
 
-end CT.Kdf
+end ZkSdk.Kdf

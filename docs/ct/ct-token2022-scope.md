@@ -1,5 +1,15 @@
 # Formal Verification of Solana Confidential Transfers
 
+> **Parked.** The scope of record is [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md), which covers the
+> zk-sdk alone - Track A below, in full. This document and [`ct-m0.md`](ct-m0.md) preserve the
+> Token-2022 CT track so it is recoverable rather than lost.
+>
+> **Rule:** the repo carries no CT or Token-2022 trace outside `docs/ct/`. Anything belonging to
+> this track, and only to it, goes here - docs keeping a `ct-` filename prefix so a path fragment
+> alone identifies the track, non-doc assets (`milestone-flow.png`) CT-only by location. The
+> `token22-ct-paths` extraction scope was dropped deliberately (`6e28294`) and survives on
+> `master`; `ct-m0.md` says how to restore the repo pin, the patches, and the fetch logic.
+
 
 ## Background
 

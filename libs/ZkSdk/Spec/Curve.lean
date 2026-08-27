@@ -18,7 +18,7 @@ rather than in `Spec/Transcript.lean`.
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Data.ZMod.Basic
 
-namespace CT
+namespace ZkSdk
 
 /-- A byte string. Pure data - no axiom attaches to it. -/
 abbrev Bytes := List UInt8
@@ -31,9 +31,9 @@ def leNat (b : Bytes) : Nat := b.foldr (fun x acc => acc * 256 + x.toNat) 0
     ASCII, so UTF-8 encoding reproduces the literal byte for byte. -/
 def ofString (s : String) : Bytes := s.toUTF8.toList
 
-end CT
+end ZkSdk
 
-namespace CT.Curve
+namespace ZkSdk.Curve
 
 /-- The Ristretto scalar field (`curve25519_dalek::scalar::Scalar`; order the prime `ℓ`). -/
 axiom Scalar : Type
@@ -99,4 +99,4 @@ axiom ofBytesWide : Bytes → Scalar
 axiom ofBytesWide_spec (b : Bytes) (h : b.length = 64) :
     toZMod (ofBytesWide b) = (leNat b : ZMod ell)
 
-end CT.Curve
+end ZkSdk.Curve
