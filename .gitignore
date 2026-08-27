@@ -10,11 +10,15 @@
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
-# Aeneas-generated model files (regenerated via scripts/extract.py --scope Example);
-# the hand-written bridges (TypesExternal.lean, FunsExternal.lean, Bridge.lean) are committed.
-/libs/Example/PedersenSlice/Types.lean
-/libs/Example/PedersenSlice/Funs.lean
-/libs/Example/PedersenSlice/TypesExternal_Template.lean
+# Aeneas-generated model files, for every scope: extract.py syncs these four names into
+# libs/<Scope>/<Target>/ (scripts/gap_report.py GENERATED), and lakefile.toml globs each
+# scope's whole subtree, so an unignored one would be built. Regenerate with
+# scripts/extract.py --scope <Scope>; the hand-written bridges there
+# (TypesExternal.lean, FunsExternal.lean, Bridge.lean) are committed.
+/libs/*/*/Types.lean
+/libs/*/*/Funs.lean
+/libs/*/*/TypesExternal_Template.lean
+/libs/*/*/FunsExternal_Template.lean
 
 # Generated files
 extractions/*
