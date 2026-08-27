@@ -20,6 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Fails fast on a malformed scope file: --dry-run returns before it looks for
+      # vendor/ or the binaries, so this needs no toolchain. Covers every scope.
+      - name: Validate scope files
+        run: |
+          for f in scopes/*.toml; do
+            python3 scripts/extract.py --scope "$(basename "$f" .toml)" --dry-run
+          done
+
       # aeneas is the lake path dep `lake build` needs. zk-elgamal-proof is fetched for
       # its patches/: fetch-repos.sh applies them, so upstream drift that breaks a patch
       # fails here rather than at the next extraction. No later step reads the checkout.
