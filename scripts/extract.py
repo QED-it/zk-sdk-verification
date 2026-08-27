@@ -86,7 +86,7 @@ def build_env() -> dict:
         except (OSError, subprocess.SubprocessError):
             pass
     env["PATH"] = os.pathsep.join(parts + [env.get("PATH", "")])
-    env.update(opam_env("ct-verification", env))
+    env.update(opam_env("zk-sdk-verification", env))
     return env
 
 
@@ -385,7 +385,7 @@ def blockers(records: dict):
 
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
-    default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "ct-extract"
+    default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "zk-sdk-extract"
 
     ap = argparse.ArgumentParser(
         description="Run Charon + Aeneas over the targets in one "

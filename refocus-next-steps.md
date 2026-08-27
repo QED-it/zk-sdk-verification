@@ -77,6 +77,8 @@ CLAUDE.md - it is named in neither, by choice.
 8. **Unblock the 12 `no-lean` zk-sdk targets.** Every A2/A3 target dies in Aeneas. The two
    root-caused upstream bugs in `docs/issues/` are still unfiled, and the range proof needs its
    validated `.cloned()` workaround agreed with Solana as an upstream refactor.
-9. **Decide repo identity.** Three names disagree: the README says `zk-sdk-verification`, the
-   Lean package says `SolanaZkSdkVerification`, and the directory and opam switch say
-   `ct-verification`.
+9. ~~Decide repo identity.~~ **Done: `zk-sdk-verification`.** The Lean package
+   (`lakefile.toml`), the opam switch and its pinned opam repository
+   (`scripts/setup-toolchain.sh`, `scripts/extract.py`), and the default extraction work dir
+   all carry it now. Left open, both by hand: renaming the GitHub repo and the local checkout
+   directory, which still read `ct-verification`.

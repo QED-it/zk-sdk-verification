@@ -95,7 +95,7 @@ Works on macOS and Linux. Prerequisites, installed once:
 - `rustup` - provides Charon's pinned Rust nightly automatically.
 - `elan` - Lean toolchain manager (installs Lean v4.31.0, pinned by `lean-toolchain`).
 - `opam` (2.5+) - OCaml package manager for Aeneas; setup creates a dedicated
-  `ct-verification` switch (OCaml 5.3.0) whose only repository is a pinned
+  `zk-sdk-verification` switch (OCaml 5.3.0) whose only repository is a pinned
   opam-repository commit, so the resolved package set cannot drift.
 - GNU `make` >= 4 - the default `make` on Linux; on macOS `brew install make` provides `gmake`.
 - `python` >= 3.11+

@@ -4,7 +4,7 @@
 #   - patches/<name>.patch ... committed host-build fixes, applied right after checkout
 #   - spl-pod ................ sha256-verified crates.io tarball + patches/spl-pod-<ver>.patch,
 #                              materialized only alongside token-2022, whose patch points at it
-#                              (that entry is commented out in repos.lock; see docs/ct-m0.md)
+#                              (that entry is commented out in repos.lock; see docs/ct/ct-m0.md)
 #
 # Usage: fetch-repos.sh [name ...] - with names, only those repos.lock entries are
 # materialized (CI fetches just its subset); with none, all of them.

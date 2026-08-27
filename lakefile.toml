@@ -1,4 +1,4 @@
-name = "SolanaZkSdkVerification"
+name = "zk-sdk-verification"
 # `Example` is excluded: its generated Types.lean/Funs.lean are gitignored, so it only
 # builds after `scripts/extract.py --scope Example`. CI covers ZkSdk (hand-written) only.
 defaultTargets = ["ZkSdk"]
