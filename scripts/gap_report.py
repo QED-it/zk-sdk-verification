@@ -9,6 +9,11 @@ scope.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
 
     OUT_DIR/GAPS.md      the inventory, for the team (internal)
     OUT_DIR/summary.tsv  one row per target, stable and diffable
+    docs/gaps/<scope>.md the published copy, so regenerating a report never
+                         leaves a stale published one behind
+
+Run directly it always publishes. Called from extract.py it does not: that path
+publishes only a complete run, so a --only subset cannot overwrite the inventory.
 
 A triage help: it answers "which targets produced a model, where
 did they fail, and what is the model assuming" so the team knows where to look.
@@ -20,6 +25,7 @@ a finished OUT_DIR - report changes should never cost a re-extraction.
 """
 
 import re
+import shutil
 import signal
 import sys
 from collections import Counter, defaultdict
@@ -293,9 +299,22 @@ def format_target(rec: dict) -> str:
     return f"{v}: {detail}"
 
 
+def publish(out: Path, root: Path, scope_name: str) -> Path:
+    """Copy this run's inventory to docs/gaps/<scope>.md."""
+    docs = root / "docs" / "gaps"
+    docs.mkdir(parents=True, exist_ok=True)
+    dst = docs / f"{scope_name}.md"
+    shutil.copy2(out / "GAPS.md", dst)
+    print(f"==> published {dst}")
+    return dst
+
+
 def main(out_dir=None, records=None) -> int:
     """Render the report. `records` skips a re-scan when the pipeline did one."""
-    if out_dir is None and len(sys.argv) != 2:
+    # A direct run publishes. extract.py passes out_dir and publishes itself, gated on
+    # the run being complete, so a --only subset cannot overwrite the inventory.
+    direct = out_dir is None
+    if direct and len(sys.argv) != 2:
         sys.exit("usage: gap_report.py OUT_DIR")
     out = Path(out_dir or sys.argv[1]).resolve()
     # extract.py writes targets.tsv before extracting anything, so it is always there.
@@ -509,6 +528,8 @@ def main(out_dir=None, records=None) -> int:
         f"{sum(total.values())} Aeneas error(s), {len(users)} external item(s), "
         f"{len(blocked)} hard blocker(s)"
     )
+    if direct:
+        publish(out, Path(__file__).resolve().parent.parent, scope_name)
     return 0
 
 

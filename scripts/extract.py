@@ -363,18 +363,6 @@ def sync_dest(staging: Path, dest: Path, module: str):
     return copied
 
 
-# --- publication ----------------------------------------------------------
-
-
-def publish(out: Path, root: Path, scope_name: str):
-    """Copy this scope's inventory to docs/gaps/<scope>.md"""
-    docs = root / "docs" / "gaps"
-    docs.mkdir(parents=True, exist_ok=True)
-    dst = docs / f"{scope_name}.md"
-    shutil.copy2(out / "GAPS.md", dst)
-    print(f"==> published {dst}")
-
-
 def blockers(records: dict):
     """Targets whose verdict means no usable model."""
     return [n for n, r in records.items() if r["verdict"] in gap_report.HARD_BLOCKERS]
@@ -543,7 +531,7 @@ def main() -> int:
     complete = filtered == 0 and ran > 0
     do_publish = complete if args.publish is None else args.publish
     if do_publish:
-        publish(out, root, scope.stem)
+        gap_report.publish(out, root, scope.stem)
     elif args.publish is None:
         why = f"partial run ({filtered} filtered out)" if filtered else "nothing ran"
         print(f"==> not published: {why}. Use --publish to override.")

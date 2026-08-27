@@ -201,6 +201,9 @@ output directory, without re-extracting, e.g. if the extraction was generated in
 python scripts/gap_report.py extractions/NAME
 ```
 
+It republishes `docs/gaps/NAME.md` as it goes, so a regenerated report never leaves a stale
+published copy behind. Only the `extract.py` path gates publishing on the run being complete.
+
 ## Example: Pedersen commitment (A1.1)
 
 A worked slice: extracted code, the spec it feeds, and the bridge tying them together.
