@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Build the Charon + Aeneas verification toolchain from the commits pinned in repos.lock.
 # Reproducibility comes from pinned inputs, all committed:
-#   - source commits ............ repos.lock (fetched shallow by fetch-repos.sh, which also
-#                                 applies the committed patches/ and verifies tarball sha256s)
+#   - source commits ............ repos.lock (fetched shallow by fetch-repos.sh, which verifies
+#                                 each checkout is at its pinned commit and applies patches/)
 #   - crate graphs .............. upstream Cargo.locks (+ the patch delta), enforced by the
 #                                 extract scripts passing --locked to cargo
-#   - Lean version .............. verification/lean-toolchain (== Aeneas backends/lean, v4.31.0)
+#   - Lean version .............. lean-toolchain (== Aeneas backends/lean, v4.31.0)
 #   - Charon's Rust nightly ..... vendor/charon/rust-toolchain.toml (auto-installed by rustup)
 #   - Aeneas's OCaml deps ....... exact versions below, resolved against the OPAM_REPO_SHA
 #                                 commit of opam-repository (the whole universe is pinned)
@@ -15,7 +15,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VENDOR="$ROOT/vendor"
-OPAM_SWITCH=ct-verification
+OPAM_SWITCH=zk-sdk-verification
 OPAM_REPO=git+https://github.com/ocaml/opam-repository
 OPAM_REPO_SHA=7334a13f06e99ed3ec553d6bb4a39a7d7d58133a   # master, 2026-07-21
 
@@ -40,10 +40,10 @@ echo "==> 2/5 opam switch $OPAM_SWITCH (opam-repository @ ${OPAM_REPO_SHA:0:7}) 
 # The switch sees ONLY the pinned opam-repository commit, so dependency resolution
 # cannot drift with upstream publishes. Bumping the pin: update OPAM_REPO_SHA (set-url
 # below picks it up), remove the switch, re-run.
-opam repository add ct-pinned "$OPAM_REPO#$OPAM_REPO_SHA" --dont-select 2>/dev/null \
-  || opam repository set-url ct-pinned "$OPAM_REPO#$OPAM_REPO_SHA"
+opam repository add zk-sdk-pinned "$OPAM_REPO#$OPAM_REPO_SHA" --dont-select 2>/dev/null \
+  || opam repository set-url zk-sdk-pinned "$OPAM_REPO#$OPAM_REPO_SHA"
 opam switch list --short 2>/dev/null | grep -qx "$OPAM_SWITCH" \
-  || opam switch create "$OPAM_SWITCH" ocaml-base-compiler.5.3.0 --repositories=ct-pinned
+  || opam switch create "$OPAM_SWITCH" ocaml-base-compiler.5.3.0 --repositories=zk-sdk-pinned
 eval "$(opam env --switch="$OPAM_SWITCH" --set-switch)"
 # --confirm-level=unsafe-yes runs non-interactively AND lets opam install system
 # dependencies (notably gmp for zarith) via the platform package manager

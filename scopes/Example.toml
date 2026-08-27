@@ -1,0 +1,30 @@
+# The narrow Pedersen slice: one target, synced into libs/Example/PedersenSlice and
+# declared as a lean_lib by lakefile.toml.
+#
+#     scripts/extract.py --scope Example
+#     lake build Example                  # locally, after the extraction above
+#
+# "Must build" is a local contract, not a CI-enforced one: this slice's generated half is
+# gitignored, so lakefile.toml keeps Example out of defaultTargets and CI never compiles it.
+# The committed bridges here can therefore rot green - re-run the two commands above after
+# touching them. Closing this needs Charon + Aeneas in CI (docs/m0.md, Step 6 toolchain note).
+#
+# Field reference: ./README.md
+
+description = "Narrow Pedersen slice; syncs into libs/Example/PedersenSlice and must build locally."
+
+[defaults]
+opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
+          "zeroize::_", "core::_", "alloc::_"]
+exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
+
+[[target]]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
+status = "extracting"
+name = "PedersenSlice"
+# Start from the two types, not the module: whole-module traversal force-enqueues
+# the `H` LazyLock generator (a closure Aeneas rejects) and the serde derives.
+start_from = ["crate::encryption::pedersen::PedersenCommitment",
+              "crate::encryption::pedersen::PedersenOpening"]
+proves = [{ theorem = "A1.1", item = "PedersenCommitment, PedersenOpening" }]

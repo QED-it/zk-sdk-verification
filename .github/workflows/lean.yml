@@ -16,10 +16,21 @@ permissions:
 jobs:
   guardrails:
     runs-on: ubuntu-latest
+    timeout-minutes: 60      # a cold Mathlib+Aeneas build is ~30m; past that it is hung
     steps:
       - uses: actions/checkout@v5
 
-      # zk-sdk scope only: aeneas is the lake path dep, zk-elgamal-proof the source.
+      # Fails fast on a malformed scope file: --dry-run returns before it looks for
+      # vendor/ or the binaries, so this needs no toolchain. Covers every scope.
+      - name: Validate scope files
+        run: |
+          for f in scopes/*.toml; do
+            python3 scripts/extract.py --scope "$(basename "$f" .toml)" --dry-run
+          done
+
+      # aeneas is the lake path dep `lake build` needs. zk-elgamal-proof is fetched for
+      # its patches/: fetch-repos.sh applies them, so upstream drift that breaks a patch
+      # fails here rather than at the next extraction. No later step reads the checkout.
       - name: Fetch pinned sources
         run: ./scripts/fetch-repos.sh aeneas zk-elgamal-proof
 
@@ -37,20 +48,20 @@ jobs:
         id: lake-deps-cache
         uses: actions/cache/restore@v5
         with:
-          path: verification/.lake/packages
-          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
+          path: .lake/packages
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
           restore-keys: lake-deps-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Set up Lean environment
         uses: leanprover/lean-action@v1
         with:
-          lake-package-directory: verification
+          lake-package-directory: .
           auto-config: false
           build: false
           test: false
           lint: false
           use-mathlib-cache: false
-          use-github-cache: false           # its key is read from the repo root, not verification/
+          use-github-cache: false           # its key is read from the repo root
           check-reservoir-eligibility: false # a private repo is never eligible, and it exits 1
 
       - name: Fetch Mathlib build cache
@@ -58,7 +69,6 @@ jobs:
         run: ./scripts/fetch-mathlib-cache.sh
 
       - name: Build proof package
-        working-directory: verification
         run: lake build
 
       # Before the guardrail below, so a rejected PR still leaves the cache populated.
@@ -66,12 +76,12 @@ jobs:
         if: steps.lake-deps-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
-          path: verification/.lake/packages
-          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verification/lean-toolchain', 'verification/lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
+          path: .lake/packages
+          key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
 
       - name: Check native_decide guardrail
         run: |
-          if grep -R -n --include='*.lean' --exclude-dir='.lake' 'native_decide' verification; then
+          if grep -R -n --include='*.lean' --exclude-dir='.lake' 'native_decide' libs; then
             echo 'error: native_decide is forbidden in Lean sources' >&2
             exit 1
           fi

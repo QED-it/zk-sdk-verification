@@ -4,21 +4,22 @@
 # vendored upstream source, restored from repos.lock via scripts/fetch-repos.sh
 /vendor/
 
-# Aeneas-generated Lean models (regenerated from vendored source, not committed)
-/verification/CtVerification/Generated/
-
 # macOS
 .DS_Store
 
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
-# Aeneas-generated model files (regenerated via scripts/extract.py --scope zksdk-pedersen);
-# the hand-written bridge SolanaZkSdk/TypesExternal.lean is committed.
-/verification/SolanaZkSdk/Types.lean
-/verification/SolanaZkSdk/Funs.lean
-/verification/SolanaZkSdk/TypesExternal_Template.lean
+# Aeneas-generated model files, for every scope: extract.py syncs these four names into
+# libs/<Scope>/<Target>/ (scripts/gap_report.py GENERATED), and lakefile.toml globs each
+# scope's whole subtree, so an unignored one would be built. Regenerate with
+# scripts/extract.py --scope <Scope>; the hand-written bridges there
+# (TypesExternal.lean, FunsExternal.lean, Bridge.lean) are committed.
+/libs/*/*/Types.lean
+/libs/*/*/Funs.lean
+/libs/*/*/TypesExternal_Template.lean
+/libs/*/*/FunsExternal_Template.lean
 
-# Generated files
+# Extraction work dirs: llbcs, logs, this run's GAPS.md.
+# docs/gaps/<Scope>.md is committed: it is the M0 artifact frozen with Solana.
 extractions/*
-docs/gaps/*

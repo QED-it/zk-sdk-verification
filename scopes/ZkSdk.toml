@@ -1,10 +1,11 @@
-# Track A: solana-zk-sdk cryptography (repo zk-elgamal-proof, crate zk-sdk).
+# solana-zk-sdk cryptography (repo zk-elgamal-proof, crate zk-sdk).
+# Theorem ids are those of docs/zk-sdk-scope.md.
 #
-#     scripts/extract.py --scope zksdk
+#     scripts/extract.py --scope ZkSdk
 #
 # Field reference: ./README.md
 
-description = "Track A: zk-sdk encryption, transcript, sigma proofs, range proof"
+description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 
 [defaults]
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
@@ -16,7 +17,7 @@ exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkPedersen"
+name = "Pedersen"
 status = "extracting"
 start_from = ["crate::encryption::pedersen"]
 proves = [
@@ -27,7 +28,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkElgamal"
+name = "Elgamal"
 status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
@@ -39,15 +40,17 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkAuthEncryption"
+name = "Derivation"
 status = "extracting"
-start_from = ["crate::encryption::auth_encryption", "crate::encryption::derivation"]
-proves = [{ theorem = "A1.5", item = "AeKey / KDF (deterministic, version-domain-separated)" }]
+# auth_encryption.rs is excluded by scope (unreachable from any verify call graph),
+# so this target is derivation only.
+start_from = ["crate::encryption::derivation"]
+proves = [{ theorem = "A1.5", item = "KDF (deterministic, version-domain-separated)" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkTranscript"
+name = "Transcript"
 status = "extracting"
 start_from = ["crate::transcript"]
 proves = [
@@ -59,77 +62,78 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkCtCtEquality"
+name = "CiphertextCiphertextEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
-proves = [{ theorem = "A2.1", item = "CiphertextCiphertextEqualityProof::verify" }]
+proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkCtCommitmentEquality"
+name = "CiphertextCommitmentEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
-proves = [
-  { theorem = "A2.2", item = "CiphertextCommitmentEqualityProof::verify" },
-  { theorem = "A3.1", item = "soundness extractor (same proof)" },
-]
+proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkPercentageWithCap"
+name = "PercentageWithCap"
 status = "extracting"
 start_from = ["crate::sigma_proofs::percentage_with_cap"]
-proves = [
-  { theorem = "A2.3", item = "PercentageWithCapProof::verify" },
-  { theorem = "A3.3", item = "soundness extractor (same proof)" },
-]
+proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkPubkeyValidity"
+name = "PubkeyValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::pubkey_validity"]
-proves = [{ theorem = "A2.4", item = "PubkeyValidityProof::verify" }]
+proves = [{ theorem = "A2.8", item = "PubkeyValidityProof::verify" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkZeroCiphertext"
+name = "ZeroCiphertext"
 status = "extracting"
 start_from = ["crate::sigma_proofs::zero_ciphertext"]
-proves = [{ theorem = "A2.5", item = "ZeroCiphertextProof::verify" }]
+proves = [{ theorem = "A2.3", item = "ZeroCiphertextProof::verify" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkBatchedGroupedValidity"
+name = "BatchedGroupedValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::batched_grouped_ciphertext_validity"]
-proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify" }]
+proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkGroupedValidity"
+name = "GroupedValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
+# grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
+# arrives through this call graph, so A2.4/A2.5 carry it.
 proves = [
-  { theorem = "A2.7", item = "GroupedCiphertext{2,3}HandlesValidityProof::verify" },
-  { theorem = "A3.2", item = "soundness extractor (handles_3)" },
+  { theorem = "A2.4", item = "GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
+  { theorem = "A2.5", item = "GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
 ]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "ZksdkRangeProof"
+name = "RangeProof"
 status = "extracting"
 start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
 # ADTs constructed by range_proof code (fields are plain data). Validated 2026-07-19:
 # docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()
-# workaround there (Charon bug, docs/issues/charon-cloned-mismatched-trait-clause.md).
+# workaround there, carried by patches/zk-elgamal-proof/range-proof-cloned.patch.
 include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
            "curve25519_dalek::ristretto::CompressedRistretto"]
-proves = [{ theorem = "A2.8", item = "RangeProof::verify" }]
+proves = [
+  { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
+  { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },
+  { theorem = "A3.3", item = "RangeProof::verify (bit-length vector enforcement)" },
+  { theorem = "A3.4", item = "verify_u64 / verify_u128 batched entry points" },
+]

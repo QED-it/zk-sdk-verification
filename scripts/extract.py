@@ -7,7 +7,7 @@ Charon + Aeneas, and regenerate the translation-gap inventory.
 
 PIPELINE
 --------
-  verification/scopes/<NAME>.toml   the source of truth for WHAT is translated
+  scopes/<Scope>.toml               the source of truth for WHAT is translated
           |
           v  (parsed once, into per-target argument files)
   Charon (rustc driver)  ->  OUT/<target>.llbc       low-level borrow calculus
@@ -28,9 +28,13 @@ of the run lands under it - llbcs, logs, per-target Lean, the handover TSVs, the
 report. Target names, and therefore every artifact path, are only unique within
 a scope.
 
-Aeneas always writes to OUT/<target>/. A target with `dest` in the scope file
-then gets its generated files copied into that in-repo directory, leaving any
-hand-written files there untouched.
+Aeneas always writes to OUT/<target>/. Its generated files are then copied into
+libs/<Scope>/<Target>/, leaving hand-written files there untouched. That in-repo
+path is derived from the scope and target names, not declared.
+
+Aeneas takes its Lean module prefix from the llbc basename, so it emits
+`import Pedersen.Types`; under scope namespacing the module is
+`ZkSdk.Pedersen.Types`. sync_dest rewrites those sibling imports on copy.
 
 gap_report.py is imported so that verdicts and the blocker set
 are defined once (avoiding code duplication and limiting possible inconsistencies).
@@ -50,7 +54,14 @@ from pathlib import Path
 import gap_report
 
 # Where --scope looks. One file per extraction, each must be self-contained
-SCOPE_DIR = "verification/scopes"
+SCOPE_DIR = "scopes"
+
+# Where generated Lean is copied: LIB_DIR/<Scope>/<Target>/. Both names are Lean
+# module components, so the module path is <Scope>.<Target>.<Stem>.
+LIB_DIR = "libs"
+
+# Scope and target names both become Lean module components.
+MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
 
 # --- environment ----------------------------------------------------------
@@ -75,7 +86,7 @@ def build_env() -> dict:
         except (OSError, subprocess.SubprocessError):
             pass
     env["PATH"] = os.pathsep.join(parts + [env.get("PATH", "")])
-    env.update(opam_env("ct-verification", env))
+    env.update(opam_env("zk-sdk-verification", env))
     return env
 
 
@@ -112,7 +123,7 @@ def scope_files(root: Path):
 
 
 def scope_path(ref: str, root: Path) -> Path:
-    """`--scope zksdk` -> verification/scopes/zksdk.toml.
+    """`--scope ZkSdk` -> scopes/ZkSdk.toml.
 
     A file name or path is also accepted.
     """
@@ -123,6 +134,12 @@ def scope_path(ref: str, root: Path) -> Path:
     )
     for c in cands:
         if c.is_file():
+            # The scope name is a Lean module component: libs/<Scope>/...
+            if not MODULE_NAME.fullmatch(c.stem):
+                sys.exit(
+                    f"{c.name}: Unsupported scope name. It becomes a Lean module "
+                    f"prefix under {LIB_DIR}/ - use [A-Z][A-Za-z0-9]*"
+                )
             return c.resolve()
     sys.exit(f"no such scope {ref!r}. Available: {scope_names(root)}")
 
@@ -163,9 +180,7 @@ def parse_scope(scope: Path, out: Path, root: Path):
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
     (out / "args").mkdir(parents=True, exist_ok=True)
-    # Destinations claimed by the OTHER scope files, resolved once up front.
-    claims = dest_claims(scope, root)
-    targets, proves, seen, dests = [], [], set(), {}
+    targets, proves, seen = [], [], set()
 
     for t in data.get("target", []):
         name = t.get("name", "")
@@ -174,10 +189,10 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 f"{scope.name}: target in crate {t.get('crate', '?')!r} has no name"
             )
         # Aeneas camel-cases the llbc basename; this set survives that unchanged.
-        if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", name):
+        if not MODULE_NAME.fullmatch(name):
             sys.exit(
                 f"{scope.name} [{name}]: Unsupported name format. `name` becomes a Lean module "
-                f"prefix in the generated imports - use [A-Z][A-Za-z0-9]*"
+                f"component under {LIB_DIR}/{scope.stem}/ - use [A-Z][A-Za-z0-9]*"
             )
         if name in seen:
             sys.exit(f"{scope.name}: duplicate target name {name!r}")
@@ -197,9 +212,11 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 args += ["--" + key, p]
         (out / "args" / f"{name}.txt").write_text("".join(a + "\n" for a in args))
 
-        dest = check_dest(t.get("dest", ""), name, scope, root, claims, dests)
-        if dest:
-            dests[dest] = name
+        if "dest" in t:
+            sys.exit(
+                f"{scope.name} [{name}]: `dest` is no longer a scope field - the "
+                f"destination is {LIB_DIR}/{scope.stem}/{name}"
+            )
 
         targets.append(
             {
@@ -207,7 +224,9 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 "repo": t["repo"],
                 "crate": t["crate"],
                 "name": name,
-                "dest": dest,
+                # Derived, not declared: scope and target name are both module
+                # components, so this path and the module path cannot disagree.
+                "dest": f"{LIB_DIR}/{scope.stem}/{name}",
             }
         )
         for pr in t.get("proves", []):
@@ -234,70 +253,6 @@ def parse_scope(scope: Path, out: Path, root: Path):
         ],
     )
     return targets
-
-
-def dest_claims(scope: Path, root: Path) -> dict:
-    """dest -> "<file> [<target>]" for every scope file except this one.
-
-    `dest` is the one output path a scope does not namespace: it is in-repo by
-    design. Two scopes writing the same directory would make the committed model
-    depend on which ran last, so the claim is checked across all scope files.
-
-    Keyed on the canonical form, so that two spellings of one directory collide.
-    """
-    claims = {}
-    for f in scope_files(root):
-        if f.resolve() == scope:
-            continue
-        try:
-            data = tomllib.loads(f.read_text())
-        except tomllib.TOMLDecodeError as e:
-            # An unparseable file must not block this run;
-            print(f"warning: {rel(f, root)}: cannot check dest ({e})", file=sys.stderr)
-            continue
-        for t in data.get("target", []):
-            d = t.get("dest", "")
-            if d:
-                who = t.get("name") or t.get("crate", "?").replace("/", "-")
-                key = os.path.relpath((root / d).resolve(), root)
-                claims.setdefault(key, f"{f.name} [{who}]")
-    return claims
-
-
-def check_dest(
-    dest: str, name: str, scope: Path, root: Path, claims: dict, dests: dict
-) -> str:
-    """Validate a `dest`, and return it repo-relative and normalized.
-
-    Three ways this fails:
-      - outside the repo: a scope file should not be able to write anywhere
-      - claimed by another scope file: last run wins, invisibly
-      - claimed twice in this file: same, within one run
-    """
-    if not dest:
-        return ""
-    if Path(dest).name != name:
-        sys.exit(
-            f"{scope.name} [{name}]: dest {dest!r} basename must equal the "
-            f"target name - Aeneas derives the Lean module prefix from the "
-            f"llbc filename, so the generated imports would be wrong"
-        )
-    p = (root / dest).resolve()
-    if root not in p.parents and p != root:
-        sys.exit(f"{scope.name} [{name}]: dest {dest!r} is outside the repo")
-    # One spelling per directory, from here on: './x', 'x/' and 'x' must collide.
-    dest = os.path.relpath(p, root)
-    if dest in claims:
-        sys.exit(
-            f"{scope.name} [{name}]: dest {dest!r} is also claimed by "
-            f"{claims[dest]}"
-        )
-    if dest in dests:
-        sys.exit(
-            f"{scope.name} [{name}]: dest {dest!r} is already used by "
-            f"target {dests[dest]!r} in this scope"
-        )
-    return dest
 
 
 # --- running the tools ----------------------------------------------------
@@ -387,45 +342,25 @@ def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
 
 
 # Generated files cross-import their siblings as <Prefix>.<Stem>, where <Prefix>
-# is the camel-cased llbc basename.
+# is the camel-cased llbc basename - a single component. Under scope namespacing
+# the real module is <Scope>.<Target>.<Stem>, so the prefix is rewritten on copy.
 GEN_IMPORT = re.compile(
-    r"^import\s+(\S+)\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.MULTILINE
+    r"^import\s+\S+\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.MULTILINE
 )
 
 
-def sync_dest(staging: Path, dest: Path):
-    """Copy the generated files into an in-repo dest, leaving hand-written ones alone.
+def sync_dest(staging: Path, dest: Path, module: str):
+    """Copy the generated files into libs/, leaving hand-written ones alone.
 
-    Raises ValueError on a mismatch: one target's sync fails, not the run.
+    NOTE: this edits generated code. Aeneas cannot know the module path its output
+    will live at, so its sibling imports are rewritten to `module` here.
     """
     copied = [n for n in gap_report.GENERATED if (staging / n).exists()]
-
-    # Validate everything before copying anything.
-    for n in copied:
-        for prefix, stem in GEN_IMPORT.findall((staging / n).read_text()):
-            if prefix != dest.name:
-                raise ValueError(
-                    f"{n}: imports {prefix}.{stem}, expected {dest.name}.{stem}. "
-                    f"Aeneas took its module prefix from {staging.name}.llbc; the "
-                    f"target name must equal the dest basename."
-                )
-
     dest.mkdir(parents=True, exist_ok=True)
     for n in copied:
-        shutil.copy2(staging / n, dest / n)
+        txt = GEN_IMPORT.sub(rf"import {module}.\1", (staging / n).read_text())
+        (dest / n).write_text(txt)
     return copied
-
-
-# --- publication ----------------------------------------------------------
-
-
-def publish(out: Path, root: Path, scope_name: str):
-    """Copy this scope's inventory to docs/gaps/<scope>.md"""
-    docs = root / "docs" / "gaps"
-    docs.mkdir(parents=True, exist_ok=True)
-    dst = docs / f"{scope_name}.md"
-    shutil.copy2(out / "GAPS.md", dst)
-    print(f"==> published {dst}")
 
 
 def blockers(records: dict):
@@ -438,7 +373,7 @@ def blockers(records: dict):
 
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
-    default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "ct-extract"
+    default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "zk-sdk-extract"
 
     ap = argparse.ArgumentParser(
         description="Run Charon + Aeneas over the targets in one "
@@ -476,7 +411,7 @@ def main() -> int:
     ap.add_argument(
         "--no-sync",
         action="store_true",
-        help="do not copy generated files into targets' `dest`",
+        help=f"do not copy generated files into {LIB_DIR}/<scope>/<target>/",
     )
     ap.add_argument(
         "--publish",
@@ -525,7 +460,7 @@ def main() -> int:
     print(f"==> scope {scope.stem} ({rel(scope, root)})")
     print(f"==> output {out}")
     for t in targets:
-        arrow = f" -> {t['dest']}" if t["dest"] else ""
+        arrow = f" -> {t['dest']}"
         mark = "" if not only or t["name"] in only else "  (filtered out)"
         print(f"    [{t['status']:<12}] {t['name']} ({t['crate']}){arrow}{mark}")
     print()
@@ -550,7 +485,7 @@ def main() -> int:
         print(f"{rel(fetch, root)} failed: see its output above", file=sys.stderr)
         return 1
 
-    rows, records, ran, filtered, unsynced = [], {}, 0, 0, []
+    rows, records, ran, filtered = [], {}, 0, 0
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -578,14 +513,10 @@ def main() -> int:
 
         # Only sync a usable extraction: a failed one must not wipe the model.
         usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
-        if dest and usable and not args.no_sync:
-            try:
-                copied = sync_dest(out / name, root / dest)
-                print(f"    synced to {dest}: {', '.join(copied)}")
-            except ValueError as e:
-                unsynced.append(name)
-                print(f"    not synced to {dest}: {e}", file=sys.stderr)
-        elif dest and not usable:
+        if usable and not args.no_sync:
+            copied = sync_dest(out / name, root / dest, f"{scope.stem}.{name}")
+            print(f"    synced to {dest}: {', '.join(copied)}")
+        elif not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
@@ -600,7 +531,7 @@ def main() -> int:
     complete = filtered == 0 and ran > 0
     do_publish = complete if args.publish is None else args.publish
     if do_publish:
-        publish(out, root, scope.stem)
+        gap_report.publish(out, root, scope.stem)
     elif args.publish is None:
         why = f"partial run ({filtered} filtered out)" if filtered else "nothing ran"
         print(f"==> not published: {why}. Use --publish to override.")
@@ -614,10 +545,6 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-    # A sync that failed left that dest holding an older model: not a success.
-    if unsynced:
-        print(f"!! sync failed: {', '.join(unsynced)}", file=sys.stderr)
-        return 1
     return 0
 
 

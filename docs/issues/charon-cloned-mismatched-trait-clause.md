@@ -60,7 +60,7 @@ An llbc file is still emitted (the error is from the post-transformation typeche
 
 **What seems to happen**: `Iterator::cloned`/`copied` are provided methods with the
 where-clause `Self: Iterator<Item = &'a T>`. rustc checks that bound only at call
-sites, so an `impl Iterator` whose `Item` is not a shared reference is fine — the
+sites, so an `impl Iterator` whose `Item` is not a shared reference is fine - the
 method just isn't callable on it. When `cloned` is reachable, Charon populates the
 method table of every translated `impl Iterator` with an entry for it
 ("Reuse the default method from the trait declaration",

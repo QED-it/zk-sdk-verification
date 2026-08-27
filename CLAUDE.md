@@ -1,17 +1,20 @@
-# CT Verification
+# zk-sdk Verification
 
-Formal verification (Lean 4) of Solana's Token-2022 Confidential Transfer (CT) verification path.
+Formal verification (Lean 4) of Solana's zk-sdk verifiers (`solana-program/zk-elgamal-proof`):
+encryption, sigma proofs, range proof, transcript.
 
 ## Working style
 
 Be compact. No redundant or trivial info.
+
+Plain ASCII punctuation in all prose and docs: `-` not an em dash, `->` not an arrow.
 
 Never add a `Co-Authored-By` trailer or any Claude/AI attribution to commits or PRs.
 
 ## Python scripts
 
 `scripts/*.py` have no dependencies beyond the stdlib, and no lint config is checked in.
-After heavy edits to them, optionally lint with ruff — via `uvx`, so nothing is installed:
+After heavy edits to them, optionally lint with ruff - via `uvx`, so nothing is installed:
 
 ```sh
 uvx ruff check --target-version py311 scripts/
@@ -21,4 +24,9 @@ uvx ruff check --target-version py311 scripts/
 
 Project documentation lives in the `docs/` folder.
 
-- `docs/full-proposal.md` — the full project proposal: goals, scope, properties to be proven, the bounded composability model, milestones (M0, Tracks A/B, join C), assumptions/trusted base, and schedule. Start here for context on what this effort proves (CT **integrity**: no inflation, value conservation, correct gating) and what it deliberately does not (confidentiality).
+- `docs/zk-sdk-scope.md` - **the scope of record.** Start here. What is proven (verifier
+  correctness: the verifiers are functionally correct implementations of their documented
+  algebraic checks), what is assumed (soundness, confidentiality, Bulletproofs soundness),
+  the milestones (M0 -> A1 -> A2 -> A3, the last being the range proof), the trusted base, and
+  the schedule policy. Any doc that conflicts with this file is stale, not authoritative.
+- `docs/m0.md` - M0 step breakdown, extraction-target tables, and current progress.
