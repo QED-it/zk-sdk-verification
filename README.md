@@ -138,7 +138,7 @@ libs/<Scope>/              the Lean library it yields
   Spec/                    hand-written: axiomatized interfaces, theorem statements
   <Target>/                one per target: Aeneas output + hand-written bridge
 extractions/<Scope>/       work dir: llbcs, logs, GAPS.md (gitignored)
-docs/gaps/<Scope>.md       published inventory (gitignored)
+docs/gaps/<Scope>.md       published inventory (committed; review it in the diff)
 ```
 
 The scope name namespaces Specs, extracted code modules and gap inventories. This way, scopes never collide

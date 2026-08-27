@@ -9,8 +9,8 @@ scope.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
 
     OUT_DIR/GAPS.md      the inventory, for the team (internal)
     OUT_DIR/summary.tsv  one row per target, stable and diffable
-    docs/gaps/<scope>.md the published copy, so regenerating a report never
-                         leaves a stale published one behind
+    docs/gaps/<scope>.md the published copy - committed, so the inventory moves
+                         under review, and a rerun never leaves a stale one behind
 
 Run directly it always publishes. Called from extract.py it does not: that path
 publishes only a complete run, so a --only subset cannot overwrite the inventory.
