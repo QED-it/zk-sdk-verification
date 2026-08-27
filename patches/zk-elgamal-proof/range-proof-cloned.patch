@@ -1,0 +1,38 @@
+Drop `Iterator::cloned` from range_proof's reachable call graph.
+
+Charon bug (docs/issues/charon-cloned-mismatched-trait-clause.md): a reachable `cloned`
+gives every translated `impl Iterator` an unsatisfiable `Item = &'a T` clause. The
+`RangeProof` target has 4 value-item impls, so Charon errors 4x and Aeneas then dies with
+`CFailure`, emitting no Lean.
+
+`.map(|x| *x)` is the same function (`Copy` items; `clone` on `Copy` is a move). `.copied()`
+carries the same clause, so it is not an alternative. Only the 4 non-test call sites need it:
+the 3 in `inner_product.rs` are `#[cfg(test)]`, which `charon cargo` does not build.
+
+Semantics-preserving and upstreamable: a freeze-agenda candidate.
+
+diff --git a/zk-sdk/src/range_proof/range.rs b/zk-sdk/src/range_proof/range.rs
+--- a/zk-sdk/src/range_proof/range.rs
++++ b/zk-sdk/src/range_proof/range.rs
+@@ -239,8 +239,8 @@
+             &Q,
+             &G_factors,
+             &H_factors,
+-            bp_gens.G(nm).cloned().collect(),
+-            bp_gens.H(nm).cloned().collect(),
++            bp_gens.G(nm).map(|g| *g).collect(),
++            bp_gens.H(nm).map(|h| *h).collect(),
+             l_vec,
+             r_vec,
+             transcript,
+@@ -372,8 +372,8 @@
+                 .chain(iter::once(d * x * x))
+                 .chain(iter::once(-self.e_blinding - d * self.t_x_blinding))
+                 .chain(iter::once(basepoint_scalar))
+-                .chain(x_sq.iter().cloned())
+-                .chain(x_inv_sq.iter().cloned())
++                .chain(x_sq.iter().map(|x| *x))
++                .chain(x_inv_sq.iter().map(|x| *x))
+                 .chain(gs)
+                 .chain(hs)
+                 .chain(value_commitment_scalars),
