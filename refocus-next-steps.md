@@ -49,22 +49,8 @@ CLAUDE.md - it is named in neither, by choice.
 
 ## Steps
 
-1. **Write `Assumption.lean`** (M0 Step 4) against the new list: soundness of all sigma proofs
-   and of Bulletproofs, HVZK for all proofs, ElGamal amount-hiding under DDH, Fiat-Shamir in the
-   ROM. The old standalone "DL assumption" and "hashes as ideal sponges" entries are absorbed
-   into `Spec/Curve.lean` and `Spec/Transcript.lean` - decide deliberately whether that
-   absorption is right before freezing.
-2. **Build the statement skeleton A1.1 -> A3.4.** 19 of 20 remain; A1.1 (Pedersen) is done in
-   `libs/ZkSdk/Spec/Pedersen.lean`. This is the schedule long pole.
-3. **Two differential-test harnesses.** M0 acceptance requires them passing *and* the guardrails
-   demonstrated on seeded violations - a stronger bar than "CI is green". Curve vectors go
-   against Fiat-Crypto and HACL*; transcript vectors against the running Rust. Include the
-   negative cases (identity-point rejection).
-4. **Harden CI (deferred by decision).** No-`sorry` and the reviewed axiom whitelist land once
-   the skeleton and assumption surface stabilize. This deviates from the scope's M0 acceptance
-   ("guardrails demonstrated on seeded violations"); reconcile at the Step-7 freeze.
-5. **Unblock the 12 `no-lean` zk-sdk targets.** Every A2/A3 target dies in Aeneas. The two
-   root-caused upstream bugs in `docs/issues/` are still unfiled, and the range proof needs its
-   validated `.cloned()` workaround agreed with Solana as an upstream refactor.
-6. **Rename the GitHub repo and the local checkout** to `zk-sdk-verification`, by hand. Every
+The verification work itself is tracked in `docs/m0.md` - its steps, risks and progress. What is
+left here is the refocus itself:
+
+1. **Rename the GitHub repo and the local checkout** to `zk-sdk-verification`, by hand. Every
    in-repo name already carries it; these two still read `ct-verification`.
