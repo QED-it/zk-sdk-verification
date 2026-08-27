@@ -1,20 +1,23 @@
 -- External-function bridge (hand-written; fills Aeneas's FunsExternal template).
 --
--- The `ZksdkTranscript` target's FunsExternal template names four merlin operations as
--- the whole transcript boundary. They are bound here to `CtVerification.Spec.Transcript`,
+-- The ZkSdk scope's `Transcript` target's FunsExternal template names four merlin
+-- operations as the whole transcript boundary. They are bound here to `ZkSdk.Spec.Transcript`,
 -- so the extracted code will be typed against the trusted transcript model rather than
 -- against fresh, disconnected axioms — the same discipline `TypesExternal.lean` applies
 -- to curve25519-dalek's types.
 --
--- Written ahead of the target extracting: Aeneas emits this boundary from the llbc and it
--- is already stable (extractions/zksdk/ZksdkTranscript/FunsExternal_Template.lean), even
+-- Written ahead of the target extracting: Aeneas emits this boundary from the llbc
+-- (the Transcript target's FunsExternal_Template.lean) and it is already stable, even
 -- though the 5 sdk-side wrappers still fail to translate. The signatures below are copied
 -- from that template verbatim.
 import Aeneas
-import SolanaZkSdk.TypesExternal
+import Example.PedersenSlice.TypesExternal
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.unusedVariables false
+
+/- `challenge_bytes` is downstream of the noncomputable `CT.Transcript.squeeze`. -/
+noncomputable section
 
 namespace CT.Bridge
 

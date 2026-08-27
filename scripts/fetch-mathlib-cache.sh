@@ -8,7 +8,6 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERIFY="$ROOT/verification"
 AENEAS_LEAN="$ROOT/vendor/aeneas/backends/lean"
 export PATH="$HOME/.elan/bin:$PATH"
 
@@ -59,7 +58,7 @@ case "${1:-fetch}" in
 
     echo "Fetching Mathlib cache for:"
     printf '  %s\n' "${modules[@]}"
-    (cd "$VERIFY" && lake exe cache get "${modules[@]}")
+    (lake exe cache get "${modules[@]}")
     ;;
   *)
     echo "usage: $0 [--list]" >&2

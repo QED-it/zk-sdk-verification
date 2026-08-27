@@ -1,0 +1,20 @@
+name = "SolanaZkSdkVerification"
+# `Example` is excluded: its generated Types.lean/Funs.lean are gitignored, so it only
+# builds after `scripts/extract.py --scope Example`. CI covers ZkSdk (hand-written) only.
+defaultTargets = ["ZkSdk"]
+
+[[require]]
+name = "aeneas"
+path = "vendor/aeneas/backends/lean"
+
+# One library per scope. `.+` builds the root module and every submodule, so each scope
+# has a libs/<Scope>.lean listing what it contains.
+[[lean_lib]]
+name = "ZkSdk"
+srcDir = "libs"
+globs = ["ZkSdk.+"]
+
+[[lean_lib]]
+name = "Example"
+srcDir = "libs"
+globs = ["Example.+"]

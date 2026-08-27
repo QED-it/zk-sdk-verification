@@ -19,7 +19,7 @@ right data in the right order").
 Deferred (this is a first cut): the nine per-proof-type domain-separator constants and their
 distinctness lemmas, and a byte-level realization of `challengeOf`.
 -/
-import CtVerification.Spec.Curve
+import ZkSdk.Spec.Curve
 
 /- Everything downstream of the `challengeOf`/`hkdf` axioms is noncomputable. -/
 noncomputable section

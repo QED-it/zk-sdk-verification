@@ -1,10 +1,10 @@
 # name              url                                                  commit (pinned)
 
-# source under verification (WHICH repos+commits; verification/scopes/*.toml select WHICH
+# source under verification (WHICH repos+commits; scopes/*.toml select WHICH
 # crates/modules within them are actually translated and proven)
 zk-elgamal-proof    https://github.com/solana-program/zk-elgamal-proof   baecd1c506809127afa5bbcfd9b5ad35c163a5a0
 
-# Parked with the Token-2022 CT track (docs/ct-m0.md). Uncomment to restore the checkout;
+# Parked with the Token-2022 CT track (docs/ct/ct-m0.md). Uncomment to restore the checkout;
 # fetch-repos.sh then also materializes the patched spl-pod copy that only this track needs.
 # token-2022        https://github.com/solana-program/token-2022         2ef15740f0d41622f9a06a7446ba0cb10a5e2ba3
 

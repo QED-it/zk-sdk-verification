@@ -1,11 +1,11 @@
 -- Bridge verification: the Aeneas-extracted solana-zk-sdk types reduce, through the
--- hand-written TypesExternal bridge, to the trusted interface in CtVerification.Spec.Curve.
+-- hand-written TypesExternal bridge, to the trusted interface in ZkSdk.Spec.Curve.
 -- These `rfl`s hold only because TypesExternal identifies curve25519-dalek's opaque types
 -- with `CT.Curve.Point`/`CT.Curve.Scalar` — i.e. the extracted code is typed against the
 -- axiomatized curve, not against disconnected fresh axioms.
-import SolanaZkSdk.Types
-import SolanaZkSdk.FunsExternal
-import CtVerification.Spec.Pedersen
+import Example.PedersenSlice.Types
+import Example.PedersenSlice.FunsExternal
+import ZkSdk.Spec.Pedersen
 
 open CT
 
@@ -20,7 +20,7 @@ example : solana_zk_sdk.encryption.pedersen.PedersenOpening = Curve.Scalar := rf
     same objects the extracted code produces. -/
 example (c : solana_zk_sdk.encryption.pedersen.PedersenCommitment) : Curve.Point := c
 
-/-! ### Transcript boundary (`SolanaZkSdk/FunsExternal.lean`) -/
+/-! ### Transcript boundary (`FunsExternal.lean`) -/
 
 /-- The extracted merlin transcript type *is* the trusted transcript model. -/
 example : merlin.transcript.Transcript = Transcript.State := rfl
@@ -34,5 +34,6 @@ example (t : merlin.transcript.Transcript) (l m : Aeneas.Std.Slice Aeneas.Std.U8
 /-- Likewise for the squeeze: the challenge the extracted code sees is `challengeOf` of
     the history absorbed so far. -/
 example (t : merlin.transcript.Transcript) (l d : Aeneas.Std.Slice Aeneas.Std.U8) :
-    (merlin.transcript.Transcript.challenge_bytes t l d).map (fun r => r.1)
-      = Aeneas.Std.Result.ok (t ++ [Transcript.Item.challenge (Bridge.bytesOf l)]) := rfl
+    (merlin.transcript.Transcript.challenge_bytes t l d >>= fun r => .ok r.1)
+      = Aeneas.Std.Result.ok
+          (List.append t [Transcript.Item.challenge (Bridge.bytesOf l)]) := rfl

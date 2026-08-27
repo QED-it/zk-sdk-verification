@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT/verification"
+cd "$ROOT"
 export PATH="$HOME/.elan/bin:$PATH"
 
 "$ROOT/scripts/fetch-mathlib-cache.sh"  # the Mathlib oleans we and Aeneas import
