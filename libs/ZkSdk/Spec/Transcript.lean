@@ -1,17 +1,17 @@
 /-
-`Spec/Transcript.lean` — axiomatized transcript and key-derivation interface (M0 Step 2,
+`Spec/Transcript.lean` - axiomatized transcript and key-derivation interface (M0 Step 3,
 first cut). The second of the two axiomatized interfaces named by `docs/zk-sdk-scope.md`;
 `Spec/Curve.lean` is the first.
 
 **Model.** The transcript state *is* its event history: `State := List Item`. Absorbing is
-appending, and one axiom — `challengeOf` — maps a history and a label to squeezed bytes.
+appending, and one axiom - `challengeOf` - maps a history and a label to squeezed bytes.
 merlin's STROBE state is not literally a list, so this is a model of it, justified by the
 fact that STROBE's framing is injective on the absorbed sequence; the differential harness
 tests the model against the running Rust.
 
 A1.6 ("challenges are injective on the absorbed message sequence") splits here: the
 determinism half is definitional (`challenge_determined`); the injectivity half is the axiom
-`challengeOf_injective` — idealized collision resistance of the STROBE sponge, not
+`challengeOf_injective` - idealized collision resistance of the STROBE sponge, not
 differentially testable, to be enumerated in `Assumption.lean`. The per-verifier content
 stays in the lemmas pinning down which sequence each verifier absorbs ("the sdk absorbs the
 right data in the right order").
@@ -26,7 +26,7 @@ noncomputable section
 
 namespace ZkSdk.Transcript
 
-/-- A transcript label — the `&'static [u8]` first argument of every merlin operation. -/
+/-- A transcript label - the `&'static [u8]` first argument of every merlin operation. -/
 abbrev Label := Bytes
 
 /-- One transcript event. `challenge` is recorded because merlin's `challenge_bytes`
@@ -49,7 +49,7 @@ def transcriptDomain : Bytes := ofString "solana-zk-elgamal-proof-program-v1"
 
 /-! ### The merlin operations (`merlin::Transcript`) -/
 
-/-- `Transcript::new` — a fresh transcript is its domain absorbed under `b"dom-sep"`. -/
+/-- `Transcript::new` - a fresh transcript is its domain absorbed under `b"dom-sep"`. -/
 def new (domain : Bytes) : State := [.msg domSep domain]
 
 /-- `Transcript::append_message`. -/
@@ -72,7 +72,7 @@ axiom challengeOf_length (t : State) (l : Label) : (challengeOf t l).length = 64
 axiom challengeOf_injective {t u : State} (l : Label) :
     challengeOf t l = challengeOf u l → t = u
 
-/-- `Transcript::challenge_bytes` — the squeezed bytes, plus the advanced state. -/
+/-- `Transcript::challenge_bytes` - the squeezed bytes, plus the advanced state. -/
 def squeeze (t : State) (label : Label) : State × Bytes :=
   (t ++ [.challenge label], challengeOf t label)
 
@@ -108,7 +108,7 @@ theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedP
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
 
 /-- A1.6, the determinism half: the challenge depends on nothing but the absorbed history
-    and the label. Definitional, by construction of `State` — recorded here so the M0 review
+    and the label. Definitional, by construction of `State` - recorded here so the M0 review
     can see that this half is carried by the model rather than proven against it. -/
 theorem challenge_determined {t u : State} (l : Label) (h : t = u) :
     (squeeze t l).2 = (squeeze u l).2 := by rw [h]
@@ -125,7 +125,7 @@ end ZkSdk.Transcript
 ## Key derivation (A1.5)
 
 `encryption::derivation` derives `(ElGamalKeypair, AeKey)` through **HKDF-SHA512** (RFC 5869)
-— not a sponge, and not sha3: at pin `baecd1c` the only in-scope sha3 use is the Pedersen `H`
+- not a sponge, and not sha3: at pin `baecd1c` the only in-scope sha3 use is the Pedersen `H`
 generator, which lives in `Spec/Curve.lean`. It shares this file because it is the same kind
 of object (a trusted, differentially-tested hash interface), not because it shares a model.
 -/
@@ -138,7 +138,7 @@ axiom hkdf : (salt ikm info : Bytes) → (len : Nat) → Bytes
 
 axiom hkdf_length (salt ikm info : Bytes) (len : Nat) : (hkdf salt ikm info len).length = len
 
-/-- `HKDF_SALT` — the protocol identifier, and the version domain separation of A1.5. -/
+/-- `HKDF_SALT` - the protocol identifier, and the version domain separation of A1.5. -/
 def salt : Bytes := ofString "solana-conf-bal/v1"
 /-- `AE_HKDF_INFO`. -/
 def aeInfo : Bytes := ofString "ae"

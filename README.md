@@ -85,8 +85,9 @@ something the proofs traverse.
 
 `Spec/Curve.lean` and `Spec/Transcript.lean` are the only two axiomatized interfaces the scope
 admits: the Ristretto group with its scalar field, and the transcript sponge with the
-key-derivation hash. Everything else in the trusted base is either the Charon+Aeneas
-translation itself or a hand-modelled item recorded in the gap inventory.
+key-derivation hash. Everything else in the trusted base is the Charon+Aeneas translation
+itself, a hand-modelled item recorded in the gap inventory, or the Lean kernel and its three
+standard built-in axioms.
 
 ## Setup
 
@@ -98,7 +99,7 @@ Works on macOS and Linux. Prerequisites, installed once:
   `zk-sdk-verification` switch (OCaml 5.3.0) whose only repository is a pinned
   opam-repository commit, so the resolved package set cannot drift.
 - GNU `make` >= 4 - the default `make` on Linux; on macOS `brew install make` provides `gmake`.
-- `python` >= 3.11+
+- `python` >= 3.11
 
 System libraries (e.g. `gmp` for zarith) are installed automatically by opam through
 your platform's package manager. Then build from the pinned commits, in two ordered steps.
@@ -146,14 +147,17 @@ and can be re-run independently. Scope and target names are Lean module componen
 `ZkSdk.Pedersen.Types`. `scripts/extract.py` enforces that and derives every path from
 the two names.
 
-Generated `.lean` files are gitignored; `TypesExternal.lean` and `Bridge.lean` are
-committed. `lakefile.toml` declares one `lean_lib` per scope, at the repo root.
+Generated `.lean` files are gitignored, for every scope; the hand-written
+`TypesExternal.lean`, `FunsExternal.lean` and `Bridge.lean` are committed.
+`lakefile.toml` declares one `lean_lib` per scope, at the repo root.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
 - [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - commit-pinned, shallow checkouts
   of the source under verification (`zk-elgamal-proof`) and the verification toolchain
-  (`aeneas`, `charon`) into `vendor/` (gitignored).
+  (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
+  [`patches/`](patches/) over each checkout - one file per gap, committed, applied in sorted
+  order; an M0 deliverable, so a patch that stops applying is a build failure, not a drift.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
@@ -227,7 +231,7 @@ opaque external. The hand-written bridge [`TypesExternal.lean`](libs/Example/Ped
 identifies it with `ZkSdk.Curve.Point`, so [`Bridge.lean`](libs/Example/PedersenSlice/Bridge.lean)
 can prove `PedersenCommitment = ZkSdk.Curve.Point` by `rfl` - the extracted code is typed against
 the trusted interface, not fresh axioms. (Generated `Types.lean`/`Funs.lean` are gitignored;
-`TypesExternal.lean` and `Bridge.lean` are committed.)
+`TypesExternal.lean`, `FunsExternal.lean` and `Bridge.lean` are committed.)
 
 Aeneas can't translate the `H` generator (`LazyLock` + hashing -> closure) or serde
 `derive` impls, so extraction starts from the target types rather than the whole module;
