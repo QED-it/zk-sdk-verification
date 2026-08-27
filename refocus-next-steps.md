@@ -15,9 +15,9 @@ proof, A3.1-A3.4). Soundness extractors (A4, A6) and confidentiality
 
 **Parked, not deleted: `docs/ct/ct-token2022-scope.md`** (was `docs/full-proposal.md`) and
 `docs/ct/ct-m0.md`. Track A detail is gone from the scope doc, replaced by a pointer to the zk-sdk
-scope; Track B (B1-B3) and the join C are intact. The `token22-ct-paths` extraction scope, the
-commented-out `token-2022` pin in `repos.lock`, and `patches/` are all still in the tree on
-purpose. Do not extend them, do not delete them, and keep Token-2022 out of README.md and
+scope; Track B (B1-B3) and the join C are intact. Kept on purpose: the commented-out `token-2022`
+pin in `repos.lock` and `patches/` - do not extend or delete them. The `token22-ct-paths` scope was
+dropped deliberately (`6e28294`) and survives on `master`. Keep Token-2022 out of README.md and
 CLAUDE.md - it is named in neither, by choice.
 
 ### Vital info
@@ -29,8 +29,8 @@ CLAUDE.md - it is named in neither, by choice.
   suspect.
 - **Track A no longer discharges soundness.** It discharges verifier correctness only. Anything
   saying otherwise predates the refocus.
-- **Two axiomatized interfaces, not one.** `Spec/Curve.lean` (exists) and `Spec/Transcript.lean`
-  (does not exist yet). The sha3 KDF sits behind the latter.
+- **Two axiomatized interfaces, not one.** `Spec/Curve.lean` and `Spec/Transcript.lean`, both
+  first cuts. The sha3 KDF sits behind the latter.
 - **`auth_encryption.rs` and `discrete_log.rs` are excluded by scope**, unreachable from any
   `verify` call graph. A1.5 is `encryption::derivation` only; A1.4's round-trip is stated at the
   group-element level.
@@ -49,36 +49,22 @@ CLAUDE.md - it is named in neither, by choice.
 
 ## Steps
 
-1. ~~Rewrite `docs/m0.md` against the new scope.~~ **Done.** The CT delta is `docs/ct/ct-m0.md`;
-   the `token-2022` pin is commented out in `repos.lock`. Left open inside `m0.md`: the gap
-   inventory counts are marked *pending re-run* and must be filled from a zk-sdk-only
-   `scripts/extract.py` run (total `[Error]` lines, external items, per-class counts).
-2. **Write `Spec/Transcript.lean`.** Named by the scope as the second axiomatized interface (the
-   merlin sponge plus the sha3 key derivation, modeled as a deterministic sponge). A1.5-A1.8 are
-   stated relative to it, so it gates that half of A1.
-3. **Write `Assumption.lean`** (M0 Step 4) against the new list: soundness of all sigma proofs
+1. **Write `Assumption.lean`** (M0 Step 4) against the new list: soundness of all sigma proofs
    and of Bulletproofs, HVZK for all proofs, ElGamal amount-hiding under DDH, Fiat-Shamir in the
    ROM. The old standalone "DL assumption" and "hashes as ideal sponges" entries are absorbed
    into `Spec/Curve.lean` and `Spec/Transcript.lean` - decide deliberately whether that
    absorption is right before freezing.
-4. **Build the statement skeleton A1.1 -> A3.4.** 19 of 20 remain; A1.1 (Pedersen) is done in
+2. **Build the statement skeleton A1.1 -> A3.4.** 19 of 20 remain; A1.1 (Pedersen) is done in
    `libs/ZkSdk/Spec/Pedersen.lean`. This is the schedule long pole.
-5. **Two differential-test harnesses.** M0 acceptance requires them passing *and* the guardrails
+3. **Two differential-test harnesses.** M0 acceptance requires them passing *and* the guardrails
    demonstrated on seeded violations - a stronger bar than "CI is green". Curve vectors go
    against Fiat-Crypto and HACL*; transcript vectors against the running Rust. Include the
    negative cases (identity-point rejection).
-6. **Harden CI (deferred by decision).** No-`sorry` and the reviewed axiom whitelist land once
+4. **Harden CI (deferred by decision).** No-`sorry` and the reviewed axiom whitelist land once
    the skeleton and assumption surface stabilize. This deviates from the scope's M0 acceptance
    ("guardrails demonstrated on seeded violations"); reconcile at the Step-7 freeze.
-7. **Finish reducing the pipeline.** The `token-2022` pin is commented out of `repos.lock`, so
-   the default fetch is zk-sdk only and neither patch applies. Still open: `token22-ct-paths.toml`
-   remains a live scope file that `--list-scopes` advertises and `extract.py` will run on
-   request. Decide whether that is fine or whether it should move to a `parked/` directory.
-8. **Unblock the 12 `no-lean` zk-sdk targets.** Every A2/A3 target dies in Aeneas. The two
+5. **Unblock the 12 `no-lean` zk-sdk targets.** Every A2/A3 target dies in Aeneas. The two
    root-caused upstream bugs in `docs/issues/` are still unfiled, and the range proof needs its
    validated `.cloned()` workaround agreed with Solana as an upstream refactor.
-9. ~~Decide repo identity.~~ **Done: `zk-sdk-verification`.** The Lean package
-   (`lakefile.toml`), the opam switch and its pinned opam repository
-   (`scripts/setup-toolchain.sh`, `scripts/extract.py`), and the default extraction work dir
-   all carry it now. Left open, both by hand: renaming the GitHub repo and the local checkout
-   directory, which still read `ct-verification`.
+6. **Rename the GitHub repo and the local checkout** to `zk-sdk-verification`, by hand. Every
+   in-repo name already carries it; these two still read `ct-verification`.
