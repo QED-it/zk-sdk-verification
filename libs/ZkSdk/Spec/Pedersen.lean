@@ -1,17 +1,17 @@
 /-
-`Spec/Pedersen.lean` — the Pedersen commitment specification (theorem A1.1).
+`Spec/Pedersen.lean` - the Pedersen commitment specification (theorem A1.1).
 
 This is the *protocol-math* spec (derived from the design, not from the Rust), against
 which the extracted code will be proven. In the Aeneas model of `zk-sdk/encryption/pedersen.rs`:
   * `PedersenCommitment := RistrettoPoint`   (here `ZkSdk.Curve.Point`)
   * `PedersenOpening    := Scalar`           (here `ZkSdk.Curve.Scalar`)
-  * `Pedersen::with` translates to an *opaque axiom* — its body dereferences the
+  * `Pedersen::with` translates to an *opaque axiom* - its body dereferences the
     `LazyLock` static `H` and calls `multiscalar_mul` over `G, H`, all outside Aeneas's
     subset. The refinement `with x r = commit x r` is thus a proof obligation against
     this spec (a curve-boundary assumption), not something the model gives us for free.
 
 Depth (b): the spec is stated, and the algebraic content that does not depend on the
-opaque body — the additive homomorphism, half of A1.1 — is *proven* here (no `sorry`).
+opaque body - the additive homomorphism, half of A1.1 - is *proven* here (no `sorry`).
 -/
 import ZkSdk.Spec.Curve
 import Mathlib.Tactic.Abel

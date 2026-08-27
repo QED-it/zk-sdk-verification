@@ -3,7 +3,7 @@
 -- The ZkSdk scope's `Transcript` target's FunsExternal template names four merlin
 -- operations as the whole transcript boundary. They are bound here to `ZkSdk.Spec.Transcript`,
 -- so the extracted code will be typed against the trusted transcript model rather than
--- against fresh, disconnected axioms — the same discipline `TypesExternal.lean` applies
+-- against fresh, disconnected axioms - the same discipline `TypesExternal.lean` applies
 -- to curve25519-dalek's types.
 --
 -- Written ahead of the target extracting: Aeneas emits this boundary from the llbc
@@ -21,10 +21,10 @@ noncomputable section
 
 namespace ZkSdk.Bridge
 
-/-- Aeneas byte slice → spec byte string. -/
+/-- Aeneas byte slice -> spec byte string. -/
 def bytesOf (s : Slice Std.U8) : ZkSdk.Bytes := s.val.map (fun x => UInt8.ofNat x.val)
 
-/-- Spec byte → Aeneas `u8`. Total: `UScalar` is a bit-vector wrapper. -/
+/-- Spec byte -> Aeneas `u8`. Total: `UScalar` is a bit-vector wrapper. -/
 def u8 (b : UInt8) : Std.U8 := ⟨ BitVec.ofNat _ b.toNat ⟩
 
 end ZkSdk.Bridge

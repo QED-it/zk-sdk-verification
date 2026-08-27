@@ -1,5 +1,5 @@
 /-
-`Spec/Curve.lean` — axiomatized curve-arithmetic interface (M0 Step 3, first cut).
+`Spec/Curve.lean` - axiomatized curve-arithmetic interface (M0 Step 3, first cut).
 
 The Ristretto group arithmetic lives in `curve25519-dalek` and is the code that cannot
 go through Aeneas (unsafe, SIMD, constant-time bit-twiddling). Per the proposal it is
@@ -8,8 +8,8 @@ theorem that rests on it does so through this file. These `axiom`s are therefore
 expected to appear in the `#print axioms` trust surface (Tier 2, trusted base).
 
 The interface is stated with Mathlib's algebraic structures so downstream proofs get the
-group/module laws (associativity, distributivity of scalar mul over addition, …) for
-free. Scope of this first cut: what the Pedersen commitment (A1.1) needs — a scalar
+group/module laws (associativity, distributivity of scalar mul over addition, ...) for
+free. Scope of this first cut: what the Pedersen commitment (A1.1) needs - a scalar
 field, a point group, a scalar action, and the two Pedersen generators. Second cut adds
 the byte-level surface A1.7 and A1.8 are stated over (compressed points, `as_bytes`, and
 the 64-byte wide scalar reduction) - all of it curve25519-dalek code, so it belongs here
@@ -23,11 +23,11 @@ namespace ZkSdk
 /-- A byte string. Pure data - no axiom attaches to it. -/
 abbrev Bytes := List UInt8
 
-/-- Little-endian decoding, `b[0] + 256·b[1] + …`; the convention both dalek's
+/-- Little-endian decoding, `b[0] + 256·b[1] + ...`; the convention both dalek's
     `from_bytes_mod_order_wide` and the merlin wire format use. -/
 def leNat (b : Bytes) : Nat := b.foldr (fun x acc => acc * 256 + x.toNat) 0
 
-/-- A Rust `b"…"` byte-string literal. Every label and domain separator in the sdk is
+/-- A Rust `b"..."` byte-string literal. Every label and domain separator in the sdk is
     ASCII, so UTF-8 encoding reproduces the literal byte for byte. -/
 def ofString (s : String) : Bytes := s.toUTF8.toList
 
@@ -51,9 +51,9 @@ axiom instModulePoint : @Module Scalar Point instFieldScalar.toCommRing.toSemiri
 
 attribute [instance] instFieldScalar instAddCommGroupPoint instModulePoint
 
-/-- Pedersen base point `G` — `RISTRETTO_BASEPOINT_POINT`. -/
+/-- Pedersen base point `G` - `RISTRETTO_BASEPOINT_POINT`. -/
 axiom G : Point
-/-- Pedersen base point `H` — `hash_from_bytes::<Sha3_512>(G.compress())`. Independent
+/-- Pedersen base point `H` - `hash_from_bytes::<Sha3_512>(G.compress())`. Independent
     generator; its discrete log w.r.t. `G` is unknown (the basis of binding, A1.2). -/
 axiom H : Point
 
@@ -63,7 +63,7 @@ What the transcript statements need: points and scalars as they go on the wire, 
 identity guard of A1.7, and the wide reduction of A1.8. Everything here is
 `curve25519-dalek`, hence axiomatized and differentially tested, not proven. -/
 
-/-- `curve25519_dalek::ristretto::CompressedRistretto` — the 32-byte wire encoding. -/
+/-- `curve25519_dalek::ristretto::CompressedRistretto` - the 32-byte wire encoding. -/
 axiom CompressedPoint : Type
 
 /-- `RistrettoPoint::compress`. Injective on the prime-order group. -/
