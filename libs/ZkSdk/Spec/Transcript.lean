@@ -4,10 +4,10 @@ first cut). The second of the two axiomatized interfaces named by `docs/zk-sdk-s
 `Spec/Curve.lean` is the first.
 
 **Model.** The transcript state *is* its event history: `State := List Item`. Absorbing is
-appending, and one axiom - `challengeOf` - maps a history and a label to squeezed bytes.
-merlin's STROBE state is not literally a list, so this is a model of it, justified by the
-fact that STROBE's framing is injective on the absorbed sequence; the differential harness
-tests the model against the running Rust.
+appending, and one axiom - `challengeOf` - maps a history, a label, and the dest length
+to squeezed bytes. merlin's STROBE state is not literally a list, so this is a model of
+it, justified by the fact that STROBE's framing is injective on the absorbed sequence;
+the differential harness tests the model against the running Rust.
 
 A1.6 ("challenges are injective on the absorbed message sequence") splits here: the
 determinism half is definitional (`challenge_determined`); the injectivity half is the axiom
@@ -31,11 +31,12 @@ abbrev Label := Bytes
 
 /-- One transcript event. `challenge` is recorded because merlin's `challenge_bytes`
     mutates the state: protocols that squeeze more than once (the range proof squeezes
-    `y, z, x, w, u`) absorb into a state that depends on the earlier squeezes. -/
+    `y, z, x, w, u`) absorb into a state that depends on the earlier squeezes. merlin
+    `meta_ad`s the dest length, so `outLen` is part of the event. -/
 inductive Item
   | msg (label : Label) (bytes : Bytes)
   | u64 (label : Label) (n : Nat)
-  | challenge (label : Label)
+  | challenge (label : Label) (outLen : Nat)
   deriving DecidableEq
 
 /-- The transcript state: its event history. -/
@@ -59,22 +60,24 @@ def absorb (t : State) (label : Label) (bytes : Bytes) : State := t ++ [.msg lab
 def absorbU64 (t : State) (label : Label) (n : Nat) : State := t ++ [.u64 label n]
 
 /-- **The core axiom of this interface**: the bytes merlin squeezes, as a function of the
-    history absorbed so far and the squeeze label. Everything else here is a definition or
-    a property of this function. -/
-axiom challengeOf : State → Label → Bytes
+    history absorbed so far, the squeeze label, and the dest length. Everything else here
+    is a definition or a property of this function. -/
+axiom challengeOf : State → Label → Nat → Bytes
 
-/-- The sdk only ever squeezes into a 64-byte buffer (`challenge_scalar`). -/
-axiom challengeOf_length (t : State) (l : Label) : (challengeOf t l).length = 64
+/-- merlin fills `dest` exactly: the squeezed buffer has length `outLen`. -/
+axiom challengeOf_length (t : State) (l : Label) (outLen : Nat) :
+    (challengeOf t l outLen).length = outLen
 
-/-- Idealized collision resistance, the injectivity half of A1.6: under a fixed label,
-    distinct histories squeeze distinct bytes. An assumption, not a testable fact - to be
-    enumerated in `Assumption.lean`. -/
-axiom challengeOf_injective {t u : State} (l : Label) :
-    challengeOf t l = challengeOf u l → t = u
+/-- Idealized collision resistance, the injectivity half of A1.6: under a fixed label
+    and dest length, distinct histories squeeze distinct bytes. An assumption, not a
+    testable fact - to be enumerated in `Assumption.lean`. -/
+axiom challengeOf_injective {t u : State} (l : Label) (outLen : Nat) :
+    challengeOf t l outLen = challengeOf u l outLen → t = u
 
-/-- `Transcript::challenge_bytes` - the squeezed bytes, plus the advanced state. -/
-def squeeze (t : State) (label : Label) : State × Bytes :=
-  (t ++ [.challenge label], challengeOf t label)
+/-- `Transcript::challenge_bytes` - the squeezed bytes, plus the advanced state.
+    `outLen` defaults to 64, the only dest length `challenge_scalar` passes. -/
+def squeeze (t : State) (label : Label) (outLen : Nat := 64) : State × Bytes :=
+  (t ++ [.challenge label outLen], challengeOf t label outLen)
 
 /-! ### The sdk wrappers (`zk-sdk/src/transcript.rs`, `TranscriptProtocol`) -/
 
@@ -96,7 +99,7 @@ def validateAndAppendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) :
 
 /-- `challenge_scalar` (A1.8): squeeze 64 bytes, reduce wide. -/
 def challengeScalar (t : State) (l : Label) : State × Curve.Scalar :=
-  let (t', b) := squeeze t l
+  let (t', b) := squeeze t l 64
   (t', Curve.ofBytesWide b)
 
 /-! ### Free consequences -/
@@ -107,17 +110,19 @@ theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedP
     validateAndAppendPoint t l p =
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
 
-/-- A1.6, the determinism half: the challenge depends on nothing but the absorbed history
-    and the label. Definitional, by construction of `State` - recorded here so the M0 review
-    can see that this half is carried by the model rather than proven against it. -/
-theorem challenge_determined {t u : State} (l : Label) (h : t = u) :
-    (squeeze t l).2 = (squeeze u l).2 := by rw [h]
+/-- A1.6, the determinism half: the challenge depends on nothing but the absorbed history,
+    the label, and the dest length. Definitional, by construction of `State` - recorded here
+    so the M0 review can see that this half is carried by the model rather than proven
+    against it. -/
+theorem challenge_determined {t u : State} (l : Label) (outLen : Nat) (h : t = u) :
+    (squeeze t l outLen).2 = (squeeze u l outLen).2 := by rw [h]
 
-/-- A1.6, the injectivity half: equal challenges under the same label force equal absorbed
-    histories. Rests on the `challengeOf_injective` assumption, not free like the above. -/
-theorem challenge_injective {t u : State} (l : Label)
-    (h : (squeeze t l).2 = (squeeze u l).2) : t = u :=
-  challengeOf_injective l h
+/-- A1.6, the injectivity half: equal challenges under the same label and dest length
+    force equal absorbed histories. Rests on the `challengeOf_injective` assumption, not
+    free like the above. -/
+theorem challenge_injective {t u : State} (l : Label) (outLen : Nat)
+    (h : (squeeze t l outLen).2 = (squeeze u l outLen).2) : t = u :=
+  challengeOf_injective l outLen h
 
 end ZkSdk.Transcript
 

@@ -32,8 +32,12 @@ example (t : merlin.transcript.Transcript) (l m : Aeneas.Std.Slice Aeneas.Std.U8
       = Aeneas.Std.Result.ok (Transcript.absorb t (Bridge.bytesOf l) (Bridge.bytesOf m)) := rfl
 
 /-- Likewise for the squeeze: the challenge the extracted code sees is `challengeOf` of
-    the history absorbed so far. -/
-example (t : merlin.transcript.Transcript) (l d : Aeneas.Std.Slice Aeneas.Std.U8) :
+    the history absorbed so far, with dest length recorded on the event. The sdk only
+    ever passes 64. -/
+example (t : merlin.transcript.Transcript) (l d : Aeneas.Std.Slice Aeneas.Std.U8)
+    (h : d.val.length = 64) :
     (merlin.transcript.Transcript.challenge_bytes t l d >>= fun r => .ok r.1)
       = Aeneas.Std.Result.ok
-          (List.append t [Transcript.Item.challenge (Bridge.bytesOf l)]) := rfl
+          (List.append t [Transcript.Item.challenge (Bridge.bytesOf l) 64]) := by
+  simp [merlin.transcript.Transcript.challenge_bytes, h, Transcript.squeeze]
+  rfl
