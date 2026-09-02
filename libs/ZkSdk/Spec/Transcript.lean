@@ -16,6 +16,10 @@ differentially testable, to be enumerated in `Assumption.lean`. The per-verifier
 stays in the lemmas pinning down which sequence each verifier absorbs ("the sdk absorbs the
 right data in the right order").
 
+`Transcript::new` starts with merlin's STROBE init (`Strobe128("Merlin v1.0")`), then
+the domain under `b"dom-sep"`. `append_u64` is sugar for `append_message` of the 8-byte
+LE encoding: merlin does not distinguish those at the sponge.
+
 Deferred (this is a first cut): the nine per-proof-type domain-separator constants and their
 distinctness lemmas, and a byte-level realization of `challengeOf`.
 -/
@@ -29,13 +33,15 @@ namespace ZkSdk.Transcript
 /-- A transcript label - the `&'static [u8]` first argument of every merlin operation. -/
 abbrev Label := Bytes
 
-/-- One transcript event. `challenge` is recorded because merlin's `challenge_bytes`
-    mutates the state: protocols that squeeze more than once (the range proof squeezes
-    `y, z, x, w, u`) absorb into a state that depends on the earlier squeezes. merlin
-    `meta_ad`s the dest length, so `outLen` is part of the event. -/
+/-- One transcript event. `init` is merlin's `Strobe128` protocol string, not a labeled
+    append. `challenge` is recorded because merlin's `challenge_bytes` mutates the state:
+    protocols that squeeze more than once (the range proof squeezes `y, z, x, w, u`) absorb
+    into a state that depends on the earlier squeezes. merlin `meta_ad`s the dest length,
+    so `outLen` is part of the event. `append_u64` is not a constructor: it is `msg` of
+    the 8-byte LE encoding. -/
 inductive Item
+  | init (protocol : Bytes)
   | msg (label : Label) (bytes : Bytes)
-  | u64 (label : Label) (n : Nat)
   | challenge (label : Label) (outLen : Nat)
   deriving DecidableEq
 
@@ -45,19 +51,29 @@ abbrev State := List Item
 /-- `b"dom-sep"`, the label merlin frames domain separators under. -/
 def domSep : Label := ofString "dom-sep"
 
+/-- merlin's STROBE protocol identifier, `Strobe128("Merlin v1.0")`. -/
+def merlinInit : Bytes := ofString "Merlin v1.0"
+
 /-- `solana_zk_sdk::TRANSCRIPT_DOMAIN`. -/
 def transcriptDomain : Bytes := ofString "solana-zk-elgamal-proof-program-v1"
 
+/-- Little-endian 8-byte encoding; merlin's `u64::to_le_bytes`. Low 64 bits of `n`. -/
+def le8 (n : Nat) : Bytes :=
+  (List.range 8).map fun i => UInt8.ofNat (n >>> (8 * i))
+
+theorem le8_length (n : Nat) : (le8 n).length = 8 := by
+  simp [le8]
+
 /-! ### The merlin operations (`merlin::Transcript`) -/
 
-/-- `Transcript::new` - a fresh transcript is its domain absorbed under `b"dom-sep"`. -/
-def new (domain : Bytes) : State := [.msg domSep domain]
+/-- `Transcript::new` - STROBE init, then the domain absorbed under `b"dom-sep"`. -/
+def new (domain : Bytes) : State := [.init merlinInit, .msg domSep domain]
 
 /-- `Transcript::append_message`. -/
 def absorb (t : State) (label : Label) (bytes : Bytes) : State := t ++ [.msg label bytes]
 
-/-- `Transcript::append_u64`. -/
-def absorbU64 (t : State) (label : Label) (n : Nat) : State := t ++ [.u64 label n]
+/-- `Transcript::append_u64` - merlin implements this as `append_message` of LE8. -/
+def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (le8 n)
 
 /-- **The core axiom of this interface**: the bytes merlin squeezes, as a function of the
     history absorbed so far, the squeeze label, and the dest length. Everything else here
@@ -81,7 +97,8 @@ def squeeze (t : State) (label : Label) (outLen : Nat := 64) : State × Bytes :=
 
 /-! ### The sdk wrappers (`zk-sdk/src/transcript.rs`, `TranscriptProtocol`) -/
 
-/-- `new_zk_elgamal_transcript`: the global domain, then `label` under `b"dom-sep"`. -/
+/-- `new_zk_elgamal_transcript`: STROBE init, the global domain, then `label` under
+    `b"dom-sep"`. -/
 def newZkElgamal (label : Label) : State := absorb (new transcriptDomain) domSep label
 
 /-- `append_scalar`. -/
@@ -103,6 +120,10 @@ def challengeScalar (t : State) (l : Label) : State × Curve.Scalar :=
   (t', Curve.ofBytesWide b)
 
 /-! ### Free consequences -/
+
+/-- merlin's `append_u64` is `append_message` of the 8-byte LE encoding. -/
+theorem absorbU64_eq (t : State) (l : Label) (n : Nat) :
+    absorbU64 t l n = t ++ [.msg l (le8 n)] := rfl
 
 /-- A1.7, the half that is definitional: a rejected point leaves no trace, and an accepted
     one absorbs exactly its encoding. -/

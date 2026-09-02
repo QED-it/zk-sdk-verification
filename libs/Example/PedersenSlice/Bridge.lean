@@ -25,11 +25,25 @@ example (c : solana_zk_sdk.encryption.pedersen.PedersenCommitment) : Curve.Point
 /-- The extracted merlin transcript type *is* the trusted transcript model. -/
 example : merlin.transcript.Transcript = Transcript.State := rfl
 
+/-- `Transcript::new` is STROBE init plus the domain under `b"dom-sep"`. -/
+example (d : Aeneas.Std.Slice Aeneas.Std.U8) :
+    merlin.transcript.Transcript.new d
+      = Aeneas.Std.Result.ok
+          [Transcript.Item.init Transcript.merlinInit,
+            Transcript.Item.msg Transcript.domSep (Bridge.bytesOf d)] := rfl
+
 /-- Absorbing through the extracted `append_message` is absorbing in the model - so a
     transcript-shape lemma proven about `ZkSdk.Transcript` transfers to the extracted code. -/
 example (t : merlin.transcript.Transcript) (l m : Aeneas.Std.Slice Aeneas.Std.U8) :
     merlin.transcript.Transcript.append_message t l m
       = Aeneas.Std.Result.ok (Transcript.absorb t (Bridge.bytesOf l) (Bridge.bytesOf m)) := rfl
+
+/-- merlin's `append_u64` is `append_message` of the 8-byte LE encoding. -/
+example (t : merlin.transcript.Transcript) (l : Aeneas.Std.Slice Aeneas.Std.U8)
+    (n : Aeneas.Std.U64) :
+    merlin.transcript.Transcript.append_u64 t l n
+      = Aeneas.Std.Result.ok
+          (Transcript.absorb t (Bridge.bytesOf l) (Transcript.le8 n.val)) := rfl
 
 /-- Likewise for the squeeze: the challenge the extracted code sees is `challengeOf` of
     the history absorbed so far, with dest length recorded on the event. The sdk only
