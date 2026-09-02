@@ -57,6 +57,19 @@ axiom G : Point
     generator; its discrete log w.r.t. `G` is unknown (the basis of binding, A1.2). -/
 axiom H : Point
 
+/-- Idealized discrete-log independence of the Pedersen generators: no nontrivial
+    relation `a•G + b•H = 0`. Exhibiting such a relation *is* computing `log_G H`
+    (`Pedersen.dlog_of_binding_break` makes that exact), so this is the discrete-log
+    assumption between `G` and `H` - like `Transcript.challengeOf_injective`, an
+    idealized assumption to be enumerated in `Assumption.lean`, not a differentially
+    testable fact. A1.2 (binding) rests on it. -/
+axiom G_H_independent : ∀ a b : Scalar, a • G + b • H = 0 → a = 0 ∧ b = 0
+
+/-- Recorded so downstream files consume the assumption through named consequences. -/
+theorem G_ne_zero : G ≠ 0 := fun h => one_ne_zero (G_H_independent 1 0 (by simp [h])).1
+
+theorem H_ne_zero : H ≠ 0 := fun h => one_ne_zero (G_H_independent 0 1 (by simp [h])).2
+
 /-! ### Byte-level surface
 
 What the transcript statements need: points and scalars as they go on the wire, the
