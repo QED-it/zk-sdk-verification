@@ -16,8 +16,8 @@ differentially testable, to be enumerated in `Assumption.lean`. The per-verifier
 stays in the lemmas pinning down which sequence each verifier absorbs ("the sdk absorbs the
 right data in the right order").
 
-Deferred (this is a first cut): the nine per-proof-type domain-separator constants and their
-distinctness lemmas, and a byte-level realization of `challengeOf`.
+The per-proof-type domain separators live in `Spec/Sigma.lean`. Deferred: their distinctness
+lemmas, and a byte-level realization of `challengeOf`.
 -/
 import ZkSdk.Spec.Curve
 

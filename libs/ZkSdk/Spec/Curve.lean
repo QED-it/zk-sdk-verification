@@ -79,8 +79,12 @@ identity guard of A1.7, and the wide reduction of A1.8. Everything here is
 /-- `curve25519_dalek::ristretto::CompressedRistretto` - the 32-byte wire encoding. -/
 axiom CompressedPoint : Type
 
-/-- `RistrettoPoint::compress`. Injective on the prime-order group. -/
+/-- `RistrettoPoint::compress`. -/
 axiom compress : Point → CompressedPoint
+
+/-- Ristretto encoding is canonical: distinct group elements have distinct encodings. What
+    lets an identity check on the wire encoding stand for one on the point. -/
+axiom compress_injective : Function.Injective compress
 
 /-- `CompressedRistretto`'s `subtle::ConstantTimeEq`, which is what `is_identity` uses. -/
 axiom instDecidableEqCompressedPoint : DecidableEq CompressedPoint
@@ -91,12 +95,21 @@ axiom cpBytes : CompressedPoint → Bytes
 /-- `Scalar::as_bytes` (32 bytes, canonical little-endian). -/
 axiom scalarBytes : Scalar → Bytes
 
+/-- `p.compress().to_bytes()` - the `to_bytes` of every point-carrying sdk type
+    (`ElGamalPubkey`, `PedersenCommitment`, `DecryptHandle`), hence what the sigma verifiers
+    absorb as context. -/
+noncomputable def pointBytes (p : Point) : Bytes := cpBytes (compress p)
+
 /-- `IsIdentity::is_identity`: a compressed point is the identity exactly when it is the
     encoding of `0`. The guard A1.7 says must fire before absorption. -/
 def isIdentity (c : CompressedPoint) : Prop := c = compress 0
 
 noncomputable instance (c : CompressedPoint) : Decidable (isIdentity c) := by
   unfold isIdentity; infer_instance
+
+/-- The wire-level guard agrees with the group-level one. -/
+theorem isIdentity_compress (p : Point) : isIdentity (compress p) ↔ p = 0 :=
+  compress_injective.eq_iff
 
 /-- The prime order `ℓ` of the Ristretto group, and the identification of `Scalar` with
     `ZMod ℓ` that lets A1.8 talk about reduction. -/
