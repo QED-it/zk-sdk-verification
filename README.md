@@ -138,6 +138,9 @@ libs/<Scope>/              the Lean library it yields
   Spec/                    hand-written: axiomatized interfaces, theorem statements
   <Target>/                one per target: Aeneas output + hand-written bridge
 extractions/<Scope>/       work dir: llbcs, logs, GAPS.md (gitignored)
+patches/pre/<Repo>/        Rust patches applied before Charon
+patches/post/<Scope>/<Target>/
+                           Lean patches applied after Aeneas
 docs/gaps/<Scope>.md       published inventory (committed; review it in the diff)
 ```
 
@@ -155,9 +158,9 @@ Generated `.lean` files are gitignored, for every scope; the hand-written
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
 - [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - commit-pinned, shallow checkouts
   of the source under verification (`zk-elgamal-proof`) and the verification toolchain
-  (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
-  [`patches/`](patches/) over each checkout - one file per gap, committed, applied in sorted
-  order; an M0 deliverable, so a patch that stops applying is a build failure, not a drift.
+  (`aeneas`, `charon`) into `vendor/` (gitignored). The pipeline applies the reviewed
+  [`patches/`](patches/) in sorted order: source patches before Charon and generated-Lean
+  patches after Aeneas. A patch that stops applying is a build failure, not silent drift.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
@@ -187,6 +190,37 @@ python scripts/extract.py --help
 A run extracts into `extractions/NAME/`, then copies each target's generated `.lean` into
 `libs/NAME/TARGET/`, leaving hand-written files there untouched. A complete run also
 publishes its inventory to `docs/gaps/NAME.md`.
+
+## Extraction patch workflow
+
+Pre-extraction patches are preferred when a semantics-preserving Rust rewrite makes the
+source fit Charon or Aeneas. Fetch the pinned checkout, edit it, then capture only the delta
+on top of the already committed patches:
+
+```sh
+./scripts/fetch-repos.sh zk-elgamal-proof
+# edit vendor/zk-elgamal-proof/...
+python scripts/extraction_patch.py create-pre \
+  --repo zk-elgamal-proof --name concise-gap-name
+```
+
+Post-extraction patches support Lean-side experiments. Run one target into an explicit output
+root, edit its generated Lean in place, and capture the delta from the saved patched baseline:
+
+```sh
+python scripts/extract.py --scope ZkSdk --only Transcript --no-publish extractions
+# edit extractions/ZkSdk/Transcript/Funs.lean
+python scripts/extraction_patch.py create-post --scope ZkSdk --target Transcript \
+  --name pubkey-domain-separator extractions
+```
+
+The next extraction applies the new patch automatically. Post patches are target-local and may
+touch only Aeneas's four generated files. The ignored `.patch-state/` under the extraction
+directory preserves raw Aeneas output and the effective baseline; `GAPS.md` reports both raw
+and effective verdicts and lists every applied patch. Generated Lean remains ignored - commit
+the patch, not the edited output. Replace the generated patch's placeholder first line with a
+short explanation of the gap and why the repair is faithful. Because each new patch is diffed
+from the fully patched baseline, its name must sort after the existing patches in that directory.
 
 A library may import another's spec rather than duplicating it - `libs/Example` reuses
 `ZkSdk.Spec.*`.
