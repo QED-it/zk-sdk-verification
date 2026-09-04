@@ -23,7 +23,7 @@ Commands: [commands.md](commands.md). Worked cases: [examples.md](examples.md).
 
 ## Loop
 
-1. Read the Rust, the Aeneas/Charon log, and the generated `sorry`. Do not open `Spec/` yet.
+1. Read the Rust, the Aeneas/Charon log, and the generated `sorry`. Join them via the Aeneas `Source:` comment and the log's name pattern, not via `Spec/` (see [commands.md](commands.md)). Do not open `Spec/` yet.
 2. Write an operational spec from the Rust: inputs, success (state + return), failure (error, state unchanged?).
 3. Classify: language feature, opaque-boundary typing, toolchain crash, or algorithm outside the subset.
 4. Try a scope-file cut first (`start_from` / `opaque` / `exclude` / `include`).
