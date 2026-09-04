@@ -17,6 +17,8 @@ PIPELINE
           |                  OUT/<target>/*External_Template.lean
           |                                          <- the trusted surface
           v
+  patches/post/<Scope>/<Target>/*.patch              reviewed Lean repairs
+          v
   scripts/gap_report.py  ->  GAPS.md + summary.tsv
 
 SCOPES
@@ -31,6 +33,11 @@ a scope.
 Aeneas always writes to OUT/<target>/. Its generated files are then copied into
 libs/<Scope>/<Target>/, leaving hand-written files there untouched. That in-repo
 path is derived from the scope and target names, not declared.
+
+Before that copy, the native Aeneas output is saved under OUT/.patch-state/ and
+the target's patches/post/<Scope>/<Target>/*.patch files are applied. The live
+OUT/<target>/ remains editable; its post-patched baseline is saved beside the raw
+snapshot so scripts/extraction_patch.py can capture a later edit incrementally.
 
 Aeneas takes its Lean module prefix from the llbc basename, so it emits
 `import Pedersen.Types`; under scope namespacing the module is
@@ -51,6 +58,7 @@ import time
 import tomllib
 from pathlib import Path
 
+import extraction_patch
 import gap_report
 
 # Where --scope looks. One file per extraction, each must be self-contained
@@ -240,6 +248,22 @@ def parse_scope(scope: Path, out: Path, root: Path):
 
     gap_report.write_tsv(out, "targets.tsv", targets)
     gap_report.write_tsv(out, "proves.tsv", proves)
+    gap_report.write_tsv(
+        out,
+        "patches.tsv",
+        [
+            {
+                "name": t["name"],
+                "pre_patches": extraction_patch.patch_names(
+                    extraction_patch.pre_patch_paths(root, t["repo"])
+                ),
+                "post_patches": extraction_patch.patch_names(
+                    extraction_patch.post_patch_paths(root, scope.stem, t["name"])
+                ),
+            }
+            for t in targets
+        ],
+    )
     # Which scope produced this output dir.
     gap_report.write_tsv(
         out,
@@ -365,7 +389,11 @@ def sync_dest(staging: Path, dest: Path, module: str):
 
 def blockers(records: dict):
     """Targets whose verdict means no usable model."""
-    return [n for n, r in records.items() if r["verdict"] in gap_report.HARD_BLOCKERS]
+    return [
+        n
+        for n, r in records.items()
+        if r.get("effective", r)["verdict"] in gap_report.HARD_BLOCKERS
+    ]
 
 
 # --------------------------------------------------------------------------
@@ -506,18 +534,32 @@ def main() -> int:
         rows.append(row)
         ran += 1
 
-        # Count this target now, so the run reports as it goes.
-        rec = gap_report.scan_target(out, t, row)
+        try:
+            raw, _, post_paths = extraction_patch.prepare_post_output(
+                root, out, scope.stem, name
+            )
+        except extraction_patch.PatchError as error:
+            print(f"    post-extraction patch failed: {error}", file=sys.stderr)
+            return 1
+
+        patch_info = {
+            "pre_patches": extraction_patch.patch_names(
+                extraction_patch.pre_patch_paths(root, repo)
+            ),
+            "post_patches": extraction_patch.patch_names(post_paths),
+        }
+        # Preserve Aeneas's native result while separately scanning the effective model.
+        rec = gap_report.scan_patched_target(out, t, row, patch_info, raw)
         records[name] = rec
         print(f"    {gap_report.format_target(rec)}{note}")
 
-        # Only sync a usable extraction: a failed one must not wipe the model.
-        usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
+        # Only sync a usable effective extraction: a failed one must not wipe the model.
+        usable = rec["effective"]["verdict"] not in gap_report.HARD_BLOCKERS
         if usable and not args.no_sync:
             copied = sync_dest(out / name, root / dest, f"{scope.stem}.{name}")
             print(f"    synced to {dest}: {', '.join(copied)}")
         elif not usable:
-            print(f"    not synced to {dest}: {rec['verdict']}")
+            print(f"    not synced to {dest}: {rec['effective']['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
 

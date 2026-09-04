@@ -5,7 +5,8 @@ scripts/gap_report.py - summarise one extraction run.
     scripts/gap_report.py OUT_DIR
 
 Reads what scripts/extract.py left in OUT_DIR (targets.tsv, proves.tsv, run.tsv,
-scope.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
+scope.tsv, patches.tsv, charon-*.log, aeneas-*.log, <target>/*.lean, and the
+raw Lean snapshots under .patch-state/) and writes:
 
     OUT_DIR/GAPS.md      the inventory, for the team (internal)
     OUT_DIR/summary.tsv  one row per target, stable and diffable
@@ -31,6 +32,8 @@ import sys
 from collections import Counter, defaultdict
 from enum import StrEnum
 from pathlib import Path
+
+import extraction_patch
 
 
 class Verdict(StrEnum):
@@ -68,12 +71,7 @@ VERDICT_HELP = {
 }
 
 # The files Aeneas generates, in the order they are worth reading.
-GENERATED = (
-    "Types.lean",
-    "Funs.lean",
-    "TypesExternal_Template.lean",
-    "FunsExternal_Template.lean",
-)
+GENERATED = extraction_patch.GENERATED
 
 # Handover files between the two scripts. Written with a header row and read by
 # name, so adding a column cannot silently shift the meaning of another.
@@ -82,6 +80,7 @@ TSV_COLUMNS = {
     "proves.tsv": ["name", "theorem", "item"],
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
     "scope.tsv": ["name", "path", "description"],
+    "patches.tsv": ["name", "pre_patches", "post_patches"],
     "summary.tsv": [
         "name",
         "status",
@@ -93,6 +92,12 @@ TSV_COLUMNS = {
         "skipped_bodies",
         "axioms",
         "verdict",
+        "pre_patches",
+        "post_patches",
+        "effective_lean_files",
+        "effective_sorry",
+        "effective_axioms",
+        "effective_verdict",
     ],
 }
 
@@ -203,14 +208,16 @@ def read_tsv(out: Path, name: str):
     return [dict(zip(cols, r)) for r in rows]
 
 
-def scan_target(out: Path, target: dict, run: dict) -> dict:
+def scan_target(
+    out: Path, target: dict, run: dict, lean_dir: Path | None = None
+) -> dict:
     """Everything the report knows about one target."""
     status, name = target["status"], target["name"]
     rc = run.get("charon_rc", Verdict.NOT_RUN)  # no run row: this pass did not run it
-    if status != "extracting" or rc == Verdict.NOT_RUN:
-        out = out / "did-not-run"  # no artifacts this pass; ignore an earlier run's
-    llbc = out / f"{name}.llbc"
-    dest = out / name
+    active = status == "extracting" and rc != Verdict.NOT_RUN
+    artifact_out = out if active else out / "did-not-run"
+    llbc = artifact_out / f"{name}.llbc"
+    dest = lean_dir if active and lean_dir is not None else artifact_out / name
 
     lean_files = sorted(p.name for p in dest.glob("*.lean")) if dest.is_dir() else []
 
@@ -220,11 +227,15 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
             n_sorry += len(SORRY.findall((dest / f).read_text(errors="replace")))
 
     charon_errors = [
-        ln for ln in read_log(out / f"charon-{name}.log") if CHARON_ERR.match(ln)
+        ln
+        for ln in read_log(artifact_out / f"charon-{name}.log")
+        if CHARON_ERR.match(ln)
     ]
 
     # Aeneas ran only if Charon left an llbc; without one the log is an earlier run's.
-    aeneas_lines = read_log(out / f"aeneas-{name}.log") if llbc.exists() else []
+    aeneas_lines = (
+        read_log(artifact_out / f"aeneas-{name}.log") if llbc.exists() else []
+    )
     crash = crash_summary(aeneas_lines)
     aeneas_msgs = []
     for ln in aeneas_lines:
@@ -279,9 +290,35 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
     }
 
 
+def scan_patched_target(
+    out: Path,
+    target: dict,
+    run: dict,
+    patch_info: dict | None = None,
+    raw_dir: Path | None = None,
+) -> dict:
+    """Scan native Aeneas output and the post-patched effective model."""
+    active = (
+        target["status"] == "extracting"
+        and run.get("charon_rc", Verdict.NOT_RUN) != Verdict.NOT_RUN
+    )
+    saved_raw = out / ".patch-state" / target["name"] / "raw"
+    if raw_dir is None and active and saved_raw.is_dir():
+        raw_dir = saved_raw
+    raw = scan_target(out, target, run, raw_dir)
+    effective = scan_target(out, target, run)
+    raw["effective"] = effective
+    raw.update(patch_info or {})
+    raw.setdefault("pre_patches", "")
+    raw.setdefault("post_patches", "")
+    return raw
+
+
 def format_target(rec: dict) -> str:
     """One concise console line for a target."""
     v = rec["verdict"]
+    effective = rec.get("effective", rec)
+    ev = effective["verdict"]
     if v in HARD_BLOCKERS:
         if rec["aborts"]:
             extra = f" - {'; '.join(rec['aborts'])}"
@@ -291,12 +328,18 @@ def format_target(rec: dict) -> str:
             extra = f" ({rec['n_sorry']} sorry)"
         else:
             extra = ""
-        return f"FAIL {v}: {VERDICT_HELP.get(v, '')}{extra}"
+        result = f"FAIL {v}: {VERDICT_HELP.get(v, '')}{extra}"
+        if ev != v:
+            result += f" -> effective {ev}"
+        return result
     n_err = len(rec["aeneas_msgs"]) + len(rec["charon_errors"])
     detail = f"{len(rec['lean_files'])} Lean file(s)"
     if n_err:
         detail += f", {n_err} error(s)"
-    return f"{v}: {detail}"
+    result = f"{v}: {detail}"
+    if ev != v:
+        result += f" -> effective {ev}"
+    return result
 
 
 def publish(out: Path, root: Path, scope_name: str) -> Path:
@@ -324,13 +367,19 @@ def main(out_dir=None, records=None) -> int:
     targets = read_tsv(out, "targets.tsv")
     proves = read_tsv(out, "proves.tsv")
     runs = {r["name"]: r for r in read_tsv(out, "run.tsv")}
+    patches = {r["name"]: r for r in read_tsv(out, "patches.tsv")}
     scope = (read_tsv(out, "scope.tsv") or [{}])[0]
 
     # Fill in whatever the caller did not scan (skipped and not-run targets), and
     # order by the scope file so the inventory is complete however it was invoked.
     records = dict(records or {})
     for t in targets:
-        records.setdefault(t["name"], scan_target(out, t, runs.get(t["name"], {})))
+        records.setdefault(
+            t["name"],
+            scan_patched_target(
+                out, t, runs.get(t["name"], {}), patches.get(t["name"], {})
+            ),
+        )
     by_target = {t["name"]: records[t["name"]] for t in targets}
 
     write_tsv(
@@ -348,6 +397,12 @@ def main(out_dir=None, records=None) -> int:
                 "skipped_bodies": len(t["skipped_bodies"]),
                 "axioms": len(t["axioms"]),
                 "verdict": t["verdict"],
+                "pre_patches": t["pre_patches"],
+                "post_patches": t["post_patches"],
+                "effective_lean_files": len(t["effective"]["lean_files"]),
+                "effective_sorry": t["effective"]["n_sorry"],
+                "effective_axioms": len(t["effective"]["axioms"]),
+                "effective_verdict": t["effective"]["verdict"],
             }
             for name, t in by_target.items()
         ],
@@ -376,19 +431,47 @@ def main(out_dir=None, records=None) -> int:
     )
     w("")
     w(
-        "| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Axioms | Verdict |"
+        "Raw columns describe Aeneas output after source patches. Effective columns describe "
+        "the model after Lean patches. Tool diagnostics remain visible in both verdicts."
     )
-    w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+    w("")
+    w(
+        "| Target | llbc | Raw Lean | Raw sorry | Effective sorry | Charon err | Aeneas err | "
+        "No model | Raw axioms | Effective axioms | Raw verdict | Effective verdict |"
+    )
+    w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |")
     for name, t in by_target.items():
         size = f"{t['llbc_bytes'] / 1e6:.1f}M" if t["llbc_bytes"] else "-"
+        effective = t["effective"]
         w(
             f"| `{name}` | {size} | {len(t['lean_files'])} | {t['n_sorry']} | "
+            f"{effective['n_sorry']} | "
             f"{len(t['charon_errors'])} | {len(t['aeneas_msgs'])} | "
-            f"{len(t['skipped_bodies'])} | {len(t['axioms'])} | {t['verdict']} |"
+            f"{len(t['skipped_bodies'])} | {len(t['axioms'])} | "
+            f"{len(effective['axioms'])} | {t['verdict']} | {effective['verdict']} |"
         )
     w("")
 
-    blocked = [n for n, t in by_target.items() if t["verdict"] in HARD_BLOCKERS]
+    patched = [
+        (name, t)
+        for name, t in by_target.items()
+        if t["pre_patches"] or t["post_patches"]
+    ]
+    if patched:
+        w("Applied patches:")
+        w("")
+        for name, t in patched:
+            parts = []
+            if t["pre_patches"]:
+                parts.append(f"pre: `{t['pre_patches'].replace(',', '`, `')}`")
+            if t["post_patches"]:
+                parts.append(f"post: `{t['post_patches'].replace(',', '`, `')}`")
+            w(f"- `{name}` - " + "; ".join(parts))
+        w("")
+
+    blocked = [
+        n for n, t in by_target.items() if t["effective"]["verdict"] in HARD_BLOCKERS
+    ]
     if blocked:
         w("**Hard blockers: " + ", ".join(f"`{n}`" for n in blocked) + "**")
         w("")
@@ -404,7 +487,8 @@ def main(out_dir=None, records=None) -> int:
     w("| Theorem | Target | Verdict | Item |")
     w("| --- | --- | --- | --- |")
     for pr in proves:
-        v = by_target.get(pr["name"], {}).get("verdict", "?")
+        target = by_target.get(pr["name"], {})
+        v = target.get("effective", target).get("verdict", "?")
         w(f"| {pr['theorem']} | `{pr['name']}` | {v} | {pr['item']} |")
     w("")
 
@@ -439,6 +523,8 @@ def main(out_dir=None, records=None) -> int:
             w(f"- dropped: `{fn}`")
         if t["n_sorry"]:
             w(f"- {t['n_sorry']} `sorry` in generated Lean - grep `{name}/`")
+            if t["effective"]["n_sorry"] != t["n_sorry"]:
+                w(f"- effective model has {t['effective']['n_sorry']} `sorry` after patches")
         w("")
     if not any_gap:
         w("_None._")
@@ -508,7 +594,7 @@ def main(out_dir=None, records=None) -> int:
         w("_None emitted - check that targets produced Lean at all._")
     w("")
 
-    known = {t["name"] for t in targets} | {"args"}
+    known = {t["name"] for t in targets} | {"args", ".patch-state"}
     stale = sorted(p.name for p in out.iterdir() if p.is_dir() and p.name not in known)
     if stale:
         w("## 7. Stale output directories")
