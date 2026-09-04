@@ -16,8 +16,8 @@ The extract models the Rust. The spec is not a source of bodies.
 One function per run, or one cluster that shares a single Aeneas/Charon error
 (e.g. the nine transcript separators). Not a whole target. Not a toolchain bump.
 
-Success: that function has a Lean body, the rest of the target is no worse, and
-the patch heading records class, tests, and any observable change.
+Success: that function has a Lean body that typechecks, the rest of the target is
+no worse, and the patch heading records class, tests, and any observable change.
 
 Commands: [commands.md](commands.md). Worked cases: [examples.md](examples.md).
 
@@ -32,6 +32,7 @@ Commands: [commands.md](commands.md). Worked cases: [examples.md](examples.md).
 7. Stop Rust when the next change trips "too strong" below.
 8. Lean: replay the Rust call in a post-patch, or fill committed `FunsExternal` / `TypesExternal` if this symbol is the designated boundary.
 9. Capture, replace the placeholder heading, re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
+10. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the `raw/` control. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Too strong
 
@@ -101,3 +102,4 @@ If this heading outgrows a short block, stop and ask about a `docs/gaps/cards/` 
 - Excluding the function to get a green verdict.
 - Iterating on a tens-of-MB llbc: one attempt, then report.
 - Capturing `TypesExternal.lean` / `FunsExternal.lean` as a post-patch (not generated).
+- Reporting a body as done on a `sorry` count, a diff, or the Aeneas log alone. Typecheck it.
