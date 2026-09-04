@@ -101,10 +101,16 @@ def validate_post_patch(path: Path):
 
 def apply_post_patches(root: Path, scope: str, target: str, staging: Path):
     paths = post_patch_paths(root, scope, target)
+    # `git apply` keeps only patch paths under the repository prefix of its cwd, so a
+    # staging directory inside a work tree (OUT_ROOT=extractions) silently skips every
+    # file - `--check` included. Stop repository discovery just above staging so the
+    # patch paths stay repository-relative and apply for any OUT_ROOT.
+    env = dict(os.environ)
+    env["GIT_CEILING_DIRECTORIES"] = str(staging.resolve().parent)
     for path in paths:
         validate_post_patch(path)
-        run_git(staging, ["apply", "--no-index", "--check", str(path)])
-        run_git(staging, ["apply", "--no-index", str(path)])
+        run_git(staging, ["apply", "--no-index", "--check", str(path)], env=env)
+        run_git(staging, ["apply", "--no-index", str(path)], env=env)
     return paths
 
 
