@@ -6,3 +6,4 @@ import ZkSdk.Spec.Derivation
 import ZkSdk.Spec.Challenge
 import ZkSdk.Spec.Sigma
 import ZkSdk.Spec.Sigma.ZeroCiphertext
+import ZkSdk.Spec.Sigma.PubkeyValidity

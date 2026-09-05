@@ -43,26 +43,25 @@ def check (P : Point) (ct : Ciphertext) (pf : Proof) (c w : Scalar) : Point :=
 
 /-- Transcript state `c` is squeezed from: context, domain separator, `Y_P`, `Y_D`. -/
 def stateC (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) : State :=
-  appendPoint (appendPoint (zeroCiphertextDomSep (absorbCiphertext (absorbPoint t "pubkey" P)
-    "ciphertext" ct)) (ofString "Y_P") (compress Y_P)) (ofString "Y_D") (compress Y_D)
+  appendPoint' (appendPoint' (zeroCiphertextDomSep
+    (absorbCiphertext (absorbPoint t "pubkey" P) "ciphertext" ct)) "Y_P" Y_P) "Y_D" Y_D
 
 def challengeC (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) : Scalar :=
-  (challengeScalar (stateC t P ct Y_P Y_D) (ofString "c")).2
+  (challengeScalar' (stateC t P ct Y_P Y_D) "c").2
 
 /-- `w` and the final state: squeezed after `z`. -/
 def challengeW (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) (z : Scalar) :=
-  challengeScalar (appendScalar (challengeScalar (stateC t P ct Y_P Y_D) (ofString "c")).1
-    (ofString "z") z) (ofString "w")
+  challengeScalar' (appendScalar' (challengeScalar' (stateC t P ct Y_P Y_D) "c").1 "z" z) "w"
 
 /-- `ZeroCiphertextProof::verify`, in the Rust order; returns the advanced transcript. -/
 def verify (t : State) (P : Point) (ct : Ciphertext) (pf : Proof) : Except Error State :=
   if P = 0 ∨ ct.commitment = 0 ∨ ct.handle = 0 then .error .identityPoint else
   let t := zeroCiphertextDomSep (absorbCiphertext (absorbPoint t "pubkey" P) "ciphertext" ct)
-  match validateAndAppendPoint t (ofString "Y_P") (compress pf.Y_P) with
+  match validateAndAppendPoint' t "Y_P" pf.Y_P with
   | none => .error .transcript
   | some t =>
-    let (t, c) := challengeScalar (appendPoint t (ofString "Y_D") (compress pf.Y_D)) (ofString "c")
-    let (t, w) := challengeScalar (appendScalar t (ofString "z") pf.z) (ofString "w")
+    let (t, c) := challengeScalar' (appendPoint' t "Y_D" pf.Y_D) "c"
+    let (t, w) := challengeScalar' (appendScalar' t "z" pf.z) "w"
     if check P ct pf c w = 0 then .ok t else .error .algebraicRelation
 
 /-- `ZeroCiphertextProof::new`, nonce `y` explicit. -/
@@ -76,8 +75,8 @@ theorem verify_accepts_iff (t : State) (P : Point) (ct : Ciphertext) (pf : Proof
     (∃ t', verify t P ct pf = .ok t') ↔
       P ≠ 0 ∧ ct.commitment ≠ 0 ∧ ct.handle ≠ 0 ∧ pf.Y_P ≠ 0 ∧
       check P ct pf (challengeC t P ct pf.Y_P pf.Y_D) (challengeW t P ct pf.Y_P pf.Y_D pf.z).2 = 0 := by
-  simp only [verify, validateAndAppendPoint, isIdentity_compress, challengeC, challengeW, stateC,
-    challengeScalar, squeeze]
+  simp only [verify, validateAndAppendPoint'_eq, challengeC, challengeW, stateC,
+    challengeScalar', challengeScalar, squeeze]
   split_ifs <;> first | tauto | simp_all [ite_eq_iff]
 
 /-- **A2.3 completeness**: an honest proof for a ciphertext of `0` is accepted. Side

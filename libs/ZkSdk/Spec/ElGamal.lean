@@ -32,6 +32,11 @@ theorem pubkeyOf_zero : pubkeyOf 0 = 0 := by rw [pubkeyOf, inv_zero, zero_smul]
 theorem IsKeypair.pubkey_ne_zero {P : Point} {s : Scalar} (h : IsKeypair P s) : P ≠ 0 :=
   fun hP => H_ne_zero (by rw [← h.2, hP, smul_zero])
 
+/-- The converse of `isKeypair_pubkeyOf`: a well-formed keypair's pubkey *is* `pubkeyOf` of
+    its secret. What the sigma verifiers over `s⁻¹·H` (A2.8) need to use `IsKeypair`. -/
+theorem IsKeypair.pubkey_eq {P : Point} {s : Scalar} (h : IsKeypair P s) : P = pubkeyOf s := by
+  rw [pubkeyOf, ← h.2, smul_smul, inv_mul_cancel₀ h.1, one_smul]
+
 /-! ### Ciphertexts (A1.4) -/
 
 /-- `ElGamalCiphertext`: Pedersen commitment plus decrypt handle. -/
