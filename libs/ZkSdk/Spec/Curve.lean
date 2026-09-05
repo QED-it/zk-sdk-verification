@@ -1,30 +1,21 @@
 /-
-`Spec/Curve.lean` - axiomatized curve-arithmetic interface (M0 Step 3, first cut).
+`Spec/Curve.lean` - axiomatized curve-arithmetic interface.
 
-The Ristretto group arithmetic lives in `curve25519-dalek` and is the code that cannot
-go through Aeneas (unsafe, SIMD, constant-time bit-twiddling). Per the proposal it is
-*axiomatized*, not verified from source: we expose it as a trusted interface and every
-theorem that rests on it does so through this file. These `axiom`s are therefore
-expected to appear in the `#print axioms` trust surface (Tier 2, trusted base).
+The Ristretto arithmetic lives in `curve25519-dalek`.
+We expose it here as a trusted interface; every theorem that rests
+on it does so through this file.
 
-The interface is stated with Mathlib's algebraic structures so downstream proofs get the
-group/module laws (associativity, distributivity of scalar mul over addition, ...) for
-free. Scope of this first cut: what the Pedersen commitment (A1.1) needs - a scalar
-field, a point group, a scalar action, and the two Pedersen generators. Second cut adds
-the byte-level surface A1.7 and A1.8 are stated over (compressed points, `as_bytes`, and
-the 64-byte wide scalar reduction) - all of it curve25519-dalek code, so it belongs here
-rather than in `Spec/Transcript.lean`.
+Useful reference: https://www.ietf.org/archive/id/draft-irtf-cfrg-ristretto255-00.html
 -/
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.NormNum
 
 namespace ZkSdk
 
-/-- A byte string. Pure data - no axiom attaches to it. -/
 abbrev Bytes := List UInt8
 
-/-- Little-endian decoding, `b[0] + 256·b[1] + ...`; the convention both dalek's
-    `from_bytes_mod_order_wide` and the merlin wire format use. -/
+/-- Little-endian decoding, `b[0] + 256·b[1] + ...`. -/
 def leNat (b : Bytes) : Nat := b.foldr (fun x acc => acc * 256 + x.toNat) 0
 
 /-- A Rust `b"..."` byte-string literal. Every label and domain separator in the sdk is
@@ -35,68 +26,152 @@ end ZkSdk
 
 namespace ZkSdk.Curve
 
-/-- The Ristretto scalar field (`curve25519_dalek::scalar::Scalar`; order the prime `ℓ`). -/
-axiom Scalar : Type
+/-! ## 1. The scalar field -/
 
-/-- The Ristretto prime-order group of points (`curve25519_dalek::ristretto::RistrettoPoint`). -/
+/-- ℓ = 2^252 + 27742317777372353535851937790883648493 -/
+def ell : Nat := 7237005577332262213973186563042994240857116359379907606001950938285454250989
+
+/-- Sanity check theorem: the decimal value of `ell` matches the spec.
+See: https://www.ietf.org/archive/id/draft-irtf-cfrg-ristretto255-00.html#name-ristretto255 -/
+theorem ell_eq_formula :
+    ell = (2 : Nat)^252 + 27742317777372353535851937790883648493 := by
+  norm_num [ell]
+
+/-- Axiom needed to make `Scalar` a field -/
+axiom ell_prime : Nat.Prime ell
+
+instance : Fact (Nat.Prime ell) := ⟨ell_prime⟩
+
+/-- `curve25519_dalek::scalar::Scalar`. -/
+abbrev Scalar := ZMod ell
+
+/-! ## 2. The group -/
+
+/-- `curve25519_dalek::ristretto::RistrettoPoint` -/
 axiom Point : Type
 
-axiom instFieldScalar : Field Scalar
 axiom instAddCommGroupPoint : AddCommGroup Point
-/-- Scalar multiplication `·` of a group point by a field scalar, and its module laws
-    (notably `add_smul`: `(a + b) • P = a • P + b • P`), matching curve25519-dalek's
-    `Scalar * RistrettoPoint`. -/
-axiom instModulePoint : @Module Scalar Point instFieldScalar.toCommRing.toSemiring
-  instAddCommGroupPoint.toAddCommMonoid
+attribute [instance] instAddCommGroupPoint
 
-attribute [instance] instFieldScalar instAddCommGroupPoint instModulePoint
+/-- Scalar multiplication `•` and its module laws (notably `add_smul`), matching dalek's
+    `Scalar * RistrettoPoint`. -/
+axiom instModulePoint : Module Scalar Point
+attribute [instance] instModulePoint
+
+/-- Needed by the extracted code, which compares points. Not a mathematical claim. -/
+axiom instDecidableEqPoint : DecidableEq Point
+attribute [instance] instDecidableEqPoint
 
 /-- Pedersen base point `G` - `RISTRETTO_BASEPOINT_POINT`. -/
 axiom G : Point
-/-- Pedersen base point `H` - `hash_from_bytes::<Sha3_512>(G.compress())`. Independent
-    generator; its discrete log w.r.t. `G` is unknown (the basis of binding, A1.2). -/
+
+/-- Pedersen base point `H` - `hash_from_bytes::<Sha3_512>(G.compress())`. Its discrete log
+    w.r.t. `G` is unknown; that is an `Assumption.lean` item, not an axiom here. -/
 axiom H : Point
 
-/-! ### Byte-level surface
+/-- Ristretto has prime order ℓ and `G` generates it: distinct scalars give distinct
+    multiples of `G`. Without this, A1.2 (binding) cannot be stated. -/
+axiom smulG_injective : Function.Injective (fun a : Scalar => a • G)
 
-What the transcript statements need: points and scalars as they go on the wire, the
-identity guard of A1.7, and the wide reduction of A1.8. Everything here is
-`curve25519-dalek`, hence axiomatized and differentially tested, not proven. -/
+/-- Sanity check that the axioms above say something. -/
+theorem G_ne_zero : G ≠ 0 := by
+  intro h
+  have h1 : (1 : Scalar) • G = (0 : Scalar) • G := by rw [one_smul, zero_smul, h]
+  have h2 : (1 : Scalar) = 0 := smulG_injective h1
+  exact one_ne_zero h2
 
-/-- `curve25519_dalek::ristretto::CompressedRistretto` - the 32-byte wire encoding. -/
-axiom CompressedPoint : Type
+/-! ## 3. The wire encoding
 
-/-- `RistrettoPoint::compress`. Injective on the prime-order group. -/
+`CompressedRistretto` is a newtype over `[u8; 32]`. Modelling it as a struct (rather than an
+opaque axiom) matches the extracted code, which `--include`s it as a transparent type. -/
+
+/-- `curve25519_dalek::ristretto::CompressedRistretto`. -/
+structure CompressedPoint where
+  bytes : Bytes
+deriving DecidableEq
+
+/-- `CompressedRistretto::as_bytes`. -/
+def cpBytes (c : CompressedPoint) : Bytes := c.bytes
+
+/-- `RistrettoPoint::compress`. -/
 axiom compress : Point → CompressedPoint
 
-/-- `CompressedRistretto`'s `subtle::ConstantTimeEq`, which is what `is_identity` uses. -/
-axiom instDecidableEqCompressedPoint : DecidableEq CompressedPoint
-attribute [instance] instDecidableEqCompressedPoint
+/-- `CompressedRistretto::decompress`. Partial: not every 32-byte string is a valid point. -/
+axiom decompress : CompressedPoint → Option Point
 
-/-- `CompressedRistretto::as_bytes` (32 bytes). -/
-axiom cpBytes : CompressedPoint → Bytes
+/-- Compressing then decompressing gives the point back. -/
+axiom decompress_compress (P : Point) : decompress (compress P) = some P
+
+/-- Encodings are 32 bytes. -/
+axiom length_compress (P : Point) : (compress P).bytes.length = 32
+
+/-- Injectivity of the encoding (useful for transcripts) -/
+theorem compress_injective : Function.Injective compress := by
+  intro P Q h
+  have hP := decompress_compress P
+  rw [h, decompress_compress Q] at hP
+  exact (Option.some.inj hP).symm
+
+/-- `CompressedRistretto::default()` - 32 zero bytes. -/
+def compressedZero : CompressedPoint := ⟨List.replicate 32 0⟩
+
+/-- The identity compresses to all-zero bytes. -/
+axiom compress_zero : compress 0 = compressedZero
+
+/-- `IsIdentity::is_identity`. In dalek this is a byte comparison against
+    `Default::default()`; it never decompresses. `abbrev` so the `if` in
+    `Spec/Transcript.lean` finds the decidability instance on its own. -/
+abbrev isIdentity (c : CompressedPoint) : Prop := c = compressedZero
+
+/-- The guard fires exactly on the identity point. Proved from the two axioms above. -/
+theorem isIdentity_compress (P : Point) : isIdentity (compress P) ↔ P = 0 := by
+  rw [isIdentity, ← compress_zero]
+  exact ⟨fun h => compress_injective h, fun h => by rw [h]⟩
+
+/-! ## 4. Scalar encodings -/
+
 /-- `Scalar::as_bytes` (32 bytes, canonical little-endian). -/
 axiom scalarBytes : Scalar → Bytes
 
-/-- `IsIdentity::is_identity`: a compressed point is the identity exactly when it is the
-    encoding of `0`. The guard A1.7 says must fire before absorption. -/
-def isIdentity (c : CompressedPoint) : Prop := c = compress 0
+axiom scalarBytes_length (s : Scalar) : (scalarBytes s).length = 32
 
-noncomputable instance (c : CompressedPoint) : Decidable (isIdentity c) := by
-  unfold isIdentity; infer_instance
+/-- The bytes encode the canonical representative of the scalar. -/
+axiom scalarBytes_spec (s : Scalar) : leNat (scalarBytes s) = ZMod.val s
 
-/-- The prime order `ℓ` of the Ristretto group, and the identification of `Scalar` with
-    `ZMod ℓ` that lets A1.8 talk about reduction. -/
-axiom ell : Nat
-axiom ell_prime : Nat.Prime ell
-axiom toZMod : Scalar ≃+* ZMod ell
+/-- The scalar's residue class. Now the identity function, kept for readability. -/
+def toZMod (s : Scalar) : ZMod ell := s
 
-/-- `Scalar::from_bytes_mod_order_wide`. -/
-axiom ofBytesWide : Bytes → Scalar
+/-- `Scalar::from_bytes_mod_order_wide` - defined, not assumed. -/
+def ofBytesWide (b : Bytes) : Scalar := (leNat b : ZMod ell)
 
-/-- Its contract: the little-endian 512-bit value reduced mod `ℓ`. A1.8's bias bound is a
-    counting argument on top of this, stated with the rest of the skeleton. -/
-axiom ofBytesWide_spec (b : Bytes) (h : b.length = 64) :
-    toZMod (ofBytesWide b) = (leNat b : ZMod ell)
+/-- A1.8: wide reduction is little-endian decode mod ℓ. Now a theorem, proved by unfolding.
+    The length hypothesis is unused but documents dalek's domain (`[u8; 64]`). -/
+theorem ofBytesWide_spec (b : Bytes) (_h : b.length = 64) :
+    toZMod (ofBytesWide b) = (leNat b : ZMod ell) := rfl
+
+/-- Distinct scalars have distinct canonical encodings (relevant for e.g. transcript). -/
+theorem scalarBytes_injective : Function.Injective scalarBytes := by
+  intro s t h
+  have hv : ZMod.val s = ZMod.val t := by
+    rw [← scalarBytes_spec, ← scalarBytes_spec, h]
+  exact ZMod.val_injective ell hv
+
+/-! ## 5. Multiscalar multiplication
+
+The mathematics is defined, so downstream proofs see a plain sum. Only the claim that
+dalek's Straus/Pippenger code agrees with that sum is axiomatized. -/
+
+/-- `Σ aᵢ • Pᵢ`. -/
+noncomputable def msm : List Scalar → List Point → Point
+  | [],      _       => 0
+  | _,       []      => 0
+  | a :: ss, P :: ps => a • P + msm ss ps
+
+/-- `RistrettoPoint::vartime_multiscalar_mul`. -/
+axiom multiscalarMul : List Scalar → List Point → Point
+
+/-- dalek panics on a length mismatch, so we leave its value unconstrained there. -/
+axiom multiscalarMul_spec (ss : List Scalar) (ps : List Point)
+    (h : ss.length = ps.length) : multiscalarMul ss ps = msm ss ps
 
 end ZkSdk.Curve
