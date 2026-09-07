@@ -28,8 +28,8 @@ abbrev Bytes := List UInt8
 def leNat (b : Bytes) : Nat := b.foldr (fun x acc => acc * 256 + x.toNat) 0
 
 /-- A Rust `b"..."` byte-string literal. Every label and domain separator in the sdk is
-    ASCII, so UTF-8 encoding reproduces the literal byte for byte. -/
-def ofString (s : String) : Bytes := s.toUTF8.toList
+    ASCII, so this is UTF-8 byte for byte, and it reduces (unlike `String.toUTF8`). -/
+def ofString (s : String) : Bytes := s.toList.map fun c => UInt8.ofNat c.toNat
 
 end ZkSdk
 
