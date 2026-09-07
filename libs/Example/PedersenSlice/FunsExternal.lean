@@ -65,7 +65,9 @@ def merlin.transcript.Transcript.challenge_bytes
     let out := ZkSdk.Transcript.squeeze t (bytesOf label) 64
     ok (out.1, ⟨ out.2.map u8, by
       have hb : out.2 = ZkSdk.Transcript.challengeOf t (bytesOf label) 64 := rfl
-      rw [List.length_map, hb, ZkSdk.Transcript.challengeOf_length, ← h]
+      rw [List.length_map, hb, ZkSdk.Transcript.challengeOf_length]
+      change 64 ≤ _
+      rw [← h]
       exact dest.property ⟩)
   else
     fail Error.assertionFailure
