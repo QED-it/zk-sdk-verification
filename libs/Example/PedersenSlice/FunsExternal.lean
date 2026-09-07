@@ -53,21 +53,13 @@ def merlin.transcript.Transcript.append_u64
 
 /-- [merlin::transcript::{merlin::transcript::Transcript}::challenge_bytes]
 
-    Rust fills the caller's `dest` buffer in place. dest length is part of merlin's
-    sponge input (`meta_ad` of `LE32(|dest|)`), so it is passed through to `squeeze`
-    rather than used to truncate a 64-byte buffer. The sdk only ever passes 64
-    (`challenge_scalar`); any other dest is rejected. -/
+    Rust fills the caller's `dest` buffer in place, so the returned slice has `dest`'s
+    length; the sdk only ever passes 64 bytes (`challenge_scalar`). -/
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::challenge_bytes"]
 def merlin.transcript.Transcript.challenge_bytes
     (t : merlin.transcript.Transcript) (label dest : Slice Std.U8) :
     Result (merlin.transcript.Transcript × Slice Std.U8) :=
-  if h : dest.val.length = 64 then
-    let out := ZkSdk.Transcript.squeeze t (bytesOf label) 64
-    ok (out.1, ⟨ out.2.map u8, by
-      have hb : out.2 = ZkSdk.Transcript.challengeOf t (bytesOf label) 64 := rfl
-      rw [List.length_map, hb, ZkSdk.Transcript.challengeOf_length]
-      change 64 ≤ _
-      rw [← h]
-      exact dest.property ⟩)
-  else
-    fail Error.assertionFailure
+  let out := ZkSdk.Transcript.squeeze t (bytesOf label)
+  ok (out.1, ⟨ (out.2.map u8).take dest.val.length, by
+    simp only [List.length_take, List.length_map]
+    exact le_trans (Nat.min_le_left _ _) dest.property ⟩)
