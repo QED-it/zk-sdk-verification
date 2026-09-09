@@ -47,8 +47,10 @@ changed; record the paths). `hand-model` is max and needs user approval.
 
 For transcript wrappers the check is the `Op` sequence: same labels, bytes, order, squeeze length, errors.
 
-Heading: [extract-gap](../extract-gap/SKILL.md). `Side: post`. `Why not the other
-side` must say why a pre-patch was too-strong.
+Heading: [extract-gap](../extract-gap/SKILL.md). `Side: post`. Post is the
+fallback. `Why not the other side` must record the Rust tries and why pre was
+too-strong; that is what justifies leaving the preferred side. Same
+thoroughness bar: the failure, the attempts, why the Lean body is the Rust call.
 
 ## Forbid
 

@@ -53,8 +53,10 @@ unblocks many functions, or is upstreamable.
 Typical: `equiv-rewrite`, `totality`. `weaken` / `strengthen` refuse by default.
 `hand-model` is not a pre-patch.
 
-Heading: [extract-gap](../extract-gap/SKILL.md). `Side: pre`. `Why not the other
-side` must say why a post-patch was not used.
+Heading: [extract-gap](../extract-gap/SKILL.md). `Side: pre`. Pre is the preferred
+side. `Why not the other side` records why this rewrite belongs here (same ops,
+in-crate, upstreamable), not a defense of skipping post. Same thoroughness bar:
+the failure, the rewrite, why it is the same ops.
 
 ## Forbid
 

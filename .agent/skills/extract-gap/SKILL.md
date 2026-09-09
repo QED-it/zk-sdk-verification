@@ -17,7 +17,8 @@ One function per run, or one cluster that shares a single Aeneas/Charon error
 (e.g. the nine transcript separators). Not a whole target. Not a toolchain bump.
 
 Success: that function has a Lean body that typechecks, the rest of the target is
-no worse, and the patch heading records class, tests, and any observable change.
+no worse, and the patch heading is a self-contained record of why the patch
+exists (class, tries, tests, any observable change).
 
 Shared commands: [commands.md](commands.md).
 
@@ -52,21 +53,31 @@ For transcript wrappers the check is the `Op` sequence: same labels, bytes, orde
 
 ## Heading
 
+The heading is the record of why this patch exists. A reviewer should not need
+the chat. Thorough: the failure, what you tried, why this side, why the body is
+the Rust. Compact: facts, not narration. No extra headings.
+
 After `create-pre` / `create-post`, replace the placeholder with:
 
 ```
 Gap: <rust item>
-Error: <one-line Aeneas/Charon failure>
+Error: <Aeneas/Charon failure; include the mismatch if there is one>
 Side: pre | post
 Class: equiv-rewrite | replay | totality | boundary | hand-model | weaken | strengthen
 Observable change: none | <what>
 Ops: <labeled absorbs/squeezes or "n/a">
-Why not the other side: <one line>
+Why not the other side: <pre: why this rewrite belongs on the preferred side
+  (same ops, in-crate, upstreamable). post: the Rust tries and why they were
+  too-strong - this is the field that justifies leaving pre>
 Tests: cargo test --locked in <crate> (N passed, 0 failed)
   failures: <name: reason>     # omit if zero
 Upstreamable: yes | no
 Axioms: unchanged | <what>
 ```
+
+`Error` and `Why not the other side` may wrap a few lines when the evidence
+needs it. On post, that includes the type mismatch and the `const` / `static`
+tries. Do not compress those into a slogan.
 
 If this heading outgrows a short block, stop and ask about a `docs/gaps/cards/` file. Do not invent that path.
 

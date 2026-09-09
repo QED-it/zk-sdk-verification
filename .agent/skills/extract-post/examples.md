@@ -16,19 +16,24 @@ Rust tries first: bind `b"dom-sep"` / `b"pubkey-proof"` to locals or `const`s (o
 
 Then post-patch: call `merlin.transcript.Transcript.append_message` with those two slices. That is `replay` only if the slices are exactly those literals. `ok (ZkSdk.Transcript.pubkeySep self)` is `hand-model`; do not do that unless the user approved it.
 
-Heading:
+Heading (the record; slogans are not enough):
 
 ```
-Gap: pubkey_proof_domain_separator
-Error: Aeneas type mismatch at merlin::append_message
+Gap: solana_zk_sdk::transcript::{TranscriptProtocol for merlin::Transcript}::pubkey_proof_domain_separator
+Error: "The input arguments don't have the proper type" at merlin::Transcript::append_message
+  (arg 1: &'_ [u8] vs target &'static [u8]; InterpStatements.ml:1572)
 Side: post
 Class: replay
 Observable change: none
 Ops: Append("dom-sep", "pubkey-proof")
-Why not the other side: naming/binding still opaque-boundary typing
+Why not the other side: merlin's label parameter is &'static [u8], and 'static survives
+  Aeneas region erasure, so no caller-side region can ever match it. Binding the literals
+  to a fn-local `const: &[u8]` (mirroring TRANSCRIPT_DOMAIN, which does translate) and to a
+  `static: &[u8]` both still produce &'_ at the call site. The only remaining Rust moves are
+  patching merlin or reimplementing it in-crate, both forbidden.
 Tests: cargo test --locked in zk-sdk (N passed, 0 failed)
 Upstreamable: no
-Axioms: unchanged (FunsExternal append_message)
+Axioms: unchanged (opaque merlin::Transcript::append_message)
 ```
 
 Needs committed `libs/ZkSdk/Transcript/FunsExternal.lean` binding `append_message` to `absorb` (same pattern as `libs/Example/PedersenSlice/FunsExternal.lean`). That fill is not a post-patch.
