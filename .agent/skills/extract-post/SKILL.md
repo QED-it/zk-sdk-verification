@@ -1,0 +1,59 @@
+---
+name: extract-post
+description: >-
+  Write a post-extraction Lean patch that replays the Rust call Aeneas failed
+  to emit, or fill a committed FunsExternal / TypesExternal boundary. Use when
+  extract-gap falls back from pre, when authoring patches/post/, or when a
+  generated Lean def is sorry at an opaque merlin/dalek call. Prefers semantic
+  fidelity to the Rust.
+disable-model-invocation: true
+---
+
+# Post-extraction
+
+Replay the Rust call in extracted Lean. The spec is not a source of bodies.
+
+Invoked from [extract-gap](../extract-gap/SKILL.md) after pre is too-strong, or
+standalone when the gap is already classified as Lean-side.
+
+Commands: [commands.md](commands.md). Worked cases: [examples.md](examples.md).
+
+If you do not yet have a classified function, follow extract-gap first. Prefer
+[extract-pre](../extract-pre/SKILL.md) when the rewrite is still an in-crate
+equivalent.
+
+## Loop
+
+1. Confirm the operational spec from the Rust (inputs, success, failure).
+2. Replay the Rust call in a post-patch, or fill committed `FunsExternal` / `TypesExternal` if this symbol is the designated boundary.
+3. `create-post`, replace the placeholder heading (`Side: post`), re-extract `--only` to confirm the post-patch applies and the function has a body.
+4. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the `raw/` control. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
+
+## Too strong - refuse
+
+Refuse if any of:
+
+1. The body is a `Spec/` function, unless the user approved `hand-model` in this session.
+2. A guard is dropped or an error is swallowed.
+3. A new `axiom` appears in generated `Funs.lean`.
+4. Templates are patched when `FunsExternal` / `TypesExternal` is the hole.
+
+## Classes
+
+Typical: `replay` (literals/ops match the Rust), `boundary` (once per Step-3
+interface, not per wrapper), `totality` (panic / `Result` / `Option` channel
+changed; record the paths). `hand-model` is max and needs user approval.
+`weaken` / `strengthen` refuse by default.
+
+For transcript wrappers the check is the `Op` sequence: same labels, bytes, order, squeeze length, errors.
+
+Heading: [extract-gap](../extract-gap/SKILL.md). `Side: post`. `Why not the other
+side` must say why a pre-patch was too-strong.
+
+## Forbid
+
+- Editing `libs/**/{Types,Funs,TypesExternal_Template,FunsExternal_Template}.lean`.
+- Editing `libs/` generated files (imports are rewritten). Edit `OUT/<Target>/`.
+- Capturing `TypesExternal.lean` / `FunsExternal.lean` as a post-patch (not generated).
+- Patching merlin, dalek, or other opaque crates.
+- Reporting a body as done on a `sorry` count, a diff, or the Aeneas log alone. Typecheck it.
