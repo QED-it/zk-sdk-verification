@@ -70,6 +70,17 @@ def appendScalar' (t : State) (label : String) (s : Scalar) : State :=
 def challengeScalar' (t : State) (label : String) : State × Scalar :=
   challengeScalar t (ofString label)
 
+/-! ### Wire level - computable, for the differential harness
+
+The wrappers above go through axioms (`cpBytes`, `scalarBytes`, `challengeOf`) and cannot
+run. Given the encodings, a `State` is pure data; each verifier's `wireState` is its absorbed
+sequence over those, tied to the `Point`-level definition by `rfl`. -/
+
+def absorbBytes (t : State) (label : String) (b : Bytes) : State := absorb t (ofString label) b
+
+/-- The state half of `challenge_scalar`. -/
+def recordChallenge (t : State) (label : String) : State := t ++ [.challenge (ofString label)]
+
 /-- A1.7 at the decoded level, and the workhorse of every `verify_accepts_iff`: the wire
     guard rejects exactly the identity point, absorbing nothing when it fires. -/
 theorem validateAndAppendPoint'_eq (t : State) (label : String) (p : Point) :

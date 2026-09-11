@@ -51,6 +51,18 @@ def verify (t : State) (P : Point) (pf : Proof) : Except Error State :=
 def prove (t : State) (P : Point) (s y : Scalar) : Proof :=
   ⟨y • H, challengeC t P (y • H) * s⁻¹ + y⟩
 
+/-- The absorbed sequence over the input encodings; what the harness runs. -/
+def wireState (t : State) (pubkeyBytes yBytes : Bytes) : State :=
+  absorbBytes t "pubkey" pubkeyBytes
+  |> pubkeyDomSep
+  |> (absorbBytes · "Y" yBytes)
+  |> (recordChallenge · "c")
+
+/-- The harness tests the definition the theorems use. -/
+theorem wireState_eq (t : State) (P : Point) (pf : Proof) :
+    wireState t (pointBytes P) (pointBytes pf.Y) = (challengeScalar' (stateC t P pf.Y) "c").1 :=
+  rfl
+
 /-- **A2.8 correctness**: accepted iff the identity guards pass and the documented equation
     holds at the transcript-derived challenge. Definitional in content, as in A2.3. -/
 theorem verify_accepts_iff (t : State) (P : Point) (pf : Proof) :

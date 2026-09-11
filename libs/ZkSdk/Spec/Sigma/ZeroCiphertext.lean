@@ -68,6 +68,23 @@ def verify (t : State) (P : Point) (ct : Ciphertext) (pf : Proof) : Except Error
 def prove (t : State) (P : Point) (s : Scalar) (ct : Ciphertext) (y : Scalar) : Proof :=
   ⟨y • P, y • ct.handle, challengeC t P ct (y • P) (y • ct.handle) * s + y⟩
 
+/-- The absorbed sequence over the input encodings; what the harness runs. -/
+def wireState (t : State) (pubkeyBytes ctBytes ypBytes ydBytes zBytes : Bytes) : State :=
+  absorbBytes t "pubkey" pubkeyBytes
+  |> (absorbBytes · "ciphertext" ctBytes)
+  |> zeroCiphertextDomSep
+  |> (absorbBytes · "Y_P" ypBytes)
+  |> (absorbBytes · "Y_D" ydBytes)
+  |> (recordChallenge · "c")
+  |> (absorbBytes · "z" zBytes)
+  |> (recordChallenge · "w")
+
+/-- The harness tests the definition the theorems use. -/
+theorem wireState_eq (t : State) (P : Point) (ct : Ciphertext) (pf : Proof) :
+    wireState t (pointBytes P) ct.toBytes (pointBytes pf.Y_P) (pointBytes pf.Y_D)
+        (scalarBytes pf.z) = (challengeW t P ct pf.Y_P pf.Y_D pf.z).1 :=
+  rfl
+
 /-- **A2.3 correctness**: accepted iff the identity guards pass and the batched equation
     holds at the transcript-derived challenges. Definitional in content - it pins the guard
     set as exactly these four and carries no algebra; `completeness` is what has content. -/
