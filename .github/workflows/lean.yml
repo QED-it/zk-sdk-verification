@@ -92,7 +92,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v10
+      # Exact tag: astral-sh stopped publishing floating major tags after v7.
+      - uses: astral-sh/setup-uv@v10.1.0
 
       # Pinned: with no ruff config checked in, the rule set is ruff's default, which drifts.
       - name: Lint Python scripts
