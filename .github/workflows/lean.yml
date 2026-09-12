@@ -85,3 +85,15 @@ jobs:
             echo 'error: native_decide is forbidden in Lean sources' >&2
             exit 1
           fi
+
+  # Separate job: a lint nit should not hide behind the ~30m Lean build.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v10
+
+      # Pinned: with no ruff config checked in, the rule set is ruff's default, which drifts.
+      - name: Lint Python scripts
+        run: uvx ruff@0.16.7 check --target-version py311 scripts/
