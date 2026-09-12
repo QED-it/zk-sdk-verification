@@ -28,12 +28,17 @@ mkdir -p "$VENDOR"
 
 sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
 
-# Apply $2 inside tree $1 unless already applied (reverse-apply succeeding == applied).
+# Apply $2 inside tree $1 unless already applied (a clean reverse run == applied).
+# patch(1), as for the post-extraction patches in scripts/extract.py. -F0: exact
+# context; -f -s: no prompts, quiet on success.
 apply_patch() {
-  if git -C "$1" apply --reverse --check "$2" 2>/dev/null; then
+  if patch -p1 -R -F0 -f -s --dry-run -d "$1" -i "$2" >/dev/null 2>&1; then
     echo "ok   $(basename "$1"): $(basename "$2") (already applied)"
   else
-    git -C "$1" apply "$2"
+    # --dry-run first: patch(1) applies hunk by hunk, so a patch broken by upstream
+    # drift would half-patch this checkout, which outlives the run.
+    patch -p1 -F0 -f -s --dry-run -d "$1" -i "$2"
+    patch -p1 -F0 -f -s -d "$1" -i "$2"
     echo "ok   $(basename "$1"): applied $(basename "$2")"
   fi
 }

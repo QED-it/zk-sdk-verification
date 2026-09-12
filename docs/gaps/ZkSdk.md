@@ -13,7 +13,7 @@ Hard blockers (no usable model): `aborted`, `no-lean`, `no-llbc`, `stub`.
 | `Pedersen` | 2.3M | 0 | 0 | 0 | 9 | 5 | 0 | no-lean |
 | `Elgamal` | 8.5M | 0 | 0 | 0 | 55 | 38 | 0 | no-lean |
 | `Derivation` | 1.9M | 0 | 0 | 0 | 8 | 2 | 0 | no-lean |
-| `Transcript` | 0.4M | 4 | 14 | 0 | 19 | 9 | 12 | stub |
+| `Transcript` | 0.4M | 4 | 13 | 0 | 19 | 9 | 12 | stub |
 | `CiphertextCiphertextEquality` | 3.7M | 0 | 0 | 0 | 14 | 7 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | 3.4M | 0 | 0 | 0 | 14 | 7 | 0 | no-lean |
 | `PercentageWithCap` | 4.8M | 0 | 0 | 0 | 15 | 8 | 0 | no-lean |
@@ -124,7 +124,7 @@ Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
-- 14 `sorry` in generated Lean - grep `Transcript/`
+- 13 `sorry` in generated Lean - grep `Transcript/`
 
 ### `CiphertextCiphertextEquality`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 24-25, characters 8-78 C`
@@ -647,4 +647,12 @@ not translate.
   - needed by: `RangeProof`
 
 **Total: 187 external item(s).**
+
+## 7. Post-extraction patches
+
+Applied to the generated Lean before it was scanned, so the sections above
+describe the patched model. Each file under `patches/post/<scope>/<target>/`
+carries its own rationale.
+
+- `Transcript`: `pubkey-proof-domain-separator.patch`
 

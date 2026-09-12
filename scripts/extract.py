@@ -268,12 +268,15 @@ def parse_scope(scope: Path, out: Path, root: Path):
 
 
 def check_post_patch_dirs(root: Path, scope: str, names: set):
-    """A patch filed under no scope or target would never apply, and never complain."""
+    """A misfiled patch would never apply, and never complain."""
+    base = root / POST_PATCH_DIR
     scopes = {p.stem for p in scope_files(root)}
-    for p in (root / POST_PATCH_DIR).glob("*/*/*.patch"):
-        s, t = p.parent.parent.name, p.parent.name
-        if s not in scopes or (s == scope and t not in names):
-            sys.exit(f"{rel(p, root)}: no scope {s!r} with target {t!r}")
+    for p in base.rglob("*.patch"):
+        s, t = p.parent.parent, p.parent  # <Scope>/<Target>/*.patch
+        if s.parent != base or s.name not in scopes:
+            sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/<scope>/<target>/*.patch")
+        if s.name == scope and t.name not in names:
+            sys.exit(f"{rel(p, root)}: no target {t.name!r} in {scope}")
 
 
 def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[str]:
