@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Materialize vendor/ from pinned, verified inputs:
-#   - repos.lock ............. git repos fetched shallow at exact commits (--depth 1, single ref)
-#   - patches/<name>/*.patch . committed source fixes, applied in sorted order right after
-#                              checkout - one file per gap, named for what it fixes
+#   - repos.lock ................. git repos fetched shallow at exact commits (--depth 1, single ref)
+#   - patches/pre/<name>/*.patch . committed pre-extraction source fixes, applied in sorted
+#                                  order right after checkout - one file per gap, named for
+#                                  what it fixes
 #
 # Usage: fetch-repos.sh [name ...] - with names, only those repos.lock entries are
 # materialized (CI fetches just its subset); with none, all of them.
@@ -58,7 +59,7 @@ while read -r name url sha; do
     echo "ok   $name @ $sha"
   fi
   # `|| continue`, not `&&`: the outer loop's last command, so a false test would `set -e` us out.
-  for patch in "$ROOT/patches/$name"/*.patch; do
+  for patch in "$ROOT/patches/pre/$name"/*.patch; do
     [ -f "$patch" ] || continue
     apply_patch "$dir" "$patch"
   done

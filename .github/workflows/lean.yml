@@ -29,7 +29,7 @@ jobs:
           done
 
       # aeneas is the lake path dep `lake build` needs. zk-elgamal-proof is fetched for
-      # its patches/: fetch-repos.sh applies them, so upstream drift that breaks a patch
+      # its patches/pre/: fetch-repos.sh applies them, so upstream drift that breaks a patch
       # fails here rather than at the next extraction. No later step reads the checkout.
       - name: Fetch pinned sources
         run: ./scripts/fetch-repos.sh aeneas zk-elgamal-proof

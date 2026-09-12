@@ -156,8 +156,9 @@ Generated `.lean` files are gitignored, for every scope; the hand-written
 - [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - commit-pinned, shallow checkouts
   of the source under verification (`zk-elgamal-proof`) and the verification toolchain
   (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
-  [`patches/`](patches/) over each checkout - one file per gap, committed, applied in sorted
-  order; an M0 deliverable, so a patch that stops applying is a build failure, not a drift.
+  [`patches/pre/`](patches/pre/) over each checkout - the pre-extraction patches, one file per
+  gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
+  a build failure, not a drift.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.

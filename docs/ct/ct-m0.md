@@ -21,8 +21,10 @@ last present at `c97af7f`, and survives on `master`.
 
 1. The `repos.lock` entry:
    `token-2022  https://github.com/solana-program/token-2022  2ef15740f0d41622f9a06a7446ba0cb10a5e2ba3`
-2. The two patches: `git show c97af7f:patches/token-2022.patch > patches/token-2022.patch`,
-   likewise `patches/spl-pod-0.7.3.patch`.
+2. The two patches: `git show c97af7f:patches/token-2022.patch`, likewise
+   `patches/spl-pod-0.7.3.patch`. The layout has since moved: pre-extraction patches live in
+   `patches/pre/<repo>/`, so restore them as `patches/pre/token-2022/token-2022.patch` and
+   `patches/pre/spl-pod-0.7.3/spl-pod-0.7.3.patch`.
 3. `scripts/fetch-repos.sh`'s `spl-pod` block, gated on token-2022 being fetched: it downloads
    the crates.io tarball for `spl-pod` 0.7.3, checks it against sha256
    `2f9c6e142cdf1e7e77f480053ec9f0ce989890768ddf91f619b50f39d1b456f5`, unpacks it into
@@ -37,7 +39,7 @@ checkout; all metadata-level, no verified source changes):
    release-pinned `solana-zk-sdk-pod`, so exactly one zk-sdk lineage exists anywhere.
 2. `cdylib` is dropped from the program crate's `[lib]`; its host dylib cannot link, and the
    rlib Charon reads is unchanged.
-3. `patches/token-2022.patch` adds a `[patch.crates-io]` block to `vendor/token-2022/Cargo.toml`
+3. The `token-2022` patch adds a `[patch.crates-io]` block to `vendor/token-2022/Cargo.toml`
    redirecting `solana-zk-sdk`, `solana-zk-sdk-pod`, and `solana-zk-elgamal-proof-interface` to
    the vendored `zk-elgamal-proof` checkout, so both tracks extract the same source. Re-applied
    after any re-fetch; the blocked `program` crate's transitive registry zk-sdk 4.0.0/5.0.1 are
