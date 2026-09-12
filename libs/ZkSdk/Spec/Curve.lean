@@ -132,7 +132,7 @@ theorem compress_injective : Function.Injective compress := by
   exact (Option.some.inj hP).symm
 
 /-- Decompression is canonical: the converse of `decompress_compress`. dalek rejects
-    non-canonical encodings, so this is faithful. [testable]
+    non-canonical encodings, so this is faithful.
 
     This is what lets any theorem reason about bytes *received off the wire* rather than
     bytes the verifier compressed itself. A1.7 needs it and so does the A2.4-A2.6
@@ -171,7 +171,7 @@ theorem ne_zero_of_not_isIdentity {c : CompressedPoint} {P : Point}
   rw [← compress_decompress hc, hP, compress_zero]
 
 /-- `CompressedRistretto::from_slice` - errors on a length other than 32. Needed by every
-    proof deserialisation. [testable] -/
+    proof deserialisation. -/
 axiom cpFromSlice : Bytes → Option CompressedPoint
 
 axiom cpFromSlice_spec (b : Bytes) (c : CompressedPoint) :
@@ -230,7 +230,7 @@ def ofBytesWide (b : Bytes) : Scalar := (leNat b : ZMod ell)
 theorem ofBytesWide_spec (b : Bytes) (_h : b.length = 64) :
     toZMod (ofBytesWide b) = (leNat b : ZMod ell) := rfl
 
-/-- dalek's `from_bytes_mod_order_wide` computes the wide reduction. [testable] -/
+/-- dalek's `from_bytes_mod_order_wide` computes the wide reduction. -/
 axiom fromBytesModOrderWide : Bytes → Scalar
 
 axiom fromBytesModOrderWide_spec (b : Bytes) (h : b.length = 64) :
