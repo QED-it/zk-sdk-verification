@@ -17,6 +17,10 @@ PIPELINE
           |                  OUT/<target>/*External_Template.lean
           |                                          <- the trusted surface
           v
+  patches/post/<Scope>/<target>/*.patch              applied with patch(1) to
+          |                                          OUT/<target>/, in sorted order;
+          |                                          one that fails aborts the run
+          v
   scripts/gap_report.py  ->  GAPS.md + summary.tsv
 
 SCOPES
@@ -62,6 +66,10 @@ LIB_DIR = "libs"
 
 # Scope and target names both become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
+
+# Post-extraction patches: POST_PATCH_DIR/<Scope>/<Target>/*.patch, applied to the
+# generated Lean before it is scanned and synced. Mirrors LIB_DIR/<Scope>/<Target>/.
+POST_PATCH_DIR = "patches/post"
 
 
 # --- environment ----------------------------------------------------------
@@ -238,6 +246,7 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 }
             )
 
+    check_post_patch_dirs(root, scope.stem, seen)
     gap_report.write_tsv(out, "targets.tsv", targets)
     gap_report.write_tsv(out, "proves.tsv", proves)
     # Which scope produced this output dir.
@@ -253,6 +262,43 @@ def parse_scope(scope: Path, out: Path, root: Path):
         ],
     )
     return targets
+
+
+# --- post-extraction patches ----------------------------------------------
+
+
+def check_post_patch_dirs(root: Path, scope: str, names: set):
+    """A patch filed under no scope or target would never apply, and never complain."""
+    scopes = {p.stem for p in scope_files(root)}
+    for p in (root / POST_PATCH_DIR).glob("*/*/*.patch"):
+        s, t = p.parent.parent.name, p.parent.name
+        if s not in scopes or (s == scope and t not in names):
+            sys.exit(f"{rel(p, root)}: no scope {s!r} with target {t!r}")
+
+
+def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[str]:
+    """Apply one target's patches, in sorted order, to the generated Lean in `dest`.
+
+    One that does not apply is our own breakage, not a translation gap: the run stops
+    rather than scan or sync an unpatched model. No Lean: nothing to patch.
+    """
+    applied = []
+    if not any(dest.glob("*.lean")):
+        return applied
+    for p in sorted((root / POST_PATCH_DIR / scope / name).glob("*.patch")):
+        # Not `git apply`: inside a repo it resolves paths against the repo root and
+        # silently skips the rest. -F0: exact context; -f -s: no prompts, quiet on success.
+        r = subprocess.run(
+            ["patch", "-p1", "-F0", "-f", "-s", "-d", str(dest), "-i", str(p)],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if r.returncode:
+            sys.exit(f"{rel(p, root)} does not apply in {dest}:\n{r.stdout}{r.stderr}")
+        applied.append(p.name)
+    return applied
 
 
 # --- running the tools ----------------------------------------------------
@@ -485,7 +531,7 @@ def main() -> int:
         print(f"{rel(fetch, root)} failed: see its output above", file=sys.stderr)
         return 1
 
-    rows, records, ran, filtered = [], {}, 0, 0
+    rows, patched, records, ran, filtered = [], [], {}, 0, 0
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -505,6 +551,10 @@ def main() -> int:
         row, note = extract_one(name, repo, crate, root, out, charon, aeneas, env)
         rows.append(row)
         ran += 1
+        applied = apply_post_patches(root, scope.stem, name, out / name)
+        patched.append({"name": name, "post_patches": ",".join(applied)})
+        if applied:
+            note += "  post: " + ", ".join(applied)
 
         # Count this target now, so the run reports as it goes.
         rec = gap_report.scan_target(out, t, row)
@@ -520,6 +570,7 @@ def main() -> int:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
+    gap_report.write_tsv(out, "patches.tsv", patched)
 
     print()
     # Records already scanned above; skipped and not-run targets are filled in there.

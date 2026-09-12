@@ -5,7 +5,7 @@ scripts/gap_report.py - summarise one extraction run.
     scripts/gap_report.py OUT_DIR
 
 Reads what scripts/extract.py left in OUT_DIR (targets.tsv, proves.tsv, run.tsv,
-scope.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
+patches.tsv, scope.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
 
     OUT_DIR/GAPS.md      the inventory, for the team (internal)
     OUT_DIR/summary.tsv  one row per target, stable and diffable
@@ -81,6 +81,7 @@ TSV_COLUMNS = {
     "targets.tsv": ["status", "repo", "crate", "name", "dest"],
     "proves.tsv": ["name", "theorem", "item"],
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
+    "patches.tsv": ["name", "post_patches"],  # comma-separated file names
     "scope.tsv": ["name", "path", "description"],
     "summary.tsv": [
         "name",
@@ -508,10 +509,27 @@ def main(out_dir=None, records=None) -> int:
         w("_None emitted - check that targets produced Lean at all._")
     w("")
 
+    w("## 7. Post-extraction patches")
+    w("")
+    w("Applied to the generated Lean before it was scanned, so the sections above")
+    w("describe the patched model. Each file under `patches/post/<scope>/<target>/`")
+    w("carries its own rationale.")
+    w("")
+    patched = {
+        r["name"]: r["post_patches"]
+        for r in read_tsv(out, "patches.tsv")
+        if r["post_patches"]
+    }
+    for name, ps in patched.items():
+        w(f"- `{name}`: " + ", ".join(f"`{p}`" for p in ps.split(",")))
+    if not patched:
+        w("_None._")
+    w("")
+
     known = {t["name"] for t in targets} | {"args"}
     stale = sorted(p.name for p in out.iterdir() if p.is_dir() and p.name not in known)
     if stale:
-        w("## 7. Stale output directories")
+        w("## 8. Stale output directories")
         w("")
         w(
             "Not in the scope file. Left in place; remove by hand or use a fresh OUT_DIR."

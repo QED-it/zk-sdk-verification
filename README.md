@@ -162,7 +162,10 @@ Generated `.lean` files are gitignored, for every scope; the hand-written
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
-- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas, then inventory what did not translate.
+- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
+  apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/<Target>/` to
+  the generated Lean (one that stops applying aborts the run), then inventory what did not
+  translate.
 - [`scopes/README.md`](scopes/README.md) - field reference for scope files.
 
 ## Extraction scopes
