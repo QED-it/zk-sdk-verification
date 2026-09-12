@@ -8,7 +8,6 @@ on it does so through this file.
 Useful reference: https://www.ietf.org/archive/id/draft-irtf-cfrg-ristretto255-00.html
 -/
 import Mathlib.Algebra.Module.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.NormNum
