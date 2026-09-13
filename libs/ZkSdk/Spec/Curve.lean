@@ -186,9 +186,6 @@ axiom scalarBytes_length (s : Scalar) : (scalarBytes s).length = 32
 /-- The bytes encode the canonical representative of the scalar. -/
 axiom scalarBytes_spec (s : Scalar) : leNat (scalarBytes s) = ZMod.val s
 
-/-- The scalar's residue class. Now the identity function, kept for readability. -/
-def toZMod (s : Scalar) : ZMod ell := s
-
 /-- `Scalar::from_canonical_bytes`. The `iff` gives both directions at once: round-trip,
     and rejection of any non-canonical (≥ ℓ) encoding. That rejection is what makes
     byte-level transcript absorption determine the scalar, so it is load-bearing for the
@@ -224,10 +221,6 @@ theorem ofNat_inj {n m : Nat} (hn : n < 2 ^ 128) (hm : m < 2 ^ 128)
 
 /-- `Scalar::from_bytes_mod_order_wide` - the mathematics, defined not assumed. -/
 def ofBytesWide (b : Bytes) : Scalar := (leNat b : ZMod ell)
-
-/-- Definitional unfolding -/
-theorem ofBytesWide_spec (b : Bytes) (_h : b.length = 64) :
-    toZMod (ofBytesWide b) = (leNat b : ZMod ell) := rfl
 
 /-- dalek's `from_bytes_mod_order_wide` computes the wide reduction. -/
 axiom fromBytesModOrderWide : Bytes → Scalar
