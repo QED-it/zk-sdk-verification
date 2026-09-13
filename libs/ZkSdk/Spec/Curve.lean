@@ -271,7 +271,9 @@ axiom optionalMultiscalarMul_some (ss : List Scalar) (ps : List Point)
     (h : ss.length = ps.length) :
     optionalMultiscalarMul ss (ps.map some) = some (msm ss ps)
 
-axiom optionalMultiscalarMul_none (ss : List Scalar) (ps : List (Option Point)) :
-    none ∈ ps → optionalMultiscalarMul ss ps = none
+/-- Carries the same length hypothesis as its siblings: the mismatched case panics in
+    dalek, so nothing here should constrain it. -/
+axiom optionalMultiscalarMul_none (ss : List Scalar) (ps : List (Option Point))
+    (h : ss.length = ps.length) : none ∈ ps → optionalMultiscalarMul ss ps = none
 
 end ZkSdk.Curve
