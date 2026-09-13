@@ -103,10 +103,17 @@ abbrev IsIdentityPoint (P : Point) : Prop := P = 0
 
 `CompressedRistretto` is a newtype over `[u8; 32]`. -/
 
-/-- `curve25519_dalek::ristretto::CompressedRistretto`. -/
+/-- `curve25519_dalek::ristretto::CompressedRistretto`. The length is a field because in
+    Rust it is a type-level fact (a `[u8; 32]`), not something a verifier checks. -/
 structure CompressedPoint where
   bytes : Bytes
+  length_eq : bytes.length = 32
 deriving DecidableEq
+
+/-- Two encodings agreeing on their bytes are equal; the length proof is irrelevant. -/
+@[ext] theorem CompressedPoint.ext {c d : CompressedPoint} (h : c.bytes = d.bytes) :
+    c = d := by
+  cases c; cases d; subst h; rfl
 
 /-- `CompressedRistretto::as_bytes`. -/
 def cpBytes (c : CompressedPoint) : Bytes := c.bytes
@@ -119,9 +126,6 @@ axiom decompress : CompressedPoint → Option Point
 
 /-- Compressing then decompressing gives the point back. This is testable. -/
 axiom decompress_compress (P : Point) : decompress (compress P) = some P
-
-/-- Encodings are 32 bytes. -/
-axiom length_compress (P : Point) : (compress P).bytes.length = 32
 
 /-- Injectivity of the encoding (useful for transcripts) -/
 theorem compress_injective : Function.Injective compress := by
@@ -144,7 +148,7 @@ theorem decompress_injective {c d : CompressedPoint} {P : Point}
   rw [← compress_decompress hc, ← compress_decompress hd]
 
 /-- `CompressedRistretto::default()` - 32 zero bytes. -/
-def compressedZero : CompressedPoint := ⟨List.replicate 32 0⟩
+def compressedZero : CompressedPoint := ⟨List.replicate 32 0, by simp⟩
 
 /-- The identity compresses to all-zero bytes -/
 axiom compress_zero : compress 0 = compressedZero
@@ -174,7 +178,16 @@ theorem ne_zero_of_not_isIdentity {c : CompressedPoint} {P : Point}
 axiom cpFromSlice : Bytes → Option CompressedPoint
 
 axiom cpFromSlice_spec (b : Bytes) (c : CompressedPoint) :
-    cpFromSlice b = some c ↔ (b.length = 32 ∧ c.bytes = b)
+    cpFromSlice b = some c ↔ c.bytes = b
+
+/-- The rejection half, now a theorem: no `CompressedPoint` holds a slice of the wrong
+    length, so `from_slice` cannot return one. -/
+theorem cpFromSlice_eq_none {b : Bytes} (h : b.length ≠ 32) : cpFromSlice b = none := by
+  cases hc : cpFromSlice b with
+  | none => rfl
+  | some c =>
+    have hb : c.bytes = b := (cpFromSlice_spec b c).mp hc
+    exact absurd (by rw [← hb]; exact c.length_eq) h
 
 /-! ## 4. Scalar encodings -/
 
