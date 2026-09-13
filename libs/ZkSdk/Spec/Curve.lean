@@ -75,8 +75,8 @@ axiom G : Point
     w.r.t. `G` is unknown; that is an `Assumption.lean` item, not an axiom here. -/
 axiom H : Point
 
-/-- Ristretto has prime order ℓ and `G` generates it: distinct scalars give distinct
-    multiples of `G`. Without this, A1.2 (binding) cannot be stated. -/
+/-- `G` has order ℓ: distinct scalars give distinct multiples. Not surjectivity - a point
+    need not be a multiple of `G`. Without this, A1.2 (binding) cannot be stated. -/
 axiom smulG_injective : Function.Injective (fun a : Scalar => a • G)
 
 /-- `H` is not the identity. Checkable by evaluating the generator, so this is a fact
@@ -191,7 +191,10 @@ theorem cpFromSlice_eq_none {b : Bytes} (h : b.length ≠ 32) : cpFromSlice b = 
 
 /-! ## 4. Scalar encodings -/
 
-/-- `Scalar::as_bytes` (32 bytes, canonical little-endian). -/
+/-- `Scalar::as_bytes` (32 bytes, canonical little-endian).
+    Note: removable, with the two specs below - now that `Scalar` is concretely
+    `ZMod ell`, this can be defined as `leBytes (ZMod.val s) 32`, once `leBytes` moves
+    here from `Spec/Transcript.lean`. -/
 axiom scalarBytes : Scalar → Bytes
 
 axiom scalarBytes_length (s : Scalar) : (scalarBytes s).length = 32
