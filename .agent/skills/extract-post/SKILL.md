@@ -29,6 +29,35 @@ equivalent.
 3. Write `patches/post/<Scope>/<Target>/<name>.patch` - heading (`Side: post`) then the diff against the control - and re-extract `--only` to confirm it applies and the function has a body.
 4. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
+## Evidence: typechecking is not an equivalence proof
+
+Same bar as [extract-pre](../extract-pre/SKILL.md), and for the same reason: the
+Lean body *claims* to be the Rust call, and nothing checks that claim for you.
+`#print axioms` shows what the body rests on, not that it is right, and the
+typecheck only shows it elaborates.
+
+Ship, in the same patch:
+
+1. A Rust test that pins the observable the Lean body claims to replay - for a
+   transcript wrapper, the `Op` sequence: labels, bytes, order, squeeze length,
+   and the error paths. It lives in the crate and runs under
+   `cargo test --locked`. Be honest about what it is: a **reference vector** a
+   reader diffs the Lean against, not an automatic check of the patch. That is
+   the "backed by differential testing against reference vectors" leg of the
+   `docs/m0.md` classification.
+2. Where the patched definition is computable, a Lean `example` / `#guard`
+   beside it pinning the same thing. This one *is* automatic.
+3. The **mutation check**: change a label byte or drop a branch in the Lean
+   body and confirm (1) or (2) catches it. Record it in the heading.
+
+Not every post-patch gets (2): a body that bottoms out in an opaque merlin or
+dalek call is not computable, so the Lean cannot check itself. Then (1) is a
+reference vector checked **by eye**, and the mutation check is manual. Say that
+in the heading rather than letting `Tests:` imply the suite binds the Lean.
+
+A post-patch whose observable cannot be *stated* at all is a `hand-model`, not a
+`replay`. Say so and get the user's approval.
+
 ## Too strong - refuse
 
 Refuse if any of:

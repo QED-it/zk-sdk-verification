@@ -70,10 +70,19 @@ Why not the other side: <pre: why this rewrite belongs on the preferred side
   (same ops, in-crate, upstreamable). post: the Rust tries and why they were
   too-strong - this is the field that justifies leaving pre>
 Tests: cargo test --locked in <crate> (N passed, 0 failed)
+  new: <tests added for the rewritten item: branches, one pass, one fail>
+  mutation: <what you broke on purpose> -> <which of those failed>
   failures: <name: reason>     # omit if zero
 Upstreamable: yes | no
 Axioms: unchanged | <what>
 ```
+
+`new` and `mutation` are not optional: the crate's suite predates the patch, so
+nothing in it was chosen to tell the original and the replacement apart. See
+[extract-pre](../extract-pre/SKILL.md#evidence-the-suite-is-not-an-equivalence-proof)
+and [extract-post](../extract-post/SKILL.md#evidence-typechecking-is-not-an-equivalence-proof).
+If the item has no branches and no failure mode, write that instead of
+manufacturing a case.
 
 `Error` and `Why not the other side` may wrap a few lines when the evidence
 needs it. On post, that includes the type mismatch and the `const` / `static`

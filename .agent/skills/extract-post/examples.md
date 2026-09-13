@@ -32,6 +32,12 @@ Why not the other side: merlin's label parameter is &'static [u8], and 'static s
   `static: &[u8]` both still produce &'_ at the call site. The only remaining Rust moves are
   patching merlin or reimplementing it in-crate, both forbidden.
 Tests: cargo test --locked in zk-sdk (N passed, 0 failed)
+  new: transcript_pubkey_sep_ops - pins Append("dom-sep", "pubkey-proof") as the only
+    op this wrapper performs. No branches and no failure mode, so no negative case.
+  mutation: changed the Lean body's label to b"dom-sep2". Caught by eye against the
+    test above, NOT automatically: the body bottoms out in opaque
+    merlin::Transcript::append_message, so it is not computable and no Lean #guard
+    can bind it. The reference vector is the record; the check is a reader's.
 Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript::append_message)
 ```
