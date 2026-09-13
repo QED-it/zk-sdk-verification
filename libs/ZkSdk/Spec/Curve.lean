@@ -9,6 +9,8 @@ Useful reference: https://www.ietf.org/archive/id/draft-irtf-cfrg-ristretto255-0
 -/
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Data.ZMod.Basic
+-- `ZMod.instField`; `ZMod.Basic` alone leaves `Scalar` a `CommRing`.
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.NormNum
 
