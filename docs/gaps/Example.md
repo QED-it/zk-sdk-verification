@@ -53,3 +53,11 @@ not translate.
 
 **Total: 2 external item(s).**
 
+## 7. Post-extraction patches
+
+Applied to the generated Lean before it was scanned, so the sections above
+describe the patched model. Each file under `patches/post/<scope>/<target>/`
+carries its own rationale.
+
+_None._
+
