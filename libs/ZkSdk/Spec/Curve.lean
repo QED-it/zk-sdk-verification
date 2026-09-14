@@ -9,6 +9,8 @@ Useful reference: https://www.ietf.org/archive/id/draft-irtf-cfrg-ristretto255-0
 -/
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Data.ZMod.Basic
+-- `ZMod.instField`; `ZMod.Basic` alone leaves `Scalar` a `CommRing`.
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.NormNum
 
@@ -75,8 +77,8 @@ axiom G : Point
     w.r.t. `G` is unknown; that is an `Assumption.lean` item, not an axiom here. -/
 axiom H : Point
 
-/-- Ristretto has prime order ℓ and `G` generates it: distinct scalars give distinct
-    multiples of `G`. Without this, A1.2 (binding) cannot be stated. -/
+/-- `G` has order ℓ: distinct scalars give distinct multiples. Not surjectivity - a point
+    need not be a multiple of `G`. Without this, A1.2 (binding) cannot be stated. -/
 axiom smulG_injective : Function.Injective (fun a : Scalar => a • G)
 
 /-- `H` is not the identity. Checkable by evaluating the generator, so this is a fact
@@ -103,10 +105,17 @@ abbrev IsIdentityPoint (P : Point) : Prop := P = 0
 
 `CompressedRistretto` is a newtype over `[u8; 32]`. -/
 
-/-- `curve25519_dalek::ristretto::CompressedRistretto`. -/
+/-- `curve25519_dalek::ristretto::CompressedRistretto`. The length is a field because in
+    Rust it is a type-level fact (a `[u8; 32]`), not something a verifier checks. -/
 structure CompressedPoint where
   bytes : Bytes
+  length_eq : bytes.length = 32
 deriving DecidableEq
+
+/-- Two encodings agreeing on their bytes are equal; the length proof is irrelevant. -/
+@[ext] theorem CompressedPoint.ext {c d : CompressedPoint} (h : c.bytes = d.bytes) :
+    c = d := by
+  cases c; cases d; subst h; rfl
 
 /-- `CompressedRistretto::as_bytes`. -/
 def cpBytes (c : CompressedPoint) : Bytes := c.bytes
@@ -119,9 +128,6 @@ axiom decompress : CompressedPoint → Option Point
 
 /-- Compressing then decompressing gives the point back. This is testable. -/
 axiom decompress_compress (P : Point) : decompress (compress P) = some P
-
-/-- Encodings are 32 bytes. -/
-axiom length_compress (P : Point) : (compress P).bytes.length = 32
 
 /-- Injectivity of the encoding (useful for transcripts) -/
 theorem compress_injective : Function.Injective compress := by
@@ -144,7 +150,7 @@ theorem decompress_injective {c d : CompressedPoint} {P : Point}
   rw [← compress_decompress hc, ← compress_decompress hd]
 
 /-- `CompressedRistretto::default()` - 32 zero bytes. -/
-def compressedZero : CompressedPoint := ⟨List.replicate 32 0⟩
+def compressedZero : CompressedPoint := ⟨List.replicate 32 0, by simp⟩
 
 /-- The identity compresses to all-zero bytes -/
 axiom compress_zero : compress 0 = compressedZero
@@ -174,20 +180,29 @@ theorem ne_zero_of_not_isIdentity {c : CompressedPoint} {P : Point}
 axiom cpFromSlice : Bytes → Option CompressedPoint
 
 axiom cpFromSlice_spec (b : Bytes) (c : CompressedPoint) :
-    cpFromSlice b = some c ↔ (b.length = 32 ∧ c.bytes = b)
+    cpFromSlice b = some c ↔ c.bytes = b
+
+/-- The rejection half, now a theorem: no `CompressedPoint` holds a slice of the wrong
+    length, so `from_slice` cannot return one. -/
+theorem cpFromSlice_eq_none {b : Bytes} (h : b.length ≠ 32) : cpFromSlice b = none := by
+  cases hc : cpFromSlice b with
+  | none => rfl
+  | some c =>
+    have hb : c.bytes = b := (cpFromSlice_spec b c).mp hc
+    exact absurd (by rw [← hb]; exact c.length_eq) h
 
 /-! ## 4. Scalar encodings -/
 
-/-- `Scalar::as_bytes` (32 bytes, canonical little-endian). -/
+/-- `Scalar::as_bytes` (32 bytes, canonical little-endian).
+    Note: removable, with the two specs below - now that `Scalar` is concretely
+    `ZMod ell`, this can be defined as `leBytes (ZMod.val s) 32`, once `leBytes` moves
+    here from `Spec/Transcript.lean`. -/
 axiom scalarBytes : Scalar → Bytes
 
 axiom scalarBytes_length (s : Scalar) : (scalarBytes s).length = 32
 
 /-- The bytes encode the canonical representative of the scalar. -/
 axiom scalarBytes_spec (s : Scalar) : leNat (scalarBytes s) = ZMod.val s
-
-/-- The scalar's residue class. Now the identity function, kept for readability. -/
-def toZMod (s : Scalar) : ZMod ell := s
 
 /-- `Scalar::from_canonical_bytes`. The `iff` gives both directions at once: round-trip,
     and rejection of any non-canonical (≥ ℓ) encoding. That rejection is what makes
@@ -224,10 +239,6 @@ theorem ofNat_inj {n m : Nat} (hn : n < 2 ^ 128) (hm : m < 2 ^ 128)
 
 /-- `Scalar::from_bytes_mod_order_wide` - the mathematics, defined not assumed. -/
 def ofBytesWide (b : Bytes) : Scalar := (leNat b : ZMod ell)
-
-/-- Definitional unfolding -/
-theorem ofBytesWide_spec (b : Bytes) (_h : b.length = 64) :
-    toZMod (ofBytesWide b) = (leNat b : ZMod ell) := rfl
 
 /-- dalek's `from_bytes_mod_order_wide` computes the wide reduction. -/
 axiom fromBytesModOrderWide : Bytes → Scalar
@@ -271,7 +282,9 @@ axiom optionalMultiscalarMul_some (ss : List Scalar) (ps : List Point)
     (h : ss.length = ps.length) :
     optionalMultiscalarMul ss (ps.map some) = some (msm ss ps)
 
-axiom optionalMultiscalarMul_none (ss : List Scalar) (ps : List (Option Point)) :
-    none ∈ ps → optionalMultiscalarMul ss ps = none
+/-- Carries the same length hypothesis as its siblings: the mismatched case panics in
+    dalek, so nothing here should constrain it. -/
+axiom optionalMultiscalarMul_none (ss : List Scalar) (ps : List (Option Point))
+    (h : ss.length = ps.length) : none ∈ ps → optionalMultiscalarMul ss ps = none
 
 end ZkSdk.Curve
