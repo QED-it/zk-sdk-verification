@@ -1,0 +1,38 @@
+# Commands
+
+Always `--only` the target. Always pass the same `OUT_ROOT` (use `extractions`).
+
+```sh
+python scripts/extract.py --scope ZkSdk --only Transcript extractions
+```
+
+Edit `vendor/<repo>/...` only after `scripts/fetch-repos.sh` (extract.py runs this).
+
+```sh
+# in the crate, e.g. vendor/zk-elgamal-proof/zk-sdk
+cargo test --locked
+```
+
+Zero failures required unless the heading documents each failure and why it is unavoidable.
+
+Copy each file you are about to edit aside first; that copy is what you diff against.
+`fetch-repos.sh` has already applied the committed pre-patches to the checkout, so a diff
+taken this way contains only your delta.
+
+```sh
+R=vendor/zk-elgamal-proof; F=zk-sdk/src/range_proof/mod.rs
+mkdir -p extractions/.control/$(dirname $F) && cp $R/$F extractions/.control/$F
+# edit $R/$F
+P=patches/pre/zk-elgamal-proof/<sorts-after-existing>.patch
+# heading first, then the diff appended below it
+diff -u -L a/$F -L b/$F extractions/.control/$F $R/$F >> $P
+```
+
+`-L` labels the sides so the result applies at `-p1`, which is how `fetch-repos.sh` applies
+it (`patch -p1 -d vendor/<repo>`). Several files: append one diff per file.
+
+Names: `[a-z0-9][a-z0-9._-]*`, lexicographic; patches apply in sorted order, so a new one
+must sort after the existing ones if it builds on them.
+
+Re-extract so `fetch-repos.sh` applies the new pre-patch. It dry-runs first: a patch broken
+by upstream drift fails the run rather than half-patching a checkout that outlives it.
