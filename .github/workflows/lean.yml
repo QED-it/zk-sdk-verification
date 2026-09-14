@@ -95,6 +95,7 @@ jobs:
       # Exact tag: astral-sh stopped publishing floating major tags after v7.
       - uses: astral-sh/setup-uv@v10.1.0
 
-      # Pinned: with no ruff config checked in, the rule set is ruff's default, which drifts.
+      # Rules, line length and target version come from ruff.toml, whose required-version
+      # must name the version pinned here.
       - name: Lint Python scripts
-        run: uvx ruff@0.16.7 check --target-version py311 scripts/
+        run: uvx ruff@0.16.7 check scripts/

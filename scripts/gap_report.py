@@ -201,7 +201,7 @@ def read_tsv(out: Path, name: str):
     cols = TSV_COLUMNS[name]
     if rows and rows[0] == cols:
         rows = rows[1:]
-    return [dict(zip(cols, r)) for r in rows]
+    return [dict(zip(cols, r, strict=True)) for r in rows]
 
 
 def scan_target(out: Path, target: dict, run: dict) -> dict:

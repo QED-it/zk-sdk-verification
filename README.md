@@ -127,6 +127,8 @@ Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the
 `vendor/aeneas` checkout that step 1 fetches. Run them in order.
 
+Editing `scripts/`? Lint it as CI does: `uvx ruff@0.16.7 check scripts/` (config: [`ruff.toml`](ruff.toml)).
+
 ## Layout
 
 This repository's structure follows conventions established by our Rust -> Lean extraction

@@ -13,11 +13,11 @@ Never add a `Co-Authored-By` trailer or any Claude/AI attribution to commits or 
 
 ## Python scripts
 
-`scripts/*.py` have no dependencies beyond the stdlib, and no lint config is checked in.
-After heavy edits to them, optionally lint with ruff - via `uvx`, so nothing is installed:
+`scripts/*.py` have no dependencies beyond the stdlib. Lint config is `ruff.toml`; CI runs the
+same check. After heavy edits, lint with ruff - via `uvx`, so nothing is installed:
 
 ```sh
-uvx ruff check --target-version py311 scripts/
+uvx ruff@0.16.7 check scripts/
 ```
 
 ## Documentation
