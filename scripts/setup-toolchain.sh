@@ -2,7 +2,7 @@
 # Build the Charon + Aeneas verification toolchain from the commits pinned in repos.lock.
 # Reproducibility comes from pinned inputs, all committed:
 #   - source commits ............ repos.lock (fetched shallow by fetch-repos.sh, which verifies
-#                                 each checkout is at its pinned commit and applies patches/)
+#                                 each checkout is at its pinned commit and applies patches/pre/)
 #   - crate graphs .............. upstream Cargo.locks (+ the patch delta), enforced by the
 #                                 extract scripts passing --locked to cargo
 #   - Lean version .............. lean-toolchain (== Aeneas backends/lean, v4.31.0)
