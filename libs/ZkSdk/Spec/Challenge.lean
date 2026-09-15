@@ -12,10 +12,10 @@ import Mathlib.SetTheory.Cardinal.Finite
 namespace ZkSdk.Transcript
 
 /-- A1.8, the squeezed scalar's value: the 64 challenge bytes, little-endian, reduced
-    mod `ℓ`. Free from the interface contracts. -/
+    mod `ℓ`. Definitional now that `Scalar` is `ZMod ℓ` and `ofBytesWide` is a definition;
+    the code-agreement half is `Curve.fromBytesModOrderWide_spec`. -/
 theorem challengeScalar_spec (t : State) (l : Label) :
-    Curve.toZMod (challengeScalar t l).2 = (leNat (challengeOf t l) : ZMod Curve.ell) :=
-  Curve.ofBytesWide_spec _ (challengeOf_length t l)
+    (challengeScalar t l).2 = (leNat (challengeOf t l) : ZMod Curve.ell) := rfl
 
 /-- A1.8, equidistribution of the wide reduction: every residue mod `ℓ` has `⌊2^512/ℓ⌋`
     or `⌈2^512/ℓ⌉` preimages among the `2^512` inputs. Counting argument; stub. -/

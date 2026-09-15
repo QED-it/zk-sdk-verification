@@ -88,7 +88,7 @@ theorem validateAndAppendPoint'_eq (t : State) (label : String) (p : Point) :
       if p = 0 then none else some (appendPoint' t label p) := by
   unfold validateAndAppendPoint' appendPoint' validateAndAppendPoint
   by_cases h : p = 0
-  · simp [h, isIdentity]
+  · simp [h, isIdentity, compress_zero]
   · simp [h, (not_congr (isIdentity_compress p)).mpr h]
 
 end ZkSdk.Sigma
