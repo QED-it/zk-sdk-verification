@@ -43,7 +43,7 @@ def check (P : Point) (ct : Ciphertext) (pf : Proof) (c w : Scalar) : Point :=
 
 /-- Transcript state `c` is squeezed from: context, domain separator, `Y_P`, `Y_D`. -/
 def stateC (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) : State :=
-  appendPoint' (appendPoint' (zeroCiphertextDomSep
+  appendPoint' (appendPoint' (zeroCiphertextSep
     (absorbCiphertext (absorbPoint t "pubkey" P) "ciphertext" ct)) "Y_P" Y_P) "Y_D" Y_D
 
 def challengeC (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) : Scalar :=
@@ -56,7 +56,7 @@ def challengeW (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) (z : 
 /-- `ZeroCiphertextProof::verify`, in the Rust order; returns the advanced transcript. -/
 def verify (t : State) (P : Point) (ct : Ciphertext) (pf : Proof) : Except Error State :=
   if P = 0 ∨ ct.commitment = 0 ∨ ct.handle = 0 then .error .identityPoint else
-  let t := zeroCiphertextDomSep (absorbCiphertext (absorbPoint t "pubkey" P) "ciphertext" ct)
+  let t := zeroCiphertextSep (absorbCiphertext (absorbPoint t "pubkey" P) "ciphertext" ct)
   match validateAndAppendPoint' t "Y_P" pf.Y_P with
   | none => .error .transcript
   | some t =>
@@ -72,7 +72,7 @@ def prove (t : State) (P : Point) (s : Scalar) (ct : Ciphertext) (y : Scalar) : 
 def wireState (t : State) (pubkeyBytes ctBytes ypBytes ydBytes zBytes : Bytes) : State :=
   absorbBytes t "pubkey" pubkeyBytes
   |> (absorbBytes · "ciphertext" ctBytes)
-  |> zeroCiphertextDomSep
+  |> zeroCiphertextSep
   |> (absorbBytes · "Y_P" ypBytes)
   |> (absorbBytes · "Y_D" ydBytes)
   |> (recordChallenge · "c")

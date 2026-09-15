@@ -33,13 +33,13 @@ def check (P : Point) (pf : Proof) (c : Scalar) : Point := pf.z • H - c • P 
 
 /-- Transcript state `c` is squeezed from: context, domain separator, `Y`. -/
 def stateC (t : State) (P Y : Point) : State :=
-  appendPoint' (pubkeyDomSep (absorbPoint t "pubkey" P)) "Y" Y
+  appendPoint' (pubkeySep (absorbPoint t "pubkey" P)) "Y" Y
 
 def challengeC (t : State) (P Y : Point) : Scalar := (challengeScalar' (stateC t P Y) "c").2
 
 /-- `PubkeyValidityProof::verify`, in the Rust order; returns the advanced transcript. -/
 def verify (t : State) (P : Point) (pf : Proof) : Except Error State :=
-  let t := pubkeyDomSep (absorbPoint t "pubkey" P)
+  let t := pubkeySep (absorbPoint t "pubkey" P)
   if P = 0 then .error .identityPoint else
   match validateAndAppendPoint' t "Y" pf.Y with
   | none => .error .transcript
@@ -54,7 +54,7 @@ def prove (t : State) (P : Point) (s y : Scalar) : Proof :=
 /-- The absorbed sequence over the input encodings; what the harness runs. -/
 def wireState (t : State) (pubkeyBytes yBytes : Bytes) : State :=
   absorbBytes t "pubkey" pubkeyBytes
-  |> pubkeyDomSep
+  |> pubkeySep
   |> (absorbBytes · "Y" yBytes)
   |> (recordChallenge · "c")
 
