@@ -10,7 +10,7 @@ Hard blockers (no usable model): `aborted`, `no-lean`, `no-llbc`, `stub`.
 
 | Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `PedersenSlice` | 0.0M | 3 | 0 | 0 | 0 | 0 | 2 | clean |
+| `PedersenSlice` | 0.1M | 3 | 0 | 0 | 0 | 0 | 2 | clean |
 
 ## 2. Theorem coverage
 
@@ -52,4 +52,12 @@ not translate.
   - needed by: `PedersenSlice`
 
 **Total: 2 external item(s).**
+
+## 7. Post-extraction patches
+
+Applied to the generated Lean before it was scanned, so the sections above
+describe the patched model. Each file under `patches/post/<scope>/<target>/`
+carries its own rationale.
+
+_None._
 

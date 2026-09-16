@@ -127,6 +127,8 @@ Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the
 `vendor/aeneas` checkout that step 1 fetches. Run them in order.
 
+Editing `scripts/`? Lint it as CI does: `uvx ruff@0.16.7 check scripts/` (config: [`ruff.toml`](ruff.toml)).
+
 ## Layout
 
 This repository's structure follows conventions established by our Rust -> Lean extraction
@@ -156,12 +158,17 @@ Generated `.lean` files are gitignored, for every scope; the hand-written
 - [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - commit-pinned, shallow checkouts
   of the source under verification (`zk-elgamal-proof`) and the verification toolchain
   (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
-  [`patches/`](patches/) over each checkout - one file per gap, committed, applied in sorted
-  order; an M0 deliverable, so a patch that stops applying is a build failure, not a drift.
+  [`patches/pre/`](patches/pre/) over each checkout - the pre-extraction patches, one file per
+  gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
+  a build failure, not a drift. `--locked` (as for cargo) still patches but never re-fetches:
+  a checkout off its pin is an error. `scripts/extract.py` runs it that way first.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
-- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas, then inventory what did not translate.
+- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
+  apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/<Target>/` to
+  the generated Lean (one that stops applying aborts the run), then inventory what did not
+  translate.
 - [`scopes/README.md`](scopes/README.md) - field reference for scope files.
 
 ## Extraction scopes

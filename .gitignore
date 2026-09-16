@@ -10,6 +10,9 @@
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
+# ruff's cache
+.ruff_cache/
+
 # Aeneas-generated model files, for every scope: extract.py syncs these four names into
 # libs/<Scope>/<Target>/ (scripts/gap_report.py GENERATED), and lakefile.toml globs each
 # scope's whole subtree, so an unignored one would be built. Regenerate with

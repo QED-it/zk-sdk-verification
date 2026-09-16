@@ -5,7 +5,7 @@ scripts/gap_report.py - summarise one extraction run.
     scripts/gap_report.py OUT_DIR
 
 Reads what scripts/extract.py left in OUT_DIR (targets.tsv, proves.tsv, run.tsv,
-scope.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
+patches.tsv, scope.tsv, charon-*.log, aeneas-*.log, <target>/*.lean) and writes:
 
     OUT_DIR/GAPS.md      the inventory, for the team (internal)
     OUT_DIR/summary.tsv  one row per target, stable and diffable
@@ -81,6 +81,7 @@ TSV_COLUMNS = {
     "targets.tsv": ["status", "repo", "crate", "name", "dest"],
     "proves.tsv": ["name", "theorem", "item"],
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
+    "patches.tsv": ["name", "post_patches"],  # comma-separated file names
     "scope.tsv": ["name", "path", "description"],
     "summary.tsv": [
         "name",
@@ -102,8 +103,10 @@ FLAT = str.maketrans({"\t": " ", "\n": " ", "\r": " "})
 # Aeneas' logs have tons of ANSI escapes e.g. `[[91mError[39m]`
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
-# Charon reports rustc-style, the optional bracket is the error code.
+# Charon reports rustc-style, the optional bracket is the error code. Its own diagnostics
+# are followed by a location line; an `error:` quoted from a subprocess's stderr is not.
 CHARON_ERR = re.compile(r"^error(\[[A-Z0-9]+\])?:")
+CHARON_LOC = re.compile(r"^\s*--> ")
 
 # Aeneas dies with an OCaml exception and no [Error] marker.
 CRASH = re.compile(r"^Uncaught exception|^\s*\((?:Invalid_argument|Failure|Not_found)")
@@ -163,6 +166,19 @@ def read_log(path: Path):
     return re.split(r"[\r\n]+", ANSI.sub("", txt))
 
 
+def charon_own_errors(lines):
+    """Charon's errors, minus the ones it quoted from a failed subprocess's stderr.
+
+    Also drops Charon's rare unspanned errors, which still reach the report via its rc.
+    """
+    return [
+        ln
+        for i, ln in enumerate(lines)
+        if CHARON_ERR.match(ln)
+        and CHARON_LOC.match(next((x for x in lines[i + 1 :] if x.strip()), ""))
+    ]
+
+
 def crash_summary(lines):
     """The OCaml exception Aeneas died on, as one line. Empty if it did not."""
     for i, ln in enumerate(lines):
@@ -200,7 +216,7 @@ def read_tsv(out: Path, name: str):
     cols = TSV_COLUMNS[name]
     if rows and rows[0] == cols:
         rows = rows[1:]
-    return [dict(zip(cols, r)) for r in rows]
+    return [dict(zip(cols, r, strict=True)) for r in rows]
 
 
 def scan_target(out: Path, target: dict, run: dict) -> dict:
@@ -219,9 +235,7 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         if not f.endswith("External_Template.lean"):
             n_sorry += len(SORRY.findall((dest / f).read_text(errors="replace")))
 
-    charon_errors = [
-        ln for ln in read_log(out / f"charon-{name}.log") if CHARON_ERR.match(ln)
-    ]
+    charon_errors = charon_own_errors(read_log(out / f"charon-{name}.log"))
 
     # Aeneas ran only if Charon left an llbc; without one the log is an earlier run's.
     aeneas_lines = read_log(out / f"aeneas-{name}.log") if llbc.exists() else []
@@ -508,10 +522,27 @@ def main(out_dir=None, records=None) -> int:
         w("_None emitted - check that targets produced Lean at all._")
     w("")
 
+    w("## 7. Post-extraction patches")
+    w("")
+    w("Applied to the generated Lean before it was scanned, so the sections above")
+    w("describe the patched model. Each file under `patches/post/<scope>/<target>/`")
+    w("carries its own rationale.")
+    w("")
+    patched = {
+        r["name"]: r["post_patches"]
+        for r in read_tsv(out, "patches.tsv")
+        if r["post_patches"]
+    }
+    for name, ps in patched.items():
+        w(f"- `{name}`: " + ", ".join(f"`{p}`" for p in ps.split(",")))
+    if not patched:
+        w("_None._")
+    w("")
+
     known = {t["name"] for t in targets} | {"args"}
     stale = sorted(p.name for p in out.iterdir() if p.is_dir() and p.name not in known)
     if stale:
-        w("## 7. Stale output directories")
+        w("## 8. Stale output directories")
         w("")
         w(
             "Not in the scope file. Left in place; remove by hand or use a fresh OUT_DIR."

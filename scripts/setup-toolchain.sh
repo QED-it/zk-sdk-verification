@@ -2,11 +2,12 @@
 # Build the Charon + Aeneas verification toolchain from the commits pinned in repos.lock.
 # Reproducibility comes from pinned inputs, all committed:
 #   - source commits ............ repos.lock (fetched shallow by fetch-repos.sh, which verifies
-#                                 each checkout is at its pinned commit and applies patches/)
+#                                 each checkout is at its pinned commit and applies patches/pre/)
 #   - crate graphs .............. upstream Cargo.locks (+ the patch delta), enforced by the
 #                                 extract scripts passing --locked to cargo
 #   - Lean version .............. lean-toolchain (== Aeneas backends/lean, v4.31.0)
-#   - Charon's Rust nightly ..... vendor/charon/rust-toolchain.toml (auto-installed by rustup)
+#   - Charon's Rust nightly ..... vendor/charon/rust-toolchain (no .toml; it is the name
+#                                 Charon itself reads, auto-installed by rustup)
 #   - Aeneas's OCaml deps ....... exact versions below, resolved against the OPAM_REPO_SHA
 #                                 commit of opam-repository (the whole universe is pinned)
 #

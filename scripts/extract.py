@@ -7,6 +7,9 @@ Charon + Aeneas, and regenerate the translation-gap inventory.
 
 PIPELINE
 --------
+  repos.lock                        vendor/ must be at its pins (fetch-repos.sh --locked:
+          |                         patches/pre/ re-applied, nothing re-fetched)
+          v
   scopes/<Scope>.toml               the source of truth for WHAT is translated
           |
           v  (parsed once, into per-target argument files)
@@ -16,6 +19,10 @@ PIPELINE
   Aeneas -backend lean   ->  OUT/<target>/*.lean     pure functional model
           |                  OUT/<target>/*External_Template.lean
           |                                          <- the trusted surface
+          v
+  patches/post/<Scope>/<target>/*.patch              applied with patch(1) to
+          |                                          OUT/<target>/, in sorted order;
+          |                                          one that fails aborts the run
           v
   scripts/gap_report.py  ->  GAPS.md + summary.tsv
 
@@ -63,6 +70,10 @@ LIB_DIR = "libs"
 # Scope and target names both become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
+# Post-extraction patches: POST_PATCH_DIR/<Scope>/<Target>/*.patch, applied to the
+# generated Lean before it is scanned and synced. Mirrors LIB_DIR/<Scope>/<Target>/.
+POST_PATCH_DIR = "patches/post"
+
 
 # --- environment ----------------------------------------------------------
 
@@ -70,9 +81,11 @@ MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 def build_env() -> dict:
     """PATH for the pinned nightly and Lean, plus the opam switch Aeneas needs."""
     env = dict(os.environ)
+    # Shims first, as in setup-toolchain.sh: Charon shells out to a bare `cargo`, and a
+    # Homebrew one is stable and ignores the RUSTUP_TOOLCHAIN Charon set.
     parts = [str(Path.home() / ".cargo/bin"), str(Path.home() / ".elan/bin")]
     if sys.platform == "darwin" and shutil.which("brew"):
-        # Homebrew's bin is absent from a non-login shell's PATH.
+        # Absent from a non-login shell's PATH; appended so it cannot shadow the shims.
         try:
             prefix = subprocess.run(
                 ["brew", "--prefix"],
@@ -82,7 +95,7 @@ def build_env() -> dict:
                 check=False,
             ).stdout.strip()
             if prefix:
-                parts.insert(0, str(Path(prefix) / "bin"))
+                parts.append(str(Path(prefix) / "bin"))
         except (OSError, subprocess.SubprocessError):
             pass
     env["PATH"] = os.pathsep.join(parts + [env.get("PATH", "")])
@@ -175,12 +188,19 @@ def list_scopes(root: Path) -> int:
 # --- one scope file -------------------------------------------------------
 
 
+def lock_names(root: Path) -> set:
+    """Repo names pinned in repos.lock (`name url sha` lines, `#` comments)."""
+    lines = (root / "repos.lock").read_text().splitlines()
+    return {ln.split()[0] for ln in lines if ln.strip() and not ln.startswith("#")}
+
+
 def parse_scope(scope: Path, out: Path, root: Path):
     """One scope file -> per-target argument files, targets.tsv, proves.tsv, scope.tsv."""
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
     (out / "args").mkdir(parents=True, exist_ok=True)
     targets, proves, seen = [], [], set()
+    pinned = lock_names(root)
 
     for t in data.get("target", []):
         name = t.get("name", "")
@@ -200,6 +220,9 @@ def parse_scope(scope: Path, out: Path, root: Path):
         for k in ("repo", "crate"):
             if k not in t:
                 sys.exit(f"{scope.name} [{name}]: missing key {k!r}")
+        # Extraction reads vendor/<repo>/, so an unpinned one is unpinned source.
+        if t["repo"] not in pinned:
+            sys.exit(f"{scope.name} [{name}]: repo {t['repo']!r} is not in repos.lock")
 
         args = []
         for p in t.get("start_from", []):
@@ -238,6 +261,7 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 }
             )
 
+    check_post_patch_dirs(root, scope.stem, seen)
     gap_report.write_tsv(out, "targets.tsv", targets)
     gap_report.write_tsv(out, "proves.tsv", proves)
     # Which scope produced this output dir.
@@ -253,6 +277,46 @@ def parse_scope(scope: Path, out: Path, root: Path):
         ],
     )
     return targets
+
+
+# --- post-extraction patches ----------------------------------------------
+
+
+def check_post_patch_dirs(root: Path, scope: str, names: set):
+    """A misfiled patch would never apply, and never complain."""
+    base = root / POST_PATCH_DIR
+    scopes = {p.stem for p in scope_files(root)}
+    for p in base.rglob("*.patch"):
+        s, t = p.parent.parent, p.parent  # <Scope>/<Target>/*.patch
+        if s.parent != base or s.name not in scopes:
+            sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/<scope>/<target>/*.patch")
+        if s.name == scope and t.name not in names:
+            sys.exit(f"{rel(p, root)}: no target {t.name!r} in {scope}")
+
+
+def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[str]:
+    """Apply one target's patches, in sorted order, to the generated Lean in `dest`.
+
+    One that does not apply is our own breakage, not a translation gap: the run stops
+    rather than scan or sync an unpatched model. No Lean: nothing to patch.
+    """
+    applied = []
+    if not any(dest.glob("*.lean")):
+        return applied
+    for p in sorted((root / POST_PATCH_DIR / scope / name).glob("*.patch")):
+        # Not `git apply`: inside a repo it resolves paths against the repo root and
+        # silently skips the rest. -F0: exact context; -f -s: no prompts, quiet on success.
+        r = subprocess.run(
+            ["patch", "-p1", "-F0", "-f", "-s", "-d", str(dest), "-i", str(p)],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if r.returncode:
+            sys.exit(f"{rel(p, root)} does not apply in {dest}:\n{r.stdout}{r.stderr}")
+        applied.append(p.name)
+    return applied
 
 
 # --- running the tools ----------------------------------------------------
@@ -297,8 +361,9 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
     args = [a for a in (out / "args" / f"{name}.txt").read_text().split("\n") if a]
 
     # `-- --locked`: the crate graph must resolve exactly as the committed Cargo.lock.
+    # `--sysroot=default`: skip Charon's full-MIR sysroot; std is opaque in every scope.
     crc, csec = run_tool(
-        [str(charon), "cargo", "--preset=aeneas"]
+        [str(charon), "cargo", "--preset=aeneas", "--sysroot=default"]
         + args
         + ["--dest-file", str(llbc), "--", "--locked"],
         out / f"charon-{name}.log",
@@ -472,6 +537,13 @@ def main() -> int:
         )
         return 0
 
+    # --locked: re-apply patches/pre/, but a checkout off its pin stops the run. A
+    # re-fetch here would swap the source mid-run and wipe the binaries checked below.
+    repos = sorted({t["repo"] for t in targets} | {"charon", "aeneas"})
+    fetch = root / "scripts/fetch-repos.sh"
+    if subprocess.run([str(fetch), "--locked", *repos], check=False).returncode:
+        return 1
+
     charon = root / "vendor/charon/bin/charon"
     aeneas = root / "vendor/aeneas/bin/aeneas"
     for p in (charon, aeneas):
@@ -480,12 +552,8 @@ def main() -> int:
             return 1
 
     env = build_env()
-    fetch = root / "scripts/fetch-repos.sh"
-    if subprocess.run([str(fetch)], env=env, check=False).returncode:
-        print(f"{rel(fetch, root)} failed: see its output above", file=sys.stderr)
-        return 1
 
-    rows, records, ran, filtered = [], {}, 0, 0
+    rows, patched, records, ran, filtered = [], [], {}, 0, 0
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -505,6 +573,10 @@ def main() -> int:
         row, note = extract_one(name, repo, crate, root, out, charon, aeneas, env)
         rows.append(row)
         ran += 1
+        applied = apply_post_patches(root, scope.stem, name, out / name)
+        patched.append({"name": name, "post_patches": ",".join(applied)})
+        if applied:
+            note += "  post: " + ", ".join(applied)
 
         # Count this target now, so the run reports as it goes.
         rec = gap_report.scan_target(out, t, row)
@@ -520,6 +592,7 @@ def main() -> int:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
+    gap_report.write_tsv(out, "patches.tsv", patched)
 
     print()
     # Records already scanned above; skipped and not-run targets are filled in there.

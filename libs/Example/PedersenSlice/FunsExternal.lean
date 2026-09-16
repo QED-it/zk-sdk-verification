@@ -60,6 +60,6 @@ def merlin.transcript.Transcript.challenge_bytes
     (t : merlin.transcript.Transcript) (label dest : Slice Std.U8) :
     Result (merlin.transcript.Transcript × Slice Std.U8) :=
   let out := ZkSdk.Transcript.squeeze t (bytesOf label)
-  ok (out.1, ⟨ (out.2.map u8).take dest.val.length, by
+  ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by
     simp only [List.length_take, List.length_map]
-    exact le_trans (Nat.min_le_left _ _) dest.property ⟩)
+    exact le_trans (Nat.min_le_left _ _) dest.property))

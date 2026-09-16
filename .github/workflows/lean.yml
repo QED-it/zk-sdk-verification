@@ -29,7 +29,7 @@ jobs:
           done
 
       # aeneas is the lake path dep `lake build` needs. zk-elgamal-proof is fetched for
-      # its patches/: fetch-repos.sh applies them, so upstream drift that breaks a patch
+      # its patches/pre/: fetch-repos.sh applies them, so upstream drift that breaks a patch
       # fails here rather than at the next extraction. No later step reads the checkout.
       - name: Fetch pinned sources
         run: ./scripts/fetch-repos.sh aeneas zk-elgamal-proof
@@ -85,3 +85,17 @@ jobs:
             echo 'error: native_decide is forbidden in Lean sources' >&2
             exit 1
           fi
+
+  # Separate job: a lint nit should not hide behind the ~30m Lean build.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      # Exact tag: astral-sh stopped publishing floating major tags after v7.
+      - uses: astral-sh/setup-uv@v10.1.0
+
+      # Rules, line length and target version come from ruff.toml, whose required-version
+      # must name the version pinned here.
+      - name: Lint Python scripts
+        run: uvx ruff@0.16.7 check scripts/
