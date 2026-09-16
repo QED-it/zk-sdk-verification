@@ -10,7 +10,7 @@ Hard blockers (no usable model): `aborted`, `no-lean`, `no-llbc`, `stub`.
 
 | Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `PedersenSlice` | 0.0M | 3 | 0 | 0 | 0 | 0 | 2 | clean |
+| `PedersenSlice` | 0.1M | 3 | 0 | 0 | 0 | 0 | 2 | clean |
 
 ## 2. Theorem coverage
 

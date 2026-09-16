@@ -46,8 +46,12 @@ example (t : merlin.transcript.Transcript) (l : Aeneas.Std.Slice Aeneas.Std.U8)
           (Transcript.absorb t (Bridge.bytesOf l) (Transcript.le8 n.val)) := rfl
 
 /-- Likewise for the squeeze: the challenge the extracted code sees is `challengeOf` of
-    the history absorbed so far. -/
+    the history absorbed so far. Not a bare `rfl`: Aeneas's `Result` is an interaction tree,
+    so `bind (ok x) f = f x` is the lemma `bind_ok`, not a definitional unfolding. -/
 example (t : merlin.transcript.Transcript) (l d : Aeneas.Std.Slice Aeneas.Std.U8) :
     (merlin.transcript.Transcript.challenge_bytes t l d >>= fun r => .ok r.1)
       = Aeneas.Std.Result.ok
-          (List.append t [Transcript.Item.challenge (Bridge.bytesOf l)]) := rfl
+          (List.append t [Transcript.Item.challenge (Bridge.bytesOf l)]) := by
+  simp only [merlin.transcript.Transcript.challenge_bytes, Transcript.squeeze, Bind.bind,
+    Aeneas.Std.bind_ok]
+  rfl
