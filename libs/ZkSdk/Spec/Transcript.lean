@@ -285,10 +285,8 @@ def elgamalSecret (ikm : Bytes) : Curve.Scalar :=
 /-- The derived AES key (16 bytes); opaque to this development beyond its length. -/
 def aeKey (ikm : Bytes) : Bytes := hkdf salt ikm aeInfo 16
 
-/-- The wide-reduction contract applies to the derived scalar, since `hkdf` produced
-    exactly 64 bytes. -/
+/-- The derived scalar is the wide reduction of the 64 expanded bytes. -/
 theorem elgamalSecret_spec (ikm : Bytes) :
-    Curve.toZMod (elgamalSecret ikm) = (leNat (hkdf salt ikm elgamalInfo 64) : ZMod Curve.ell) :=
-  Curve.ofBytesWide_spec _ (hkdf_length _ _ _ _)
+    elgamalSecret ikm = (leNat (hkdf salt ikm elgamalInfo 64) : ZMod Curve.ell) := rfl
 
 end ZkSdk.Kdf
