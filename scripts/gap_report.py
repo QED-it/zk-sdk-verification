@@ -103,8 +103,10 @@ FLAT = str.maketrans({"\t": " ", "\n": " ", "\r": " "})
 # Aeneas' logs have tons of ANSI escapes e.g. `[[91mError[39m]`
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
-# Charon reports rustc-style, the optional bracket is the error code.
+# Charon reports rustc-style, the optional bracket is the error code. Its own diagnostics
+# are followed by a location line; an `error:` quoted from a subprocess's stderr is not.
 CHARON_ERR = re.compile(r"^error(\[[A-Z0-9]+\])?:")
+CHARON_LOC = re.compile(r"^\s*--> ")
 
 # Aeneas dies with an OCaml exception and no [Error] marker.
 CRASH = re.compile(r"^Uncaught exception|^\s*\((?:Invalid_argument|Failure|Not_found)")
@@ -164,6 +166,19 @@ def read_log(path: Path):
     return re.split(r"[\r\n]+", ANSI.sub("", txt))
 
 
+def charon_own_errors(lines):
+    """Charon's errors, minus the ones it quoted from a failed subprocess's stderr.
+
+    Also drops Charon's rare unspanned errors, which still reach the report via its rc.
+    """
+    return [
+        ln
+        for i, ln in enumerate(lines)
+        if CHARON_ERR.match(ln)
+        and CHARON_LOC.match(next((x for x in lines[i + 1 :] if x.strip()), ""))
+    ]
+
+
 def crash_summary(lines):
     """The OCaml exception Aeneas died on, as one line. Empty if it did not."""
     for i, ln in enumerate(lines):
@@ -220,9 +235,7 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         if not f.endswith("External_Template.lean"):
             n_sorry += len(SORRY.findall((dest / f).read_text(errors="replace")))
 
-    charon_errors = [
-        ln for ln in read_log(out / f"charon-{name}.log") if CHARON_ERR.match(ln)
-    ]
+    charon_errors = charon_own_errors(read_log(out / f"charon-{name}.log"))
 
     # Aeneas ran only if Charon left an llbc; without one the log is an earlier run's.
     aeneas_lines = read_log(out / f"aeneas-{name}.log") if llbc.exists() else []
