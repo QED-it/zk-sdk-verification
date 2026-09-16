@@ -5,14 +5,18 @@
 #                                  order right after checkout - one file per gap, named for
 #                                  what it fixes
 #
-# Usage: fetch-repos.sh [name ...] - with names, only those repos.lock entries are
+# Usage: fetch-repos.sh [--locked] [name ...] - with names, only those repos.lock entries are
 # materialized (CI fetches just its subset); with none, all of them.
 # Idempotent: repos already at their pinned commit and already-applied patches are skipped.
+# --locked: as for cargo - a checkout off its pin is an error (exit 1), not a re-fetch.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOCK="$ROOT/repos.lock"
 VENDOR="$ROOT/vendor"
+
+LOCKED=0
+[ "${1:-}" = --locked ] && { LOCKED=1; shift; }
 
 # Requested subset, space-padded (" a b ") for substring matching; empty means "everything".
 WANT=""
@@ -49,8 +53,12 @@ while read -r name url sha; do
   wanted "$name" || continue
 
   dir="$VENDOR/$name"
-  if [ "$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)" = "$sha" ]; then
+  have="$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)"
+  if [ "$have" = "$sha" ]; then
     echo "ok   $name @ $sha (cached)"
+  elif [ "$LOCKED" = 1 ]; then
+    # Keep going: report every drifted repo in one run. Skips the patch loop.
+    echo "DRIFT $name: ${have:-none} != $sha" >&2; drift=1; continue
   else
     echo "fetch $name @ $sha"
     rm -rf "$dir"
@@ -69,3 +77,5 @@ while read -r name url sha; do
     apply_patch "$dir" "$patch"
   done
 done < "$LOCK"
+
+[ "${drift:-0}" = 0 ] || { echo "vendor/ is off repos.lock: run scripts/fetch-repos.sh" >&2; exit 1; }

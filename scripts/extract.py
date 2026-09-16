@@ -7,6 +7,9 @@ Charon + Aeneas, and regenerate the translation-gap inventory.
 
 PIPELINE
 --------
+  repos.lock                        vendor/ must be at its pins (fetch-repos.sh --locked:
+          |                         patches/pre/ re-applied, nothing re-fetched)
+          v
   scopes/<Scope>.toml               the source of truth for WHAT is translated
           |
           v  (parsed once, into per-target argument files)
@@ -78,9 +81,11 @@ POST_PATCH_DIR = "patches/post"
 def build_env() -> dict:
     """PATH for the pinned nightly and Lean, plus the opam switch Aeneas needs."""
     env = dict(os.environ)
+    # Shims first, as in setup-toolchain.sh: Charon shells out to a bare `cargo`, and a
+    # Homebrew one is stable and ignores the RUSTUP_TOOLCHAIN Charon set.
     parts = [str(Path.home() / ".cargo/bin"), str(Path.home() / ".elan/bin")]
     if sys.platform == "darwin" and shutil.which("brew"):
-        # Homebrew's bin is absent from a non-login shell's PATH.
+        # Absent from a non-login shell's PATH; appended so it cannot shadow the shims.
         try:
             prefix = subprocess.run(
                 ["brew", "--prefix"],
@@ -90,7 +95,7 @@ def build_env() -> dict:
                 check=False,
             ).stdout.strip()
             if prefix:
-                parts.insert(0, str(Path(prefix) / "bin"))
+                parts.append(str(Path(prefix) / "bin"))
         except (OSError, subprocess.SubprocessError):
             pass
     env["PATH"] = os.pathsep.join(parts + [env.get("PATH", "")])
@@ -183,12 +188,19 @@ def list_scopes(root: Path) -> int:
 # --- one scope file -------------------------------------------------------
 
 
+def lock_names(root: Path) -> set:
+    """Repo names pinned in repos.lock (`name url sha` lines, `#` comments)."""
+    lines = (root / "repos.lock").read_text().splitlines()
+    return {ln.split()[0] for ln in lines if ln.strip() and not ln.startswith("#")}
+
+
 def parse_scope(scope: Path, out: Path, root: Path):
     """One scope file -> per-target argument files, targets.tsv, proves.tsv, scope.tsv."""
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
     (out / "args").mkdir(parents=True, exist_ok=True)
     targets, proves, seen = [], [], set()
+    pinned = lock_names(root)
 
     for t in data.get("target", []):
         name = t.get("name", "")
@@ -208,6 +220,9 @@ def parse_scope(scope: Path, out: Path, root: Path):
         for k in ("repo", "crate"):
             if k not in t:
                 sys.exit(f"{scope.name} [{name}]: missing key {k!r}")
+        # Extraction reads vendor/<repo>/, so an unpinned one is unpinned source.
+        if t["repo"] not in pinned:
+            sys.exit(f"{scope.name} [{name}]: repo {t['repo']!r} is not in repos.lock")
 
         args = []
         for p in t.get("start_from", []):
@@ -346,8 +361,9 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
     args = [a for a in (out / "args" / f"{name}.txt").read_text().split("\n") if a]
 
     # `-- --locked`: the crate graph must resolve exactly as the committed Cargo.lock.
+    # `--sysroot=default`: skip Charon's full-MIR sysroot; std is opaque in every scope.
     crc, csec = run_tool(
-        [str(charon), "cargo", "--preset=aeneas"]
+        [str(charon), "cargo", "--preset=aeneas", "--sysroot=default"]
         + args
         + ["--dest-file", str(llbc), "--", "--locked"],
         out / f"charon-{name}.log",
@@ -521,6 +537,13 @@ def main() -> int:
         )
         return 0
 
+    # --locked: re-apply patches/pre/, but a checkout off its pin stops the run. A
+    # re-fetch here would swap the source mid-run and wipe the binaries checked below.
+    repos = sorted({t["repo"] for t in targets} | {"charon", "aeneas"})
+    fetch = root / "scripts/fetch-repos.sh"
+    if subprocess.run([str(fetch), "--locked", *repos], check=False).returncode:
+        return 1
+
     charon = root / "vendor/charon/bin/charon"
     aeneas = root / "vendor/aeneas/bin/aeneas"
     for p in (charon, aeneas):
@@ -529,10 +552,6 @@ def main() -> int:
             return 1
 
     env = build_env()
-    fetch = root / "scripts/fetch-repos.sh"
-    if subprocess.run([str(fetch)], env=env, check=False).returncode:
-        print(f"{rel(fetch, root)} failed: see its output above", file=sys.stderr)
-        return 1
 
     rows, patched, records, ran, filtered = [], [], {}, 0, 0
 
