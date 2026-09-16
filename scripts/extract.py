@@ -78,9 +78,11 @@ POST_PATCH_DIR = "patches/post"
 def build_env() -> dict:
     """PATH for the pinned nightly and Lean, plus the opam switch Aeneas needs."""
     env = dict(os.environ)
+    # Shims first, as in setup-toolchain.sh: Charon shells out to a bare `cargo`, and a
+    # Homebrew one is stable and ignores the RUSTUP_TOOLCHAIN Charon set.
     parts = [str(Path.home() / ".cargo/bin"), str(Path.home() / ".elan/bin")]
     if sys.platform == "darwin" and shutil.which("brew"):
-        # Homebrew's bin is absent from a non-login shell's PATH.
+        # Absent from a non-login shell's PATH; appended so it cannot shadow the shims.
         try:
             prefix = subprocess.run(
                 ["brew", "--prefix"],
@@ -90,7 +92,7 @@ def build_env() -> dict:
                 check=False,
             ).stdout.strip()
             if prefix:
-                parts.insert(0, str(Path(prefix) / "bin"))
+                parts.append(str(Path(prefix) / "bin"))
         except (OSError, subprocess.SubprocessError):
             pass
     env["PATH"] = os.pathsep.join(parts + [env.get("PATH", "")])
@@ -346,8 +348,9 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
     args = [a for a in (out / "args" / f"{name}.txt").read_text().split("\n") if a]
 
     # `-- --locked`: the crate graph must resolve exactly as the committed Cargo.lock.
+    # `--sysroot=default`: skip Charon's full-MIR sysroot; std is opaque in every scope.
     crc, csec = run_tool(
-        [str(charon), "cargo", "--preset=aeneas"]
+        [str(charon), "cargo", "--preset=aeneas", "--sysroot=default"]
         + args
         + ["--dest-file", str(llbc), "--", "--locked"],
         out / f"charon-{name}.log",
