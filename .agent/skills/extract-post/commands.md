@@ -29,6 +29,15 @@ diff -u -L a/Funs.lean -L b/Funs.lean \
 Names: `[a-z0-9][a-z0-9._-]*`; patches in a directory apply in sorted order, so a new one
 must sort after the existing ones if it builds on them.
 
+## Check before you re-extract
+
+Seconds, no toolchain, both in CI. Run them before paying for an extraction:
+
+```sh
+python scripts/extract.py --scope ZkSdk --dry-run   # layout, and a `Gap:` line on every patch
+python scripts/check_post_patches.py                # `Ops:` vs the Lean literals
+```
+
 Re-extract `--only` to confirm the post-patch applies and the function has a body. One that
 does not apply aborts the run - that is our own breakage, not a translation gap.
 
