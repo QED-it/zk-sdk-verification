@@ -67,6 +67,9 @@ VERDICT_HELP = {
     Verdict.SKIPPED: "not attempted, shown as skip:<status from the scope file>",
 }
 
+ROOT = Path(__file__).resolve().parent.parent  # the repo, for the few paths outside OUT
+POST_PATCHES = ROOT / "patches/post"  # <scope>/<target>/*.patch, as extract.py filed them
+
 # The files Aeneas generates, in the order they are worth reading.
 GENERATED = (
     "Types.lean",
@@ -561,7 +564,14 @@ def main(out_dir=None, records=None) -> int:
     for name, rows in patches.items():
         for r in rows:
             w(f"- `{name}`: `{r['patch']}` patches `{r['gap']}`")
-    if not patches:
+    # extract.py applies a patch only when it reaches its target: one filed elsewhere is inert.
+    applied = {(r["name"], r["patch"]) for rows in patches.values() for r in rows}
+    on_disk = sorted((POST_PATCHES / scope_name).rglob("*.patch"))
+    inert = [p for p in on_disk if (p.parent.name, p.name) not in applied]
+    for p in inert:
+        v = by_target.get(p.parent.name, {}).get("verdict", "no such target")
+        w(f"- `{p.parent.name}`: `{p.name}` **not applied** - target is `{v}`")
+    if not (patches or inert):
         w("_None._")
     w("")
 
@@ -584,9 +594,10 @@ def main(out_dir=None, records=None) -> int:
         f"==> report written [{scope_name}]: {len(by_target)} target(s), "
         f"{sum(total.values())} Aeneas error(s), {len(users)} external item(s), "
         f"{len(blocked)} hard blocker(s)"
+        + (f", {len(inert)} post-patch(es) NOT APPLIED" if inert else "")
     )
     if direct:
-        publish(out, Path(__file__).resolve().parent.parent, scope_name)
+        publish(out, ROOT, scope_name)
     return 0
 
 
