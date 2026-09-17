@@ -1,5 +1,5 @@
-# The narrow Pedersen slice: one target, synced into libs/Example/PedersenSlice and
-# declared as a lean_lib by lakefile.toml.
+# The pipeline demo: one target, two types, synced into libs/Example/PedersenSlice and
+# declared as a lean_lib by lakefile.toml. Claims no theorem.
 #
 #     scripts/extract.py --scope Example
 #     lake build Example                  # locally, after the extraction above
@@ -11,7 +11,7 @@
 #
 # Field reference: ./README.md
 
-description = "Narrow Pedersen slice; syncs into libs/Example/PedersenSlice and must build locally."
+description = "Pipeline demo: two Pedersen types; syncs into libs/Example/PedersenSlice and must build locally."
 
 [defaults]
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
@@ -27,4 +27,3 @@ name = "PedersenSlice"
 # the `H` LazyLock generator (a closure Aeneas rejects) and the serde derives.
 start_from = ["crate::encryption::pedersen::PedersenCommitment",
               "crate::encryption::pedersen::PedersenOpening"]
-proves = [{ theorem = "A1.1", item = "PedersenCommitment, PedersenOpening" }]

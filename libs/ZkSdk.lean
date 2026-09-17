@@ -7,3 +7,5 @@ import ZkSdk.Spec.Challenge
 import ZkSdk.Spec.Sigma
 import ZkSdk.Spec.Sigma.ZeroCiphertext
 import ZkSdk.Spec.Sigma.PubkeyValidity
+import ZkSdk.Transcript.TypesExternal
+import ZkSdk.Transcript.FunsExternal

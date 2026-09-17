@@ -20,7 +20,8 @@ here, so cross-reference section 3.
 
 | Theorem | Target | Verdict | Item |
 | --- | --- | --- | --- |
-| A1.1 | `PedersenSlice` | clean | PedersenCommitment, PedersenOpening |
+
+No `proves` mapping yet: `PedersenSlice`. Must be pinned before the freeze.
 
 ## 3. Functions with no model
 
