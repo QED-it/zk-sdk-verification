@@ -353,7 +353,8 @@ def main(out_dir=None, records=None) -> int:
     records = dict(records or {})
     for t in targets:
         n = t["name"]
-        records.setdefault(n, scan_target(out, t, runs.get(n, {}), patches[n]))
+        # .get: `patches[n]` would insert an empty list and make the dict look non-empty.
+        records.setdefault(n, scan_target(out, t, runs.get(n, {}), patches.get(n, ())))
     by_target = {t["name"]: records[t["name"]] for t in targets}
 
     write_tsv(
