@@ -1,3 +1,4 @@
+Gap: `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 Drop `Iterator::cloned` from range_proof's reachable call graph.
 
 Charon bug (docs/issues/charon-cloned-mismatched-trait-clause.md): a reachable `cloned`

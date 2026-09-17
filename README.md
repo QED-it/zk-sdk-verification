@@ -160,7 +160,8 @@ Generated `.lean` files are gitignored, for every scope; the hand-written
   (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
   [`patches/pre/`](patches/pre/) over each checkout - the pre-extraction patches, one file per
   gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
-  a build failure, not a drift. `--locked` (as for cargo) still patches but never re-fetches:
+  a build failure, not a drift. Each names what it fixes on a `Gap:` line, listed in the
+  inventory. `--locked` (as for cargo) still patches but never re-fetches:
   a checkout off its pin is an error. `scripts/extract.py` runs it that way first.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
@@ -168,7 +169,8 @@ Generated `.lean` files are gitignored, for every scope; the hand-written
 - [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
   apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/<Target>/` to
   the generated Lean (one that stops applying aborts the run), then inventory what did not
-  translate.
+  translate. Both patch sides are listed in the inventory, each by the `Gap:` line naming what
+  it fixes; a post-patched function is marked there rather than reported as having no model.
 - [`scripts/check_post_patches.py`](scripts/check_post_patches.py) - post-patch Lean literals
   against their `Ops:` line (CI, no toolchain).
 - [`scopes/README.md`](scopes/README.md) - field reference for scope files.
