@@ -38,17 +38,13 @@ Lean body *claims* to be the Rust call, and nothing checks that claim for you.
 `#print axioms` shows what the body rests on, not that it is right, and the
 typecheck only shows it elaborates.
 
-What the machine checks: for a `Class: replay` with `Append` ops,
-`scripts/check_post_patches.py` (CI, no toolchain) requires the
-`Array.make N#usize [...]` literals the diff adds to encode the `Ops:` strings,
-in order, with the declared lengths. That is also the mutation check - flip a
-label byte in the Lean and it fails. Other op kinds are skipped, not checked;
-say so in the heading rather than implying coverage.
-
-The match is positional, so `Ops:` is a contract: `Append("label", "value")`,
-comma-separated, in emission order, two literals each (label, then value).
-*Every* `Array.make ...#usize` the diff adds is matched, so an unrelated byte
-array - or bytes written any other way - fails a correct patch.
+What the machine checks: on a `Class: replay`, `scripts/check_post_patches.py`
+(CI, no toolchain) matches the `Array.make N#usize [...]` literals the diff adds
+against the quoted arguments of `Ops:`, in order, with the declared lengths. It
+is also the mutation check - flip a label byte and it fails. The match is
+positional, so `Ops:` is a contract: quote what the body passes as bytes
+(`Append("dom-sep", "range-proof")`), leave a value bare (`AppendU64("n", n)`),
+and add no byte array the line does not declare.
 
 What only you check: that `Ops:` *is* the Rust. Read the Rust call, record the
 labels, bytes, order, squeeze length and error paths in the heading, and state
