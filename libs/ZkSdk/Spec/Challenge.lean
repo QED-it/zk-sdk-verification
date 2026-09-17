@@ -1,7 +1,7 @@
 /-
 `Spec/Challenge.lean` - the challenge-reduction statement (theorem A1.8), extending
-`Spec/Transcript.lean` without modifying it (A1.6 and A1.7 are stated there:
-`challenge_determined`/`challenge_injective`, `validateAndAppendPoint_eq`). A1.8's
+`Spec/Transcript.lean` without modifying it (A1.6 is definitional there - `State` is the
+absorbed history; A1.7 is `validateAndAppendPoint_eq`). A1.8's
 content: merlin squeezes 64 bytes and `from_bytes_mod_order_wide` reduces them mod `ℓ`,
 and over uniform 64-byte input the residues are equidistributed to within one preimage -
 statistical distance from uniform below `ℓ/2^512 < 2^-259`.
