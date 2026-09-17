@@ -169,6 +169,8 @@ Generated `.lean` files are gitignored, for every scope; the hand-written
   apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/<Target>/` to
   the generated Lean (one that stops applying aborts the run), then inventory what did not
   translate.
+- [`scripts/check_post_patches.py`](scripts/check_post_patches.py) - post-patch Lean literals
+  against their `Ops:` line (CI, no toolchain).
 - [`scopes/README.md`](scopes/README.md) - field reference for scope files.
 
 ## Extraction scopes
