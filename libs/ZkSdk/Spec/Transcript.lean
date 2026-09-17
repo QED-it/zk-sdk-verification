@@ -9,12 +9,11 @@ merlin's STROBE state is not literally a list, so this is a model of it, justifi
 fact that STROBE's framing is injective on the absorbed sequence; the differential harness
 tests the model against the running Rust.
 
-A1.6 ("challenges are injective on the absorbed message sequence") splits here: the
-determinism half is definitional (`State` is the history); the injectivity half is the axiom
-`challengeOf_injective` - idealized collision resistance of the STROBE sponge, not
-differentially testable, to be enumerated in `Assumption.lean`. The per-verifier content
-stays in the lemmas pinning down which sequence each verifier absorbs ("the sdk absorbs the
-right data in the right order").
+A1.6 ("challenge is a function of the absorbed sequence", `docs/gaps/ZkSdk.md`) is
+definitional: `State` *is* the history and `challengeOf` is a function of it. The per-verifier
+content is the lemmas pinning down which sequence each verifier absorbs. Collision resistance
+of the STROBE sponge is a named assumption under the scope's Fiat-Shamir / random-oracle item,
+not a Lean axiom.
 
 `Transcript::new` starts with merlin's STROBE init (`Strobe128("Merlin v1.0")`), then
 the domain under `b"dom-sep"`. `append_u64` is sugar for `append_message` of the 8-byte
@@ -87,12 +86,6 @@ axiom challengeOf : State → Label → Bytes
 
 /-- The sdk only ever squeezes into a 64-byte buffer (`challenge_scalar`). -/
 axiom challengeOf_length (t : State) (l : Label) : (challengeOf t l).length = 64
-
-/-- Idealized collision resistance, the injectivity half of A1.6: under a fixed label,
-    distinct histories squeeze distinct bytes. An assumption, not a testable fact - to
-    be enumerated in `Assumption.lean`. -/
-axiom challengeOf_injective {t u : State} (l : Label) :
-    challengeOf t l = challengeOf u l → t = u
 
 /-- `Transcript::challenge_bytes` - the squeezed bytes, plus the advanced state. -/
 def squeeze (t : State) (label : Label) : State × Bytes :=
@@ -234,12 +227,6 @@ theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
     validateAndAppendPoint t l p =
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
-
-/-- A1.6, the injectivity half: equal challenges under the same label force equal
-    absorbed histories. Rests on the `challengeOf_injective` assumption. -/
-theorem challenge_injective {t u : State} (l : Label)
-    (h : (squeeze t l).2 = (squeeze u l).2) : t = u :=
-  challengeOf_injective l h
 
 end ZkSdk.Transcript
 
