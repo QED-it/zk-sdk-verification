@@ -553,7 +553,7 @@ def main(out_dir=None, records=None) -> int:
     by_repo = Counter(t["repo"] for t in targets)
     for r in pre:
         n = by_repo[r["name"]]
-        w(f"- `{r['name']}` (source of {n} targets): `{r['patch']}` fixes {r['gap']}")
+        w(f"- `{r['name']}` (source of {n} target(s)): `{r['patch']}` fixes {r['gap']}")
     if not pre:
         w("_None._")
     w("")
