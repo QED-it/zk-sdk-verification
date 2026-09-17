@@ -149,8 +149,9 @@ and can be re-run independently. Scope and target names are Lean module componen
 `ZkSdk.Pedersen.Types`. `scripts/extract.py` enforces that and derives every path from
 the two names.
 
-Generated `.lean` files are gitignored, for every scope; the hand-written
-`TypesExternal.lean`, `FunsExternal.lean` and `Bridge.lean` are committed.
+Generated `.lean` files are gitignored; the hand-written `TypesExternal.lean`,
+`FunsExternal.lean` and `Bridge.lean` are committed. `Example` is the exception - its
+generated half is committed too, so CI compiles the demo.
 `lakefile.toml` declares one `lean_lib` per scope, at the repo root.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
@@ -238,8 +239,8 @@ The extracted `PedersenCommitment` is `curve25519_dalek::ristretto::RistrettoPoi
 opaque external. The hand-written bridge [`TypesExternal.lean`](libs/Example/PedersenSlice/TypesExternal.lean)
 identifies it with `ZkSdk.Curve.Point`, so [`Bridge.lean`](libs/Example/PedersenSlice/Bridge.lean)
 can prove `PedersenCommitment = ZkSdk.Curve.Point` by `rfl` - the extracted code is typed against
-the trusted interface, not fresh axioms. (Generated `Types.lean`/`Funs.lean` are gitignored;
-`TypesExternal.lean` and `Bridge.lean` are committed.)
+the trusted interface, not fresh axioms. (Both halves are committed for this scope, so the
+extraction above only has to be re-run after a pin bump - the diff is the review.)
 
 Aeneas can't translate the `H` generator (`LazyLock` + hashing -> closure) or serde
 `derive` impls, so extraction starts from the target types rather than the whole module;
@@ -247,7 +248,8 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 
 ## Lean guardrails
 
-CI runs `lake build` and rejects `native_decide` in the Lean sources. Its Mathlib cache is
+CI runs `lake build` - `ZkSdk` plus the `Example` demo, whose bridges compile against its
+committed extraction - and rejects `native_decide` in the Lean sources. Its Mathlib cache is
 keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
 the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
 land once the statement skeleton stabilizes; the whitelist is the mechanical form of the
