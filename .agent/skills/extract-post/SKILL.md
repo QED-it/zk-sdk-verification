@@ -28,7 +28,8 @@ equivalent.
 2. Replay the Rust call in a post-patch, or fill committed `FunsExternal` / `TypesExternal` if this symbol is the designated boundary.
 3. Write `patches/post/<Scope>/<Target>/<name>.patch` - heading (`Side: post`) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; `gap_report` matches that string.
 4. Run the two no-toolchain checks ([commands.md](commands.md)), then re-extract `--only` to confirm it applies and the function has a body.
-5. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
+5. In `<OUT>/<Scope>/GAPS.md` (an `--only` run does not publish): the function reads `patched by <your file>`, not `dropped`, and section 7 does not list your patch as **not applied**.
+6. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Evidence: typechecking is not an equivalence proof
 
@@ -43,6 +44,11 @@ What the machine checks: for a `Class: replay` with `Append` ops,
 in order, with the declared lengths. That is also the mutation check - flip a
 label byte in the Lean and it fails. Other op kinds are skipped, not checked;
 say so in the heading rather than implying coverage.
+
+The match is positional, so `Ops:` is a contract: `Append("label", "value")`,
+comma-separated, in emission order, two literals each (label, then value).
+*Every* `Array.make ...#usize` the diff adds is matched, so an unrelated byte
+array - or bytes written any other way - fails a correct patch.
 
 What only you check: that `Ops:` *is* the Rust. Read the Rust call, record the
 labels, bytes, order, squeeze length and error paths in the heading, and state
