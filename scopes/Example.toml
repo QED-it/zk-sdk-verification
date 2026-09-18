@@ -11,6 +11,7 @@
 # Field reference: ./README.md
 
 description = "Worked example: two Pedersen types; syncs into libs/Example/PedersenSlice, built by CI."
+claims_theorems = false
 
 [defaults]
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",

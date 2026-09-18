@@ -21,7 +21,7 @@ here, so cross-reference section 3.
 | Theorem | Target | Verdict | Item |
 | --- | --- | --- | --- |
 
-No `proves` mapping yet: `PedersenSlice`. Must be pinned before the freeze.
+This scope claims no theorem - it exercises the pipeline. Nothing to pin.
 
 ## 3. Functions with no model
 

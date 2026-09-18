@@ -82,7 +82,7 @@ TSV_COLUMNS = {
     "proves.tsv": ["name", "theorem", "item"],
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
     "patches.tsv": ["name", "post_patches"],  # comma-separated file names
-    "scope.tsv": ["name", "path", "description"],
+    "scope.tsv": ["name", "path", "description", "claims_theorems"],
     "summary.tsv": [
         "name",
         "status",
@@ -427,7 +427,10 @@ def main(out_dir=None, records=None) -> int:
         for n, t in by_target.items()
         if t["status"] == "extracting" and not any(p["name"] == n for p in proves)
     ]
-    if unmapped:
+    if scope.get("claims_theorems") == "false":
+        w("This scope claims no theorem - it exercises the pipeline. Nothing to pin.")
+        w("")
+    elif unmapped:
         w(
             "No `proves` mapping yet: "
             + ", ".join(f"`{n}`" for n in unmapped)
