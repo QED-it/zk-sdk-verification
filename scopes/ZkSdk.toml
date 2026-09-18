@@ -20,6 +20,16 @@ crate = "zk-sdk"
 name = "Pedersen"
 status = "extracting"
 start_from = ["crate::encryption::pedersen"]
+opaque_extra = ["crate::encryption::pedersen::into_scalar",
+                "crate::encryption::pedersen::pedersen_h"]
+exclude_extra = ["crate::encryption::pedersen::H",
+                 "crate::encryption::pedersen::_::fmt",
+                 "crate::encryption::pedersen::_::from_bytes",
+                 "crate::encryption::pedersen::_::_::deserialize",
+                 "{impl core::convert::TryFrom<_> for _}",
+                 "{impl serde_core::ser::Serialize for _}",
+                 "{impl serde_core::de::Deserialize<_> for _}",
+                 "{impl serde_core::de::Visitor<_,_> for _}"]
 proves = [
   { theorem = "A1.1", item = "Pedersen::with, PedersenCommitment" },
   { theorem = "A1.2", item = "pedersen binding reduction" },
