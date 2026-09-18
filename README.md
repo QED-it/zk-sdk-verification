@@ -151,7 +151,7 @@ the two names.
 
 Generated `.lean` files are gitignored; the hand-written `TypesExternal.lean`,
 `FunsExternal.lean` and `Bridge.lean` are committed. `Example` is the exception - its
-generated half is committed too, so CI compiles the demo.
+generated half is committed too, so CI compiles it.
 `lakefile.toml` declares one `lean_lib` per scope, at the repo root.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
@@ -180,7 +180,7 @@ for the targets it declares.
 | Scope | Covers |
 | --- | --- |
 | `ZkSdk` | one target per verifier / primitive submodule: the A1-A3 surface |
-| `Example` | the pipeline demo: two Pedersen types that must build; the worked example below |
+| `Example` | the pipeline end to end: two Pedersen types that must build; the worked example below |
 
 ```sh
 python scripts/extract.py --list-scopes                       # what exists
@@ -248,7 +248,7 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 
 ## Lean guardrails
 
-CI runs `lake build` - `ZkSdk` plus the `Example` demo, whose bridges compile against its
+CI runs `lake build` - `ZkSdk` plus `Example`, whose bridges compile against its
 committed extraction - and rejects `native_decide` in the Lean sources. Its Mathlib cache is
 keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
 the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
