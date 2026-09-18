@@ -20,7 +20,8 @@ here, so cross-reference section 3.
 
 | Theorem | Target | Verdict | Item |
 | --- | --- | --- | --- |
-| A1.1 | `PedersenSlice` | clean | PedersenCommitment, PedersenOpening |
+
+This scope claims no theorem - it exercises the pipeline. Nothing to pin.
 
 ## 3. Functions with no model
 
