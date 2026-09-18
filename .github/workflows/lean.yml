@@ -52,6 +52,22 @@ jobs:
           key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
           restore-keys: lake-deps-${{ runner.os }}-${{ runner.arch }}-
 
+      # Aeneas is a path dep: Lake builds it under vendor/, outside the cache above.
+      # Exact key on the repos.lock pin, no restore-keys: never another commit's build.
+      - name: Read the Aeneas pin
+        id: aeneas-pin
+        run: |
+          sha="$(awk '$1 == "aeneas" { print $3 }' repos.lock)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "error: no aeneas pin in repos.lock" >&2; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Aeneas build cache
+        id: aeneas-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: vendor/aeneas/backends/lean/.lake
+          key: aeneas-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.aeneas-pin.outputs.sha }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+
       - name: Set up Lean environment
         uses: leanprover/lean-action@v1
         with:
@@ -78,6 +94,13 @@ jobs:
         with:
           path: .lake/packages
           key: lake-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'repos.lock') }}-${{ steps.mathlib-imports.outputs.hash }}
+
+      - name: Save Aeneas build cache
+        if: steps.aeneas-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: vendor/aeneas/backends/lean/.lake
+          key: aeneas-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.aeneas-pin.outputs.sha }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
       - name: Check native_decide guardrail
         run: |
