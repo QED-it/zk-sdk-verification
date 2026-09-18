@@ -7,9 +7,8 @@
 # Isolated: imports ZkSdk.Spec.* only, nothing imports it. Its bridge declares the same
 # dalek type names as ZkSdk's, so the two scopes cannot share an environment.
 #
-# This scope's generated half is committed (.gitignore), so CI compiles the bridges against
-# it. Extraction drift is still uncaught - that needs Charon + Aeneas in CI (docs/m0.md,
-# Step 6 toolchain note); until then, re-run the commands above after a pin bump.
+# This scope's generated half is committed (.gitignore), so CI can diff it against a fresh
+# extraction: a pin bump that changes the output fails there.
 #
 # Field reference: ./README.md
 

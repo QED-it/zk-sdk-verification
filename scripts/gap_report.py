@@ -204,6 +204,11 @@ def error_kind(msg: str) -> str:
     return re.sub(r"'[^']*'", "'...'", msg.strip()).split(":")[0].split(",")[0].strip()
 
 
+def by_count(counter: Counter) -> list[tuple[str, int]]:
+    """Commonest first, ties alphabetical: `most_common` breaks them by log order."""
+    return sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
 def write_tsv(out: Path, name: str, rows):
     """Write a handover TSV with its header row. One row per line, always."""
     cols = TSV_COLUMNS[name]
@@ -509,7 +514,7 @@ def main(out_dir=None, records=None) -> int:
             k = error_kind(m)
             total[k] += 1
             spread[k].add(name)
-    for k, c in total.most_common():
+    for k, c in by_count(total):
         w(f"| {c} | {len(spread[k])} | {k} |")
     w("")
     if total:
@@ -520,7 +525,7 @@ def main(out_dir=None, records=None) -> int:
                 kinds = Counter(error_kind(m) for m in t["aeneas_msgs"])
                 w(
                     f"- `{name}` ({len(t['aeneas_msgs'])}): "
-                    + "; ".join(f"{c} {k}" for k, c in kinds.most_common(3))
+                    + "; ".join(f"{c} {k}" for k, c in by_count(kinds)[:3])
                     + ("; ..." if len(kinds) > 3 else "")
                 )
         w("")
