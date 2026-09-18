@@ -7,14 +7,15 @@ defaultTargets = ["ZkSdk", "Example"]
 name = "aeneas"
 path = "vendor/aeneas/backends/lean"
 
-# One library per scope. `.+` builds the root module and every submodule, so each scope
-# has a libs/<Scope>.lean listing what it contains.
+# One library per scope. `.*` builds the root module and every submodule (`.+` would skip
+# the root), so each scope has a libs/<Scope>.lean listing what it contains, and that list
+# is compiled.
 [[lean_lib]]
 name = "ZkSdk"
 srcDir = "libs"
-globs = ["ZkSdk.+"]
+globs = ["ZkSdk.*"]
 
 [[lean_lib]]
 name = "Example"
 srcDir = "libs"
-globs = ["Example.+"]
+globs = ["Example.*"]
