@@ -197,7 +197,8 @@ A run extracts into `extractions/NAME/`, then copies each target's generated `.l
 publishes its inventory to `docs/gaps/NAME.md`.
 
 A library may import another's spec rather than duplicating it - `libs/Example` reuses
-`ZkSdk.Spec.*`.
+`ZkSdk.Spec.*`. Not the reverse: each scope's bridge declares the same dalek type names, so
+scopes cannot be co-imported. Nothing imports `Example` (CI checks); sweeps run per scope.
 
 **Import rewriting.** Aeneas derives its Lean module prefix from the llbc filename, so it
 emits `import Pedersen.Types` - a single component, with no way to know where its output

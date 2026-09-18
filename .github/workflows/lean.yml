@@ -109,6 +109,14 @@ jobs:
             exit 1
           fi
 
+      # Scopes cannot be co-imported (lakefile.toml). Example is isolated.
+      - name: Check scope isolation
+        run: |
+          if grep -R -n --include='*.lean' --exclude-dir=Example --exclude=Example.lean '^import Example' libs; then
+            echo 'error: nothing outside libs/Example may import Example' >&2
+            exit 1
+          fi
+
   # Separate job: a lint nit should not hide behind the ~30m Lean build.
   lint:
     runs-on: ubuntu-latest
