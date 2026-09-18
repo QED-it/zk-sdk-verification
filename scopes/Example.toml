@@ -1,17 +1,20 @@
-# The narrow Pedersen slice: one target, synced into libs/Example/PedersenSlice and
-# declared as a lean_lib by lakefile.toml.
+# The worked example: one target, two types, synced into libs/Example/PedersenSlice and
+# declared as a lean_lib by lakefile.toml. Claims no theorem.
 #
-#     scripts/extract.py --scope Example
-#     lake build Example                  # locally, after the extraction above
+#     scripts/extract.py --scope Example  # re-extract; the diff is the review
+#     lake build Example
 #
-# "Must build" is a local contract, not a CI-enforced one: this slice's generated half is
-# gitignored, so lakefile.toml keeps Example out of defaultTargets and CI never compiles it.
-# The committed bridges here can therefore rot green - re-run the two commands above after
-# touching them. Closing this needs Charon + Aeneas in CI (docs/m0.md, Step 6 toolchain note).
+# Isolated: imports ZkSdk.Spec.* only, nothing imports it. Its bridge declares the same
+# dalek type names as ZkSdk's, so the two scopes cannot share an environment.
+#
+# This scope's generated half is committed (.gitignore), so CI compiles the bridges against
+# it. Extraction drift is still uncaught - that needs Charon + Aeneas in CI (docs/m0.md,
+# Step 6 toolchain note); until then, re-run the commands above after a pin bump.
 #
 # Field reference: ./README.md
 
-description = "Narrow Pedersen slice; syncs into libs/Example/PedersenSlice and must build locally."
+description = "Worked example: two Pedersen types; syncs into libs/Example/PedersenSlice, built by CI."
+claims_theorems = false
 
 [defaults]
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
@@ -27,4 +30,3 @@ name = "PedersenSlice"
 # the `H` LazyLock generator (a closure Aeneas rejects) and the serde derives.
 start_from = ["crate::encryption::pedersen::PedersenCommitment",
               "crate::encryption::pedersen::PedersenOpening"]
-proves = [{ theorem = "A1.1", item = "PedersenCommitment, PedersenOpening" }]
