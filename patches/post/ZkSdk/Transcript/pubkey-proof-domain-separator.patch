@@ -11,8 +11,8 @@ Why not the other side: merlin's label parameter is &'static [u8], and 'static s
   `static: &[u8]` both still produce &'_ at the call site. The only remaining Rust moves are
   patching merlin or reimplementing it in-crate, both forbidden.
 Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
-  Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust test
-  and refinement lemma: docs/m0.md Step 8.
+  Transcript syncs as `partial`, so CI's `lake build` compiles the def; axioms sorryAx ->
+  append_message. Rust test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript::append_message)
 
@@ -34,7 +34,7 @@ diff --git a/Funs.lean b/Funs.lean
 +        112#u8, 117#u8, 98#u8, 107#u8, 101#u8, 121#u8, 45#u8, 112#u8, 114#u8,
 +        111#u8, 111#u8, 102#u8
 +        ]))
- 
+
  /-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator]:
      Source: 'zk-sdk/src/transcript.rs', lines 116:4-118:5
 

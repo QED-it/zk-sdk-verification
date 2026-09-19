@@ -7,9 +7,9 @@ Observable change: none
 Ops: ScalarAsBytes(scalar), Append(label, bytes), Return(updated transcript)
 Why not the other side: this is already a thin wrapper around opaque Dalek/Merlin calls;
   a Rust rewrite would reimplement an opaque callee or change the signature/state flow.
-Tests: scripts/check_post_patches.py (CI): Ops declares no byte literal, the diff adds none.
-  Built: Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust
-  test and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): Ops has no byte literal to encode. Built:
+  Transcript syncs as `partial`, so CI's `lake build` compiles the def and trait field;
+  no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque Scalar, Scalar.as_bytes, Transcript, Transcript.append_message)
 
@@ -19,7 +19,7 @@ diff --git a/Funs.lean b/Funs.lean
 @@ -175,6 +175,17 @@
          ]))
      label
- 
+
 +/-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar]:
 +    Source: 'zk-sdk/src/transcript.rs', lines 63:4-65:5
 +    Visibility: public -/

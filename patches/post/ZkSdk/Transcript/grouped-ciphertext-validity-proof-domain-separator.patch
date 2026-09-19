@@ -8,16 +8,16 @@ Ops: Append("dom-sep", "validity-proof"), AppendU64("handles", handles)
 Why not the other side: the `const` and `static` Rust tries recorded under
   pubkey-proof-domain-separator.patch fail at this same opaque Merlin boundary;
   patching Merlin or reimplementing it in-crate is forbidden.
-Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
-  Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust test
-  and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): Lean literals encode Ops. Built: Transcript syncs
+  as `partial`, so CI's `lake build` compiles the def; axioms sorryAx -> append_message,
+  append_u64. Rust test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript.append_message, append_u64)
 
 diff --git a/Funs.lean b/Funs.lean
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -114,7 +114,23 @@
+@@ -114,6 +114,22 @@
    (self : merlin.transcript.Transcript) (handles : Std.U64) :
    Result merlin.transcript.Transcript
    := do
@@ -39,6 +39,5 @@ diff --git a/Funs.lean b/Funs.lean
 +        104#u8, 97#u8, 110#u8, 100#u8, 108#u8, 101#u8, 115#u8
 +        ]))
 +    handles
- 
+
  /-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator]:
-     Source: 'zk-sdk/src/transcript.rs', lines 102:4-104:5
