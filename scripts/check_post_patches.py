@@ -20,39 +20,8 @@ STRING = re.compile(r'"([^"]*)"')
 LITERAL = re.compile(r"Array\.make (\d+)#usize \[([^\]]*)\]")  # a `[u8; N]` literal
 
 
-def hunk_bodies(diff: str) -> list[list[str]]:
-    """Each hunk's body lines. The `---`/`+++` header precedes the first `@@`."""
-    out: list[list[str]] = []
-    for ln in diff.splitlines():
-        if ln.startswith("@@ "):
-            out.append([])
-        elif out and ln[:1] in (" ", "-", "+"):
-            out[-1].append(ln)
-    return out
-
-
-def context_run(body: list[str]) -> int:
-    """How many context lines the body opens with."""
-    n = 0
-    while n < len(body) and body[n].startswith(" "):
-        n += 1
-    return n
-
-
 def check(p: Path) -> str:
     header, _, diff = p.read_text().partition("\ndiff --git ")
-    # A blank context line is " ", not "": every tool here reads either, but the stripped
-    # form hides how much context a hunk carries, which the next check counts.
-    if any(not ln for ln in diff.rstrip("\n").splitlines()):
-        sys.exit(f"{p}: blank line in the diff; a blank context line keeps its leading space")
-    # GNU patch (CI) matches a hunk at fuzz 0 only when its trailing context is at least as
-    # long as its leading one; short by n, it demands fuzz n and rejects the hunk. macOS
-    # patch 2.0 takes it either way, so an unbalanced hunk fails on the runner alone.
-    for body in hunk_bodies(diff):
-        pre, suf = context_run(body), context_run(body[::-1])
-        if pre > suf:
-            sys.exit(f"{p}: hunk has {pre} leading but {suf} trailing context line(s); "
-                     f"GNU patch -F0 rejects it - extend the trailing context to {pre}")
     if "\nClass: replay" not in header:
         return f"skip {p}"
     ops = OPS.search(header)

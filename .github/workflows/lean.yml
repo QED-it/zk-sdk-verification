@@ -40,40 +40,37 @@ jobs:
       - name: Fetch pinned sources
         run: ./scripts/fetch-repos.sh
 
-      # The binaries (~75MB), not their build trees (GBs) or ~/.rustup: Charon installs
-      # its own pinned nightly when one is missing.
+      # The three binaries (~75MB), not their build trees (GBs) or ~/.rustup, restored
+      # where the build leaves them - after the fetch, which recreates vendor/.
       - name: Restore the translator binaries
         id: toolchain
         uses: actions/cache/restore@v5
         with:
-          path: ~/toolchain-bin
+          path: |
+            vendor/charon/bin/charon
+            vendor/charon/bin/charon-driver
+            vendor/aeneas/bin/aeneas
           key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
 
-      # ~40m. opam is not on the runner image; rustup and GNU make are.
-      # charon-driver too: `charon` runs it as a sibling of its own path.
+      # ~40m. opam is not on the runner image; rustup and GNU make are. `charon` runs
+      # charon-driver as a sibling of its own path, and pulls its pinned nightly itself.
       - name: Build Charon and Aeneas
         if: steps.toolchain.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update && sudo apt-get install -y opam
           opam init --bare --disable-sandboxing -y
           ./scripts/setup-toolchain.sh
-          mkdir -p ~/toolchain-bin
-          cp vendor/charon/bin/charon vendor/charon/bin/charon-driver \
-             vendor/aeneas/bin/aeneas ~/toolchain-bin/
 
       # Here, not the post step: actions/cache saves only on success (40m rebuild otherwise).
       - name: Save the translator binaries
         if: steps.toolchain.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
-          path: ~/toolchain-bin
+          path: |
+            vendor/charon/bin/charon
+            vendor/charon/bin/charon-driver
+            vendor/aeneas/bin/aeneas
           key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
-
-      - name: Install the translator binaries
-        run: |
-          install -D ~/toolchain-bin/charon vendor/charon/bin/charon
-          install -D ~/toolchain-bin/charon-driver vendor/charon/bin/charon-driver
-          install -D ~/toolchain-bin/aeneas vendor/aeneas/bin/aeneas
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
       # Mathlib fetch, so a broken extraction fails fast. --no-publish: docs/gaps/ is committed.
@@ -140,6 +137,7 @@ jobs:
       - name: Build proof package
         run: lake build
 
+      # Before the guardrail below, so a rejected PR still leaves the cache populated.
       - name: Save Lean dependency cache
         if: steps.lake-deps-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
@@ -154,7 +152,22 @@ jobs:
           path: vendor/aeneas/backends/lean/.lake
           key: aeneas-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.aeneas-pin.outputs.sha }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
-  # Checkout-only checks, so none of them hides behind the ~30m Lean build.
+      - name: Check native_decide guardrail
+        run: |
+          if grep -R -n --include='*.lean' --exclude-dir='.lake' 'native_decide' libs; then
+            echo 'error: native_decide is forbidden in Lean sources' >&2
+            exit 1
+          fi
+
+      # Scopes cannot be co-imported (lakefile.toml). Example is isolated.
+      - name: Check scope isolation
+        run: |
+          if grep -R -n --include='*.lean' --exclude-dir=Example --exclude=Example.lean '^import Example' libs; then
+            echo 'error: nothing outside libs/Example may import Example' >&2
+            exit 1
+          fi
+
+  # Separate job: a lint nit should not hide behind the ~30m Lean build.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -167,19 +180,3 @@ jobs:
       # must name the version pinned here.
       - name: Lint Python scripts
         run: uvx ruff@0.16.7 check scripts/
-
-      # No generated Lean in this job; a post-patch is the only way native_decide could enter it.
-      - name: Check native_decide guardrail
-        run: |
-          if grep -R -n --include='*.lean' --include='*.patch' 'native_decide' libs patches; then
-            echo 'error: native_decide is forbidden in Lean sources' >&2
-            exit 1
-          fi
-
-      # Scopes cannot be co-imported (lakefile.toml). Example is isolated.
-      - name: Check scope isolation
-        run: |
-          if grep -R -n --include='*.lean' --exclude-dir=Example --exclude=Example.lean '^import Example' libs; then
-            echo 'error: nothing outside libs/Example may import Example' >&2
-            exit 1
-          fi

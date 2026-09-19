@@ -16,7 +16,7 @@ Edit `extractions/<Scope>/<Target>/Funs.lean` (or other generated names only).
 Do not add/remove/rename files. Do not touch committed `TypesExternal.lean` / `FunsExternal.lean` via this script; write those by hand under `libs/`.
 
 Diff it against the control, one generated file at a time. `-L` labels the sides so the
-result applies at `-p1`, which is how `extract.py` applies it (`patch -p1 -d OUT/<Target>`):
+result applies at `-p1`, which is how `extract.py` applies it (`git apply -p1` in `OUT/<Target>`):
 
 ```sh
 T=Transcript; P=patches/post/ZkSdk/$T/<sorts-after-existing>.patch

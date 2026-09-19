@@ -20,7 +20,7 @@ PIPELINE
           |                  OUT/<target>/*External_Template.lean
           |                                          <- the trusted surface
           v
-  patches/post/<Scope>/<target>/*.patch              applied with patch(1) to
+  patches/post/<Scope>/<target>/*.patch              applied with `git apply` to
           |                                          OUT/<target>/, in sorted order;
           |                                          one that fails aborts the run
           v
@@ -336,12 +336,20 @@ def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[di
     applied = []
     if not any(dest.glob("*.lean")):
         return applied
+    # `git apply`, not patch(1): one behavior on every platform (GNU and macOS patch
+    # disagree over hunk context), all-or-nothing, and no .orig/.rej. Inside a work tree
+    # it drops paths outside the cwd - silently, exit 0 - and OUT_ROOT is often one
+    # (`extractions/`), so --directory hands the prefix back.
+    pfx = subprocess.run(
+        ["git", "-C", str(dest), "rev-parse", "--show-prefix"],  # empty outside a work tree
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
     for p in sorted((root / POST_PATCH_DIR / scope / name).glob("*.patch")):
-        # Not `git apply`: inside a repo it resolves paths against the repo root and
-        # silently skips the rest. -F0: exact context; -f -s: no prompts, quiet on success.
         r = subprocess.run(
-            ["patch", "-p1", "-F0", "-f", "-s", "-d", str(dest), "-i", str(p)],
-            stdin=subprocess.DEVNULL,
+            ["git", "apply", "-p1", *(["--directory", pfx] if pfx else []), str(p)],
+            cwd=dest,
             capture_output=True,
             text=True,
             check=False,
