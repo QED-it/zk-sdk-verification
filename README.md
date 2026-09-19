@@ -121,13 +121,12 @@ and `vendor/aeneas/bin/aeneas`.
 
 This fetches the Mathlib oleans we and Aeneas import (~1/6 of Mathlib, via
 [`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)), compiles the Aeneas Lean library from source once
-(a long one-time build; it is not covered by the Mathlib cache), runs every scope's
-extraction, and builds the spec together with the extracted model.
+(a long one-time build; it is not covered by the Mathlib cache), extracts every scope, and
+builds the spec together with the extracted model.
 Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 
-Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the
-`vendor/aeneas` checkout, and the extraction needs the binaries step 1 builds.
-Run them in order.
+Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
+checkout, and the extraction needs the binaries step 1 builds. Run them in order.
 
 Editing `scripts/`? Lint it as CI does: `uvx ruff@0.16.7 check scripts/` (config: [`ruff.toml`](ruff.toml)).
 
@@ -256,10 +255,10 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 ## Lean guardrails
 
 CI builds Charon + Aeneas, extracts every scope, then runs `lake build` over `ZkSdk` plus
-`Example` and rejects `native_decide` in the Lean sources. The extraction is what makes the
-bridges compile, and a fresh one is diffed against the committed `Example` half, so a pin
-bump that changes the output fails there. Its Mathlib cache is
-keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
-the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
+`Example` and rejects `native_decide` in the Lean sources. The bridges compile only against
+that extraction, and it is diffed against the committed `Example` half, so a pin bump that
+changes the output fails there. Its Mathlib cache is keyed on the same import list
+`fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse the cache while import
+changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
 land once the statement skeleton stabilizes; the whitelist is the mechanical form of the
 trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
