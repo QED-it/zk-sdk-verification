@@ -7,14 +7,18 @@ defaultTargets = ["ZkSdk", "Example"]
 name = "aeneas"
 path = "vendor/aeneas/backends/lean"
 
-# One library per scope. `.+` builds the root module and every submodule, so each scope
-# has a libs/<Scope>.lean listing what it contains.
+# One library per scope. `.*` builds the root module and every submodule (`.+` would skip
+# the root), so each scope has a libs/<Scope>.lean listing what it contains, and that list
+# is compiled.
+#
+# The scopes are separate module trees: each fills its own TypesExternal template, so both
+# declare the dalek type names and cannot be co-imported. Nothing imports Example (CI checks).
 [[lean_lib]]
 name = "ZkSdk"
 srcDir = "libs"
-globs = ["ZkSdk.+"]
+globs = ["ZkSdk.*"]
 
 [[lean_lib]]
 name = "Example"
 srcDir = "libs"
-globs = ["Example.+"]
+globs = ["Example.*"]

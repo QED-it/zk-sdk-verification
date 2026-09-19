@@ -1,0 +1,44 @@
+Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator
+Error: "The input arguments don't have the proper type" at merlin::Transcript::append_message
+  (merlin-3.0.0/src/transcript.rs:96; Aeneas interp/Interp.ml:617).
+Side: post
+Class: replay
+Observable change: none
+Ops: Append("dom-sep", "batched-validity-proof"), AppendU64("handles", handles)
+Why not the other side: the `const` and `static` Rust tries recorded under
+  pubkey-proof-domain-separator.patch fail at this same opaque Merlin boundary;
+  patching Merlin or reimplementing it in-crate is forbidden.
+Tests: scripts/check_post_patches.py (CI): Lean literals encode Ops. Built: Transcript syncs
+  as `partial`, so CI's `lake build` compiles the def; axioms sorryAx -> append_message,
+  append_u64. Rust test and refinement lemma: docs/m0.md Step 8.
+Upstreamable: no
+Axioms: unchanged (opaque merlin::Transcript.append_message, append_u64)
+
+diff --git a/Funs.lean b/Funs.lean
+--- a/Funs.lean
++++ b/Funs.lean
+@@ -87,6 +87,23 @@
+   (self : merlin.transcript.Transcript) (handles : Std.U64) :
+   Result merlin.transcript.Transcript
+   := do
+-  sorry
++  let self ←
++    merlin.transcript.Transcript.append_message self
++      (Array.to_slice
++        (Array.make 7#usize [
++          100#u8, 111#u8, 109#u8, 45#u8, 115#u8, 101#u8, 112#u8
++          ]))
++      (Array.to_slice
++        (Array.make 22#usize [
++          98#u8, 97#u8, 116#u8, 99#u8, 104#u8, 101#u8, 100#u8, 45#u8,
++          118#u8, 97#u8, 108#u8, 105#u8, 100#u8, 105#u8, 116#u8, 121#u8,
++          45#u8, 112#u8, 114#u8, 111#u8, 111#u8, 102#u8
++          ]))
++  merlin.transcript.Transcript.append_u64 self
++    (Array.to_slice
++      (Array.make 7#usize [
++        104#u8, 97#u8, 110#u8, 100#u8, 108#u8, 101#u8, 115#u8
++        ]))
++    handles
+
+ /-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator]:

@@ -2,7 +2,8 @@
 -- hand-written TypesExternal bridge, to the trusted interface in ZkSdk.Spec.Curve - i.e.
 -- the extracted code is typed against the axiomatized curve, not against fresh axioms.
 --
--- Both lines observe generated output (`Types.lean`), so both catch extraction drift.
+-- Every line here observes generated output (`Types.lean`), so each catches extraction
+-- drift.
 import Example.PedersenSlice.Types
 
 open ZkSdk

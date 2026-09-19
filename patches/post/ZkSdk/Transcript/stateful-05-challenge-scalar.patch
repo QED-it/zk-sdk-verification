@@ -1,0 +1,50 @@
+Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar
+Error: "The pushed variables and their values do not have the same type" across the
+  mutable destination and stateful Merlin call (Aeneas Translate.ml:298).
+Side: post
+Class: replay
+Observable change: none
+Ops: ZeroArray(64), Challenge(label, 64), FromBytesModOrderWide(dest),
+  Return(scalar, updated transcript)
+Why not the other side: the Rust is already the direct opaque Merlin squeeze followed by
+  Dalek wide reduction; rewriting it would reimplement an opaque callee or alter buffer/state flow.
+Tests: scripts/check_post_patches.py (CI): Ops has no Array.make literal to encode. Built:
+  Transcript syncs as `partial`, so CI's `lake build` compiles the 64-byte back-function
+  flow and trait field; no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+Upstreamable: no
+Axioms: unchanged (opaque Scalar/from_bytes_mod_order_wide, Transcript/challenge_bytes)
+
+diff --git a/Funs.lean b/Funs.lean
+--- a/Funs.lean
++++ b/Funs.lean
+@@ -303,6 +303,21 @@
+       merlin.transcript.Transcript.append_message self label (Array.to_slice bytes)
+     ok (core.result.Result.Ok (), updatedSelf)
+
++/-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar]:
++    Source: 'zk-sdk/src/transcript.rs', lines 124:4-129:5
++    Visibility: public -/
++def
++  merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.challenge_scalar
++  (self : merlin.transcript.Transcript) (label : Slice Std.U8) :
++  Result (curve25519_dalek.scalar.Scalar × merlin.transcript.Transcript) := do
++  let buf := Array.repeat 64#usize 0#u8
++  let (dest, to_slice_mut_back) ← lift (Array.to_slice_mut buf)
++  let (self, dest) ←
++    merlin.transcript.Transcript.challenge_bytes self label dest
++  let buf := to_slice_mut_back dest
++  let scalar ← curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide buf
++  ok (scalar, self)
++
+ /-- Trait implementation: [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}]
+     Source: 'zk-sdk/src/transcript.rs', lines 56:0-130:1 -/
+ @[reducible]
+@@ -338,6 +353,7 @@
+   pubkey_proof_domain_separator :=
+     merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.pubkey_proof_domain_separator
+-  sorry
++  challenge_scalar :=
++    merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.challenge_scalar
+ }
+
+ end solana_zk_sdk

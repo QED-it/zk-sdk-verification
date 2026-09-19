@@ -1,4 +1,4 @@
-Gap: solana_zk_sdk::transcript::{TranscriptProtocol for merlin::Transcript}::pubkey_proof_domain_separator
+Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator
 Error: "The input arguments don't have the proper type" at merlin::Transcript::append_message
   (arg 1: &'_ [u8] vs target &'static [u8]; InterpStatements.ml:1572)
 Side: post
@@ -10,7 +10,9 @@ Why not the other side: merlin's label parameter is &'static [u8], and 'static s
   to a fn-local `const: &[u8]` (mirroring TRANSCRIPT_DOMAIN, which does translate) and to a
   `static: &[u8]` both still produce &'_ at the call site. The only remaining Rust moves are
   patching merlin or reimplementing it in-crate, both forbidden.
-Tests: cargo test --locked in zk-sdk (106 passed, 0 failed)
+Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
+  Transcript syncs as `partial`, so CI's `lake build` compiles the def; axioms sorryAx ->
+  append_message. Rust test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript::append_message)
 

@@ -26,8 +26,10 @@ equivalent.
 
 1. Confirm the operational spec from the Rust (inputs, success, failure).
 2. Replay the Rust call in a post-patch, or fill committed `FunsExternal` / `TypesExternal` if this symbol is the designated boundary.
-3. Write `patches/post/<Scope>/<Target>/<name>.patch` - heading (`Side: post`) then the diff against the control - and re-extract `--only` to confirm it applies and the function has a body.
-4. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
+3. Write `patches/post/<Scope>/<Target>/<name>.patch` - heading (`Side: post`) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; `gap_report` matches that string.
+4. Run the two no-toolchain checks ([commands.md](commands.md)), then re-extract `--only` to confirm it applies and the function has a body.
+5. In `<OUT>/<Scope>/GAPS.md` (an `--only` run does not publish): the function reads `patched by <your file>`, not `dropped`, and section 7 does not list your patch as **not applied**.
+6. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Evidence: typechecking is not an equivalence proof
 
@@ -36,24 +38,21 @@ Lean body *claims* to be the Rust call, and nothing checks that claim for you.
 `#print axioms` shows what the body rests on, not that it is right, and the
 typecheck only shows it elaborates.
 
-Ship, in the same patch:
+What the machine checks: on a `Class: replay`, `scripts/check_post_patches.py`
+(CI, no toolchain) matches the `Array.make N#usize [...]` literals the diff adds
+against the quoted arguments of `Ops:`, in order, with the declared lengths. It
+is also the mutation check - flip a label byte and it fails. The match is
+positional, so `Ops:` is a contract: quote what the body passes as bytes
+(`Append("dom-sep", "range-proof")`), leave a value bare (`AppendU64("n", n)`),
+and add no byte array the line does not declare.
 
-1. A Rust test that pins the observable the Lean body claims to replay - for a
-   transcript wrapper, the `Op` sequence: labels, bytes, order, squeeze length,
-   and the error paths. It lives in the crate and runs under
-   `cargo test --locked`. Be honest about what it is: a **reference vector** a
-   reader diffs the Lean against, not an automatic check of the patch. That is
-   the "backed by differential testing against reference vectors" leg of the
-   `docs/m0.md` classification.
-2. Where the patched definition is computable, a Lean `example` / `#guard`
-   beside it pinning the same thing. This one *is* automatic.
-3. The **mutation check**: change a label byte or drop a branch in the Lean
-   body and confirm (1) or (2) catches it. Record it in the heading.
-
-Not every post-patch gets (2): a body that bottoms out in an opaque merlin or
-dalek call is not computable, so the Lean cannot check itself. Then (1) is a
-reference vector checked **by eye**, and the mutation check is manual. Say that
-in the heading rather than letting `Tests:` imply the suite binds the Lean.
+What only you check: that `Ops:` *is* the Rust. Read the Rust call, record the
+labels, bytes, order, squeeze length and error paths in the heading, and state
+what builds it: a target that syncs (`partial` or better) has its patched Lean
+compiled by CI's `lake build`; a `stub` target is never synced, so its patched
+Lean elaborates only by hand ([commands.md](commands.md)). The Rust replay test
+and the refinement lemma are `docs/m0.md` Step 8 items 2 and 3 - pending. Do
+not write `Tests:` as if they exist.
 
 A post-patch whose observable cannot be *stated* at all is a `hand-model`, not a
 `replay`. Say so and get the user's approval.
@@ -80,6 +79,8 @@ Heading: [extract-gap](../extract-gap/SKILL.md). `Side: post`. Post is the
 fallback. `Why not the other side` must record the Rust tries and why pre was
 too-strong; that is what justifies leaving the preferred side. Same
 thoroughness bar: the failure, the attempts, why the Lean body is the Rust call.
+`Tests:` names the CI literal check and whether `lake build` reaches the patched
+Lean - a `cargo test` line alone cannot pass or fail on a patch that edits Lean.
 
 ## Forbid
 

@@ -121,11 +121,12 @@ and `vendor/aeneas/bin/aeneas`.
 
 This fetches the Mathlib oleans we and Aeneas import (~1/6 of Mathlib, via
 [`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)), compiles the Aeneas Lean library from source once
-(a long one-time build; it is not covered by the Mathlib cache), and builds the spec.
+(a long one-time build; it is not covered by the Mathlib cache), extracts every scope, and
+builds the spec together with the extracted model.
 Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 
-Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the
-`vendor/aeneas` checkout that step 1 fetches. Run them in order.
+Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
+checkout, and the extraction needs the binaries step 1 builds. Run them in order.
 
 Editing `scripts/`? Lint it as CI does: `uvx ruff@0.16.7 check scripts/` (config: [`ruff.toml`](ruff.toml)).
 
@@ -151,7 +152,7 @@ the two names.
 
 Generated `.lean` files are gitignored; the hand-written `TypesExternal.lean`,
 `FunsExternal.lean` and `Bridge.lean` are committed. `Example` is the exception - its
-generated half is committed too, so CI compiles the demo.
+generated half is committed too, so CI can diff a fresh extraction against it.
 `lakefile.toml` declares one `lean_lib` per scope, at the repo root.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
@@ -161,7 +162,8 @@ generated half is committed too, so CI compiles the demo.
   (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
   [`patches/pre/`](patches/pre/) over each checkout - the pre-extraction patches, one file per
   gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
-  a build failure, not a drift. `--locked` (as for cargo) still patches but never re-fetches:
+  a build failure, not a drift. Each names what it fixes on a `Gap:` line, listed in the
+  inventory. `--locked` (as for cargo) still patches but never re-fetches:
   a checkout off its pin is an error. `scripts/extract.py` runs it that way first.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
@@ -169,7 +171,10 @@ generated half is committed too, so CI compiles the demo.
 - [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
   apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/<Target>/` to
   the generated Lean (one that stops applying aborts the run), then inventory what did not
-  translate.
+  translate. Both patch sides are listed in the inventory, each by the `Gap:` line naming what
+  it fixes; a post-patched function is marked there rather than reported as having no model.
+- [`scripts/check_post_patches.py`](scripts/check_post_patches.py) - post-patch Lean literals
+  against their `Ops:` line (CI, no toolchain).
 - [`scopes/README.md`](scopes/README.md) - field reference for scope files.
 
 ## Extraction scopes
@@ -197,7 +202,8 @@ A run extracts into `extractions/NAME/`, then copies each target's generated `.l
 publishes its inventory to `docs/gaps/NAME.md`.
 
 A library may import another's spec rather than duplicating it - `libs/Example` reuses
-`ZkSdk.Spec.*`.
+`ZkSdk.Spec.*`. Not the reverse: each scope's bridge declares the same dalek type names, so
+scopes cannot be co-imported. Nothing imports `Example` (CI checks); sweeps run per scope.
 
 **Import rewriting.** Aeneas derives its Lean module prefix from the llbc filename, so it
 emits `import Pedersen.Types` - a single component, with no way to know where its output
@@ -248,8 +254,8 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 
 ## Lean guardrails
 
-CI runs `lake build` - `ZkSdk` plus the `Example` demo, whose bridges compile against its
-committed extraction - and rejects `native_decide` in the Lean sources. Its Mathlib cache is
+CI builds Charon + Aeneas, extracts every scope, diffs the committed `Example` half against the
+fresh one, runs `lake build` and rejects `native_decide` in the Lean sources. Its Mathlib cache is
 keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
 the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
 land once the statement skeleton stabilizes; the whitelist is the mechanical form of the

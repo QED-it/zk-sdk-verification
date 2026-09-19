@@ -16,7 +16,7 @@ Edit `extractions/<Scope>/<Target>/Funs.lean` (or other generated names only).
 Do not add/remove/rename files. Do not touch committed `TypesExternal.lean` / `FunsExternal.lean` via this script; write those by hand under `libs/`.
 
 Diff it against the control, one generated file at a time. `-L` labels the sides so the
-result applies at `-p1`, which is how `extract.py` applies it (`patch -p1 -d OUT/<Target>`):
+result applies at `-p1`, which is how `extract.py` applies it (`git apply -p1` in `OUT/<Target>`):
 
 ```sh
 T=Transcript; P=patches/post/ZkSdk/$T/<sorts-after-existing>.patch
@@ -29,16 +29,25 @@ diff -u -L a/Funs.lean -L b/Funs.lean \
 Names: `[a-z0-9][a-z0-9._-]*`; patches in a directory apply in sorted order, so a new one
 must sort after the existing ones if it builds on them.
 
+## Check before you re-extract
+
+Seconds, no toolchain, both in CI. Run them before paying for an extraction:
+
+```sh
+python scripts/extract.py --scope ZkSdk --dry-run   # layout, and a `Gap:` line on every patch
+python scripts/check_post_patches.py                # `Ops:` vs the Lean literals
+```
+
 Re-extract `--only` to confirm the post-patch applies and the function has a body. One that
 does not apply aborts the run - that is our own breakage, not a translation gap.
 
 ## Typecheck - required, not optional
 
 Aeneas emitting Lean is not evidence that the Lean elaborates, and a `sorry` count is not
-a typecheck. `lake build` will not cover you either: it sees `libs/`, and a `stub` target
-is never synced there, so `ZkSdk.<Target>` does not exist yet. Typecheck the staging tree
-directly. `lake env lean` only accepts files under the repo root, so stage under the
-gitignored `extractions/.typecheck/`.
+a typecheck. `lake build` covers you only once the target syncs (`partial` or better): it
+sees `libs/`, and a `stub` target is never synced there, so `ZkSdk.<Target>` does not exist
+yet. Until then, typecheck the staging tree directly. `lake env lean` only accepts files
+under the repo root, so stage under the gitignored `extractions/.typecheck/`.
 
 The `*External_Template.lean` files are the axiomatized boundary: rename them in the
 scratch tree, do not fill them.

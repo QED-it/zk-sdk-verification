@@ -23,9 +23,9 @@ __pycache__/
 /libs/*/*/TypesExternal_Template.lean
 /libs/*/*/FunsExternal_Template.lean
 
-# Example only: the demo's generated half is committed, so CI compiles it (Bridge.lean
-# imports the generated Types). Safe here alone: its one target is `clean` and has a
-# committed TypesExternal.lean. Re-run --scope Example after a pin bump; the diff is the review.
+# Example only: this scope's generated half is committed, so CI can diff a fresh extraction
+# against it. Safe here alone: its one target is `clean` and has a committed
+# TypesExternal.lean. Re-run --scope Example after a pin bump; the diff is the review.
 !/libs/Example/*/Types.lean
 !/libs/Example/*/Funs.lean
 !/libs/Example/*/TypesExternal_Template.lean

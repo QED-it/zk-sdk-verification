@@ -16,10 +16,12 @@ Rust tries first: bind `b"dom-sep"` / `b"pubkey-proof"` to locals or `const`s (o
 
 Then post-patch: call `merlin.transcript.Transcript.append_message` with those two slices. That is `replay` only if the slices are exactly those literals. `ok (ZkSdk.Transcript.pubkeySep self)` is `hand-model`; do not do that unless the user approved it.
 
-Heading (the record; slogans are not enough):
+Heading (the record; slogans are not enough). `Gap:` is the function as the Aeneas log
+prints it - copy it, do not retype it: `gap_report` matches that exact string to move the
+function from `dropped` to `patched by`, and a near-miss is silent.
 
 ```
-Gap: solana_zk_sdk::transcript::{TranscriptProtocol for merlin::Transcript}::pubkey_proof_domain_separator
+Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator
 Error: "The input arguments don't have the proper type" at merlin::Transcript::append_message
   (arg 1: &'_ [u8] vs target &'static [u8]; InterpStatements.ml:1572)
 Side: post
@@ -31,13 +33,9 @@ Why not the other side: merlin's label parameter is &'static [u8], and 'static s
   to a fn-local `const: &[u8]` (mirroring TRANSCRIPT_DOMAIN, which does translate) and to a
   `static: &[u8]` both still produce &'_ at the call site. The only remaining Rust moves are
   patching merlin or reimplementing it in-crate, both forbidden.
-Tests: cargo test --locked in zk-sdk (N passed, 0 failed)
-  new: transcript_pubkey_sep_ops - pins Append("dom-sep", "pubkey-proof") as the only
-    op this wrapper performs. No branches and no failure mode, so no negative case.
-  mutation: changed the Lean body's label to b"dom-sep2". Caught by eye against the
-    test above, NOT automatically: the body bottoms out in opaque
-    merlin::Transcript::append_message, so it is not computable and no Lean #guard
-    can bind it. The reference vector is the record; the check is a reader's.
+Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
+  Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust test
+  and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript::append_message)
 ```

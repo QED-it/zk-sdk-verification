@@ -29,10 +29,18 @@ diff -u -L a/$F -L b/$F extractions/.control/$F $R/$F >> $P
 ```
 
 `-L` labels the sides so the result applies at `-p1`, which is how `fetch-repos.sh` applies
-it (`patch -p1 -d vendor/<repo>`). Several files: append one diff per file.
+it (`git apply -p1` in `vendor/<repo>`). Several files: append one diff per file.
 
 Names: `[a-z0-9][a-z0-9._-]*`, lexicographic; patches apply in sorted order, so a new one
 must sort after the existing ones if it builds on them.
 
-Re-extract so `fetch-repos.sh` applies the new pre-patch. It dry-runs first: a patch broken
-by upstream drift fails the run rather than half-patching a checkout that outlives it.
+Check the patch before paying for an extraction - seconds, no toolchain, also in CI. It
+validates the layout (`patches/pre/<repo in repos.lock>/*.patch`) and that every patch, both
+sides, carries a `Gap:` line:
+
+```sh
+python scripts/extract.py --scope ZkSdk --dry-run
+```
+
+Re-extract so `fetch-repos.sh` applies the new pre-patch. It applies all-or-nothing: a patch
+broken by upstream drift fails the run rather than half-patching a checkout that outlives it.
