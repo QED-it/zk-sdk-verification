@@ -354,7 +354,7 @@ def main(out_dir=None, records=None) -> int:
 
     pre, patches = [], defaultdict(list)  # post-patches, by target
     for r in read_tsv(out, "patches.tsv"):
-        (pre if r["side"] == "pre" else patches[r["name"]]).append(r)
+        pre.append(r) if r["side"] == "pre" else patches[r["name"]].append(r)
 
     # Fill in whatever the caller did not scan (skipped and not-run targets), and
     # order by the scope file so the inventory is complete however it was invoked.
@@ -408,9 +408,9 @@ def main(out_dir=None, records=None) -> int:
         + "."
     )
     w("")
-    w("Errors and `No model` are from the Aeneas run, before post-patches (section 7);")
-    w("`Patched` counts the dropped functions a post-patch supplies, excluded from `No model`;")
-    w("`sorry`, `Axioms` and `Verdict` are from the patched Lean.")
+    w("Errors are on the pre-patched source, before post-patches (section 7); `Patched` is")
+    w("the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `Axioms`,")
+    w("`Verdict` are from the patched Lean.")
     w("")
     w(
         "| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched "
@@ -566,8 +566,8 @@ def main(out_dir=None, records=None) -> int:
         w("_None._")
     w("")
     w("Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean")
-    w("before it is scanned: `sorry`, axioms and verdicts reflect them. Aeneas errors and")
-    w("dropped functions do not, so a patched function is marked as such in section 3.")
+    w("before it was scanned. `sorry`, axioms and verdicts are post-patch; Aeneas errors")
+    w("and dropped functions are pre-patch, patched ones marked in section 3.")
     w("")
     for name, rows in patches.items():
         for r in rows:

@@ -254,11 +254,9 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 
 ## Lean guardrails
 
-CI builds Charon + Aeneas, extracts every scope, then runs `lake build` over `ZkSdk` plus
-`Example` and rejects `native_decide` in the Lean sources. The bridges compile only against
-that extraction, and it is diffed against the committed `Example` half, so a pin bump that
-changes the output fails there. Its Mathlib cache is keyed on the same import list
-`fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse the cache while import
-changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
+CI builds Charon + Aeneas, extracts every scope, diffs the committed `Example` half against the
+fresh one, runs `lake build` and rejects `native_decide` in the Lean sources. Its Mathlib cache is
+keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
+the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
 land once the statement skeleton stabilizes; the whitelist is the mechanical form of the
 trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).

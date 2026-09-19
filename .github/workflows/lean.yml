@@ -5,9 +5,6 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
-  # A cache is evicted 7 days after its last read; this resets that clock.
-  schedule:
-    - cron: '17 4 * * 1'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
