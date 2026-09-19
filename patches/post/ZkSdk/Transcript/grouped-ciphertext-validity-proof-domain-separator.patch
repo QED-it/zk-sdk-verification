@@ -17,7 +17,7 @@ Axioms: unchanged (opaque merlin::Transcript.append_message, append_u64)
 diff --git a/Funs.lean b/Funs.lean
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -114,6 +114,22 @@
+@@ -114,7 +114,23 @@
    (self : merlin.transcript.Transcript) (handles : Std.U64) :
    Result merlin.transcript.Transcript
    := do
@@ -41,3 +41,4 @@ diff --git a/Funs.lean b/Funs.lean
 +    handles
  
  /-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator]:
+     Source: 'zk-sdk/src/transcript.rs', lines 102:4-104:5

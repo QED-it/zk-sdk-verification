@@ -17,7 +17,7 @@ Axioms: unchanged (opaque merlin::Transcript.append_message, append_u64)
 diff --git a/Funs.lean b/Funs.lean
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -233,6 +233,18 @@
+@@ -233,7 +233,19 @@
    (self : merlin.transcript.Transcript) (n : Std.U64) :
    Result merlin.transcript.Transcript
    := do
@@ -37,3 +37,4 @@ diff --git a/Funs.lean b/Funs.lean
 +    (Array.to_slice (Array.make 1#usize [110#u8])) n
  
  /-- Trait implementation: [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}]
+     Source: 'zk-sdk/src/transcript.rs', lines 56:0-130:1 -/

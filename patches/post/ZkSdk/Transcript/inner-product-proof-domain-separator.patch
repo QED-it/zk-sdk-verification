@@ -17,7 +17,7 @@ Axioms: unchanged (opaque merlin::Transcript.append_message, append_u64)
 diff --git a/Funs.lean b/Funs.lean
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -192,6 +192,18 @@
+@@ -192,7 +192,19 @@
    (self : merlin.transcript.Transcript) (n : Std.U64) :
    Result merlin.transcript.Transcript
    := do
@@ -37,3 +37,4 @@ diff --git a/Funs.lean b/Funs.lean
 +    (Array.to_slice (Array.make 1#usize [110#u8])) n
  
  /-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator]:
+     Source: 'zk-sdk/src/transcript.rs', lines 84:4-87:5
