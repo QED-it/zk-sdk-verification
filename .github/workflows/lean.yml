@@ -16,7 +16,7 @@ permissions:
 jobs:
   guardrails:
     runs-on: ubuntu-latest
-    timeout-minutes: 120     # cold: ~40m Charon+Aeneas, ~30m Mathlib. Both cached after.
+    timeout-minutes: 120     # cold: ~25m Charon+Aeneas, ~30m Mathlib. Both cached after.
     steps:
       - uses: actions/checkout@v5
 
@@ -49,7 +49,7 @@ jobs:
             vendor/aeneas/bin/aeneas
           key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
 
-      # ~40m. opam is not on the runner image; rustup and GNU make are. `charon` runs
+      # ~25m. opam is not on the runner image; rustup and GNU make are. `charon` runs
       # charon-driver as a sibling of its own path, and pulls its pinned nightly itself.
       - name: Build Charon and Aeneas
         if: steps.toolchain.outputs.cache-hit != 'true'
@@ -57,8 +57,10 @@ jobs:
           sudo apt-get update && sudo apt-get install -y opam
           opam init --bare --disable-sandboxing -y
           ./scripts/setup-toolchain.sh
+          # bin/ holds copies; the build trees and package stores would crowd out Lean.
+          rm -rf vendor/charon/charon/target vendor/aeneas/*/_build ~/.opam ~/.cargo/registry
 
-      # Here, not the post step: actions/cache saves only on success (40m rebuild otherwise).
+      # Here, not the post step: actions/cache saves only on success (25m rebuild otherwise).
       - name: Save the translator binaries
         if: steps.toolchain.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
