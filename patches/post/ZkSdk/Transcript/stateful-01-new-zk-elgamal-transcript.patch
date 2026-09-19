@@ -20,7 +20,7 @@ diff --git a/Funs.lean b/Funs.lean
 @@ -161,6 +161,20 @@
    merlin.transcript.Transcript.append_u64 self
      (Array.to_slice (Array.make 1#usize [110#u8])) n
-
+ 
 +/-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript]:
 +    Source: 'zk-sdk/src/transcript.rs', lines 57:4-61:5
 +    Visibility: public -/

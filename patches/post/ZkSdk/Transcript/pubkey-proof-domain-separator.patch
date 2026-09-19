@@ -34,7 +34,7 @@ diff --git a/Funs.lean b/Funs.lean
 +        112#u8, 117#u8, 98#u8, 107#u8, 101#u8, 121#u8, 45#u8, 112#u8, 114#u8,
 +        111#u8, 111#u8, 102#u8
 +        ]))
-
+ 
  /-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator]:
      Source: 'zk-sdk/src/transcript.rs', lines 116:4-118:5
 

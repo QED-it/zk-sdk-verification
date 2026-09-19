@@ -40,5 +40,5 @@ diff --git a/Funs.lean b/Funs.lean
 +        104#u8, 97#u8, 110#u8, 100#u8, 108#u8, 101#u8, 115#u8
 +        ]))
 +    handles
-
+ 
  /-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator]:

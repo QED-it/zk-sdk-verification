@@ -22,6 +22,9 @@ LITERAL = re.compile(r"Array\.make (\d+)#usize \[([^\]]*)\]")  # a `[u8; N]` lit
 
 def check(p: Path) -> str:
     header, _, diff = p.read_text().partition("\ndiff --git ")
+    # A blank context line is " ", not "": stripped, GNU patch (CI) rejects the hunk.
+    if any(not ln for ln in diff.rstrip("\n").splitlines()):
+        sys.exit(f"{p}: blank line in the diff; a blank context line keeps its leading space")
     if "\nClass: replay" not in header:
         return f"skip {p}"
     ops = OPS.search(header)

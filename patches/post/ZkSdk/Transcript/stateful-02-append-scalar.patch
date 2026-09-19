@@ -19,7 +19,7 @@ diff --git a/Funs.lean b/Funs.lean
 @@ -175,6 +175,17 @@
          ]))
      label
-
+ 
 +/-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar]:
 +    Source: 'zk-sdk/src/transcript.rs', lines 63:4-65:5
 +    Visibility: public -/

@@ -35,5 +35,5 @@ diff --git a/Funs.lean b/Funs.lean
 +          ]))
 +  merlin.transcript.Transcript.append_u64 self
 +    (Array.to_slice (Array.make 1#usize [110#u8])) n
-
+ 
  /-- Trait implementation: [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}]
