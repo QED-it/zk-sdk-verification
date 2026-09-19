@@ -7,9 +7,9 @@ Observable change: none
 Ops: ScalarAsBytes(scalar), Append(label, bytes), Return(updated transcript)
 Why not the other side: this is already a thin wrapper around opaque Dalek/Merlin calls;
   a Rust rewrite would reimplement an opaque callee or change the signature/state flow.
-Tests: scripts/check_post_patches.py (CI): Ops has no byte literal to encode. Not built:
-  Transcript is stub. By hand, `lake env lean`: the def and trait field type-check;
-  no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): Ops declares no byte literal, the diff adds none.
+  Built: Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust
+  test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque Scalar, Scalar.as_bytes, Transcript, Transcript.append_message)
 

@@ -8,9 +8,9 @@ Ops: New(TRANSCRIPT_DOMAIN), Append("dom-sep", label), Return(updated transcript
 Why not the other side: this is already a thin in-crate wrapper around opaque Merlin
   state transitions. A Rust rewrite would need to reimplement Merlin or change the public
   signature/state flow, both forbidden by extract-pre.
-Tests: scripts/check_post_patches.py (CI): the Lean literal encodes Ops. Not built:
-  Transcript is stub. By hand, `lake env lean`: the def and trait field type-check;
-  no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
+  Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust test
+  and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque Transcript, Transcript.new, Transcript.append_message)
 

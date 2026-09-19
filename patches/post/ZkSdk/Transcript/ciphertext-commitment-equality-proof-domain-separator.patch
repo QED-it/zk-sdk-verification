@@ -6,16 +6,12 @@ Side: post
 Class: replay
 Observable change: none
 Ops: Append("dom-sep", "ciphertext-commitment-equality-proof")
-Why not the other side: merlin's label parameter is &'static [u8], and 'static survives
-  Aeneas region erasure, so no caller-side region can ever match it. The Rust tries are
-  recorded under pubkey-proof-domain-separator.patch and were not repeated here: same
-  callee, same two literal arguments, same error. Binding the literals to a fn-local
-  `const: &[u8]` (mirroring TRANSCRIPT_DOMAIN, which does translate) and to a
-  `static: &[u8]` both still produce &'_ at the call site. The only remaining Rust moves
-  are patching merlin or reimplementing it in-crate, both forbidden.
-Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Not built:
-  Transcript is stub, never synced. By hand, `lake env lean`: the def type-checks, axioms
-  sorryAx -> append_message. Rust test and refinement lemma: docs/m0.md Step 8.
+Why not the other side: the `const` and `static` Rust tries recorded under
+  pubkey-proof-domain-separator.patch fail at this same opaque Merlin boundary;
+  patching Merlin or reimplementing it in-crate is forbidden.
+Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
+  Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust test
+  and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript::append_message)
 

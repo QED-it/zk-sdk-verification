@@ -8,9 +8,9 @@ Ops: ZeroArray(64), Challenge(label, 64), FromBytesModOrderWide(dest),
   Return(scalar, updated transcript)
 Why not the other side: the Rust is already the direct opaque Merlin squeeze followed by
   Dalek wide reduction; rewriting it would reimplement an opaque callee or alter buffer/state flow.
-Tests: scripts/check_post_patches.py (CI): Ops has no Array.make literal to encode. Not built:
-  Transcript is stub. By hand, `lake env lean`: the 64-byte back-function flow and trait
-  field type-check with no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): Ops declares no byte literal, the diff adds none.
+  Built: Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust
+  test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque Scalar/from_bytes_mod_order_wide, Transcript/challenge_bytes)
 

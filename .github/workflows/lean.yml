@@ -168,7 +168,7 @@ jobs:
       - name: Lint Python scripts
         run: uvx ruff@0.16.7 check scripts/
 
-      # patches/ stands in for the generated Lean, absent here: a post-patch is the only way in.
+      # No generated Lean in this job; a post-patch is the only way native_decide could enter it.
       - name: Check native_decide guardrail
         run: |
           if grep -R -n --include='*.lean' --include='*.patch' 'native_decide' libs patches; then

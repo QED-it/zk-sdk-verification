@@ -8,9 +8,9 @@ Ops: Identity(point); true -> Err(ValidationError), State(self); false ->
   PointAsBytes(point), Append(label, bytes), Ok(()), State(updatedSelf)
 Why not the other side: the Rust already states the guard, error, and append directly;
   another Rust shape would be a different function or reimplement opaque Dalek/Merlin.
-Tests: scripts/check_post_patches.py (CI): Ops has no byte literal to encode. Not built:
-  Transcript is stub. By hand, `lake env lean`: both branches and the trait field
-  type-check with no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): Ops declares no byte literal, the diff adds none.
+  Built: Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust
+  test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque identity/ct_eq/is_identity, point as_bytes, append_message)
 

@@ -75,7 +75,7 @@ Tests: <pre: cargo test --locked in <crate> (N passed, 0 failed)
   new: <tests added for the rewritten item: branches, one pass, one fail>
   mutation: <what you broke on purpose> -> <which of those failed>
   failures: <name: reason>     # omit if zero
-  post: the CI checks that bind the Lean, and what is not built>
+  post: the CI checks that bind the Lean, and whether `lake build` compiles it>
 Upstreamable: yes | no
 Axioms: unchanged | <what>
 ```

@@ -48,10 +48,11 @@ and add no byte array the line does not declare.
 
 What only you check: that `Ops:` *is* the Rust. Read the Rust call, record the
 labels, bytes, order, squeeze length and error paths in the heading, and state
-what does not run: a `stub` target is never synced, so its patched Lean
-elaborates only by hand ([commands.md](commands.md)). The Rust replay test and
-the refinement lemma are `docs/m0.md` Step 8 items 2 and 3 - pending and
-blocked. Do not write `Tests:` as if they exist.
+what builds it: a target that syncs (`partial` or better) has its patched Lean
+compiled by CI's `lake build`; a `stub` target is never synced, so its patched
+Lean elaborates only by hand ([commands.md](commands.md)). The Rust replay test
+and the refinement lemma are `docs/m0.md` Step 8 items 2 and 3 - pending. Do
+not write `Tests:` as if they exist.
 
 A post-patch whose observable cannot be *stated* at all is a `hand-model`, not a
 `replay`. Say so and get the user's approval.
@@ -78,8 +79,8 @@ Heading: [extract-gap](../extract-gap/SKILL.md). `Side: post`. Post is the
 fallback. `Why not the other side` must record the Rust tries and why pre was
 too-strong; that is what justifies leaving the preferred side. Same
 thoroughness bar: the failure, the attempts, why the Lean body is the Rust call.
-`Tests:` names the CI literal check and what is *not* built - a `cargo test`
-line alone cannot pass or fail on a patch that edits Lean.
+`Tests:` names the CI literal check and whether `lake build` reaches the patched
+Lean - a `cargo test` line alone cannot pass or fail on a patch that edits Lean.
 
 ## Forbid
 
