@@ -20,8 +20,6 @@ jobs:
   guardrails:
     runs-on: ubuntu-latest
     timeout-minutes: 120     # cold: ~40m Charon+Aeneas, ~30m Mathlib. Both cached after.
-    env:
-      PYTHONUNBUFFERED: "1"  # else a fatal stderr line lands far above the step it aborted
     steps:
       - uses: actions/checkout@v5
 
@@ -84,15 +82,6 @@ jobs:
           for f in scopes/*.toml; do
             python3 scripts/extract.py --scope "$(basename "$f" .toml)" --no-publish
           done
-
-      # A post-patch that does not replay on the runner's Lean aborts the step above, and
-      # that Lean exists nowhere else: gitignored, and the .rej is next to it.
-      - name: Upload the generated Lean on failure
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: generated-lean
-          path: /tmp/zk-sdk-extract/*/*/
 
       # Committed generated Lean (Example) must be what the pinned toolchain emits.
       - name: Check the committed extraction is current
