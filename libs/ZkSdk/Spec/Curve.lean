@@ -21,36 +21,15 @@ abbrev Bytes := List UInt8
 /-- Little-endian decoding, `b[0] + 256·b[1] + ...`. -/
 def leNat (b : Bytes) : Nat := b.foldr (fun x acc => acc * 256 + x.toNat) 0
 
-/-- A Rust `b"..."` byte-string literal - the UTF-8 encoding of `s`. This is core's model
-    encoder rather than `String.toUTF8`, so it reduces and the byte-literal facts close by
-    `decide`. Every label and domain separator in the sdk is ASCII, where this is the
-    one-byte truncating map (`ofString_eq_map_of_ascii`). -/
-def ofString (s : String) : Bytes := s.toList.flatMap String.utf8EncodeChar
-
-/-- `ofString` is injective: UTF-8 encoding is. -/
-theorem ofString_injective : Function.Injective ofString := by
-  intro s t h
-  have h' : s.toList.utf8Encode = t.toList.utf8Encode := congrArg List.toByteArray h
-  rw [String.utf8Encode_toList, String.utf8Encode_toList] at h'
-  exact String.toByteArray_inj.mp h'
-
-private theorem flatMap_utf8EncodeChar_of_ascii (l : List Char) (h : ∀ c ∈ l, c.toNat < 128) :
-    l.flatMap String.utf8EncodeChar = l.map fun c => UInt8.ofNat c.toNat := by
-  induction l with
-  | nil => rfl
-  | cons c l ih =>
-    rw [List.flatMap_cons, List.map_cons, ih fun x hx => h x (List.mem_cons_of_mem _ hx)]
-    have hc : c.toNat < 128 := h c (by simp)
-    show String.utf8EncodeChar c ++ _ = _
-    unfold String.utf8EncodeChar
-    rw [if_pos (by change c.toNat ≤ 0x7f; omega)]
-    rfl
-
-/-- On ASCII strings - every sdk label and domain separator - UTF-8 is the truncating map
-    one byte per char. This is the form the differential harness compares against. -/
-theorem ofString_eq_map_of_ascii {s : String} (h : ∀ c ∈ s.toList, c.toNat < 128) :
-    ofString s = s.toList.map fun c => UInt8.ofNat c.toNat :=
-  flatMap_utf8EncodeChar_of_ascii s.toList h
+open Lean in
+/-- A Rust `b"..."` byte-string literal, expanded to its bytes at elaboration. Non-ASCII is
+    rejected: Rust's grammar admits none, and it is the only case where a byte is not a char. -/
+macro:max "b!" s:str : term => do
+  let str := s.getString
+  unless str.all (fun c : Char => c.toNat < 128) do
+    Macro.throwError s!"b!: non-ASCII in {repr str}"
+  let bytes : Array Term := str.toList.toArray.map fun c => Syntax.mkNumLit (toString c.toNat)
+  `(([$bytes,*] : ZkSdk.Bytes))
 
 end ZkSdk
 

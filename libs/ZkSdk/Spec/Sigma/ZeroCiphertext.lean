@@ -44,24 +44,24 @@ def check (P : Point) (ct : Ciphertext) (pf : Proof) (c w : Scalar) : Point :=
 /-- Transcript state `c` is squeezed from: context, domain separator, `Y_P`, `Y_D`. -/
 def stateC (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) : State :=
   appendPoint' (appendPoint' (zeroCiphertextSep
-    (absorbCiphertext (absorbPoint t "pubkey" P) "ciphertext" ct)) "Y_P" Y_P) "Y_D" Y_D
+    (absorbCiphertext (absorbPoint t b!"pubkey" P) b!"ciphertext" ct)) b!"Y_P" Y_P) b!"Y_D" Y_D
 
 def challengeC (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) : Scalar :=
-  (challengeScalar' (stateC t P ct Y_P Y_D) "c").2
+  (challengeScalar' (stateC t P ct Y_P Y_D) b!"c").2
 
 /-- `w` and the final state: squeezed after `z`. -/
 def challengeW (t : State) (P : Point) (ct : Ciphertext) (Y_P Y_D : Point) (z : Scalar) :=
-  challengeScalar' (appendScalar' (challengeScalar' (stateC t P ct Y_P Y_D) "c").1 "z" z) "w"
+  challengeScalar' (appendScalar' (challengeScalar' (stateC t P ct Y_P Y_D) b!"c").1 b!"z" z) b!"w"
 
 /-- `ZeroCiphertextProof::verify`, in the Rust order; returns the advanced transcript. -/
 def verify (t : State) (P : Point) (ct : Ciphertext) (pf : Proof) : Except Error State :=
   if P = 0 ∨ ct.commitment = 0 ∨ ct.handle = 0 then .error .identityPoint else
-  let t := zeroCiphertextSep (absorbCiphertext (absorbPoint t "pubkey" P) "ciphertext" ct)
-  match validateAndAppendPoint' t "Y_P" pf.Y_P with
+  let t := zeroCiphertextSep (absorbCiphertext (absorbPoint t b!"pubkey" P) b!"ciphertext" ct)
+  match validateAndAppendPoint' t b!"Y_P" pf.Y_P with
   | none => .error .transcript
   | some t =>
-    let (t, c) := challengeScalar' (appendPoint' t "Y_D" pf.Y_D) "c"
-    let (t, w) := challengeScalar' (appendScalar' t "z" pf.z) "w"
+    let (t, c) := challengeScalar' (appendPoint' t b!"Y_D" pf.Y_D) b!"c"
+    let (t, w) := challengeScalar' (appendScalar' t b!"z" pf.z) b!"w"
     if check P ct pf c w = 0 then .ok t else .error .algebraicRelation
 
 /-- `ZeroCiphertextProof::new`, nonce `y` explicit. -/
@@ -70,14 +70,14 @@ def prove (t : State) (P : Point) (s : Scalar) (ct : Ciphertext) (y : Scalar) : 
 
 /-- The absorbed sequence over the input encodings; what the harness runs. -/
 def wireState (t : State) (pubkeyBytes ctBytes ypBytes ydBytes zBytes : Bytes) : State :=
-  absorbBytes t "pubkey" pubkeyBytes
-  |> (absorbBytes · "ciphertext" ctBytes)
+  absorbBytes t b!"pubkey" pubkeyBytes
+  |> (absorbBytes · b!"ciphertext" ctBytes)
   |> zeroCiphertextSep
-  |> (absorbBytes · "Y_P" ypBytes)
-  |> (absorbBytes · "Y_D" ydBytes)
-  |> (recordChallenge · "c")
-  |> (absorbBytes · "z" zBytes)
-  |> (recordChallenge · "w")
+  |> (absorbBytes · b!"Y_P" ypBytes)
+  |> (absorbBytes · b!"Y_D" ydBytes)
+  |> (recordChallenge · b!"c")
+  |> (absorbBytes · b!"z" zBytes)
+  |> (recordChallenge · b!"w")
 
 /-- The harness tests the definition the theorems use. -/
 theorem wireState_eq (t : State) (P : Point) (ct : Ciphertext) (pf : Proof) :

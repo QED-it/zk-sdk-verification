@@ -33,18 +33,18 @@ def check (P : Point) (pf : Proof) (c : Scalar) : Point := pf.z • H - c • P 
 
 /-- Transcript state `c` is squeezed from: context, domain separator, `Y`. -/
 def stateC (t : State) (P Y : Point) : State :=
-  appendPoint' (pubkeySep (absorbPoint t "pubkey" P)) "Y" Y
+  appendPoint' (pubkeySep (absorbPoint t b!"pubkey" P)) b!"Y" Y
 
-def challengeC (t : State) (P Y : Point) : Scalar := (challengeScalar' (stateC t P Y) "c").2
+def challengeC (t : State) (P Y : Point) : Scalar := (challengeScalar' (stateC t P Y) b!"c").2
 
 /-- `PubkeyValidityProof::verify`, in the Rust order; returns the advanced transcript. -/
 def verify (t : State) (P : Point) (pf : Proof) : Except Error State :=
-  let t := pubkeySep (absorbPoint t "pubkey" P)
+  let t := pubkeySep (absorbPoint t b!"pubkey" P)
   if P = 0 then .error .identityPoint else
-  match validateAndAppendPoint' t "Y" pf.Y with
+  match validateAndAppendPoint' t b!"Y" pf.Y with
   | none => .error .transcript
   | some t =>
-    let (t, c) := challengeScalar' t "c"
+    let (t, c) := challengeScalar' t b!"c"
     if check P pf c = 0 then .ok t else .error .algebraicRelation
 
 /-- `PubkeyValidityProof::new`, nonce `y` explicit. -/
@@ -53,14 +53,14 @@ def prove (t : State) (P : Point) (s y : Scalar) : Proof :=
 
 /-- The absorbed sequence over the input encodings; what the harness runs. -/
 def wireState (t : State) (pubkeyBytes yBytes : Bytes) : State :=
-  absorbBytes t "pubkey" pubkeyBytes
+  absorbBytes t b!"pubkey" pubkeyBytes
   |> pubkeySep
-  |> (absorbBytes · "Y" yBytes)
-  |> (recordChallenge · "c")
+  |> (absorbBytes · b!"Y" yBytes)
+  |> (recordChallenge · b!"c")
 
 /-- The harness tests the definition the theorems use. -/
 theorem wireState_eq (t : State) (P : Point) (pf : Proof) :
-    wireState t (pointBytes P) (pointBytes pf.Y) = (challengeScalar' (stateC t P pf.Y) "c").1 :=
+    wireState t (pointBytes P) (pointBytes pf.Y) = (challengeScalar' (stateC t P pf.Y) b!"c").1 :=
   rfl
 
 /-- **A2.8 correctness**: accepted iff the identity guards pass and the documented equation

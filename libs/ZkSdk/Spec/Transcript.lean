@@ -47,13 +47,13 @@ inductive Item
 abbrev State := List Item
 
 /-- `b"dom-sep"`, the label merlin frames domain separators under. -/
-def domSep : Label := ofString "dom-sep"
+def domSep : Label := b!"dom-sep"
 
 /-- merlin's STROBE protocol identifier, `Strobe128("Merlin v1.0")`. -/
-def merlinInit : Bytes := ofString "Merlin v1.0"
+def merlinInit : Bytes := b!"Merlin v1.0"
 
 /-- `solana_zk_sdk::TRANSCRIPT_DOMAIN`. -/
-def transcriptDomain : Bytes := ofString "solana-zk-elgamal-proof-program-v1"
+def transcriptDomain : Bytes := b!"solana-zk-elgamal-proof-program-v1"
 
 /-- Little-endian `len`-byte encoding; merlin's `u64::to_le_bytes` is `leBytes · 8`. -/
 def leBytes (n len : Nat) : Bytes :=
@@ -120,18 +120,18 @@ def challengeScalar (t : State) (l : Label) : State × Curve.Scalar :=
 Each is `Append("dom-sep", name)`, plus `AppendU64("n", n)` or `AppendU64("handles", h)`
 when the method is parameterized. Separators only absorb; they never squeeze. -/
 
-def nLabel : Label := ofString "n"
-def handlesLabel : Label := ofString "handles"
+def nLabel : Label := b!"n"
+def handlesLabel : Label := b!"handles"
 
-def rangeProof : Bytes := ofString "range-proof"
-def innerProduct : Bytes := ofString "inner-product"
-def ciphertextCiphertextEquality : Bytes := ofString "ciphertext-ciphertext-equality-proof"
-def ciphertextCommitmentEquality : Bytes := ofString "ciphertext-commitment-equality-proof"
-def zeroCiphertext : Bytes := ofString "zero-ciphertext-proof"
-def validity : Bytes := ofString "validity-proof"
-def batchedValidity : Bytes := ofString "batched-validity-proof"
-def percentageWithCap : Bytes := ofString "percentage-with-cap-proof"
-def pubkey : Bytes := ofString "pubkey-proof"
+def rangeProof : Bytes := b!"range-proof"
+def innerProduct : Bytes := b!"inner-product"
+def ciphertextCiphertextEquality : Bytes := b!"ciphertext-ciphertext-equality-proof"
+def ciphertextCommitmentEquality : Bytes := b!"ciphertext-commitment-equality-proof"
+def zeroCiphertext : Bytes := b!"zero-ciphertext-proof"
+def validity : Bytes := b!"validity-proof"
+def batchedValidity : Bytes := b!"batched-validity-proof"
+def percentageWithCap : Bytes := b!"percentage-with-cap-proof"
+def pubkey : Bytes := b!"pubkey-proof"
 
 /-- The nine proof-type payloads, in `transcript.rs` declaration order. -/
 def sepNames : List Bytes :=
@@ -259,11 +259,11 @@ axiom hkdf : (salt ikm info : Bytes) → (len : Nat) → Bytes
 axiom hkdf_length (salt ikm info : Bytes) (len : Nat) : (hkdf salt ikm info len).length = len
 
 /-- `HKDF_SALT` - the protocol identifier, and the version domain separation of A1.5. -/
-def salt : Bytes := ofString "solana-conf-bal/v1"
+def salt : Bytes := b!"solana-conf-bal/v1"
 /-- `AE_HKDF_INFO`. -/
-def aeInfo : Bytes := ofString "ae"
+def aeInfo : Bytes := b!"ae"
 /-- `ELGAMAL_HKDF_INFO`. -/
-def elgamalInfo : Bytes := ofString "elgamal"
+def elgamalInfo : Bytes := b!"elgamal"
 
 /-- The derived ElGamal secret scalar: 64 bytes expanded, then reduced wide. -/
 def elgamalSecret (ikm : Bytes) : Curve.Scalar :=

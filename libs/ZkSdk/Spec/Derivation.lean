@@ -15,18 +15,16 @@ theorem derive_deterministic {ikm₁ ikm₂ : Bytes} (h : ikm₁ = ikm₂) :
     elgamalSecret ikm₁ = elgamalSecret ikm₂ ∧ aeKey ikm₁ = aeKey ikm₂ := by
   rw [h]; exact ⟨rfl, rfl⟩
 
-/-- A1.5, purpose separation: `ELGAMAL_HKDF_INFO ≠ AE_HKDF_INFO`. Concrete, so it needs
-    nothing about the encoder beyond reduction. -/
+/-- A1.5, purpose separation: `ELGAMAL_HKDF_INFO ≠ AE_HKDF_INFO`. -/
 theorem elgamalInfo_ne_aeInfo : elgamalInfo ≠ aeInfo := by decide
 
-/-- The salt family over protocol versions; `HKDF_SALT` is its `"v1"` member. -/
-def saltFor (version : String) : Bytes := ofString ("solana-conf-bal/" ++ version)
+/-- The salt family over protocol versions; `HKDF_SALT` is its `b!"v1"` member. -/
+def saltFor (version : Bytes) : Bytes := b!"solana-conf-bal/" ++ version
 
-theorem salt_eq_saltFor_v1 : salt = saltFor "v1" := rfl
+theorem salt_eq_saltFor_v1 : salt = saltFor b!"v1" := rfl
 
 /-- A1.5, version separation: distinct versions give distinct salts, hence distinct HKDF
     inputs end to end. -/
-theorem saltFor_injective : Function.Injective saltFor := fun _ _ h =>
-  (String.append_right_inj _).mp (ZkSdk.ofString_injective h)
+theorem saltFor_injective : Function.Injective saltFor := fun _ _ h => List.append_cancel_left h
 
 end ZkSdk.Kdf
