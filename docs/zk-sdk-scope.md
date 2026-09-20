@@ -12,7 +12,7 @@ Rust is translated to pure Lean models with Charon and Aeneas, pinned to exact v
 
 ### Specification and Verification
 
-Theorem statements live in a human-only `Spec/` directory and are derived from the protocol math and documented design, never from the Rust, with each predicate annotated with its source. This is what guarantees the code is proven against the intended protocol rather than against itself. Proof construction is LLM-assisted where useful, with the Lean kernel checking every proof and CI guardrails (no `sorry`, an axiom whitelist) keeping the trusted surface exactly as enumerated.
+The Lean tree separates layers by directory: `Interface/` holds every `axiom` in the development, `Spec/` the theorem statements, `Model/` the Charon/Aeneas output, `Bridge/` the lemmas tying the two together. Theorem statements are human-only and derived from the protocol math and documented design, never from the Rust, with each predicate annotated with its source. This is what guarantees the code is proven against the intended protocol rather than against itself. Proof construction is LLM-assisted where useful, with the Lean kernel checking every proof and CI guardrails (no `sorry`, an axiom whitelist) keeping the trusted surface exactly as enumerated.
 
 ---
 
@@ -24,7 +24,7 @@ Theorem statements live in a human-only `Spec/` directory and are derived from t
 
 ### M0 - Foundations
 
-The setup sufficient for the milestones. Charon/Aeneas pipeline over `zk-sdk/src/{encryption, sigma_proofs, range_proof, transcript}` with a translation-gap inventory. The two axiomatized interfaces with their differential-test harnesses: `Spec/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication) and `Spec/Transcript.lean` (the transcript sponge, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). `Assumption.lean`, the enumerated assumption set. `patches/`, manual edits to the source Rust (pre-extraction, preferred) and the extracted Lean (post-extraction). `TCB.lean`, the trusted computing base. The `Spec/` statement skeleton, compiling and stubbed, under the provenance discipline above. CI guardrails in place.
+The setup sufficient for the milestones. Charon/Aeneas pipeline over `zk-sdk/src/{encryption, sigma_proofs, range_proof, transcript}` with a translation-gap inventory. The two axiomatized interfaces with their differential-test harnesses: `Interface/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication) and `Interface/{Transcript,Kdf}.lean` (the transcript sponge, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). `Assumption.lean`, the enumerated assumption set. `patches/`, manual edits to the source Rust (pre-extraction, preferred) and the extracted Lean (post-extraction). `TCB.lean`, the trusted computing base. The `Spec/` statement skeleton, compiling and stubbed, under the provenance discipline above. CI guardrails in place.
 
 **Acceptance:** a clean pipeline run from pinned commits, all statement stubs compiling after patching, both differential-test harnesses passing, guardrails demonstrated on seeded violations.
 
@@ -91,7 +91,7 @@ Listed for completeness and available as separately scoped engagements on reques
 
 **Foundational trusted base:**
 
-- **Two small axiomatized interfaces**, differentially tested against independent implementations, not proven from source: `Spec/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication; tested against Fiat-Crypto and HACL* vectors) and `Spec/Transcript.lean` (the sponge underlying merlin, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). Transcript theorems are proven relative to these models; their content is that the sdk absorbs the right data in the right order.
+- **Two small axiomatized interfaces**, differentially tested against independent implementations, not proven from source: `Interface/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication; tested against Fiat-Crypto and HACL* vectors) and `Interface/{Transcript,Kdf}.lean` (the sponge underlying merlin, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). Transcript theorems are proven relative to these models; their content is that the sdk absorbs the right data in the right order.
 - **The Charon+Aeneas translation**, pinned to exact tool versions and upstream commits, differentially tested - including the enumerated bindings that link each external call in the translated code to its axiomatized interface.
 - **Hand-modeled code** for source outside the supported Rust subset: a proven refinement where a translation exists, a differentially tested modeling claim where it does not, recorded per item in the M0 translation-gap inventory.
 - **The Lean kernel** and its three standard built-in axioms, the base of the axiom whitelist.

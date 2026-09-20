@@ -2,13 +2,13 @@
 --
 -- Aeneas emits the curve25519-dalek types it cannot translate as opaque holes. Here we
 -- fill those holes by *identifying* them with the axiomatized interface in
--- `ZkSdk.Spec.Curve`, so the generated model (`Example.PedersenSlice.Types`) is typed
--- against the trusted curve interface rather than against fresh, disconnected axioms.
+-- `ZkSdk.Interface.Curve`, so the generated model (`Example.Model.PedersenSlice.Types`) is
+-- typed against the trusted curve interface rather than against fresh, disconnected axioms.
 -- The `@[rust_type "..."]` attribute is Aeneas's linkage from the Rust path to this def.
 --
 -- Exactly the two holes the slice's template declares, nothing more.
 import Aeneas
-import ZkSdk.Spec.Curve
+import ZkSdk.Interface.Curve
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false

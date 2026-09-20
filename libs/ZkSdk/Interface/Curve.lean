@@ -1,5 +1,5 @@
 /-
-`Spec/Curve.lean` - axiomatized curve-arithmetic interface.
+`Interface/Curve.lean` - axiomatized curve-arithmetic interface.
 
 The Ristretto arithmetic lives in `curve25519-dalek`.
 We expose it here as a trusted interface; every theorem that rests
@@ -7,31 +7,13 @@ on it does so through this file.
 
 Useful reference: https://www.ietf.org/archive/id/draft-irtf-cfrg-ristretto255-00.html
 -/
+import ZkSdk.Bytes
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Data.ZMod.Basic
 -- `ZMod.instField`; `ZMod.Basic` alone leaves `Scalar` a `CommRing`.
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.NormNum
-
-namespace ZkSdk
-
-abbrev Bytes := List UInt8
-
-/-- Little-endian decoding, `b[0] + 256·b[1] + ...`. -/
-def leNat (b : Bytes) : Nat := b.foldr (fun x acc => acc * 256 + x.toNat) 0
-
-open Lean in
-/-- A Rust `b"..."` byte-string literal, expanded to its bytes at elaboration. Non-ASCII is
-    rejected, as in Rust. -/
-macro:max "b!" s:str : term => do
-  let str := s.getString
-  unless str.all (fun c : Char => c.toNat < 128) do
-    Macro.throwError s!"b!: non-ASCII in {repr str}"
-  let bytes : Array Term := str.toList.toArray.map fun c => Syntax.mkNumLit (toString c.toNat)
-  `(([$bytes,*] : ZkSdk.Bytes))
-
-end ZkSdk
 
 namespace ZkSdk.Curve
 
@@ -204,9 +186,9 @@ theorem cpFromSlice_eq_none {b : Bytes} (h : b.length ≠ 32) : cpFromSlice b = 
 /-! ## 4. Scalar encodings -/
 
 /-- `Scalar::as_bytes` (32 bytes, canonical little-endian).
-    Note: removable, with the two specs below - now that `Scalar` is concretely
-    `ZMod ell`, this can be defined as `leBytes (ZMod.val s) 32`, once `leBytes` moves
-    here from `Spec/Transcript.lean`. -/
+    Note: removable, with the two specs below - now that `Scalar` is concretely `ZMod ell`
+    and `leBytes` is imported from `ZkSdk/Bytes.lean`, this can be *defined* as
+    `leBytes (ZMod.val s) 32`. -/
 axiom scalarBytes : Scalar → Bytes
 
 /-- Used by the Transcript bridge: `append_scalar` writes 32 bytes. -/

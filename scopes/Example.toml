@@ -1,10 +1,10 @@
-# The worked example: one target, two types, synced into libs/Example/PedersenSlice and
+# The worked example: one target, two types, synced into libs/Example/Model/PedersenSlice and
 # declared as a lean_lib by lakefile.toml. Claims no theorem.
 #
 #     scripts/extract.py --scope Example  # re-extract; the diff is the review
 #     lake build Example
 #
-# Isolated: imports ZkSdk.Spec.* only, nothing imports it. Its bridge declares the same
+# Isolated: imports ZkSdk.Interface.* only, nothing imports it. Its bridge declares the same
 # dalek type names as ZkSdk's, so the two scopes cannot share an environment.
 #
 # This scope's generated half is committed (.gitignore), so CI can diff it against a fresh
@@ -12,7 +12,7 @@
 #
 # Field reference: ./README.md
 
-description = "Worked example: two Pedersen types; syncs into libs/Example/PedersenSlice, built by CI."
+description = "Worked example: two Pedersen types; syncs into libs/Example/Model/PedersenSlice, built by CI."
 claims_theorems = false
 
 [defaults]

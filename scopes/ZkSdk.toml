@@ -28,7 +28,7 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "Elgamal"
+name = "ElGamal"
 status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
@@ -45,7 +45,7 @@ status = "extracting"
 start_from = ["crate::encryption::derivation"]
 # derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target.
 # It is excluded by scope (unreachable from any verify call graph), so seal it as an
-# opaque boundary - the same treatment discrete_log gets under Elgamal.
+# opaque boundary - the same treatment discrete_log gets under ElGamal.
 opaque_extra = ["crate::encryption::auth_encryption::_"]
 proves = [{ theorem = "A1.5", item = "KDF (deterministic, version-domain-separated)" }]
 

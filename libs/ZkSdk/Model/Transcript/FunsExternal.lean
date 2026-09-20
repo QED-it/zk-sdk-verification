@@ -2,14 +2,14 @@
 -- FunsExternal template).
 --
 -- The ten externals the template names: four merlin operations bound to
--- `ZkSdk.Spec.Transcript`, six curve25519-dalek ones bound to `ZkSdk.Spec.Curve`, so the
--- extracted code is typed against the trusted interfaces, not fresh axioms. Signatures
--- copied from the template verbatim.
+-- `ZkSdk.Interface.Transcript`, six curve25519-dalek ones bound to `ZkSdk.Interface.Curve`,
+-- so the extracted code is typed against the trusted interfaces, not fresh axioms.
+-- Signatures copied from the template verbatim.
 --
 -- Imports the generated `Types` as the template does, not just `TypesExternal`: the
 -- `is_identity` blanket takes the two trait structures declared there.
 import Aeneas
-import ZkSdk.Transcript.Types
+import ZkSdk.Model.Transcript.Types
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.unusedVariables false
@@ -70,7 +70,7 @@ def merlin.transcript.Transcript.challenge_bytes
     simp only [List.length_take, List.length_map]
     exact le_trans (Nat.min_le_left _ _) dest.property))
 
-/- curve25519-dalek, bound to `ZkSdk.Spec.Curve`: wire encoding, and the identity check the
+/- curve25519-dalek, bound to `ZkSdk.Interface.Curve`: wire encoding, and the identity check the
    `validate_and_append_point` guard rests on. Each Rust path is on its `rust_fun`. -/
 
 @[rust_fun

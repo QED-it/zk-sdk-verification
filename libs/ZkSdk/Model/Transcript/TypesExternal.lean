@@ -1,13 +1,14 @@
 -- External-type bridge for the `Transcript` target (hand-written; fills Aeneas's
 -- TypesExternal_Template).
 --
--- The four opaque types the template declares, identified with `ZkSdk.Spec.{Curve,
--- Transcript}` so the generated model is typed against the spec, not fresh axioms.
+-- The four opaque types the template declares, identified with `ZkSdk.Interface.{Curve,
+-- Transcript}` so the generated model is typed against the trusted interfaces, not fresh
+-- axioms.
 -- Written ahead of the target extracting: the template is stable even though the
 -- sdk-side wrappers still fail to translate.
 import Aeneas
-import ZkSdk.Spec.Curve
-import ZkSdk.Spec.Transcript
+import ZkSdk.Interface.Curve
+import ZkSdk.Interface.Transcript
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false

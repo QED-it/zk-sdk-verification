@@ -15,7 +15,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `Pedersen` | 2.2M | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
-| `Elgamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
+| `ElGamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
 | `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
 | `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 12 | partial |
 | `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
@@ -27,7 +27,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 10 | 0 | 0 | no-lean |
 | `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 181 | stub |
 
-**Hard blockers: `Pedersen`, `Elgamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
+**Hard blockers: `Pedersen`, `ElGamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
 Every theorem these targets claim is unreachable until they emit a model.
 
@@ -41,8 +41,8 @@ here, so cross-reference section 3.
 | --- | --- | --- | --- |
 | A1.1 | `Pedersen` | no-lean | Pedersen::with, PedersenCommitment |
 | A1.2 | `Pedersen` | no-lean | pedersen binding reduction |
-| A1.3 | `Elgamal` | no-lean | ElGamalKeypair, ElGamalSecretKey |
-| A1.4 | `Elgamal` | no-lean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
+| A1.3 | `ElGamal` | no-lean | ElGamalKeypair, ElGamalSecretKey |
+| A1.4 | `ElGamal` | no-lean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
 | A1.5 | `Derivation` | no-lean | KDF (deterministic, version-domain-separated) |
 | A1.6 | `Transcript` | partial | challenge is a function of the absorbed sequence |
 | A1.7 | `Transcript` | partial | validate_and_append_point: identity rejected |
@@ -72,7 +72,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
 - dropped: `solana_zk_sdk::encryption::pedersen::{solana_zk_sdk::encryption::pedersen::PedersenOpening}::from_bytes`
 
-### `Elgamal`
+### `ElGamal`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 10;\`
 - dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalPubkey> for solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::__Visitor<'de>}::visit_newtype_struct`
 - dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalPubkey> for solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::__Visitor<'de>}::visit_seq`
@@ -257,7 +257,7 @@ _None._
 Per target:
 
 - `Pedersen` (9): 3 Arrow types are not supported yet; 3 Unexpected error; 1 Internal error; ...
-- `Elgamal` (55): 24 Unexpected error; 7 Assertion failed; 7 Internal error; ...
+- `ElGamal` (55): 24 Unexpected error; 7 Assertion failed; 7 Internal error; ...
 - `Derivation` (8): 3 Arrow types are not supported yet; 2 Internal error; 1 Dynamic trait types are not supported yet; ...
 - `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
 - `CiphertextCiphertextEquality` (14): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Arrow types are not supported yet; ...

@@ -1,5 +1,6 @@
 /-
-`Spec/ElGamal.lean` - twisted ElGamal (theorems A1.3, A1.4), per the zk-token design:
+`Spec/ElGamal.lean` - twisted ElGamal (A1.3, A1.4). Target: `ElGamal`
+(`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/elgamal.rs`, per the zk-token design:
 secret a nonzero scalar (asserted by `ElGamalPubkey::new`), pubkey `P = s⁻¹·H`,
 ciphertext `(C, D) = (x·G + r·H, r·P)`, decryption `C - s·D = x·G`. Amount recovery
 from `x·G` is `discrete_log.rs`, excluded by scope, so A1.4 is stated at the

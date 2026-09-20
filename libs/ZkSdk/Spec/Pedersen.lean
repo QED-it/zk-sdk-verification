@@ -1,5 +1,6 @@
 /-
-`Spec/Pedersen.lean` - the Pedersen commitment specification (theorems A1.1, A1.2).
+`Spec/Pedersen.lean` - the Pedersen commitment specification (A1.1, A1.2).
+Target: `Pedersen` (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/pedersen.rs`.
 
 This is the *protocol-math* spec (derived from the design, not from the Rust), against
 which the extracted code will be proven. In the Aeneas model of `zk-sdk/src/encryption/pedersen.rs`:
@@ -13,7 +14,7 @@ which the extracted code will be proven. In the Aeneas model of `zk-sdk/src/encr
 Depth (b): the spec is stated, and the algebraic content that does not depend on the
 opaque body - the additive homomorphism, half of A1.1 - is *proven* here (no `sorry`).
 -/
-import ZkSdk.Spec.Curve
+import ZkSdk.Interface.Curve
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.LinearCombination
@@ -33,7 +34,7 @@ theorem commit_eq (x r : Scalar) : commit x r = x • G + r • H := rfl
 
 /-- **Additive homomorphism** (part of A1.1): the commitment to a sum, under the summed
     openings, is the sum of the commitments. This is the property callers rely on to add
-    encrypted balances, and it holds purely from the module laws of `Spec/Curve.lean`. -/
+    encrypted balances, and it holds purely from the module laws of `Interface/Curve.lean`. -/
 theorem commit_add (x₁ r₁ x₂ r₂ : Scalar) :
     commit x₁ r₁ + commit x₂ r₂ = commit (x₁ + x₂) (r₁ + r₂) := by
   simp only [commit, add_smul]
