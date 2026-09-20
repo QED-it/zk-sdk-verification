@@ -203,10 +203,6 @@ theorem cpFromSlice_eq_none {b : Bytes} (h : b.length ≠ 32) : cpFromSlice b = 
     have hb : c.bytes = b := (cpFromSlice_spec b c).mp hc
     exact absurd (by rw [← hb]; exact c.length_eq) h
 
-/-- `p.compress().to_bytes()`: the `to_bytes` of `ElGamalPubkey`, `PedersenCommitment` and
-    `DecryptHandle`, so what the sigma verifiers absorb as context. -/
-noncomputable def pointBytes (p : Point) : Bytes := cpBytes (compress p)
-
 /-! ## 4. Scalar encodings -/
 
 /-- `Scalar::as_bytes` (32 bytes, canonical little-endian).
