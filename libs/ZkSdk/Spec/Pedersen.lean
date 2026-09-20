@@ -48,7 +48,7 @@ theorem IsCommitment.add {c₁ c₂ : Point} {x₁ r₁ x₂ r₂ : Scalar}
   subst h₁ h₂
   exact commit_add x₁ r₁ x₂ r₂
 
-/-- Subtractive counterpart of `commit_add`; what ciphertext subtraction (A1.4) rides on. -/
+/-- Subtractive counterpart of `commit_add`, for ciphertext subtraction (A1.4). -/
 theorem commit_sub (x₁ r₁ x₂ r₂ : Scalar) :
     commit x₁ r₁ - commit x₂ r₂ = commit (x₁ - x₂) (r₁ - r₂) := by
   simp only [commit, sub_smul]
@@ -56,35 +56,29 @@ theorem commit_sub (x₁ r₁ x₂ r₂ : Scalar) :
 
 /-! ### A1.2 - binding
 
-Two halves. `dlog_of_binding_break` is the literal reduction of the theorem's name,
-axiom-free: whoever exhibits one commitment with two openings computes `log_G H` (or
-shows `G = 0`, absurd for the real basepoint). `binding` is the usable form, resting on
-the `Curve.G_H_independent` assumption. -/
+`dlog_of_binding_break` is the reduction the theorem's name promises, from `smulG_injective`
+alone: one commitment with two openings yields `log_G H`. `binding` is the usable form, and
+the only place `Curve.H_ne_smul_G` enters. -/
 
 /-- A1.2, the reduction: a binding break yields the discrete log of `H` base `G`. -/
 theorem dlog_of_binding_break {x₁ r₁ x₂ r₂ : Scalar}
-    (h : commit x₁ r₁ = commit x₂ r₂) (hne : (x₁, r₁) ≠ (x₂, r₂)) :
-    (∃ d : Scalar, H = d • G) ∨ G = 0 := by
+    (h : commit x₁ r₁ = commit x₂ r₂) (hne : (x₁, r₁) ≠ (x₂, r₂)) : ∃ d : Scalar, H = d • G := by
   simp only [commit] at h
   by_cases hr : r₁ = r₂
   · subst hr
-    have hx : x₁ ≠ x₂ := fun hx => hne (by rw [hx])
-    right
-    have hG : (x₁ - x₂) • G = 0 := by linear_combination (norm := module) h
-    rw [← inv_smul_smul₀ (sub_ne_zero.mpr hx) G, hG, smul_zero]
-  · left
-    have hH : (r₁ - r₂) • H = (x₂ - x₁) • G := by linear_combination (norm := module) h
+    have hG : (x₁ - x₂) • G = (0 : Scalar) • G := by
+      rw [zero_smul]; linear_combination (norm := module) h
+    exact (hne (by rw [sub_eq_zero.mp (smulG_injective hG)])).elim
+  · have hH : (r₁ - r₂) • H = (x₂ - x₁) • G := by linear_combination (norm := module) h
     exact ⟨(r₁ - r₂)⁻¹ * (x₂ - x₁),
       by rw [← inv_smul_smul₀ (sub_ne_zero.mpr hr) H, hH, smul_smul]⟩
 
-/-- **A1.2 binding**: under discrete-log independence of `G` and `H`, a commitment
-    determines its value and opening. -/
+/-- **A1.2 binding**: with `H`'s discrete log unknown, a commitment determines its value and
+    opening. -/
 theorem binding {c : Point} {x₁ r₁ x₂ r₂ : Scalar}
     (h₁ : IsCommitment c x₁ r₁) (h₂ : IsCommitment c x₂ r₂) : x₁ = x₂ ∧ r₁ = r₂ := by
-  have e : commit x₁ r₁ = commit x₂ r₂ := h₁.symm.trans h₂
-  simp only [commit] at e
-  have h0 : (x₁ - x₂) • G + (r₁ - r₂) • H = 0 := by linear_combination (norm := module) e
-  obtain ⟨hx, hr⟩ := G_H_independent _ _ h0
-  exact ⟨sub_eq_zero.mp hx, sub_eq_zero.mp hr⟩
+  by_contra hne
+  obtain ⟨d, hd⟩ := dlog_of_binding_break (h₁.symm.trans h₂) (by simpa using hne)
+  exact H_ne_smul_G d hd
 
 end ZkSdk.Pedersen

@@ -23,7 +23,7 @@ def leNat (b : Bytes) : Nat := b.foldr (fun x acc => acc * 256 + x.toNat) 0
 
 open Lean in
 /-- A Rust `b"..."` byte-string literal, expanded to its bytes at elaboration. Non-ASCII is
-    rejected: Rust's grammar admits none, and it is the only case where a byte is not a char. -/
+    rejected, as in Rust. -/
 macro:max "b!" s:str : term => do
   let str := s.getString
   unless str.all (fun c : Char => c.toNat < 128) do
@@ -93,11 +93,11 @@ axiom smulG_injective : Function.Injective (fun a : Scalar => a • G)
     case. -/
 axiom H_ne_zero : H ≠ 0
 
-/-- Discrete-log independence of `G` and `H`: no nontrivial `a•G + b•H = 0`. Exhibiting one
-    computes `log_G H` (`Pedersen.dlog_of_binding_break`), so this is an idealized
-    assumption for `Assumption.lean`, not a testable fact. A1.2 (binding) rests on it.
-    Implies the two axioms above, which stay separate as facts about the constants. -/
-axiom G_H_independent : ∀ a b : Scalar, a • G + b • H = 0 → a = 0 ∧ b = 0
+/-- The discrete log of `H` base `G`, idealized as nonexistent. A binding break computes it
+    (`Pedersen.dlog_of_binding_break`), so A1.2 rests on this and nothing else. An
+    `Assumption.lean` item, not a testable fact. Implies `H_ne_zero`, which stays separate
+    as a fact about the constant. -/
+axiom H_ne_smul_G (d : Scalar) : H ≠ d • G
 
 /-- Sanity check that the axioms above say something. -/
 theorem G_ne_zero : G ≠ 0 := by
@@ -203,9 +203,8 @@ theorem cpFromSlice_eq_none {b : Bytes} (h : b.length ≠ 32) : cpFromSlice b = 
     have hb : c.bytes = b := (cpFromSlice_spec b c).mp hc
     exact absurd (by rw [← hb]; exact c.length_eq) h
 
-/-- `p.compress().to_bytes()` - the `to_bytes` of every point-carrying sdk type
-    (`ElGamalPubkey`, `PedersenCommitment`, `DecryptHandle`), hence what the sigma
-    verifiers absorb as context. -/
+/-- `p.compress().to_bytes()`: the `to_bytes` of `ElGamalPubkey`, `PedersenCommitment` and
+    `DecryptHandle`, so what the sigma verifiers absorb as context. -/
 noncomputable def pointBytes (p : Point) : Bytes := cpBytes (compress p)
 
 /-! ## 4. Scalar encodings -/

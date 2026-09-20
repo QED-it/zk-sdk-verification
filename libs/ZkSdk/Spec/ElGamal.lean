@@ -3,7 +3,7 @@
 secret a nonzero scalar (asserted by `ElGamalPubkey::new`), pubkey `P = s⁻¹·H`,
 ciphertext `(C, D) = (x·G + r·H, r·P)`, decryption `C - s·D = x·G`. Amount recovery
 from `x·G` is `discrete_log.rs`, excluded by scope, so A1.4 is stated at the
-group-element level. All proven; no `sorry`.
+group-element level.
 -/
 import ZkSdk.Spec.Pedersen
 
@@ -32,8 +32,7 @@ theorem pubkeyOf_zero : pubkeyOf 0 = 0 := by rw [pubkeyOf, inv_zero, zero_smul]
 theorem IsKeypair.pubkey_ne_zero {P : Point} {s : Scalar} (h : IsKeypair P s) : P ≠ 0 :=
   fun hP => H_ne_zero (by rw [← h.2, hP, smul_zero])
 
-/-- The converse of `isKeypair_pubkeyOf`: a well-formed keypair's pubkey *is* `pubkeyOf` of
-    its secret. What the sigma verifiers over `s⁻¹·H` (A2.8) need to use `IsKeypair`. -/
+/-- Converse of `isKeypair_pubkeyOf`; how A2.8 uses `IsKeypair`. -/
 theorem IsKeypair.pubkey_eq {P : Point} {s : Scalar} (h : IsKeypair P s) : P = pubkeyOf s := by
   rw [pubkeyOf, ← h.2, smul_smul, inv_mul_cancel₀ h.1, one_smul]
 
@@ -45,9 +44,8 @@ structure Ciphertext where
   commitment : Point
   handle : Point
 
-/-- `ElGamalCiphertext::to_bytes`: 64 bytes, commitment then handle. What every sigma
-    verifier absorbs under its ciphertext label, so this encoding is the surface of the
-    A2.4-A2.6 binding obligations. -/
+/-- `ElGamalCiphertext::to_bytes`: commitment then handle. What the sigma verifiers absorb
+    under their ciphertext label, so the surface of the A2.4-A2.6 binding obligations. -/
 def Ciphertext.toBytes (ct : Ciphertext) : Bytes :=
   pointBytes ct.commitment ++ pointBytes ct.handle
 
