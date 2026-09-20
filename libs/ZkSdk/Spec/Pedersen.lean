@@ -58,7 +58,7 @@ theorem commit_sub (x₁ r₁ x₂ r₂ : Scalar) :
 
 `dlog_of_binding_break` is the reduction the theorem's name promises, from `smulG_injective`
 alone: one commitment with two openings yields `log_G H`. `binding` is the usable form, and
-the only place `Curve.H_ne_smul_G` enters. -/
+the only place `Curve.H_has_no_dlog` enters. -/
 
 /-- A1.2, the reduction: a binding break yields the discrete log of `H` base `G`. -/
 theorem dlog_of_binding_break {x₁ r₁ x₂ r₂ : Scalar}
@@ -79,6 +79,6 @@ theorem binding {c : Point} {x₁ r₁ x₂ r₂ : Scalar}
     (h₁ : IsCommitment c x₁ r₁) (h₂ : IsCommitment c x₂ r₂) : x₁ = x₂ ∧ r₁ = r₂ := by
   by_contra hne
   obtain ⟨d, hd⟩ := dlog_of_binding_break (h₁.symm.trans h₂) (by simpa using hne)
-  exact H_ne_smul_G d hd
+  exact H_has_no_dlog d hd
 
 end ZkSdk.Pedersen
