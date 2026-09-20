@@ -1,4 +1,4 @@
-# The pipeline demo: one target, two types, synced into libs/Example/PedersenSlice and
+# The worked example: one target, two types, synced into libs/Example/PedersenSlice and
 # declared as a lean_lib by lakefile.toml. Claims no theorem.
 #
 #     scripts/extract.py --scope Example  # re-extract; the diff is the review
@@ -12,7 +12,7 @@
 #
 # Field reference: ./README.md
 
-description = "Pipeline demo: two Pedersen types; syncs into libs/Example/PedersenSlice, built by CI."
+description = "Worked example: two Pedersen types; syncs into libs/Example/PedersenSlice, built by CI."
 claims_theorems = false
 
 [defaults]

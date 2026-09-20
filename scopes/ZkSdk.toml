@@ -127,7 +127,7 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "RangeProof"
 status = "extracting"
-start_from = ["crate::range_proof::range"]   # heaviest target (~32MB): the inner-product argument
+start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
 # ADTs constructed by range_proof code (fields are plain data). Validated 2026-07-19:
 # docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()
 # workaround there, carried by patches/pre/zk-elgamal-proof/range-proof-cloned.patch.

@@ -185,7 +185,7 @@ for the targets it declares.
 | Scope | Covers |
 | --- | --- |
 | `ZkSdk` | one target per verifier / primitive submodule: the A1-A3 surface |
-| `Example` | the pipeline demo: two Pedersen types that must build; the worked example below |
+| `Example` | the pipeline end to end: two Pedersen types that must build; the worked example below |
 
 ```sh
 python scripts/extract.py --list-scopes                       # what exists
