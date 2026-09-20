@@ -104,6 +104,17 @@ def build_env() -> dict:
             pass
     env["PATH"] = os.pathsep.join(parts + [env.get("PATH", "")])
     env.update(opam_env("zk-sdk-verification", env))
+
+    # Always enable OCaml exception backtraces.
+    # Preserve any other OCAMLRUNPARAM settings, but force backtraces on.
+    params = [
+        p
+        for p in env.get("OCAMLRUNPARAM", "").split(",")
+        if p and p.split("=", 1)[0] != "b"
+    ]
+    params.append("b=1")
+    env["OCAMLRUNPARAM"] = ",".join(params)
+
     return env
 
 
@@ -418,16 +429,27 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
     if llbc.exists():
         dest.mkdir(parents=True, exist_ok=True)
         # -split-files also emits *External_Template.lean: the trusted surface.
+        aeneas_cmd = [
+            str(aeneas),
+            "-backend", "lean",
+            "-split-files",
+            "-sequential",
+            "-no-progress-bar",
+            "-print-error-emitters",
+            "-print-error-diagnostics",
+        ]
+
+        # Debugging aid: AENEAS_LOG=Translate or AENEAS_LOG=Translate,Interp
+        if env.get("AENEAS_LOG"):
+            aeneas_cmd += ["-log", env["AENEAS_LOG"]]
+
+        aeneas_cmd += [
+            str(llbc),
+            "-dest", str(dest),
+        ]
+
         arc, asec = run_tool(
-            [
-                str(aeneas),
-                "-backend",
-                "lean",
-                "-split-files",
-                str(llbc),
-                "-dest",
-                str(dest),
-            ],
+            aeneas_cmd,
             out / f"aeneas-{name}.log",
             env,
         )
