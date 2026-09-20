@@ -84,9 +84,6 @@ def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (l
     a property of this function. -/
 axiom challengeOf : State → Label → Bytes
 
-/-- The sdk only ever squeezes into a 64-byte buffer (`challenge_scalar`). -/
-axiom challengeOf_length (t : State) (l : Label) : (challengeOf t l).length = 64
-
 /-- `Transcript::challenge_bytes` - the squeezed bytes, plus the advanced state. -/
 def squeeze (t : State) (label : Label) : State × Bytes :=
   (t ++ [.challenge label], challengeOf t label)
@@ -255,8 +252,6 @@ namespace ZkSdk.Kdf
 /-- HKDF-SHA512 as `Extract(salt, ikm)` then `Expand(info, len)`, collapsed into the one
     deterministic function the sdk actually calls. -/
 axiom hkdf : (salt ikm info : Bytes) → (len : Nat) → Bytes
-
-axiom hkdf_length (salt ikm info : Bytes) (len : Nat) : (hkdf salt ikm info len).length = len
 
 /-- `HKDF_SALT` - the protocol identifier, and the version domain separation of A1.5. -/
 def salt : Bytes := b!"solana-conf-bal/v1"

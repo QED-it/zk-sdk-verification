@@ -13,7 +13,8 @@ namespace ZkSdk.Transcript
 
 /-- A1.8, the squeezed scalar's value: the 64 challenge bytes, little-endian, reduced
     mod `ℓ`. Definitional now that `Scalar` is `ZMod ℓ` and `ofBytesWide` is a definition;
-    the code-agreement half is `Curve.fromBytesModOrderWide_spec`. -/
+    the code-agreement half is a binding on dalek's `from_bytes_mod_order_wide`, added with
+    the bridge that needs it. -/
 theorem challengeScalar_spec (t : State) (l : Label) :
     (challengeScalar t l).2 = (leNat (challengeOf t l) : ZMod Curve.ell) := rfl
 
