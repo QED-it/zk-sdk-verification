@@ -44,6 +44,11 @@ structure Ciphertext where
   commitment : Point
   handle : Point
 
+/-- `ElGamalCiphertext::to_bytes`: commitment then handle. What the sigma verifiers absorb
+    under their ciphertext label, so the surface of the A2.4-A2.6 binding obligations. -/
+def Ciphertext.toBytes (ct : Ciphertext) : Bytes :=
+  pointBytes ct.commitment ++ pointBytes ct.handle
+
 /-- The componentwise `Add`/`Sub`/`Mul` impls of `elgamal.rs`. -/
 instance : Add Ciphertext := ⟨fun c d => ⟨c.commitment + d.commitment, c.handle + d.handle⟩⟩
 instance : Sub Ciphertext := ⟨fun c d => ⟨c.commitment - d.commitment, c.handle - d.handle⟩⟩
