@@ -1,0 +1,184 @@
+Gap: Aeneas compatibility rewrites for GroupedValidity
+diff --git a/Cargo.lock b/Cargo.lock
+index dc63776..bb81985 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -525,8 +525,6 @@ checksum = "32a282da65faaf38286cf3be983213fcf1d2e2a58700e808f83f4ea9a4804bc0"
+ [[package]]
+ name = "merlin"
+ version = "3.0.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "58c38e2799fc0978b65dfff8023ec7843e2330bb462f19198840b34b6582397d"
+ dependencies = [
+  "byteorder",
+  "keccak",
+diff --git a/Cargo.toml b/Cargo.toml
+index a3891d4..7164570 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -82,3 +82,6 @@ opt-level = 1
+ # we override the opt-level to 3 for the crate.
+ [profile.dev.package.curve25519-dalek]
+ opt-level = 3
++
++[patch.crates-io]
++merlin = { path = "../../third_party/merlin-3.0.0" }
+\ No newline at end of file
+diff --git a/zk-sdk/src/encryption/pedersen.rs b/zk-sdk/src/encryption/pedersen.rs
+index 2ae3c4b..1ecbdb0 100644
+--- a/zk-sdk/src/encryption/pedersen.rs
++++ b/zk-sdk/src/encryption/pedersen.rs
+@@ -27,6 +27,10 @@ pub static H: std::sync::LazyLock<RistrettoPoint> = std::sync::LazyLock::new(||
+     RistrettoPoint::hash_from_bytes::<Sha3_512>(RISTRETTO_BASEPOINT_COMPRESSED.as_bytes())
+ });
+ 
++pub fn pedersen_h() -> RistrettoPoint {
++    *H
++}
++
+ /// Algorithm handle for the Pedersen commitment scheme.
+ pub struct Pedersen;
+ impl Pedersen {
+diff --git a/zk-sdk/src/range_proof/range.rs b/zk-sdk/src/range_proof/range.rs
+index 72f4389..aab93d3 100644
+--- a/zk-sdk/src/range_proof/range.rs
++++ b/zk-sdk/src/range_proof/range.rs
+@@ -239,8 +239,8 @@ impl RangeProof {
+             &Q,
+             &G_factors,
+             &H_factors,
+-            bp_gens.G(nm).cloned().collect(),
+-            bp_gens.H(nm).cloned().collect(),
++            bp_gens.G(nm).map(|g| *g).collect(),
++            bp_gens.H(nm).map(|h| *h).collect(),
+             l_vec,
+             r_vec,
+             transcript,
+@@ -372,8 +372,8 @@ impl RangeProof {
+                 .chain(iter::once(d * x * x))
+                 .chain(iter::once(-self.e_blinding - d * self.t_x_blinding))
+                 .chain(iter::once(basepoint_scalar))
+-                .chain(x_sq.iter().cloned())
+-                .chain(x_inv_sq.iter().cloned())
++                .chain(x_sq.iter().map(|x| *x))
++                .chain(x_inv_sq.iter().map(|x| *x))
+                 .chain(gs)
+                 .chain(hs)
+                 .chain(value_commitment_scalars),
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+index 425a04d..077cc36 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+@@ -13,7 +13,7 @@ use {
+         encryption::{
+             elgamal::ElGamalPubkey,
+             grouped_elgamal::GroupedElGamalCiphertext,
+-            pedersen::{PedersenOpening, G, H},
++            pedersen::{pedersen_h, PedersenOpening, G},
+         },
+         sigma_proofs::{
+             canonical_scalar_from_optional_slice,
+@@ -86,6 +86,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+         transcript: &mut Transcript,
+     ) -> Self {
+         transcript.grouped_ciphertext_validity_proof_domain_separator(2);
++        let h = pedersen_h();
+ 
+         // extract the relevant scalar and Ristretto points from the inputs
+         let P_first = first_pubkey.get_point();
+@@ -98,7 +99,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+         let mut y_r = Scalar::random(&mut OsRng);
+         let mut y_x = Scalar::random(&mut OsRng);
+ 
+-        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&(*H), &G]).compress();
++        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&h, &G]).compress();
+         let Y_1 = (&y_r * P_first).compress();
+         let Y_2 = (&y_r * P_second).compress();
+ 
+@@ -212,6 +213,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+         let D_first = first_handle.get_point();
+         let D_second = second_handle.get_point();
+ 
++        let h = pedersen_h();
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+             vec![
+                 &self.z_r,           // z_r
+@@ -226,7 +228,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+                 &ww_negated,         // -ww
+             ],
+             vec![
+-                &(*H),    // H
++                &h,    // H
+                 &G,       // G
+                 C,        // C
+                 &Y_0,     // Y_0
+diff --git a/zk-sdk/src/transcript.rs b/zk-sdk/src/transcript.rs
+index de456db..bc792eb 100644
+--- a/zk-sdk/src/transcript.rs
++++ b/zk-sdk/src/transcript.rs
+@@ -6,19 +6,19 @@ use {
+ 
+ pub trait TranscriptProtocol {
+     /// Create a new transcript with the global domain separator and a specific label.
+-    fn new_zk_elgamal_transcript(label: &'static [u8]) -> Transcript;
++    fn new_zk_elgamal_transcript(label: &[u8]) -> Transcript;
+ 
+     /// Append a `scalar` with the given `label`.
+-    fn append_scalar(&mut self, label: &'static [u8], scalar: &Scalar);
++    fn append_scalar(&mut self, label: &[u8], scalar: &Scalar);
+ 
+     /// Append a `point` with the given `label`.
+-    fn append_point(&mut self, label: &'static [u8], point: &CompressedRistretto);
++    fn append_point(&mut self, label: &[u8], point: &CompressedRistretto);
+ 
+     /// Check that a point is not the identity, then append it to the
+     /// transcript.  Otherwise, return an error.
+     fn validate_and_append_point(
+         &mut self,
+-        label: &'static [u8],
++        label: &[u8],
+         point: &CompressedRistretto,
+     ) -> Result<(), TranscriptError>;
+ 
+@@ -50,27 +50,27 @@ pub trait TranscriptProtocol {
+     fn pubkey_proof_domain_separator(&mut self);
+ 
+     /// Compute a `label`ed challenge variable.
+-    fn challenge_scalar(&mut self, label: &'static [u8]) -> Scalar;
++    fn challenge_scalar(&mut self, label: &[u8]) -> Scalar;
+ }
+ 
+ impl TranscriptProtocol for Transcript {
+-    fn new_zk_elgamal_transcript(label: &'static [u8]) -> Transcript {
++    fn new_zk_elgamal_transcript(label: &[u8]) -> Transcript {
+         let mut transcript = Transcript::new(TRANSCRIPT_DOMAIN);
+         transcript.append_message(b"dom-sep", label);
+         transcript
+     }
+ 
+-    fn append_scalar(&mut self, label: &'static [u8], scalar: &Scalar) {
++    fn append_scalar(&mut self, label: &[u8], scalar: &Scalar) {
+         self.append_message(label, scalar.as_bytes());
+     }
+ 
+-    fn append_point(&mut self, label: &'static [u8], point: &CompressedRistretto) {
++    fn append_point(&mut self, label: &[u8], point: &CompressedRistretto) {
+         self.append_message(label, point.as_bytes());
+     }
+ 
+     fn validate_and_append_point(
+         &mut self,
+-        label: &'static [u8],
++        label: &[u8],
+         point: &CompressedRistretto,
+     ) -> Result<(), TranscriptError> {
+         if point.is_identity() {
+@@ -121,7 +121,7 @@ impl TranscriptProtocol for Transcript {
+         self.append_message(b"dom-sep", b"pubkey-proof")
+     }
+ 
+-    fn challenge_scalar(&mut self, label: &'static [u8]) -> Scalar {
++    fn challenge_scalar(&mut self, label: &[u8]) -> Scalar {
+         let mut buf = [0u8; 64];
+         self.challenge_bytes(label, &mut buf);
+ 
