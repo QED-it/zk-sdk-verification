@@ -3,8 +3,8 @@
 `Spec/Transcript.lean`. A1.5 splits into determinism (definitional: the keys are functions
 of the ikm), purpose separation (distinct `info` strings) and version separation (the salt
 is the versioned protocol tag, so a version bump changes every HKDF input). That distinct
-inputs give distinct *outputs* is the PRF assumption on HKDF-SHA512, an `Assumption.lean`
-item.
+inputs give distinct *outputs* is the PRF assumption on HKDF-SHA512, assumed rather than
+proven here.
 -/
 import ZkSdk.Spec.Transcript
 

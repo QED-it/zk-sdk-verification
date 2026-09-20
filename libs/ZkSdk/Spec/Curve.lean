@@ -88,9 +88,8 @@ axiom H : Point
 axiom smulG_injective : Function.Injective (fun a : Scalar => a • G)
 
 /-- `H` is not the identity. Checkable by evaluating the generator, so this is a fact
-    about a constant rather than an assumption - the *hardness* of `H`'s discrete log
-    is `H_has_no_dlog` below. Without it A1.2's binding statement has a degenerate
-    case. -/
+    about a constant rather than an assumption. Implied by `H_has_no_dlog` below; kept
+    as a separate axiom. -/
 axiom H_ne_zero : H ≠ 0
 
 /-- The discrete log of `H` base `G`, idealized as nonexistent - false of the real
