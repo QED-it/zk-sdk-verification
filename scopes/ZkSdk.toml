@@ -133,12 +133,21 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "GroupedValidity"
 status = "extracting"
-start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
+#start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
+start_from = [
+    "crate::sigma_proofs::grouped_ciphertext_validity::handles_2",
+]
 # grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
 # arrives through this call graph, so A2.4/A2.5 carry it.
 proves = [
   { theorem = "A2.4", item = "GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
   { theorem = "A2.5", item = "GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
+]
+include_extra = [
+  "core::result::Result",
+]
+opaque_extra = [
+    "crate::encryption::pedersen::pedersen_h",
 ]
 
 [[target]]
