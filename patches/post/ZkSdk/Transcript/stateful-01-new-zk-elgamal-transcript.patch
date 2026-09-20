@@ -11,31 +11,21 @@ Upstreamable: no
 Axioms: unchanged (opaque Transcript, Transcript.new, append_dom_sep)
 
 diff --git a/Funs.lean b/Funs.lean
+index da98cd8..201f23b 100644
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -214,13 +214,24 @@
-   let self1 ← transcript.append_dom_sep self s
-   transcript.append_u64_n self1 n
-
-+/-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript]:
-+    Source: 'zk-sdk/src/transcript.rs', lines 57:4-61:5
-+    Visibility: public -/
-+def
-+  merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript
-+  (label : Slice Std.U8) : Result merlin.transcript.Transcript := do
+@@ -318,7 +318,13 @@ def
+ def
+   merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript
+   (label : Slice Std.U8) : Result merlin.transcript.Transcript := do
+-  sorry
 +  let transcript ← merlin.transcript.Transcript.new TRANSCRIPT_DOMAIN
-+  -- `_root_`: the local `transcript` shadows the module `transcript`.
-+  _root_.transcript.append_dom_sep transcript label
-+
++  aeneas_merlin.append_message transcript
++    (Array.to_slice
++      (Array.make 7#usize [
++        100#u8, 111#u8, 109#u8, 45#u8, 115#u8, 101#u8, 112#u8
++        ]))
++    label
+ 
  /-- Trait implementation: [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}]
      Source: 'zk-sdk/src/transcript.rs', lines 56:0-130:1 -/
- @[reducible]
- def
-   merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
-   : transcript.TranscriptProtocol merlin.transcript.Transcript := {
--  sorry
-+  new_zk_elgamal_transcript :=
-+    merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript
-   sorry
-   sorry
-   sorry
