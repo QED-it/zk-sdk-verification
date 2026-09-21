@@ -20,16 +20,23 @@ crate = "zk-sdk"
 name = "Pedersen"
 status = "extracting"
 start_from = ["crate::encryption::pedersen"]
+# The two helpers patches/pre/.../pedersen-with-helpers.patch introduces, opaque on purpose:
+# they are the boundary that lets Pedersen::with translate at all. `pedersen_h` must be H
+# and `into_scalar` the Into conversion - both are proof obligations, not free facts.
 opaque_extra = ["crate::encryption::pedersen::into_scalar",
                 "crate::encryption::pedersen::pedersen_h"]
+# Boilerplate off every verify call graph: no theorem names it. `H` is the LazyLock static
+# the helpers replace. Impl-block patterns take exact generic arity and no lifetimes, so
+# `Deserialize<'de>` is written bare (Self only) - `Deserialize<_>` would be arity 2 and
+# match nothing. Excluding an impl block covers its methods too.
 exclude_extra = ["crate::encryption::pedersen::H",
                  "crate::encryption::pedersen::_::fmt",
                  "crate::encryption::pedersen::_::from_bytes",
                  "crate::encryption::pedersen::_::_::deserialize",
                  "{impl core::convert::TryFrom<_> for _}",
                  "{impl serde_core::ser::Serialize for _}",
-                 "{impl serde_core::de::Deserialize<_> for _}",
-                 "{impl serde_core::de::Visitor<_,_> for _}"]
+                 "{impl serde_core::de::Deserialize for _}",
+                 "{impl serde_core::de::Visitor for _}"]
 proves = [
   { theorem = "A1.1", item = "Pedersen::with, PedersenCommitment" },
   { theorem = "A1.2", item = "pedersen binding reduction" },

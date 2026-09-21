@@ -5,13 +5,16 @@ This is the *protocol-math* spec (derived from the design, not from the Rust), a
 which the extracted code will be proven. In the Aeneas model of `zk-sdk/src/encryption/pedersen.rs`:
   * `PedersenCommitment := RistrettoPoint`   (here `ZkSdk.Curve.Point`)
   * `PedersenOpening    := Scalar`           (here `ZkSdk.Curve.Scalar`)
-  * `Pedersen::with` translates to an *opaque axiom* - its body dereferences the
-    `LazyLock` static `H` and calls `multiscalar_mul` over `G, H`, all outside Aeneas's
-    subset. The refinement `with x r = commit x r` is thus a proof obligation against
-    this spec (a curve-boundary assumption), not something the model gives us for free.
+  * `Pedersen::with` translates with a real body, since
+    `patches/pre/zk-elgamal-proof/pedersen-with-helpers.patch` moved the two parts Aeneas
+    cannot take - the generic `Into` conversion and the `LazyLock` dereference of the
+    static `H` - into the helpers `into_scalar` and `pedersen_h`, which the scope file
+    then makes opaque. The refinement `with x r = commit x r` is still a proof obligation
+    against this spec, but it now rests on those two named boundaries (`pedersen_h` must
+    be `H`) and on `multiscalar_mul`, rather than on a missing body.
 
 Depth (b): the spec is stated, and the algebraic content that does not depend on the
-opaque body - the additive homomorphism, half of A1.1 - is *proven* here (no `sorry`).
+opaque boundaries - the additive homomorphism, half of A1.1 - is *proven* here (no `sorry`).
 -/
 import ZkSdk.Spec.Curve
 import Mathlib.Tactic.Abel

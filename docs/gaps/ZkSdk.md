@@ -14,7 +14,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 
 | Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `Pedersen` | 1.4M | 4 | 3 | 0 | 3 | 0 | 0 | 29 | stub |
+| `Pedersen` | 1.4M | 4 | 2 | 0 | 2 | 0 | 0 | 29 | stub |
 | `Elgamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
 | `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
 | `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 12 | partial |
@@ -66,7 +66,7 @@ Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `Pedersen`
-- 3 `sorry` in generated Lean - grep `Pedersen/`
+- 2 `sorry` in generated Lean - grep `Pedersen/`
 
 ### `Elgamal`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 10;\`
@@ -239,9 +239,9 @@ _None._
 | 24 | 10 | Arrow types are not supported yet |
 | 21 | 10 | Internal error |
 | 10 | 10 | Invalid input for unop |
-| 8 | 2 | Could not lookup the translated function |
 | 7 | 1 | Assertion failed |
 | 7 | 7 | Can't end abstraction 5 as it is set as non-endable |
+| 7 | 2 | Could not lookup the translated function |
 | 7 | 2 | Dynamic trait types are not supported yet |
 | 2 | 1 | Early returns inside of loops are not supported yet |
 | 2 | 1 | Ignoring the body of '...' because of previous error |
@@ -252,7 +252,7 @@ _None._
 
 Per target:
 
-- `Pedersen` (3): 3 Could not lookup the translated function
+- `Pedersen` (2): 2 Could not lookup the translated function
 - `Elgamal` (55): 24 Unexpected error; 7 Assertion failed; 7 Internal error; ...
 - `Derivation` (8): 3 Arrow types are not supported yet; 2 Internal error; 1 Dynamic trait types are not supported yet; ...
 - `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
@@ -265,7 +265,7 @@ Per target:
 - `GroupedValidity` (17): 5 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 3 Unexpected error; ...
 - `RangeProof` (26): 6 Unexpected error; 5 Internal error; 4 The pushed variables and their values do not have the same type; ...
 
-**Total: 221 error(s).**
+**Total: 220 error(s).**
 
 ## 6. Trusted surface
 
