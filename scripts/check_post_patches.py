@@ -8,7 +8,7 @@ reaches that Lean, so each side is checked against that line (docs/m0.md Step 8;
 side pending). Here: the quoted arguments are the byte literals the body passes - a
 bare one like `n` is a value - so the `Array.make N#usize [...]` the diff adds must be
 exactly them, in order, with the declared lengths. Other classes are skipped. A replay
-patch whose Ops quotes nothing constrains nothing here, so it is logged `none`, not `ok`.
+patch whose Ops quotes nothing constrains nothing here, so it is logged `NONE`, not `ok`.
 Stdlib only, so CI runs it.
 """
 
@@ -34,7 +34,7 @@ def check(p: Path) -> str:
     if want != got:
         sys.exit(f"{p}: Ops declares {want}, diff adds {got}")
     if not want:
-        return f"none {p}: Ops declares no byte literal, diff adds none"
+        return f"NONE {p}: Ops declares no byte literal, diff adds none"
     return f"ok   {p}: {len(want)} literal(s) match Ops"
 
 
