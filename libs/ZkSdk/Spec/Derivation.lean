@@ -22,30 +22,34 @@ def aeInfo : Bytes := b!"ae"
 /-- `ELGAMAL_HKDF_INFO`. -/
 def elgamalInfo : Bytes := b!"elgamal"
 
-/-- The derived ElGamal secret scalar: 64 bytes expanded, then reduced wide. -/
+/-- The ElGamal half of `derive_confidential_keys_from_ikm`: 64 bytes expanded, then
+    reduced wide. -/
 def elgamalSecret (ikm : Bytes) : Curve.Scalar :=
   Curve.ofBytesWide (Kdf.hkdf salt ikm elgamalInfo 64)
 
-/-- The derived AES key (16 bytes); opaque to this development beyond its length. -/
+/-- The AES half of `derive_confidential_keys_from_ikm`: 16 bytes, opaque to this
+    development beyond its length. -/
 def aeKey (ikm : Bytes) : Bytes := Kdf.hkdf salt ikm aeInfo 16
 
-/-- The derived scalar is the wide reduction of the 64 expanded bytes. -/
+/-- A1.5, the secret scalar: the 64 expanded bytes, little-endian, reduced mod `ℓ`.
+    Definitional. -/
 theorem elgamalSecret_spec (ikm : Bytes) :
     elgamalSecret ikm = (leNat (Kdf.hkdf salt ikm elgamalInfo 64) : ZMod Curve.ell) := rfl
 
-/-- **A1.5**, determinism: the derived keys depend on the input key material alone. -/
+/-- A1.5, determinism: the derived keys depend on the input key material alone. -/
 theorem derive_deterministic {ikm₁ ikm₂ : Bytes} (h : ikm₁ = ikm₂) :
     elgamalSecret ikm₁ = elgamalSecret ikm₂ ∧ aeKey ikm₁ = aeKey ikm₂ := h ▸ ⟨rfl, rfl⟩
 
-/-- **A1.5**, purpose separation: `ELGAMAL_HKDF_INFO ≠ AE_HKDF_INFO`. -/
+/-- A1.5, purpose separation: `ELGAMAL_HKDF_INFO ≠ AE_HKDF_INFO`. -/
 theorem elgamalInfo_ne_aeInfo : elgamalInfo ≠ aeInfo := by decide
 
-/-- The salt family over protocol versions; `HKDF_SALT` is its `b!"v1"` member. -/
+/-- The salt family over protocol versions. -/
 def saltFor (version : Bytes) : Bytes := b!"solana-conf-bal/" ++ version
 
+/-- `HKDF_SALT` is the family's `v1` member. -/
 theorem salt_eq_saltFor_v1 : salt = saltFor b!"v1" := rfl
 
-/-- **A1.5**, version separation: distinct versions give distinct salts. -/
+/-- A1.5, version separation: distinct versions give distinct salts. -/
 theorem saltFor_injective : Function.Injective saltFor := fun _ _ h => List.append_cancel_left h
 
 end ZkSdk.Derivation

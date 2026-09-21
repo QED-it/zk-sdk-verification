@@ -19,10 +19,10 @@ open ZkSdk.Curve
 /-- `ElGamalPubkey::new`: `P = s⁻¹ • H`. -/
 def pubkeyOf (s : Scalar) : Point := s⁻¹ • H
 
-/-- A1.3 predicate, in the inverse-free form decryption consumes. -/
+/-- A1.3, the acceptance predicate: the inverse-free form decryption consumes. -/
 def IsKeypair (P : Point) (s : Scalar) : Prop := s ≠ 0 ∧ s • P = H
 
-/-- A1.3: keygen from any nonzero scalar yields a well-formed keypair. -/
+/-- A1.3, keygen: any nonzero scalar yields a well-formed keypair. -/
 theorem isKeypair_pubkeyOf {s : Scalar} (hs : s ≠ 0) : IsKeypair (pubkeyOf s) s :=
   ⟨hs, by rw [pubkeyOf, smul_smul, mul_inv_cancel₀ hs, one_smul]⟩
 
@@ -56,27 +56,27 @@ def encryptWith (P : Point) (x r : Scalar) : Ciphertext := ⟨Pedersen.commit x 
 /-- `ElGamal::decrypt` at the group-element level: `C - s·D`. -/
 def decryptPoint (s : Scalar) (ct : Ciphertext) : Point := ct.commitment - s • ct.handle
 
-/-- **A1.4 round trip**: decryption under the matching keypair yields `x·G`. -/
+/-- A1.4, round trip: decryption under the matching keypair yields `x·G`. -/
 theorem decryptPoint_encryptWith {P : Point} {s : Scalar} (h : IsKeypair P s)
     (x r : Scalar) : decryptPoint s (encryptWith P x r) = x • G := by
   simp only [decryptPoint, encryptWith, Pedersen.commit, smul_comm s r P, h.2]
   abel
 
-/-- **A1.4 homomorphism**, addition (balance arithmetic). -/
+/-- A1.4, homomorphism: addition (balance arithmetic). -/
 theorem encryptWith_add (P : Point) (x₁ r₁ x₂ r₂ : Scalar) :
     encryptWith P x₁ r₁ + encryptWith P x₂ r₂ = encryptWith P (x₁ + x₂) (r₁ + r₂) := by
   ext
   · exact Pedersen.commit_add x₁ r₁ x₂ r₂
   · exact (add_smul r₁ r₂ P).symm
 
-/-- **A1.4 homomorphism**, subtraction (a transfer's balance deduction). -/
+/-- A1.4, homomorphism: subtraction (a transfer's balance deduction). -/
 theorem encryptWith_sub (P : Point) (x₁ r₁ x₂ r₂ : Scalar) :
     encryptWith P x₁ r₁ - encryptWith P x₂ r₂ = encryptWith P (x₁ - x₂) (r₁ - r₂) := by
   ext
   · exact Pedersen.commit_sub x₁ r₁ x₂ r₂
   · exact (sub_smul r₁ r₂ P).symm
 
-/-- **A1.4 homomorphism**, scalar multiplication (challenge-power folding). -/
+/-- A1.4, homomorphism: scalar multiplication (challenge-power folding). -/
 theorem smul_encryptWith (a : Scalar) (P : Point) (x r : Scalar) :
     a • encryptWith P x r = encryptWith P (a * x) (a * r) := by
   ext

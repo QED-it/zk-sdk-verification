@@ -5,7 +5,7 @@
 here is assumed.
 
 A1.7 and A1.8 are the theorems marked below. A1.6 ("the challenge is a function of the
-absorbed sequence") is definitional in the interface - `State` *is* the history - so its
+absorbed sequence") is definitional in the interface, where `State` is the history, so its
 content is per-verifier: which sequence each absorbs, kept apart by the separators below
 (DS1-DS3). Instruction-level domain strings live in the program crate (DS2), not here.
 -/
@@ -36,7 +36,7 @@ def appendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) : State :=
   absorb t l (Curve.cpBytes p)
 
 /-- `validate_and_append_point` (A1.7). `none` is the `TranscriptError::ValidationError`
-    branch: the identity is rejected *before* anything is absorbed. -/
+    branch: the identity is rejected before anything is absorbed. -/
 def validateAndAppendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) : Option State :=
   if Curve.isIdentity p then none else some (appendPoint t l p)
 
@@ -103,9 +103,11 @@ def pubkeySep (t : State) : State :=
 theorem absorbU64_eq (t : State) (l : Label) (n : Nat) :
     absorbU64 t l n = t ++ [.msg l (le8 n)] := rfl
 
+/-- A separator absorbs its proof-type name under `b"dom-sep"`. -/
 theorem appendDomSep_eq (t : State) (name : Bytes) :
     appendDomSep t name = t ++ [.msg domSep name] := rfl
 
+/-- A parameterized separator absorbs its name, then the LE8 parameter. -/
 theorem appendDomSepU64_eq (t : State) (name : Bytes) (l : Label) (n : Nat) :
     absorbU64 (appendDomSep t name) l n =
       t ++ [.msg domSep name, .msg l (le8 n)] := by
@@ -124,20 +126,20 @@ theorem transcriptDomain_not_sep : transcriptDomain ∉ sepNames := by
     arity half is `le8_inj` (`ZkSdk/Bytes.lean`). -/
 theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 
-/-- **A1.7**, the half that is definitional: a rejected point leaves no trace, and an
-    accepted one absorbs exactly its encoding. The wire-bytes half is
+/-- A1.7, the definitional half: a rejected point leaves no trace, and an accepted one
+    absorbs exactly its encoding. The wire-bytes half is
     `Curve.ne_zero_of_not_isIdentity`. -/
 theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
     validateAndAppendPoint t l p =
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
 
-/-- **A1.8**, the squeezed scalar: the 64 challenge bytes, little-endian, reduced mod `ℓ`.
+/-- A1.8, the squeezed scalar: the 64 challenge bytes, little-endian, reduced mod `ℓ`.
     Definitional; that dalek's `from_bytes_mod_order_wide` computes this is a binding for
     the bridge that first needs it. -/
 theorem challengeScalar_spec (t : State) (l : Label) :
     (challengeScalar t l).2 = (leNat (challengeOf t l) : ZMod Curve.ell) := rfl
 
-/-- **A1.8**, equidistribution: every residue mod `ℓ` has `⌊2^512/ℓ⌋` or `⌊2^512/ℓ⌋ + 1`
+/-- A1.8, equidistribution: every residue mod `ℓ` has `⌊2^512/ℓ⌋` or `⌊2^512/ℓ⌋ + 1`
     preimages among the `2^512` inputs of the wide reduction, so over uniform input the
     distance from uniform is below `ℓ/2^512 < 2^-259`. -/
 theorem wide_reduction_equidistributed (z : ZMod Curve.ell) :
