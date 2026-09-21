@@ -67,6 +67,9 @@ VERDICT_HELP = {
     Verdict.SKIPPED: "not attempted, shown as skip:<status from the scope file>",
 }
 
+ROOT = Path(__file__).resolve().parent.parent  # the repo, for the few paths outside OUT
+POST_PATCHES = ROOT / "patches/post"  # <scope>/<target>/*.patch, as extract.py filed them
+
 # The files Aeneas generates, in the order they are worth reading.
 GENERATED = (
     "Types.lean",
@@ -81,7 +84,8 @@ TSV_COLUMNS = {
     "targets.tsv": ["status", "repo", "crate", "name", "dest"],
     "proves.tsv": ["name", "theorem", "item"],
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
-    "patches.tsv": ["name", "post_patches"],  # comma-separated file names
+    # One row per applied patch. side: pre (name = repo) or post (name = target).
+    "patches.tsv": ["side", "name", "patch", "gap"],
     "scope.tsv": ["name", "path", "description", "claims_theorems"],
     "summary.tsv": [
         "name",
@@ -92,6 +96,7 @@ TSV_COLUMNS = {
         "charon_errors",
         "aeneas_errors",
         "skipped_bodies",
+        "patched",
         "axioms",
         "verdict",
     ],
@@ -219,8 +224,8 @@ def read_tsv(out: Path, name: str):
     return [dict(zip(cols, r, strict=True)) for r in rows]
 
 
-def scan_target(out: Path, target: dict, run: dict) -> dict:
-    """Everything the report knows about one target."""
+def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
+    """Everything the report knows about one target. `patches`: its patches.tsv rows."""
     status, name = target["status"], target["name"]
     rc = run.get("charon_rc", Verdict.NOT_RUN)  # no run row: this pass did not run it
     if status != "extracting" or rc == Verdict.NOT_RUN:
@@ -247,9 +252,10 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
             if part.strip():
                 aeneas_msgs.append(part.strip())
 
-    skipped_bodies = sorted(
-        {m.group(1) for ln in aeneas_lines for m in NO_BODY.finditer(ln)}
-    )
+    # The log is pre-patch: a dropped function a patch supplies is marked, not counted.
+    patched = [(r["patch"], r["gap"]) for r in patches]
+    dropped = {m.group(1) for ln in aeneas_lines for m in NO_BODY.finditer(ln)}
+    skipped_bodies = sorted(dropped - {g for _, g in patched})
 
     # *External_Template.lean is where Aeneas names what it could not translate and
     # expects us to supply.
@@ -287,6 +293,7 @@ def scan_target(out: Path, target: dict, run: dict) -> dict:
         "charon_errors": charon_errors,
         "aeneas_msgs": aeneas_msgs,
         "skipped_bodies": skipped_bodies,
+        "patched": patched,
         "crash": crash,
         "aborts": died,
         "axioms": sorted(axioms),
@@ -340,11 +347,17 @@ def main(out_dir=None, records=None) -> int:
     runs = {r["name"]: r for r in read_tsv(out, "run.tsv")}
     scope = (read_tsv(out, "scope.tsv") or [{}])[0]
 
+    pre, patches = [], defaultdict(list)  # post-patches, by target
+    for r in read_tsv(out, "patches.tsv"):
+        pre.append(r) if r["side"] == "pre" else patches[r["name"]].append(r)
+
     # Fill in whatever the caller did not scan (skipped and not-run targets), and
     # order by the scope file so the inventory is complete however it was invoked.
     records = dict(records or {})
     for t in targets:
-        records.setdefault(t["name"], scan_target(out, t, runs.get(t["name"], {})))
+        n = t["name"]
+        # .get: `patches[n]` would insert an empty list and make the dict look non-empty.
+        records.setdefault(n, scan_target(out, t, runs.get(n, {}), patches.get(n, ())))
     by_target = {t["name"]: records[t["name"]] for t in targets}
 
     write_tsv(
@@ -360,6 +373,7 @@ def main(out_dir=None, records=None) -> int:
                 "charon_errors": len(t["charon_errors"]),
                 "aeneas_errors": len(t["aeneas_msgs"]),
                 "skipped_bodies": len(t["skipped_bodies"]),
+                "patched": len(t["patched"]),
                 "axioms": len(t["axioms"]),
                 "verdict": t["verdict"],
             }
@@ -389,16 +403,22 @@ def main(out_dir=None, records=None) -> int:
         + "."
     )
     w("")
+    w("Errors are on the pre-patched source, before post-patches (section 7); `Patched` is")
+    w("the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `Axioms`,")
+    w("`Verdict` are from the patched Lean.")
+    w("")
     w(
-        "| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Axioms | Verdict |"
+        "| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched "
+        "| Axioms | Verdict |"
     )
-    w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+    w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
     for name, t in by_target.items():
         size = f"{t['llbc_bytes'] / 1e6:.1f}M" if t["llbc_bytes"] else "-"
         w(
             f"| `{name}` | {size} | {len(t['lean_files'])} | {t['n_sorry']} | "
             f"{len(t['charon_errors'])} | {len(t['aeneas_msgs'])} | "
-            f"{len(t['skipped_bodies'])} | {len(t['axioms'])} | {t['verdict']} |"
+            f"{len(t['skipped_bodies'])} | {len(t['patched'])} | {len(t['axioms'])} | "
+            f"{t['verdict']} |"
         )
     w("")
 
@@ -441,10 +461,11 @@ def main(out_dir=None, records=None) -> int:
     w("## 3. Functions with no model")
     w("")
     w("Aeneas dropped these functions, emitted them with a `sorry` body, or died.")
+    w("Post-patched ones (section 7) are marked `patched` and not counted.")
     w("")
     any_gap = False
     for name, t in by_target.items():
-        if not (t["skipped_bodies"] or t["n_sorry"] or t["crash"] or t["aborts"]):
+        if not (t["skipped_bodies"] or t["patched"] or t["n_sorry"] or t["crash"] or t["aborts"]):
             continue
         any_gap = True
         w(f"### `{name}`")
@@ -454,6 +475,8 @@ def main(out_dir=None, records=None) -> int:
             w(f"- Aeneas crashed: `{c}`")
         for fn in t["skipped_bodies"]:
             w(f"- dropped: `{fn}`")
+        for p, fn in t["patched"]:
+            w(f"- patched by `{p}`: `{fn}`")
         if t["n_sorry"]:
             w(f"- {t['n_sorry']} `sorry` in generated Lean - grep `{name}/`")
         w("")
@@ -525,20 +548,33 @@ def main(out_dir=None, records=None) -> int:
         w("_None emitted - check that targets produced Lean at all._")
     w("")
 
-    w("## 7. Post-extraction patches")
+    w("## 7. Patches")
     w("")
-    w("Applied to the generated Lean before it was scanned, so the sections above")
-    w("describe the patched model. Each file under `patches/post/<scope>/<target>/`")
-    w("carries its own rationale.")
+    w("Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are")
+    w("applied to the source before Charon, so what they fix appears nowhere above.")
     w("")
-    patched = {
-        r["name"]: r["post_patches"]
-        for r in read_tsv(out, "patches.tsv")
-        if r["post_patches"]
-    }
-    for name, ps in patched.items():
-        w(f"- `{name}`: " + ", ".join(f"`{p}`" for p in ps.split(",")))
-    if not patched:
+    by_repo = Counter(t["repo"] for t in targets)
+    for r in pre:
+        n = by_repo[r["name"]]
+        w(f"- `{r['name']}` (source of {n} target(s)): `{r['patch']}` fixes {r['gap']}")
+    if not pre:
+        w("_None._")
+    w("")
+    w("Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean")
+    w("before it was scanned. `sorry`, axioms and verdicts are post-patch; Aeneas errors")
+    w("and dropped functions are pre-patch, patched ones marked in section 3.")
+    w("")
+    for name, rows in patches.items():
+        for r in rows:
+            w(f"- `{name}`: `{r['patch']}` patches `{r['gap']}`")
+    # extract.py applies a patch only when it reaches its target: one filed elsewhere is inert.
+    applied = {(r["name"], r["patch"]) for rows in patches.values() for r in rows}
+    on_disk = sorted((POST_PATCHES / scope_name).rglob("*.patch"))
+    inert = [p for p in on_disk if (p.parent.name, p.name) not in applied]
+    for p in inert:
+        v = by_target.get(p.parent.name, {}).get("verdict", "no such target")
+        w(f"- `{p.parent.name}`: `{p.name}` **not applied** - target is `{v}`")
+    if not (patches or inert):
         w("_None._")
     w("")
 
@@ -561,9 +597,10 @@ def main(out_dir=None, records=None) -> int:
         f"==> report written [{scope_name}]: {len(by_target)} target(s), "
         f"{sum(total.values())} Aeneas error(s), {len(users)} external item(s), "
         f"{len(blocked)} hard blocker(s)"
+        + (f", {len(inert)} post-patch(es) NOT APPLIED" if inert else "")
     )
     if direct:
-        publish(out, Path(__file__).resolve().parent.parent, scope_name)
+        publish(out, ROOT, scope_name)
     return 0
 
 

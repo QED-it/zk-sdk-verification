@@ -35,8 +35,9 @@ Side skills (read and follow the one you take):
 4. Try a scope-file cut first (`start_from` / `opaque` / `exclude` / `include`).
 5. Follow [extract-pre](../extract-pre/SKILL.md). Prefer a pre-extraction patch.
 6. If extract-pre stops as too-strong, follow [extract-post](../extract-post/SKILL.md).
-7. Write the patch (heading, then the diff), re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
-8. Typecheck ([extract-post/commands.md](../extract-post/commands.md)). Required after either side. The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy ([commands.md](commands.md)). A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
+7. Write the patch (heading, then the diff), run the no-toolchain checks ([commands.md](commands.md)), re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
+8. Read `<OUT>/<Scope>/GAPS.md` - an `--only` run does not publish. Pre: the function is gone from section 3. Post: it reads `patched by <your file>`, not `dropped`, and section 7 does not list your patch as **not applied**.
+9. Typecheck ([extract-post/commands.md](../extract-post/commands.md)). Required after either side. The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy ([commands.md](commands.md)). A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Classes
 
@@ -60,7 +61,8 @@ the Rust. Compact: facts, not narration. No extra headings.
 Every patch file opens with this block, above the diff:
 
 ```
-Gap: <rust item>
+Gap: <post: the function exactly as the Aeneas log names it. pre: one line that
+  completes "<patch> fixes ..." in the inventory>
 Error: <Aeneas/Charon failure; include the mismatch if there is one>
 Side: pre | post
 Class: equiv-rewrite | replay | totality | boundary | hand-model | weaken | strengthen
@@ -69,20 +71,28 @@ Ops: <labeled absorbs/squeezes or "n/a">
 Why not the other side: <pre: why this rewrite belongs on the preferred side
   (same ops, in-crate, upstreamable). post: the Rust tries and why they were
   too-strong - this is the field that justifies leaving pre>
-Tests: cargo test --locked in <crate> (N passed, 0 failed)
+Tests: <pre: cargo test --locked in <crate> (N passed, 0 failed)
   new: <tests added for the rewritten item: branches, one pass, one fail>
   mutation: <what you broke on purpose> -> <which of those failed>
   failures: <name: reason>     # omit if zero
+  post: the CI checks that bind the Lean, and what is not built>
 Upstreamable: yes | no
 Axioms: unchanged | <what>
 ```
 
-`new` and `mutation` are not optional: the crate's suite predates the patch, so
-nothing in it was chosen to tell the original and the replacement apart. See
+Both `Gap:` and `Ops:` are read by the pipeline, not just by reviewers:
+`extract.py` requires a `Gap:` line on every patch, `gap_report` matches a post
+`Gap:` against the Aeneas log to drop the function from the no-model list, and
+`check_post_patches.py` matches `Ops:` against the Lean literals a `replay` adds
+([extract-post](../extract-post/SKILL.md#evidence-typechecking-is-not-an-equivalence-proof)).
+
+On pre, `new` and `mutation` are not optional: the crate's suite predates the
+patch, so nothing in it was chosen to tell the original and the replacement
+apart. If the item has no branches and no failure mode, write that instead of
+manufacturing a case. On post, `cargo test` can neither pass nor fail on a patch
+that edits Lean - say what checks it and what does not. See
 [extract-pre](../extract-pre/SKILL.md#evidence-the-suite-is-not-an-equivalence-proof)
 and [extract-post](../extract-post/SKILL.md#evidence-typechecking-is-not-an-equivalence-proof).
-If the item has no branches and no failure mode, write that instead of
-manufacturing a case.
 
 `Error` and `Why not the other side` may wrap a few lines when the evidence
 needs it. On post, that includes the type mismatch and the `const` / `static`

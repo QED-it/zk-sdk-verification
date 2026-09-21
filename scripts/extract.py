@@ -70,9 +70,13 @@ LIB_DIR = "libs"
 # Scope and target names both become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
-# Post-extraction patches: POST_PATCH_DIR/<Scope>/<Target>/*.patch, applied to the
-# generated Lean before it is scanned and synced. Mirrors LIB_DIR/<Scope>/<Target>/.
+# Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
+# fetch-repos.sh. Post-extraction: POST_PATCH_DIR/<Scope>/<Target>/*.patch, applied to the
+# generated Lean before it is scanned and synced; mirrors LIB_DIR/<Scope>/<Target>/. Each
+# names what it fixes on a `Gap:` line - for a post-patch, the function as Aeneas prints it.
+PRE_PATCH_DIR = "patches/pre"
 POST_PATCH_DIR = "patches/post"
+GAP_LINE = re.compile(r"^Gap: (.+)$", re.MULTILINE)
 
 
 # --- environment ----------------------------------------------------------
@@ -264,7 +268,7 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 }
             )
 
-    check_post_patch_dirs(root, scope.stem, seen)
+    check_patch_dirs(root, scope.stem, seen)
     gap_report.write_tsv(out, "targets.tsv", targets)
     gap_report.write_tsv(out, "proves.tsv", proves)
     # Which scope produced this output dir.
@@ -287,8 +291,30 @@ def parse_scope(scope: Path, out: Path, root: Path):
 # --- post-extraction patches ----------------------------------------------
 
 
-def check_post_patch_dirs(root: Path, scope: str, names: set):
-    """A misfiled patch would never apply, and never complain."""
+def patch_gap(p: Path, root: Path) -> str:
+    """What a patch fixes, from its `Gap:` line."""
+    m = GAP_LINE.search(p.read_text())
+    if not m:
+        sys.exit(f"{rel(p, root)}: no `Gap:` line naming what it fixes")
+    return m[1].strip()
+
+
+def pre_patch_rows(root: Path, repos) -> list[dict]:
+    """patches.tsv rows for the pre-patches fetch-repos.sh applied to `repos`."""
+    return [
+        {"side": "pre", "name": r, "patch": p.name, "gap": patch_gap(p, root)}
+        for r in repos
+        for p in sorted((root / PRE_PATCH_DIR / r).glob("*.patch"))
+    ]
+
+
+def check_patch_dirs(root: Path, scope: str, names: set):
+    """A misfiled patch would never apply, and never complain. Runs under --dry-run."""
+    base, repos = root / PRE_PATCH_DIR, lock_names(root)
+    for p in base.rglob("*.patch"):
+        if p.parent.parent != base or p.parent.name not in repos:
+            sys.exit(f"{rel(p, root)}: expected {PRE_PATCH_DIR}/<repo in repos.lock>/*.patch")
+        patch_gap(p, root)
     base = root / POST_PATCH_DIR
     scopes = {p.stem for p in scope_files(root)}
     for p in base.rglob("*.patch"):
@@ -297,10 +323,12 @@ def check_post_patch_dirs(root: Path, scope: str, names: set):
             sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/<scope>/<target>/*.patch")
         if s.name == scope and t.name not in names:
             sys.exit(f"{rel(p, root)}: no target {t.name!r} in {scope}")
+        patch_gap(p, root)
 
 
-def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[str]:
+def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[dict]:
     """Apply one target's patches, in sorted order, to the generated Lean in `dest`.
+    Returns one patches.tsv row per patch applied.
 
     One that does not apply is our own breakage, not a translation gap: the run stops
     rather than scan or sync an unpatched model. No Lean: nothing to patch.
@@ -320,7 +348,9 @@ def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[st
         )
         if r.returncode:
             sys.exit(f"{rel(p, root)} does not apply in {dest}:\n{r.stdout}{r.stderr}")
-        applied.append(p.name)
+        applied.append(
+            {"side": "post", "name": name, "patch": p.name, "gap": patch_gap(p, root)}
+        )
     return applied
 
 
@@ -558,7 +588,8 @@ def main() -> int:
 
     env = build_env()
 
-    rows, patched, records, ran, filtered = [], [], {}, 0, 0
+    rows, records, ran, filtered = [], {}, 0, 0
+    patched = pre_patch_rows(root, repos)  # fetch succeeded, so they are applied
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -579,12 +610,12 @@ def main() -> int:
         rows.append(row)
         ran += 1
         applied = apply_post_patches(root, scope.stem, name, out / name)
-        patched.append({"name": name, "post_patches": ",".join(applied)})
+        patched += applied
         if applied:
-            note += "  post: " + ", ".join(applied)
+            note += "  post: " + ", ".join(r["patch"] for r in applied)
 
         # Count this target now, so the run reports as it goes.
-        rec = gap_report.scan_target(out, t, row)
+        rec = gap_report.scan_target(out, t, row, applied)
         records[name] = rec
         print(f"    {gap_report.format_target(rec)}{note}")
 

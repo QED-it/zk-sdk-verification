@@ -28,6 +28,10 @@ jobs:
             python3 scripts/extract.py --scope "$(basename "$f" .toml)" --dry-run
           done
 
+      # Post-patch Lean literals must encode their Ops line. Stdlib only.
+      - name: Check post-extraction patches
+        run: python3 scripts/check_post_patches.py
+
       # aeneas is the lake path dep `lake build` needs. zk-elgamal-proof is fetched for
       # its patches/pre/: fetch-repos.sh applies them, so upstream drift that breaks a patch
       # fails here rather than at the next extraction. No later step reads the checkout.
