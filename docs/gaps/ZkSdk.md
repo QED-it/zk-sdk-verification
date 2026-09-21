@@ -14,7 +14,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 
 | Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `Pedersen` | 2.2M | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
+| `Pedersen` | 1.4M | 4 | 3 | 0 | 3 | 0 | 0 | 29 | stub |
 | `Elgamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
 | `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
 | `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 12 | partial |
@@ -39,8 +39,8 @@ here, so cross-reference section 3.
 
 | Theorem | Target | Verdict | Item |
 | --- | --- | --- | --- |
-| A1.1 | `Pedersen` | no-lean | Pedersen::with, PedersenCommitment |
-| A1.2 | `Pedersen` | no-lean | pedersen binding reduction |
+| A1.1 | `Pedersen` | stub | Pedersen::with, PedersenCommitment |
+| A1.2 | `Pedersen` | stub | pedersen binding reduction |
 | A1.3 | `Elgamal` | no-lean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `Elgamal` | no-lean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
 | A1.5 | `Derivation` | no-lean | KDF (deterministic, version-domain-separated) |
@@ -66,11 +66,7 @@ Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `Pedersen`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 7;\`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_newtype_struct`
-- dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
-- dropped: `solana_zk_sdk::encryption::pedersen::{solana_zk_sdk::encryption::pedersen::PedersenOpening}::from_bytes`
+- 3 `sorry` in generated Lean - grep `Pedersen/`
 
 ### `Elgamal`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 10;\`
@@ -237,26 +233,26 @@ _None._
 
 | Count | Targets | Kind |
 | ---: | ---: | --- |
-| 50 | 11 | Unexpected error |
+| 47 | 10 | Unexpected error |
 | 43 | 9 | The input arguments don't have the proper type |
 | 36 | 9 | The pushed variables and their values do not have the same type |
-| 27 | 11 | Arrow types are not supported yet |
-| 22 | 11 | Internal error |
-| 11 | 11 | Invalid input for unop |
+| 24 | 10 | Arrow types are not supported yet |
+| 21 | 10 | Internal error |
+| 10 | 10 | Invalid input for unop |
+| 8 | 2 | Could not lookup the translated function |
 | 7 | 1 | Assertion failed |
 | 7 | 7 | Can't end abstraction 5 as it is set as non-endable |
 | 7 | 2 | Dynamic trait types are not supported yet |
-| 5 | 1 | Could not lookup the translated function |
-| 3 | 2 | Unreachable |
 | 2 | 1 | Early returns inside of loops are not supported yet |
 | 2 | 1 | Ignoring the body of '...' because of previous error |
 | 2 | 1 | Inconsistent projection |
+| 2 | 1 | Unreachable |
 | 2 | 1 | Unsized cast between dynamic traits |
 | 1 | 1 | Unimplemented |
 
 Per target:
 
-- `Pedersen` (9): 3 Arrow types are not supported yet; 3 Unexpected error; 1 Internal error; ...
+- `Pedersen` (3): 3 Could not lookup the translated function
 - `Elgamal` (55): 24 Unexpected error; 7 Assertion failed; 7 Internal error; ...
 - `Derivation` (8): 3 Arrow types are not supported yet; 2 Internal error; 1 Dynamic trait types are not supported yet; ...
 - `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
@@ -269,7 +265,7 @@ Per target:
 - `GroupedValidity` (17): 5 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 3 Unexpected error; ...
 - `RangeProof` (26): 6 Unexpected error; 5 Internal error; 4 The pushed variables and their values do not have the same type; ...
 
-**Total: 227 error(s).**
+**Total: 221 error(s).**
 
 ## 6. Trusted surface
 
@@ -284,10 +280,16 @@ not translate.
   - needed by: `RangeProof`
 - `axiom Shared0RistrettoPoint.Insts.CoreOpsArithNegRistrettoPoint.neg`
   - needed by: `RangeProof`
+- `axiom Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add`
+  - needed by: `Pedersen`
 - `axiom Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub`
+  - needed by: `Pedersen`
 - `axiom Shared0T.Insts.CoreBorrowBorrow.borrow {T : Type} : T → Result T`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul`
+  - needed by: `Pedersen`
 - `axiom SharedAScalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
 - `axiom Usize.Insts.CoreIterTraitsAccumSumSharedAUsize.sum`
@@ -355,31 +357,35 @@ not translate.
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_COMPRESSED`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto : Type`
-  - needed by: `Transcript`
+  - needed by: `Pedersen`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.as_bytes`
   - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.decompress`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.CompressedRistretto.to_bytes`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint : Type`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.compress`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.from_uniform_bytes`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.hash_from_bytes`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar : Type`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `Pedersen`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreIterTraitsAccumSum.sum`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add`
@@ -390,14 +396,16 @@ not translate.
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.ONE`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.ZERO`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.as_bytes`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `Pedersen`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide`
   - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.from_canonical_bytes`
@@ -405,7 +413,9 @@ not translate.
 - `axiom curve25519_dalek.scalar.Scalar.invert`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.random`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.to_bytes`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.traits.IsIdentity.Blanket.is_identity`
   - needed by: `RangeProof`, `Transcript`
 - `axiom digest.core_api.wrapper.CoreWrapper (T : Type) (Clause0_BufferKind :`
@@ -440,8 +450,10 @@ not translate.
   - needed by: `RangeProof`
 - `axiom digest.digest.Digest.Blanket.update`
   - needed by: `RangeProof`
-- `axiom encryption.pedersen.Pedersen.with`
-  - needed by: `RangeProof`
+- `axiom encryption.pedersen.into_scalar`
+  - needed by: `Pedersen`
+- `axiom encryption.pedersen.pedersen_h`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom generic_array.GenericArray (T : Type) (U : Type) (Clause0_ArrayType :`
   - needed by: `RangeProof`
 - `axiom generic_array.GenericArrayImplEven (T : Type) (U : Type) : Type`
@@ -459,17 +471,17 @@ not translate.
 - `axiom merlin.transcript.Transcript.new`
   - needed by: `Transcript`
 - `axiom rand_core.CryptoRngCore.Blanket.as_rngcore`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.error.Error : Type`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.new`
   - needed by: `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.to_bytes`
@@ -509,9 +521,11 @@ not translate.
 - `axiom std.sync.lazy_lock.LazyLock.new`
   - needed by: `RangeProof`
 - `axiom subtle.Choice : Type`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `Pedersen`, `RangeProof`, `Transcript`
 - `axiom subtle.Choice.Insts.CoreConvertFromU8.from`
   - needed by: `RangeProof`
+- `axiom subtle.Choice.unwrap_u8 : subtle.Choice → Result Std.U8`
+  - needed by: `Pedersen`
 - `axiom subtle.ConditionallySelectable.conditional_assign.default`
   - needed by: `RangeProof`
 - `axiom subtle.CtOption (T : Type) : Type`
@@ -645,13 +659,14 @@ not translate.
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_usize`
   - needed by: `RangeProof`
 
-**Total: 183 external item(s).**
+**Total: 192 external item(s).**
 
 ## 7. Patches
 
 Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
+- `zk-elgamal-proof` (source of 12 target(s)): `pedersen-with-helpers.patch` fixes Pedersen::with generic conversion and LazyLock dereference
 - `zk-elgamal-proof` (source of 12 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 
 Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean

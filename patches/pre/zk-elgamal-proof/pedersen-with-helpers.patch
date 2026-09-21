@@ -1,10 +1,8 @@
 Gap: Pedersen::with generic conversion and LazyLock dereference
 Error: Aeneas reports an internal error at amount.into() and cannot represent the
   arrow type stored by H's LazyLock initializer.
-Side: pre
 Class: equiv-rewrite
 Observable change: none
-Ops: n/a
 Why not the other side: the helpers only name the existing Into::into conversion and
   *H dereference; Rust still performs the same conversion, lazy initialization, and
   multiscalar multiplication, so the in-crate refactor preserves the public function.
@@ -15,6 +13,7 @@ Tests: cargo test --locked in zk-sdk (107 passed, 0 failed)
 Upstreamable: yes
 Axioms: opaque into_scalar and pedersen_h helpers; existing opaque Dalek
   multiscalar/basepoint and Borrow boundaries unchanged
+
 --- a/zk-sdk/src/encryption/pedersen.rs
 +++ b/zk-sdk/src/encryption/pedersen.rs
 @@ -27,6 +27,16 @@

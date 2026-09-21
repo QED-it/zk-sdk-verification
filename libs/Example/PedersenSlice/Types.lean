@@ -19,13 +19,13 @@ set_option maxRecDepth 2048
 namespace solana_zk_sdk
 
 /-- [solana_zk_sdk::encryption::pedersen::PedersenOpening]
-    Source: 'zk-sdk/src/encryption/pedersen.rs', lines 80:0-80:35
+    Source: 'zk-sdk/src/encryption/pedersen.rs', lines 93:0-93:35
     Visibility: public -/
 @[reducible]
 def encryption.pedersen.PedersenOpening := curve25519_dalek.scalar.Scalar
 
 /-- [solana_zk_sdk::encryption::pedersen::PedersenCommitment]
-    Source: 'zk-sdk/src/encryption/pedersen.rs', lines 212:0-212:46
+    Source: 'zk-sdk/src/encryption/pedersen.rs', lines 225:0-225:46
     Visibility: public -/
 @[reducible]
 def encryption.pedersen.PedersenCommitment :=
