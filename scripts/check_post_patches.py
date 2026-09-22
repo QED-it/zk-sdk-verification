@@ -7,30 +7,44 @@ A `Class: replay` patch fills a `sorry` with literal transcript ops, declared as
 reaches that Lean, so each side is checked against that line (docs/m0.md Step 8; Rust
 side pending). Here: the quoted arguments are the byte literals the body passes - a
 bare one like `n` is a value - so the `Array.make N#usize [...]` the diff adds must be
-exactly them, in order, with the declared lengths. Other classes are skipped. A replay
-patch whose Ops quotes nothing constrains nothing here, so it is logged `NONE`, not `ok`.
-Stdlib only, so CI runs it.
+exactly them, in order, with the declared lengths. Quoting nothing bars an undeclared
+literal but binds none, so it logs `NONE`. Other classes are skipped; an unreadable
+`Class:` or no patches at all stop the run. Stdlib only, so CI runs it.
 """
 
 import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+
+# extract-gap/SKILL.md's taxonomy; a value outside it is a typo, not a class to skip.
+CLASSES = {"equiv-rewrite", "replay", "totality", "boundary", "hand-model", "weaken", "strengthen"}
+
+CLASS = re.compile(r"^Class: (.+)$", re.MULTILINE)
 OPS = re.compile(r"^Ops: (.*(?:\n[ \t]+.*)*)$", re.MULTILINE)  # a line, or an indented block
 STRING = re.compile(r'"([^"]*)"')
 LITERAL = re.compile(r"Array\.make (\d+)#usize \[([^\]]*)\]")  # a `[u8; N]` literal
+BYTE = re.compile(r"(\d+)#u8")
 
 
 def check(p: Path) -> str:
     header, _, diff = p.read_text().partition("\ndiff --git ")
-    if "\nClass: replay" not in header:
-        return f"skip {p}"
+    p = p.relative_to(ROOT)  # read first: every message below is repo-relative
+    cls = CLASS.search(header)
+    if not cls:
+        sys.exit(f"{p}: no `Class:` line")
+    kind = cls[1].strip()
+    if kind not in CLASSES:
+        sys.exit(f"{p}: unknown Class {kind!r}, not one of {sorted(CLASSES)}")
+    if kind != "replay":
+        return f"skip {p}: Class {kind} makes no Ops claim about Lean literals"
     ops = OPS.search(header)
     if not ops:
         sys.exit(f"{p}: Class replay needs an Ops line")
     want = [(len(s), s) for s in map(str.encode, STRING.findall(ops[1]))]
     added = "\n".join(ln[1:] for ln in diff.splitlines() if ln.startswith("+"))
-    got = [(int(n), bytes(map(int, re.findall(r"(\d+)#u8", b)))) for n, b in LITERAL.findall(added)]
+    got = [(int(n), bytes(map(int, BYTE.findall(b)))) for n, b in LITERAL.findall(added)]
     if want != got:
         sys.exit(f"{p}: Ops declares {want}, diff adds {got}")
     if not want:
@@ -39,9 +53,11 @@ def check(p: Path) -> str:
 
 
 def main() -> int:
-    root = Path(__file__).resolve().parent.parent
-    for p in sorted((root / "patches/post").rglob("*.patch")):
-        print(check(p).replace(str(root) + "/", ""))
+    patches = sorted((ROOT / "patches/post").rglob("*.patch"))
+    if not patches:  # a moved directory would otherwise check nothing and read green
+        sys.exit("no patches under patches/post/")
+    for p in patches:
+        print(check(p))
     return 0
 
 
