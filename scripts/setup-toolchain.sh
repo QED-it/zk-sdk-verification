@@ -58,6 +58,8 @@ opam install --confirm-level=unsafe-yes \
   yojson.3.0.0 zarith.1.14
 
 echo "==> 3/5 build Charon (Rust; pulls its pinned nightly on first run)"
+# Charon's Makefile runs `cargo fmt`; cargo auto-installs the nightly, minus rustfmt.
+(cd "$VENDOR/charon" && cargo --version >/dev/null && rustup component add rustfmt)
 "$MAKE" -C "$VENDOR/charon" build-charon-rust
 
 echo "==> 4/5 point Aeneas at the pinned Charon (symlink; check-charon skips hash check for symlinks)"

@@ -204,6 +204,11 @@ def error_kind(msg: str) -> str:
     return re.sub(r"'[^']*'", "'...'", msg.strip()).split(":")[0].split(",")[0].strip()
 
 
+def by_count(counter: Counter) -> list[tuple[str, int]]:
+    """Commonest first, ties alphabetical: `most_common` breaks them by log order."""
+    return sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
 def write_tsv(out: Path, name: str, rows):
     """Write a handover TSV with its header row. One row per line, always."""
     cols = TSV_COLUMNS[name]
@@ -262,7 +267,13 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     axioms = set()
     if dest.is_dir():
         for tpl in sorted(dest.glob("*External_Template.lean")):
-            axioms |= {ln.strip() for ln in read_log(tpl) if ln.startswith("axiom ")}
+            lines = [ln.rstrip() for ln in read_log(tpl)]
+            for i, ln in enumerate(lines):
+                # Aeneas wraps a long name onto the line after a bare `axiom`.
+                if ln == "axiom":
+                    axioms |= {f"axiom {n.strip()}" for n in lines[i + 1 : i + 2]}
+                elif ln.startswith("axiom "):
+                    axioms.add(ln.strip())
 
     died = aborts(run, charon_errors, aeneas_msgs)
 
@@ -509,7 +520,7 @@ def main(out_dir=None, records=None) -> int:
             k = error_kind(m)
             total[k] += 1
             spread[k].add(name)
-    for k, c in total.most_common():
+    for k, c in by_count(total):
         w(f"| {c} | {len(spread[k])} | {k} |")
     w("")
     if total:
@@ -520,7 +531,7 @@ def main(out_dir=None, records=None) -> int:
                 kinds = Counter(error_kind(m) for m in t["aeneas_msgs"])
                 w(
                     f"- `{name}` ({len(t['aeneas_msgs'])}): "
-                    + "; ".join(f"{c} {k}" for k, c in kinds.most_common(3))
+                    + "; ".join(f"{c} {k}" for k, c in by_count(kinds)[:3])
                     + ("; ..." if len(kinds) > 3 else "")
                 )
         w("")

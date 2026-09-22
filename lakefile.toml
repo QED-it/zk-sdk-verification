@@ -1,6 +1,7 @@
 name = "zk-sdk-verification"
-# `Example`'s generated half is committed (see .gitignore), so it builds from a fresh
-# clone and CI compiles it. Other scopes' generated files stay ignored, hence out of here.
+# `Example`'s generated half is committed (see .gitignore), so it builds from a fresh clone.
+# `ZkSdk`'s stays ignored but is still a build input: `libs/ZkSdk.lean` reaches the generated
+# `Transcript.Types` through `FunsExternal`, so it needs an extraction first.
 defaultTargets = ["ZkSdk", "Example"]
 
 [[require]]

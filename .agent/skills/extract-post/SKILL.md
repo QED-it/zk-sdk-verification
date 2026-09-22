@@ -26,7 +26,7 @@ equivalent.
 
 1. Confirm the operational spec from the Rust (inputs, success, failure).
 2. Replay the Rust call in a post-patch, or fill committed `FunsExternal` / `TypesExternal` if this symbol is the designated boundary.
-3. Write `patches/post/<Scope>/<Target>/<name>.patch` - heading (`Side: post`) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; `gap_report` matches that string.
+3. Write `patches/post/<Scope>/<Target>/<name>.patch` - heading (the keyed block) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; `gap_report` matches that string.
 4. Run the two no-toolchain checks ([commands.md](commands.md)), then re-extract `--only` to confirm it applies and the function has a body.
 5. In `<OUT>/<Scope>/GAPS.md` (an `--only` run does not publish): the function reads `patched by <your file>`, not `dropped`, and section 7 does not list your patch as **not applied**.
 6. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
@@ -48,10 +48,11 @@ and add no byte array the line does not declare.
 
 What only you check: that `Ops:` *is* the Rust. Read the Rust call, record the
 labels, bytes, order, squeeze length and error paths in the heading, and state
-what does not run: a `stub` target is never synced, so its patched Lean
-elaborates only by hand ([commands.md](commands.md)). The Rust replay test and
-the refinement lemma are `docs/m0.md` Step 8 items 2 and 3 - pending and
-blocked. Do not write `Tests:` as if they exist.
+what builds it: a target that syncs (`partial` or better) has its patched Lean
+compiled by CI's `lake build`; a `stub` target is never synced, so its patched
+Lean elaborates only by hand ([commands.md](commands.md)). The Rust replay test
+and the refinement lemma are `docs/m0.md` Step 8 items 2 and 3 - pending. Do
+not write `Tests:` as if they exist.
 
 A post-patch whose observable cannot be *stated* at all is a `hand-model`, not a
 `replay`. Say so and get the user's approval.
@@ -74,12 +75,14 @@ changed; record the paths). `hand-model` is max and needs user approval.
 
 For transcript wrappers the check is the `Op` sequence: same labels, bytes, order, squeeze length, errors.
 
-Heading: [extract-gap](../extract-gap/SKILL.md). `Side: post`. Post is the
-fallback. `Why not the other side` must record the Rust tries and why pre was
-too-strong; that is what justifies leaving the preferred side. Same
-thoroughness bar: the failure, the attempts, why the Lean body is the Rust call.
-`Tests:` names the CI literal check and what is *not* built - a `cargo test`
-line alone cannot pass or fail on a patch that edits Lean.
+Heading: [extract-gap](../extract-gap/SKILL.md). The keyed block is the post
+format; `patches/post/` already says the side. A post patch exists only because
+no pre-patch worked, so `Why not the other side` must record the Rust tries and
+why they were too-strong; that is what justifies leaving the preferred side.
+Same thoroughness bar: the failure, the attempts, why the Lean body is the Rust
+call.
+`Tests:` names the CI literal check and whether `lake build` reaches the patched
+Lean - a `cargo test` line alone cannot pass or fail on a patch that edits Lean.
 
 ## Forbid
 

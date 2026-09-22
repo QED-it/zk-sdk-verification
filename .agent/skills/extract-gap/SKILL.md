@@ -68,7 +68,7 @@ Observable change: none | <what>
 Ops: <labeled absorbs/squeezes or "n/a">
 Why not the other side: <the Rust tries and why they were too-strong - this is
   the field that justifies leaving pre>
-Tests: <the CI checks that bind the Lean, and what is not built>
+Tests: <the CI checks that bind the Lean, and whether `lake build` compiles it>
 Upstreamable: yes | no
 Axioms: unchanged | <what>
 ```

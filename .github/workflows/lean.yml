@@ -16,7 +16,7 @@ permissions:
 jobs:
   guardrails:
     runs-on: ubuntu-latest
-    timeout-minutes: 60      # a cold Mathlib+Aeneas build is ~30m; past that it is hung
+    timeout-minutes: 120     # cold: ~25m Charon+Aeneas, ~30m Mathlib. Both cached after.
     steps:
       - uses: actions/checkout@v5
 
@@ -32,11 +32,56 @@ jobs:
       - name: Check post-extraction patches
         run: python3 scripts/check_post_patches.py
 
-      # aeneas is the lake path dep `lake build` needs. zk-elgamal-proof is fetched for
-      # its patches/pre/: fetch-repos.sh applies them, so upstream drift that breaks a patch
-      # fails here rather than at the next extraction. No later step reads the checkout.
+      # aeneas is the lake path dep, zk-elgamal-proof the extraction source. fetch-repos.sh
+      # applies patches/pre/, so a patch broken by upstream fails here.
       - name: Fetch pinned sources
-        run: ./scripts/fetch-repos.sh aeneas zk-elgamal-proof
+        run: ./scripts/fetch-repos.sh
+
+      # The three binaries (~75MB), not their build trees (GBs) or ~/.rustup, restored
+      # where the build leaves them - after the fetch, which recreates vendor/.
+      - name: Restore the translator binaries
+        id: toolchain
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            vendor/charon/bin/charon
+            vendor/charon/bin/charon-driver
+            vendor/aeneas/bin/aeneas
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
+
+      # ~25m. opam is not on the runner image; rustup and GNU make are. `charon` runs
+      # charon-driver as a sibling of its own path, and pulls its pinned nightly itself.
+      - name: Build Charon and Aeneas
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y opam
+          opam init --bare --disable-sandboxing -y
+          ./scripts/setup-toolchain.sh
+          # bin/ holds copies; the build trees and package stores would crowd out Lean.
+          rm -rf vendor/charon/charon/target vendor/aeneas/*/_build ~/.opam ~/.cargo/registry
+
+      # Here, not the post step: actions/cache saves only on success (25m rebuild otherwise).
+      - name: Save the translator binaries
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            vendor/charon/bin/charon
+            vendor/charon/bin/charon-driver
+            vendor/aeneas/bin/aeneas
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
+
+      # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
+      # Mathlib fetch, so a broken extraction fails fast. --no-publish: docs/gaps/ is committed.
+      - name: Extract every scope
+        run: |
+          for f in scopes/*.toml; do
+            python3 scripts/extract.py --scope "$(basename "$f" .toml)" --no-publish
+          done
+
+      # Committed generated Lean (Example) must be what the pinned toolchain emits.
+      - name: Check the committed extraction is current
+        run: git diff --exit-code libs
 
       # After the fetch: the module list covers the Aeneas backend under vendor/ too.
       - name: Determine Mathlib imports

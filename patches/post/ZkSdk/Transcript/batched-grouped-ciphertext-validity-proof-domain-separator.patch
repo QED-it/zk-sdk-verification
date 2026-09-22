@@ -1,15 +1,14 @@
 Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator
 Error: "The input arguments don't have the proper type" at merlin::Transcript::append_message
   (merlin-3.0.0/src/transcript.rs:96; Aeneas interp/Interp.ml:617).
-Side: post
 Class: replay
 Observable change: none
 Ops: Append("dom-sep", "batched-validity-proof"), AppendU64("handles", handles)
 Why not the other side: the `const` and `static` Rust tries recorded under
   pubkey-proof-domain-separator.patch fail at this same opaque Merlin boundary;
   patching Merlin or reimplementing it in-crate is forbidden.
-Tests: scripts/check_post_patches.py (CI): Lean literals encode Ops. Not built:
-  Transcript is stub. By hand, `lake env lean`: axioms sorryAx -> append_message,
+Tests: scripts/check_post_patches.py (CI): Lean literals encode Ops. Built: Transcript syncs
+  as `partial`, so CI's `lake build` compiles the def; axioms sorryAx -> append_message,
   append_u64. Rust test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript.append_message, append_u64)

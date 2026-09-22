@@ -121,11 +121,12 @@ and `vendor/aeneas/bin/aeneas`.
 
 This fetches the Mathlib oleans we and Aeneas import (~1/6 of Mathlib, via
 [`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)), compiles the Aeneas Lean library from source once
-(a long one-time build; it is not covered by the Mathlib cache), and builds the spec.
+(a long one-time build; it is not covered by the Mathlib cache), extracts every scope, and
+builds the spec together with the extracted model.
 Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 
-Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the
-`vendor/aeneas` checkout that step 1 fetches. Run them in order.
+Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
+checkout, and the extraction needs the binaries step 1 builds. Run them in order.
 
 Editing `scripts/`? Lint it as CI does: `uvx ruff@0.16.7 check scripts/` (config: [`ruff.toml`](ruff.toml)).
 
@@ -151,8 +152,10 @@ the two names.
 
 Generated `.lean` files are gitignored; the hand-written `TypesExternal.lean`,
 `FunsExternal.lean` and `Bridge.lean` are committed. `Example` is the exception - its
-generated half is committed too, so CI compiles it.
-`lakefile.toml` declares one `lean_lib` per scope, at the repo root.
+generated half is committed too, so CI can diff a fresh extraction against it.
+`lakefile.toml` declares one `lean_lib` per scope, at the repo root. A bridge may import its
+target's generated `Types.lean`, so `lake build` needs an extraction first: on a fresh clone
+`ZkSdk` fails with `bad import 'ZkSdk.Transcript.Types'` until step 2 above has run.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
@@ -253,8 +256,8 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 
 ## Lean guardrails
 
-CI runs `lake build` - `ZkSdk` plus `Example`, whose bridges compile against its
-committed extraction - and rejects `native_decide` in the Lean sources. Its Mathlib cache is
+CI builds Charon + Aeneas, extracts every scope, diffs the committed `Example` half against the
+fresh one, runs `lake build` and rejects `native_decide` in the Lean sources. Its Mathlib cache is
 keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
 the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
 land once the statement skeleton stabilizes; the whitelist is the mechanical form of the

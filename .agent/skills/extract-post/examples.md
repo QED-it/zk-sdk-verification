@@ -24,7 +24,6 @@ function from `dropped` to `patched by`, and a near-miss is silent.
 Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator
 Error: "The input arguments don't have the proper type" at merlin::Transcript::append_message
   (arg 1: &'_ [u8] vs target &'static [u8]; InterpStatements.ml:1572)
-Side: post
 Class: replay
 Observable change: none
 Ops: Append("dom-sep", "pubkey-proof")
@@ -33,9 +32,9 @@ Why not the other side: merlin's label parameter is &'static [u8], and 'static s
   to a fn-local `const: &[u8]` (mirroring TRANSCRIPT_DOMAIN, which does translate) and to a
   `static: &[u8]` both still produce &'_ at the call site. The only remaining Rust moves are
   patching merlin or reimplementing it in-crate, both forbidden.
-Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Not built:
-  Transcript is stub, never synced. By hand, `lake env lean`: the def type-checks, axioms
-  sorryAx -> append_message. Rust test and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
+  Transcript syncs as `partial`, so CI's `lake build` compiles the patched def. Rust test
+  and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript::append_message)
 ```

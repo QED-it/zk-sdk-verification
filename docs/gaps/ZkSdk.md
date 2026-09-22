@@ -17,7 +17,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `Pedersen` | 2.2M | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
 | `Elgamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
 | `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
-| `Transcript` | 0.4M | 4 | 9 | 0 | 19 | 4 | 5 | 12 | stub |
+| `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
 | `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
 | `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
@@ -25,9 +25,9 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
 | `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 22 | 15 | 0 | 0 | no-lean |
 | `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 10 | 0 | 0 | no-lean |
-| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 181 | stub |
+| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 219 | stub |
 
-**Hard blockers: `Pedersen`, `Elgamal`, `Derivation`, `Transcript`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
+**Hard blockers: `Pedersen`, `Elgamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
 Every theorem these targets claim is unreachable until they emit a model.
 
@@ -44,9 +44,9 @@ here, so cross-reference section 3.
 | A1.3 | `Elgamal` | no-lean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `Elgamal` | no-lean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
 | A1.5 | `Derivation` | no-lean | KDF (deterministic, version-domain-separated) |
-| A1.6 | `Transcript` | stub | challenge is a function of the absorbed sequence |
-| A1.7 | `Transcript` | stub | validate_and_append_point: identity rejected |
-| A1.8 | `Transcript` | stub | challenge_scalar: unbiased wide reduction |
+| A1.6 | `Transcript` | partial | challenge is a function of the absorbed sequence |
+| A1.7 | `Transcript` | partial | validate_and_append_point: identity rejected |
+| A1.8 | `Transcript` | partial | challenge_scalar: unbiased wide reduction |
 | A2.2 | `CiphertextCiphertextEquality` | no-lean | CiphertextCiphertextEqualityProof::verify |
 | A2.1 | `CiphertextCommitmentEquality` | no-lean | CiphertextCommitmentEqualityProof::verify |
 | A2.7 | `PercentageWithCap` | no-lean | PercentageWithCapProof::verify |
@@ -117,16 +117,20 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 
 ### `Transcript`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
+- patched by `batched-grouped-ciphertext-validity-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
 - patched by `ciphertext-ciphertext-equality-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
 - patched by `ciphertext-commitment-equality-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
+- patched by `grouped-ciphertext-validity-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
+- patched by `inner-product-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
 - patched by `percentage-with-cap-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
 - patched by `pubkey-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
+- patched by `range-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
+- patched by `stateful-01-new-zk-elgamal-transcript.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
+- patched by `stateful-02-append-scalar.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- patched by `stateful-03-append-point.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- patched by `stateful-04-validate-and-append-point.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
+- patched by `stateful-05-challenge-scalar.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - patched by `zero-ciphertext-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
-- 9 `sorry` in generated Lean - grep `Transcript/`
 
 ### `CiphertextCiphertextEquality`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
@@ -239,28 +243,28 @@ _None._
 | 27 | 11 | Arrow types are not supported yet |
 | 22 | 11 | Internal error |
 | 11 | 11 | Invalid input for unop |
-| 7 | 2 | Dynamic trait types are not supported yet |
 | 7 | 1 | Assertion failed |
 | 7 | 7 | Can't end abstraction 5 as it is set as non-endable |
+| 7 | 2 | Dynamic trait types are not supported yet |
 | 5 | 1 | Could not lookup the translated function |
 | 3 | 2 | Unreachable |
-| 2 | 1 | Inconsistent projection |
-| 2 | 1 | Unsized cast between dynamic traits |
 | 2 | 1 | Early returns inside of loops are not supported yet |
 | 2 | 1 | Ignoring the body of '...' because of previous error |
+| 2 | 1 | Inconsistent projection |
+| 2 | 1 | Unsized cast between dynamic traits |
 | 1 | 1 | Unimplemented |
 
 Per target:
 
-- `Pedersen` (9): 3 Arrow types are not supported yet; 3 Unexpected error; 1 Invalid input for unop; ...
-- `Elgamal` (55): 24 Unexpected error; 7 Internal error; 7 Assertion failed; ...
+- `Pedersen` (9): 3 Arrow types are not supported yet; 3 Unexpected error; 1 Internal error; ...
+- `Elgamal` (55): 24 Unexpected error; 7 Assertion failed; 7 Internal error; ...
 - `Derivation` (8): 3 Arrow types are not supported yet; 2 Internal error; 1 Dynamic trait types are not supported yet; ...
-- `Transcript` (19): 9 The input arguments don't have the proper type; 5 The pushed variables and their values do not have the same type; 5 Could not lookup the translated function
+- `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
 - `CiphertextCiphertextEquality` (14): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Arrow types are not supported yet; ...
 - `CiphertextCommitmentEquality` (14): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Arrow types are not supported yet; ...
 - `PercentageWithCap` (15): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
-- `PubkeyValidity` (13): 3 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Arrow types are not supported yet; ...
-- `ZeroCiphertext` (15): 4 The pushed variables and their values do not have the same type; 4 The input arguments don't have the proper type; 2 Arrow types are not supported yet; ...
+- `PubkeyValidity` (13): 3 The input arguments don't have the proper type; 3 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
+- `ZeroCiphertext` (15): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
 - `BatchedGroupedValidity` (22): 10 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 3 Unexpected error; ...
 - `GroupedValidity` (17): 5 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 3 Unexpected error; ...
 - `RangeProof` (26): 6 Unexpected error; 5 Internal error; 4 The pushed variables and their values do not have the same type; ...
@@ -306,7 +310,13 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
+- `axiom core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.size_hint`
+  - needed by: `RangeProof`
 - `axiom core.iter.adapters.flatten.FlatMap (I : Type) (U : Type) (F : Type)`
+  - needed by: `RangeProof`
+- `axiom core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.next`
+  - needed by: `RangeProof`
+- `axiom core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
@@ -314,13 +324,23 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
+- `axiom core.iter.adapters.take.Take.Insts.CoreIterTraitsIteratorIterator.size_hint`
+  - needed by: `RangeProof`
+- `axiom core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.size_hint`
+  - needed by: `RangeProof`
 - `axiom core.iter.sources.once.Once (T : Type) : Type`
   - needed by: `RangeProof`
 - `axiom core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
+- `axiom core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.size_hint`
+  - needed by: `RangeProof`
 - `axiom core.iter.sources.once.once`
   - needed by: `RangeProof`
 - `axiom core.iter.sources.repeat_n.RepeatN (A : Type) : Type`
+  - needed by: `RangeProof`
+- `axiom core.iter.sources.repeat_n.RepeatN.Insts.CoreIterTraitsIteratorIterator.next`
+  - needed by: `RangeProof`
+- `axiom core.iter.sources.repeat_n.RepeatN.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
 - `axiom core.iter.sources.repeat_n.repeat_n`
   - needed by: `RangeProof`
@@ -340,13 +360,21 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.ops.range.Range.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
+- `axiom core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual`
+  - needed by: `RangeProof`
 - `axiom core.option.Option.Insts.CoreOpsTry_traitTry.branch`
   - needed by: `RangeProof`
 - `axiom core.slice.Slice.chunks_mut`
   - needed by: `RangeProof`
 - `axiom core.slice.iter.ChunksMut (T : Type) : Type`
   - needed by: `RangeProof`
+- `axiom core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next`
+  - needed by: `RangeProof`
+- `axiom core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT.next_back`
+  - needed by: `RangeProof`
 - `axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any`
+  - needed by: `RangeProof`
+- `axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.size_hint`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_COMPRESSED`
   - needed by: `RangeProof`
@@ -356,6 +384,10 @@ not translate.
   - needed by: `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity`
+  - needed by: `RangeProof`, `Transcript`
+- `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq`
+  - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.as_bytes`
   - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.decompress`
@@ -363,6 +395,18 @@ not translate.
 - `axiom curve25519_dalek.ristretto.RistrettoPoint : Type`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreOpsArithAddAssignRistrettoPoint.add_assign`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConditionallySelectable.conditional_select`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.compress`
   - needed by: `RangeProof`
@@ -378,11 +422,25 @@ not translate.
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreIterTraitsAccumSum.sum`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddAssignScalar.add_assign`
+  - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddSharedBScalarScalar.add`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignScalar.mul_assign`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignSharedAScalar.mul_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul`
+  - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubAssignScalar.sub_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
@@ -408,11 +466,15 @@ not translate.
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
+- `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestExtendableOutputXofReaderCoreWrapper.finalize_xof`
+  - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestFixedOutput.finalize_into`
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestUpdate.update`
   - needed by: `RangeProof`
 - `axiom digest.core_api.xof_reader.XofReaderCoreWrapper (T : Type)`
+  - needed by: `RangeProof`
+- `axiom digest.core_api.xof_reader.XofReaderCoreWrapper.Insts.DigestXofReader.read`
   - needed by: `RangeProof`
 - `axiom digest.digest.Digest.Blanket.chain_update`
   - needed by: `RangeProof`
@@ -476,11 +538,21 @@ not translate.
   - needed by: `RangeProof`
 - `axiom sha3.Sha3_512Core.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
+- `axiom sha3.Sha3_512Core.Insts.DigestCore_apiFixedOutputCoreUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.finalize_fixed_core`
+  - needed by: `RangeProof`
+- `axiom sha3.Sha3_512Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
+  - needed by: `RangeProof`
 - `axiom sha3.Shake256Core : Type`
   - needed by: `RangeProof`
 - `axiom sha3.Shake256Core.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
+- `axiom sha3.Shake256Core.Insts.DigestCore_apiExtendableOutputCoreShake256ReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1UIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.finalize_xof_core`
+  - needed by: `RangeProof`
+- `axiom sha3.Shake256Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
+  - needed by: `RangeProof`
 - `axiom sha3.Shake256ReaderCore : Type`
+  - needed by: `RangeProof`
+- `axiom sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block`
   - needed by: `RangeProof`
 - `axiom solana_zk_sdk_pod.UNIT_LEN : Result Std.Usize`
   - needed by: `RangeProof`
@@ -596,6 +668,12 @@ not translate.
   - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_usize`
   - needed by: `RangeProof`
+- `axiom typenum.uint.UIntUlB0.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp`
+  - needed by: `RangeProof`
+- `axiom typenum.uint.UIntUlB0.Insts.TypenumType_operatorsCmpUIntUrB0Clause2_Output.compare`
+  - needed by: `RangeProof`
+- `axiom typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.CoreDefaultDefault.default`
@@ -640,8 +718,10 @@ not translate.
   - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_usize`
   - needed by: `RangeProof`
+- `axiom typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUIntSoFarLess.private_cmp`
+  - needed by: `RangeProof`
 
-**Total: 183 external item(s).**
+**Total: 221 external item(s).**
 
 ## 7. Patches
 
@@ -654,9 +734,18 @@ Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated 
 before it was scanned. `sorry`, axioms and verdicts are post-patch; Aeneas errors
 and dropped functions are pre-patch, patched ones marked in section 3.
 
+- `Transcript`: `batched-grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
 - `Transcript`: `ciphertext-ciphertext-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
 - `Transcript`: `ciphertext-commitment-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
+- `Transcript`: `grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
+- `Transcript`: `inner-product-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
 - `Transcript`: `percentage-with-cap-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
 - `Transcript`: `pubkey-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
+- `Transcript`: `range-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
+- `Transcript`: `stateful-01-new-zk-elgamal-transcript.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
+- `Transcript`: `stateful-02-append-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- `Transcript`: `stateful-03-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- `Transcript`: `stateful-04-validate-and-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
+- `Transcript`: `stateful-05-challenge-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - `Transcript`: `zero-ciphertext-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
