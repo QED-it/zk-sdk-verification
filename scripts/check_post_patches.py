@@ -44,7 +44,10 @@ def check(p: Path) -> str:
         sys.exit(f"{p}: Class replay needs an Ops line")
     want = [(len(s), s) for s in map(str.encode, STRING.findall(ops[1]))]
     added = "\n".join(ln[1:] for ln in diff.splitlines() if ln.startswith("+"))
-    got = [(int(n), bytes(map(int, BYTE.findall(b)))) for n, b in LITERAL.findall(added)]
+    try:
+        got = [(int(n), bytes(map(int, BYTE.findall(b)))) for n, b in LITERAL.findall(added)]
+    except ValueError as e:  # a byte outside 0..255; name the patch rather than traceback
+        sys.exit(f"{p}: bad byte in an Array.make literal: {e}")
     if want != got:
         sys.exit(f"{p}: Ops declares {want}, diff adds {got}")
     if not want:
