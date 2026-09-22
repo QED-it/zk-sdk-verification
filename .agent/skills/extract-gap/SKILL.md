@@ -61,8 +61,7 @@ the Rust. Compact: facts, not narration. No extra headings.
 A post patch opens with this block, above the diff:
 
 ```
-Gap: <post: the function exactly as the Aeneas log names it. pre: one line that
-  completes "<patch> fixes ..." in the inventory>
+Gap: <the function exactly as the Aeneas log names it>
 Error: <Aeneas/Charon failure; include the mismatch if there is one>
 Class: equiv-rewrite | replay | totality | boundary | hand-model | weaken | strengthen
 Observable change: none | <what>
