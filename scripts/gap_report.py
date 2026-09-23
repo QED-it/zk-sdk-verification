@@ -417,15 +417,15 @@ def main(out_dir=None, records=None) -> int:
     w("the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `Axioms`,")
     w("`Verdict` are from the patched Lean.")
     w("")
+    # No llbc size: it embeds absolute paths, and CI diffs this report (summary.tsv has it).
     w(
-        "| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched "
+        "| Target | Lean | sorry | Charon err | Aeneas err | No model | Patched "
         "| Axioms | Verdict |"
     )
-    w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+    w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
     for name, t in by_target.items():
-        size = f"{t['llbc_bytes'] / 1e6:.1f}M" if t["llbc_bytes"] else "-"
         w(
-            f"| `{name}` | {size} | {len(t['lean_files'])} | {t['n_sorry']} | "
+            f"| `{name}` | {len(t['lean_files'])} | {t['n_sorry']} | "
             f"{len(t['charon_errors'])} | {len(t['aeneas_msgs'])} | "
             f"{len(t['skipped_bodies'])} | {len(t['patched'])} | {len(t['axioms'])} | "
             f"{t['verdict']} |"
