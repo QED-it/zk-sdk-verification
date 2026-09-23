@@ -15,17 +15,17 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `Pedersen` | 2.2M | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
-| `ElGamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
-| `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
+| `ElGamal` | 6.0M | 0 | 0 | 0 | 55 | 42 | 0 | 0 | no-lean |
+| `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 3 | 0 | 0 | no-lean |
 | `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
-| `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
-| `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
-| `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
-| `PubkeyValidity` | 2.0M | 0 | 0 | 0 | 13 | 7 | 0 | 0 | no-lean |
-| `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
-| `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 22 | 15 | 0 | 0 | no-lean |
-| `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 10 | 0 | 0 | no-lean |
-| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 219 | stub |
+| `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 11 | 0 | 0 | no-lean |
+| `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 14 | 11 | 0 | 0 | no-lean |
+| `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 15 | 12 | 0 | 0 | no-lean |
+| `PubkeyValidity` | 2.0M | 0 | 0 | 0 | 13 | 10 | 0 | 0 | no-lean |
+| `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 15 | 12 | 0 | 0 | no-lean |
+| `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 22 | 19 | 0 | 0 | no-lean |
+| `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 14 | 0 | 0 | no-lean |
+| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 15 | 0 | 219 | stub |
 
 **Hard blockers: `Pedersen`, `ElGamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
@@ -74,6 +74,9 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `ElGamal`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 10;\`
+- dropped: `alloc::boxed::convert::{impl core::convert::From<&'_1 str> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
+- dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
+- dropped: `alloc::io::error::{core::io::error::Error}::other`
 - dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalPubkey> for solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::__Visitor<'de>}::visit_newtype_struct`
 - dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalPubkey> for solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::__Visitor<'de>}::visit_seq`
 - dropped: `solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalSecretKey> for solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize::__Visitor<'de>}::visit_newtype_struct`
@@ -92,14 +95,17 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::read`
+- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::read::{impl core::ops::function::FnOnce<(), alloc::boxed::Box<(dyn core::error::Error)>> for solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::read::{closure}<R>}::call_once`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::write`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::read`
+- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::read::{impl core::ops::function::FnOnce<(), alloc::boxed::Box<(dyn core::error::Error)>> for solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::read::{closure}<R>}::call_once`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::write`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_phrase_and_passphrase_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::new_from_signature_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::new_from_signer_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json`
+- dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json::{impl core::ops::function::FnOnce<(), alloc::boxed::Box<(dyn core::error::Error)>> for solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json::{closure}<R>}::call_once`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json_file`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write_json`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write_json_file`
@@ -113,6 +119,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `Derivation`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 9;\`
+- dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `solana_zk_sdk::encryption::derivation::derive_confidential_keys`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 
@@ -140,7 +147,11 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::verify`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `CiphertextCommitmentEquality`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
@@ -150,7 +161,11 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::verify`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PercentageWithCap`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
@@ -161,7 +176,11 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::verify`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PubkeyValidity`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 18;\`
@@ -171,7 +190,10 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `ZeroCiphertext`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 43;\`
@@ -182,6 +204,10 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::verify`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
 ### `BatchedGroupedValidity`
@@ -199,8 +225,12 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::from_bytes`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::verify_direct`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `GroupedValidity`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
@@ -213,7 +243,11 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::verify_direct`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `RangeProof`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
@@ -225,8 +259,12 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::range_proof::range::{solana_zk_sdk::range_proof::range::RangeProof}::new`
 - dropped: `solana_zk_sdk::range_proof::range::{solana_zk_sdk::range_proof::range::RangeProof}::verify`
 - dropped: `solana_zk_sdk::range_proof::util::{solana_zk_sdk::range_proof::util::VecPoly1}::inner_product`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 - 8 `sorry` in generated Lean - grep `RangeProof/`
 
 ## 4. Charon errors
