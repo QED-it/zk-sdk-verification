@@ -187,11 +187,14 @@ def charon_own_errors(lines):
 
 
 def crash_summary(lines):
-    """The OCaml exception Aeneas died on, as one line. Empty if it did not."""
+    """The OCaml exception Aeneas died on and where it was raised. Empty if it did not."""
     for i, ln in enumerate(lines):
         if CRASH.match(ln):
-            tail = [x.strip() for x in lines[i : i + 5] if x.strip()]
-            return [" ".join(tail)[:200]]
+            # Up to the message's first line break: an adt dump can follow.
+            head = " ".join(x.strip() for x in lines[i : i + 5] if x.strip())
+            exc = re.split(r"\\| Raised at ", head)[0]
+            at = next((x.split()[2] for x in lines[i:] if x.startswith("Raised at ")), "")
+            return [f"{exc} - raised at {at}" if at else exc]
     return []
 
 
