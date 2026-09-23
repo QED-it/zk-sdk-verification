@@ -122,6 +122,9 @@ NO_BODY = re.compile(
     r"(?:Ignoring the body of|Could not [a-z -]+?) '(.+?)'? because of previous error"
 )
 
+# An axiom's name; Aeneas may wrap it onto the line after a bare `axiom`.
+AXIOM = re.compile(r"^axiom\s+([^\s:({\[]+)", re.MULTILINE)
+
 # `sorry` Lean keyword
 SORRY = re.compile(r"^[ \t]*sorry[ \t]*$|:=[ \t]*sorry\b", re.MULTILINE)
 
@@ -262,17 +265,11 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     skipped_bodies = sorted(dropped - {g for _, g in patched})
 
     # *External_Template.lean is where Aeneas names what it could not translate and
-    # expects us to supply.
+    # expects us to supply. Names only: the signature wraps unpredictably.
     axioms = set()
     if dest.is_dir():
         for tpl in sorted(dest.glob("*External_Template.lean")):
-            lines = [ln.rstrip() for ln in read_log(tpl)]
-            for i, ln in enumerate(lines):
-                # Aeneas wraps a long name onto the line after a bare `axiom`.
-                if ln == "axiom":
-                    axioms |= {f"axiom {n.strip()}" for n in lines[i + 1 : i + 2]}
-                elif ln.startswith("axiom "):
-                    axioms.add(ln.strip())
+            axioms |= {f"axiom {n}" for n in AXIOM.findall(tpl.read_text(errors="replace"))}
 
     died = aborts(run, charon_errors, aeneas_msgs)
 
