@@ -12,20 +12,20 @@ Errors are on the pre-patched source, before post-patches (section 7); `Patched`
 the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `Axioms`,
 `Verdict` are from the patched Lean.
 
-| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `Pedersen` | 2.2M | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
-| `Elgamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
-| `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
-| `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
-| `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
-| `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
-| `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
-| `PubkeyValidity` | 2.0M | 0 | 0 | 0 | 13 | 7 | 0 | 0 | no-lean |
-| `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
-| `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 22 | 15 | 0 | 0 | no-lean |
-| `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 10 | 0 | 0 | no-lean |
-| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 219 | stub |
+| Target | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `Pedersen` | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
+| `Elgamal` | 0 | 0 | 0 | 55 | 42 | 0 | 0 | no-lean |
+| `Derivation` | 0 | 0 | 0 | 8 | 3 | 0 | 0 | no-lean |
+| `Transcript` | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
+| `CiphertextCiphertextEquality` | 0 | 0 | 0 | 14 | 11 | 0 | 0 | no-lean |
+| `CiphertextCommitmentEquality` | 0 | 0 | 0 | 14 | 11 | 0 | 0 | no-lean |
+| `PercentageWithCap` | 0 | 0 | 0 | 15 | 12 | 0 | 0 | no-lean |
+| `PubkeyValidity` | 0 | 0 | 0 | 13 | 10 | 0 | 0 | no-lean |
+| `ZeroCiphertext` | 0 | 0 | 0 | 15 | 12 | 0 | 0 | no-lean |
+| `BatchedGroupedValidity` | 0 | 0 | 0 | 22 | 19 | 0 | 0 | no-lean |
+| `GroupedValidity` | 0 | 0 | 0 | 17 | 14 | 0 | 0 | no-lean |
+| `RangeProof` | 4 | 8 | 0 | 26 | 15 | 0 | 219 | stub |
 
 **Hard blockers: `Pedersen`, `Elgamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
@@ -66,14 +66,17 @@ Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `Pedersen`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 7;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_newtype_struct`
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
 - dropped: `solana_zk_sdk::encryption::pedersen::{solana_zk_sdk::encryption::pedersen::PedersenOpening}::from_bytes`
 
 ### `Elgamal`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 10;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
+- dropped: `alloc::boxed::convert::{impl core::convert::From<&'_1 str> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
+- dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
+- dropped: `alloc::io::error::{core::io::error::Error}::other`
 - dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalPubkey> for solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::__Visitor<'de>}::visit_newtype_struct`
 - dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalPubkey> for solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::__Visitor<'de>}::visit_seq`
 - dropped: `solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalSecretKey> for solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize::__Visitor<'de>}::visit_newtype_struct`
@@ -92,14 +95,17 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::read`
+- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::read::{impl core::ops::function::FnOnce<(), alloc::boxed::Box<(dyn core::error::Error)>> for solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::read::{closure}<R>}::call_once`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::write`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::read`
+- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::read::{impl core::ops::function::FnOnce<(), alloc::boxed::Box<(dyn core::error::Error)>> for solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::read::{closure}<R>}::call_once`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::write`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_phrase_and_passphrase_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::new_from_signature_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::new_from_signer_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json`
+- dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json::{impl core::ops::function::FnOnce<(), alloc::boxed::Box<(dyn core::error::Error)>> for solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json::{closure}<R>}::call_once`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json_file`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write_json`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write_json_file`
@@ -112,7 +118,8 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
 
 ### `Derivation`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 9;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
+- dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `solana_zk_sdk::encryption::derivation::derive_confidential_keys`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 
@@ -133,27 +140,35 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - patched by `zero-ciphertext-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
 ### `CiphertextCiphertextEquality`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::from_bytes`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::verify`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `CiphertextCommitmentEquality`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::from_bytes`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::verify`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PercentageWithCap`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::from_bytes`
@@ -161,20 +176,27 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::verify`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PubkeyValidity`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 18;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::from_bytes`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `ZeroCiphertext`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 43;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
@@ -182,10 +204,14 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::verify`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
 ### `BatchedGroupedValidity`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::new`
@@ -199,11 +225,15 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::from_bytes`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::verify_direct`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `GroupedValidity`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::from_bytes`
@@ -213,7 +243,11 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::verify_direct`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `RangeProof`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
@@ -225,8 +259,12 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::range_proof::range::{solana_zk_sdk::range_proof::range::RangeProof}::new`
 - dropped: `solana_zk_sdk::range_proof::range::{solana_zk_sdk::range_proof::range::RangeProof}::verify`
 - dropped: `solana_zk_sdk::range_proof::util::{solana_zk_sdk::range_proof::util::VecPoly1}::inner_product`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 - 8 `sorry` in generated Lean - grep `RangeProof/`
 
 ## 4. Charon errors
@@ -286,7 +324,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul`
   - needed by: `RangeProof`
-- `axiom Shared0T.Insts.CoreBorrowBorrow.borrow {T : Type} : T → Result T`
+- `axiom Shared0T.Insts.CoreBorrowBorrow.borrow`
   - needed by: `RangeProof`
 - `axiom SharedAScalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
@@ -296,7 +334,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize`
   - needed by: `RangeProof`
-- `axiom block_buffer.BlockBuffer (BlockSize : Type) (Kind : Type)`
+- `axiom block_buffer.BlockBuffer`
   - needed by: `RangeProof`
 - `axiom block_buffer.Eager.Insts.Block_bufferSealedSealed.invariant`
   - needed by: `RangeProof`
@@ -304,15 +342,15 @@ not translate.
   - needed by: `RangeProof`
 - `axiom block_buffer.Eager.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
-- `axiom core.borrow.Borrow.Blanket.borrow {T : Type} : T → Result T`
+- `axiom core.borrow.Borrow.Blanket.borrow`
   - needed by: `RangeProof`
-- `axiom core.iter.adapters.chain.Chain (A : Type) (B : Type) : Type`
+- `axiom core.iter.adapters.chain.Chain`
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
-- `axiom core.iter.adapters.flatten.FlatMap (I : Type) (U : Type) (F : Type)`
+- `axiom core.iter.adapters.flatten.FlatMap`
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
@@ -328,7 +366,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.size_hint`
   - needed by: `RangeProof`
-- `axiom core.iter.sources.once.Once (T : Type) : Type`
+- `axiom core.iter.sources.once.Once`
   - needed by: `RangeProof`
 - `axiom core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
@@ -336,7 +374,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.iter.sources.once.once`
   - needed by: `RangeProof`
-- `axiom core.iter.sources.repeat_n.RepeatN (A : Type) : Type`
+- `axiom core.iter.sources.repeat_n.RepeatN`
   - needed by: `RangeProof`
 - `axiom core.iter.sources.repeat_n.RepeatN.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
@@ -366,7 +404,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.slice.Slice.chunks_mut`
   - needed by: `RangeProof`
-- `axiom core.slice.iter.ChunksMut (T : Type) : Type`
+- `axiom core.slice.iter.ChunksMut`
   - needed by: `RangeProof`
 - `axiom core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next`
   - needed by: `RangeProof`
@@ -380,7 +418,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT`
   - needed by: `RangeProof`
-- `axiom curve25519_dalek.ristretto.CompressedRistretto : Type`
+- `axiom curve25519_dalek.ristretto.CompressedRistretto`
   - needed by: `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
@@ -392,7 +430,7 @@ not translate.
   - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.decompress`
   - needed by: `RangeProof`
-- `axiom curve25519_dalek.ristretto.RistrettoPoint : Type`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
@@ -414,7 +452,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.hash_from_bytes`
   - needed by: `RangeProof`
-- `axiom curve25519_dalek.scalar.Scalar : Type`
+- `axiom curve25519_dalek.scalar.Scalar`
   - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
@@ -462,7 +500,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.traits.IsIdentity.Blanket.is_identity`
   - needed by: `RangeProof`, `Transcript`
-- `axiom digest.core_api.wrapper.CoreWrapper (T : Type) (Clause0_BufferKind :`
+- `axiom digest.core_api.wrapper.CoreWrapper`
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
@@ -472,7 +510,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestUpdate.update`
   - needed by: `RangeProof`
-- `axiom digest.core_api.xof_reader.XofReaderCoreWrapper (T : Type)`
+- `axiom digest.core_api.xof_reader.XofReaderCoreWrapper`
   - needed by: `RangeProof`
 - `axiom digest.core_api.xof_reader.XofReaderCoreWrapper.Insts.DigestXofReader.read`
   - needed by: `RangeProof`
@@ -500,13 +538,13 @@ not translate.
   - needed by: `RangeProof`
 - `axiom encryption.pedersen.Pedersen.with`
   - needed by: `RangeProof`
-- `axiom generic_array.GenericArray (T : Type) (U : Type) (Clause0_ArrayType :`
+- `axiom generic_array.GenericArray`
   - needed by: `RangeProof`
-- `axiom generic_array.GenericArrayImplEven (T : Type) (U : Type) : Type`
+- `axiom generic_array.GenericArrayImplEven`
   - needed by: `RangeProof`
-- `axiom generic_array.GenericArrayImplOdd (T : Type) (U : Type) : Type`
+- `axiom generic_array.GenericArrayImplOdd`
   - needed by: `RangeProof`
-- `axiom merlin.transcript.Transcript : Type`
+- `axiom merlin.transcript.Transcript`
   - needed by: `RangeProof`, `Transcript`
 - `axiom merlin.transcript.Transcript.append_message`
   - needed by: `RangeProof`, `Transcript`
@@ -518,7 +556,7 @@ not translate.
   - needed by: `Transcript`
 - `axiom rand_core.CryptoRngCore.Blanket.as_rngcore`
   - needed by: `RangeProof`
-- `axiom rand_core.error.Error : Type`
+- `axiom rand_core.error.Error`
   - needed by: `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes`
   - needed by: `RangeProof`
@@ -534,7 +572,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.verification_scalars`
   - needed by: `RangeProof`
-- `axiom sha3.Sha3_512Core : Type`
+- `axiom sha3.Sha3_512Core`
   - needed by: `RangeProof`
 - `axiom sha3.Sha3_512Core.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
@@ -542,7 +580,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom sha3.Sha3_512Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
   - needed by: `RangeProof`
-- `axiom sha3.Shake256Core : Type`
+- `axiom sha3.Shake256Core`
   - needed by: `RangeProof`
 - `axiom sha3.Shake256Core.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
@@ -550,11 +588,11 @@ not translate.
   - needed by: `RangeProof`
 - `axiom sha3.Shake256Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
   - needed by: `RangeProof`
-- `axiom sha3.Shake256ReaderCore : Type`
+- `axiom sha3.Shake256ReaderCore`
   - needed by: `RangeProof`
 - `axiom sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block`
   - needed by: `RangeProof`
-- `axiom solana_zk_sdk_pod.UNIT_LEN : Result Std.Usize`
+- `axiom solana_zk_sdk_pod.UNIT_LEN`
   - needed by: `RangeProof`
 - `axiom solana_zk_sdk_pod.range_proof.INNER_PRODUCT_PROOF_U128_LEN`
   - needed by: `RangeProof`
@@ -564,89 +602,89 @@ not translate.
   - needed by: `RangeProof`
 - `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_MODULO_INNER_PRODUCT_PROOF_LEN`
   - needed by: `RangeProof`
-- `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_U128_LEN : Result Std.Usize`
+- `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_U128_LEN`
   - needed by: `RangeProof`
-- `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_U256_LEN : Result Std.Usize`
+- `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_U256_LEN`
   - needed by: `RangeProof`
-- `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_U64_LEN : Result Std.Usize`
+- `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_U64_LEN`
   - needed by: `RangeProof`
-- `axiom std.sync.lazy_lock.LazyLock (T : Type) (F : Type) : Type`
+- `axiom std.sync.lazy_lock.LazyLock`
   - needed by: `RangeProof`
 - `axiom std.sync.lazy_lock.LazyLock.Insts.CoreOpsDerefDeref.deref`
   - needed by: `RangeProof`
 - `axiom std.sync.lazy_lock.LazyLock.new`
   - needed by: `RangeProof`
-- `axiom subtle.Choice : Type`
+- `axiom subtle.Choice`
   - needed by: `RangeProof`, `Transcript`
 - `axiom subtle.Choice.Insts.CoreConvertFromU8.from`
   - needed by: `RangeProof`
 - `axiom subtle.ConditionallySelectable.conditional_assign.default`
   - needed by: `RangeProof`
-- `axiom subtle.CtOption (T : Type) : Type`
+- `axiom subtle.CtOption`
   - needed by: `RangeProof`
 - `axiom subtle.CtOption.into_option`
   - needed by: `RangeProof`
-- `axiom typenum.Equal.Insts.TypenumMarker_traitsOrd.to_ordering : Result Ordering`
+- `axiom typenum.Equal.Insts.TypenumMarker_traitsOrd.to_ordering`
   - needed by: `RangeProof`
 - `axiom typenum.Greater.Insts.TypenumMarker_traitsOrd.to_ordering`
   - needed by: `RangeProof`
 - `axiom typenum.bit.B0.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B0.Insts.CoreDefaultDefault.default : Result typenum.bit.B0`
+- `axiom typenum.bit.B0.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.BOOL : Result Bool`
+- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.BOOL`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.U8 : Result Std.U8`
+- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.U8`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.new : Result typenum.bit.B0`
+- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.new`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_bool : Result Bool`
+- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_bool`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_u8 : Result Std.U8`
+- `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_u8`
   - needed by: `RangeProof`
 - `axiom typenum.bit.B1.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B1.Insts.CoreDefaultDefault.default : Result typenum.bit.B1`
+- `axiom typenum.bit.B1.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.BOOL : Result Bool`
+- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.BOOL`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.U8 : Result Std.U8`
+- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.U8`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.new : Result typenum.bit.B1`
+- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.new`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_bool : Result Bool`
+- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_bool`
   - needed by: `RangeProof`
-- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_u8 : Result Std.U8`
+- `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_u8`
   - needed by: `RangeProof`
 - `axiom typenum.private.IsLessPrivateABLessB1.Blanket.is_less_private`
   - needed by: `RangeProof`
 - `axiom typenum.type_operators.IsLess.Blanket.is_less`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt (U : Type) (B : Type) : Type`
+- `axiom typenum.uint.UInt`
   - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I16 {U : Type} {B :`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I16`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I32 {U : Type} {B :`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I32`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I64 {U : Type} {B :`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I64`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I8 {U : Type} {B :`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I8`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.ISIZE {U : Type} {B`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.ISIZE`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U16 {U : Type} {B :`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U16`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U32 {U : Type} {B :`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U32`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U64 {U : Type} {B :`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U64`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U8 {U : Type} {B :`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U8`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE {U : Type} {B`
+- `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE`
   - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i16`
   - needed by: `RangeProof`
@@ -684,7 +722,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I64`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I8 : Result Std.I8`
+- `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I8`
   - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.ISIZE`
   - needed by: `RangeProof`
@@ -694,7 +732,7 @@ not translate.
   - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U64`
   - needed by: `RangeProof`
-- `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U8 : Result Std.U8`
+- `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U8`
   - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.USIZE`
   - needed by: `RangeProof`

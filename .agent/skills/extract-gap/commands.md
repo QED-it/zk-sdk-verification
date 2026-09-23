@@ -34,12 +34,11 @@ The extract names are mangled. Do not use `Spec/` as an index (`pubkeySep` is no
 
 The heading's `Gap:` on a post-patch is neither that comment's `[crate::...::name]` nor the
 log's `Name pattern:` line - both are spelled differently. It is the name in the Aeneas
-`Ignoring the body of` / `Could not translate the body of function '<name>' because of
-previous error` line, copied exactly: `gap_report` matches that string to move the function
-out of the no-model list, and a near-miss is silent.
+`... '<name>' because of previous error` line, copied exactly: `gap_report` matches that
+string to move the function out of the no-model list, and a near-miss is silent.
 
 ```sh
-grep -o "body of function '[^']*'" extractions/ZkSdk/aeneas-$T.log
+grep "because of previous error" extractions/ZkSdk/aeneas-$T.log
 ```
 
 Traps:
