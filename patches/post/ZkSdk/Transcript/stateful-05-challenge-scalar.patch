@@ -1,7 +1,6 @@
 Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar
 Error: "The pushed variables and their values do not have the same type" across the
   mutable destination and stateful Merlin call (Aeneas Translate.ml:298).
-Side: post
 Class: replay
 Observable change: none
 Ops: ZeroArray(64), Challenge(label, 64), FromBytesModOrderWide(dest),

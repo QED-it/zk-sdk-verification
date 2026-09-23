@@ -1,7 +1,6 @@
 Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point
 Error: "The pushed variables and their values do not have the same type" at the
   stateful Merlin call (Aeneas Translate.ml:298).
-Side: post
 Class: replay
 Observable change: none
 Ops: PointAsBytes(point), Append(label, bytes), Return(updated transcript)

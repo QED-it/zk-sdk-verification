@@ -2,7 +2,6 @@ Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProto
 Error: "The input arguments don't have the proper type" at merlin::Transcript::append_message
   (merlin-3.0.0/src/transcript.rs:96; Aeneas interp/Interp.ml:617). One of the nine
   separators that share this failure.
-Side: post
 Class: replay
 Observable change: none
 Ops: Append("dom-sep", "zero-ciphertext-proof")

@@ -153,7 +153,10 @@ the two names.
 Generated `.lean` files are gitignored; the hand-written `TypesExternal.lean`,
 `FunsExternal.lean` and `Bridge.lean` are committed. `Example` is the exception - its
 generated half is committed too, so CI can diff a fresh extraction against it.
-`lakefile.toml` declares one `lean_lib` per scope, at the repo root.
+`lakefile.toml` declares one `lean_lib` per scope, at the repo root. A `Model/` fill
+(`FunsExternal.lean`) may import its target's generated `Types.lean`, so `lake build` needs an
+extraction first: on a fresh clone `ZkSdk` fails with `bad import 'ZkSdk.Model.Transcript.Types'`
+until step 2 above has run.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).

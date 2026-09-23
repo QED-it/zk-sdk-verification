@@ -17,7 +17,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `Pedersen` | 2.2M | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
 | `ElGamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
 | `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
-| `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 12 | partial |
+| `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
 | `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
 | `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
@@ -25,7 +25,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
 | `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 22 | 15 | 0 | 0 | no-lean |
 | `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 10 | 0 | 0 | no-lean |
-| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 181 | stub |
+| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 219 | stub |
 
 **Hard blockers: `Pedersen`, `ElGamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
@@ -310,7 +310,13 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
+- `axiom core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.size_hint`
+  - needed by: `RangeProof`
 - `axiom core.iter.adapters.flatten.FlatMap (I : Type) (U : Type) (F : Type)`
+  - needed by: `RangeProof`
+- `axiom core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.next`
+  - needed by: `RangeProof`
+- `axiom core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
@@ -318,13 +324,23 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
+- `axiom core.iter.adapters.take.Take.Insts.CoreIterTraitsIteratorIterator.size_hint`
+  - needed by: `RangeProof`
+- `axiom core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.size_hint`
+  - needed by: `RangeProof`
 - `axiom core.iter.sources.once.Once (T : Type) : Type`
   - needed by: `RangeProof`
 - `axiom core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
+- `axiom core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.size_hint`
+  - needed by: `RangeProof`
 - `axiom core.iter.sources.once.once`
   - needed by: `RangeProof`
 - `axiom core.iter.sources.repeat_n.RepeatN (A : Type) : Type`
+  - needed by: `RangeProof`
+- `axiom core.iter.sources.repeat_n.RepeatN.Insts.CoreIterTraitsIteratorIterator.next`
+  - needed by: `RangeProof`
+- `axiom core.iter.sources.repeat_n.RepeatN.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
 - `axiom core.iter.sources.repeat_n.repeat_n`
   - needed by: `RangeProof`
@@ -344,13 +360,21 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.ops.range.Range.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
+- `axiom core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual`
+  - needed by: `RangeProof`
 - `axiom core.option.Option.Insts.CoreOpsTry_traitTry.branch`
   - needed by: `RangeProof`
 - `axiom core.slice.Slice.chunks_mut`
   - needed by: `RangeProof`
 - `axiom core.slice.iter.ChunksMut (T : Type) : Type`
   - needed by: `RangeProof`
+- `axiom core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next`
+  - needed by: `RangeProof`
+- `axiom core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT.next_back`
+  - needed by: `RangeProof`
 - `axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any`
+  - needed by: `RangeProof`
+- `axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.size_hint`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_COMPRESSED`
   - needed by: `RangeProof`
@@ -360,6 +384,10 @@ not translate.
   - needed by: `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity`
+  - needed by: `RangeProof`, `Transcript`
+- `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq`
+  - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.as_bytes`
   - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.decompress`
@@ -367,6 +395,18 @@ not translate.
 - `axiom curve25519_dalek.ristretto.RistrettoPoint : Type`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreOpsArithAddAssignRistrettoPoint.add_assign`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConditionallySelectable.conditional_select`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.compress`
   - needed by: `RangeProof`
@@ -382,11 +422,25 @@ not translate.
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreIterTraitsAccumSum.sum`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddAssignScalar.add_assign`
+  - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddSharedBScalarScalar.add`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignScalar.mul_assign`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignSharedAScalar.mul_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul`
+  - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg`
+  - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubAssignScalar.sub_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
@@ -412,11 +466,15 @@ not translate.
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
+- `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestExtendableOutputXofReaderCoreWrapper.finalize_xof`
+  - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestFixedOutput.finalize_into`
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestUpdate.update`
   - needed by: `RangeProof`
 - `axiom digest.core_api.xof_reader.XofReaderCoreWrapper (T : Type)`
+  - needed by: `RangeProof`
+- `axiom digest.core_api.xof_reader.XofReaderCoreWrapper.Insts.DigestXofReader.read`
   - needed by: `RangeProof`
 - `axiom digest.digest.Digest.Blanket.chain_update`
   - needed by: `RangeProof`
@@ -480,11 +538,21 @@ not translate.
   - needed by: `RangeProof`
 - `axiom sha3.Sha3_512Core.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
+- `axiom sha3.Sha3_512Core.Insts.DigestCore_apiFixedOutputCoreUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.finalize_fixed_core`
+  - needed by: `RangeProof`
+- `axiom sha3.Sha3_512Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
+  - needed by: `RangeProof`
 - `axiom sha3.Shake256Core : Type`
   - needed by: `RangeProof`
 - `axiom sha3.Shake256Core.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
+- `axiom sha3.Shake256Core.Insts.DigestCore_apiExtendableOutputCoreShake256ReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1UIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.finalize_xof_core`
+  - needed by: `RangeProof`
+- `axiom sha3.Shake256Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
+  - needed by: `RangeProof`
 - `axiom sha3.Shake256ReaderCore : Type`
+  - needed by: `RangeProof`
+- `axiom sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block`
   - needed by: `RangeProof`
 - `axiom solana_zk_sdk_pod.UNIT_LEN : Result Std.Usize`
   - needed by: `RangeProof`
@@ -600,6 +668,12 @@ not translate.
   - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_usize`
   - needed by: `RangeProof`
+- `axiom typenum.uint.UIntUlB0.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp`
+  - needed by: `RangeProof`
+- `axiom typenum.uint.UIntUlB0.Insts.TypenumType_operatorsCmpUIntUrB0Clause2_Output.compare`
+  - needed by: `RangeProof`
+- `axiom typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.CoreDefaultDefault.default`
@@ -644,8 +718,10 @@ not translate.
   - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_usize`
   - needed by: `RangeProof`
+- `axiom typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUIntSoFarLess.private_cmp`
+  - needed by: `RangeProof`
 
-**Total: 183 external item(s).**
+**Total: 221 external item(s).**
 
 ## 7. Patches
 
