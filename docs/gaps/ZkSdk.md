@@ -66,14 +66,14 @@ Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `Pedersen`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 7;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_newtype_struct`
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
 - dropped: `solana_zk_sdk::encryption::pedersen::{solana_zk_sdk::encryption::pedersen::PedersenOpening}::from_bytes`
 
 ### `ElGamal`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 10;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<&'_1 str> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `alloc::io::error::{core::io::error::Error}::other`
@@ -118,7 +118,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
 
 ### `Derivation`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 9;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `solana_zk_sdk::encryption::derivation::derive_confidential_keys`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
@@ -140,7 +140,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - patched by `zero-ciphertext-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
 ### `CiphertextCiphertextEquality`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::from_bytes`
@@ -154,7 +154,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `CiphertextCommitmentEquality`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::from_bytes`
@@ -168,7 +168,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PercentageWithCap`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::from_bytes`
@@ -183,7 +183,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PubkeyValidity`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 18;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::from_bytes`
@@ -196,7 +196,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `ZeroCiphertext`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 43;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
@@ -211,7 +211,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
 ### `BatchedGroupedValidity`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::new`
@@ -233,7 +233,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `GroupedValidity`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::from_bytes`
