@@ -433,11 +433,14 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
             str(aeneas),
             "-backend", "lean",
             "-split-files",
-            "-sequential",
             "-no-progress-bar",
             "-print-error-emitters",
             "-print-error-diagnostics",
         ]
+
+        # Debugging aid: an ordered log. It stops at the first crash, hiding later errors.
+        if env.get("AENEAS_SEQUENTIAL") == "1":
+            aeneas_cmd.append("-sequential")
 
         # Debugging aid: AENEAS_LOG=Translate or AENEAS_LOG=Translate,Interp
         if env.get("AENEAS_LOG"):
