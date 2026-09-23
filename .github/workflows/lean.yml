@@ -72,16 +72,17 @@ jobs:
           key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
-      # Mathlib fetch, so a broken extraction fails fast. --no-publish: docs/gaps/ is committed.
+      # Mathlib fetch, so a broken extraction fails fast. Publishes to docs/gaps/.
       - name: Extract every scope
         run: |
           for f in scopes/*.toml; do
-            python3 scripts/extract.py --scope "$(basename "$f" .toml)" --no-publish
+            python3 scripts/extract.py --scope "$(basename "$f" .toml)"
           done
 
-      # Committed generated Lean (Example) must be what the pinned toolchain emits.
+      # Committed generated Lean (Example) and the ZkSdk gap report must be what the
+      # pinned toolchain emits.
       - name: Check the committed extraction is current
-        run: git diff --exit-code libs
+        run: git diff --exit-code libs docs/gaps/ZkSdk.md
 
       # After the fetch: the module list covers the Aeneas backend under vendor/ too.
       - name: Determine Mathlib imports

@@ -12,9 +12,9 @@ Errors are on the pre-patched source, before post-patches (section 7); `Patched`
 the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `Axioms`,
 `Verdict` are from the patched Lean.
 
-| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `PedersenSlice` | 0.1M | 3 | 0 | 0 | 0 | 0 | 0 | 2 | clean |
+| Target | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `PedersenSlice` | 3 | 0 | 0 | 0 | 0 | 0 | 2 | clean |
 
 ## 2. Theorem coverage
 

@@ -12,20 +12,20 @@ Errors are on the pre-patched source, before post-patches (section 7); `Patched`
 the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `Axioms`,
 `Verdict` are from the patched Lean.
 
-| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `Pedersen` | 2.2M | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
-| `ElGamal` | 6.0M | 0 | 0 | 0 | 55 | 42 | 0 | 0 | no-lean |
-| `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 3 | 0 | 0 | no-lean |
-| `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
-| `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 11 | 0 | 0 | no-lean |
-| `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 14 | 11 | 0 | 0 | no-lean |
-| `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 15 | 12 | 0 | 0 | no-lean |
-| `PubkeyValidity` | 2.0M | 0 | 0 | 0 | 13 | 10 | 0 | 0 | no-lean |
-| `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 15 | 12 | 0 | 0 | no-lean |
-| `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 22 | 19 | 0 | 0 | no-lean |
-| `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 14 | 0 | 0 | no-lean |
-| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 15 | 0 | 219 | stub |
+| Target | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `Pedersen` | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
+| `ElGamal` | 0 | 0 | 0 | 55 | 42 | 0 | 0 | no-lean |
+| `Derivation` | 0 | 0 | 0 | 8 | 3 | 0 | 0 | no-lean |
+| `Transcript` | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
+| `CiphertextCiphertextEquality` | 0 | 0 | 0 | 14 | 11 | 0 | 0 | no-lean |
+| `CiphertextCommitmentEquality` | 0 | 0 | 0 | 14 | 11 | 0 | 0 | no-lean |
+| `PercentageWithCap` | 0 | 0 | 0 | 15 | 12 | 0 | 0 | no-lean |
+| `PubkeyValidity` | 0 | 0 | 0 | 13 | 10 | 0 | 0 | no-lean |
+| `ZeroCiphertext` | 0 | 0 | 0 | 15 | 12 | 0 | 0 | no-lean |
+| `BatchedGroupedValidity` | 0 | 0 | 0 | 22 | 19 | 0 | 0 | no-lean |
+| `GroupedValidity` | 0 | 0 | 0 | 17 | 14 | 0 | 0 | no-lean |
+| `RangeProof` | 4 | 8 | 0 | 26 | 15 | 0 | 219 | stub |
 
 **Hard blockers: `Pedersen`, `ElGamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
