@@ -116,11 +116,10 @@ CHARON_LOC = re.compile(r"^\s*--> ")
 # Aeneas dies with an OCaml exception and no [Error] marker.
 CRASH = re.compile(r"^Uncaught exception|^\s*\((?:Invalid_argument|Failure|Not_found)")
 
-# Both wordings name a function with no model (the second is tagged Warn, so match
-# every line). The name runs to the reason: it holds lifetimes and no closing quote.
+# Every Aeneas wording for a dropped item. The name runs to the reason: it holds
+# lifetimes and usually no closing quote.
 NO_BODY = re.compile(
-    r"(?:Ignoring the body of|Could not translate the body of function) "
-    r"'(.+?)'? because of previous error"
+    r"(?:Ignoring the body of|Could not [a-z -]+?) '(.+?)'? because of previous error"
 )
 
 # `sorry` Lean keyword
