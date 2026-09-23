@@ -52,9 +52,9 @@ development will **assume** rather than prove. Some are boundaries the scope
 file chose (the curve, the transcript); others are items the toolchain could
 not translate.
 
-- `axiom curve25519_dalek.ristretto.RistrettoPoint : Type`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint`
   - needed by: `PedersenSlice`
-- `axiom curve25519_dalek.scalar.Scalar : Type`
+- `axiom curve25519_dalek.scalar.Scalar`
   - needed by: `PedersenSlice`
 
 **Total: 2 external item(s).**
