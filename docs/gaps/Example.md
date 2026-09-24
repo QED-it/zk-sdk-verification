@@ -64,6 +64,7 @@ not translate.
 Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
+- `zk-elgamal-proof` (source of 1 target(s)): `pedersen-h-deref.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - `zk-elgamal-proof` (source of 1 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 
 Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean

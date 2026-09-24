@@ -10,9 +10,15 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 [defaults]
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
-          "zeroize::_", "core::_", "alloc::_"]
+          "zeroize::_", "core::_", "alloc::_",
+          # the `H` generator: patches/pre/zk-elgamal-proof/pedersen-h-deref.patch
+          "crate::encryption::pedersen::{core::ops::deref::Deref<crate::encryption::pedersen::HPoint>}"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
+# ADTs our code constructs or matches on (`?` reads ControlFlow); else Aeneas aborts or drops.
+include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
+           "core::marker::PhantomData", "core::ops::control_flow::ControlFlow",
+           "core::convert::Infallible"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -128,11 +134,11 @@ crate = "zk-sdk"
 name = "RangeProof"
 status = "extracting"
 start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
-# ADTs constructed by range_proof code (fields are plain data). Validated 2026-07-19:
+# range_proof also constructs CompressedRistretto (plain data). Validated 2026-07-19:
 # docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()
 # workaround there, carried by patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
-include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
-           "curve25519_dalek::ristretto::CompressedRistretto"]
+# Not a default: transparent in Transcript, it would break the Curve binding.
+include_extra = ["curve25519_dalek::ristretto::CompressedRistretto"]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
   { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },

@@ -249,7 +249,7 @@ opaque external. The hand-written bridge [`TypesExternal.lean`](libs/Example/Mod
 identifies it with `ZkSdk.Curve.Point`, so [`Bridge/PedersenSlice.lean`](libs/Example/Bridge/PedersenSlice.lean)
 can prove `PedersenCommitment = ZkSdk.Curve.Point` by `rfl` - the extracted code is typed against
 the trusted interface, not fresh axioms. (Both halves are committed for this scope, so the
-extraction above only has to be re-run after a pin bump - the diff is the review.)
+extraction above only has to be re-run after a pin bump or pre-patch - the diff is the review.)
 
 Aeneas can't translate the `H` generator (`LazyLock` + hashing -> closure) or serde
 `derive` impls, so extraction starts from the target types rather than the whole module;
