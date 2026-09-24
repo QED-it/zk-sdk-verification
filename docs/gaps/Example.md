@@ -64,6 +64,7 @@ not translate.
 Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
+- `zk-elgamal-proof` (source of 1 target(s)): `00-shared-helpers.patch` fixes helpers more than one pre-patch uses - `pedersen_h`, the `H` `LazyLock` dereference
 - `zk-elgamal-proof` (source of 1 target(s)): `pedersen-with-helpers.patch` fixes Pedersen::with generic conversion and LazyLock dereference
 - `zk-elgamal-proof` (source of 1 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 

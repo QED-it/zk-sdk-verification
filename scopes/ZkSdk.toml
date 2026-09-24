@@ -9,8 +9,9 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 
 [defaults]
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
-# The two helpers patches/pre/.../pedersen-with-helpers.patch introduces are opaque on purpose,
-# and in every target since the patch applies repo-wide: they are the boundary that lets
+# The pre-patch helpers are opaque on purpose, and in every target since pre-patches apply
+# repo-wide: `pedersen_h` (patches/pre/.../00-shared-helpers.patch, for every caller of H)
+# and `into_scalar` (pedersen-with-helpers.patch) are the boundary that lets
 # Pedersen::with translate at all. `pedersen_h` must be H and `into_scalar` the Into
 # conversion - both are proof obligations, not free facts.
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",

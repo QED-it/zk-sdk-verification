@@ -6,25 +6,20 @@ Observable change: none
 Why not the other side: the helpers only name the existing Into::into conversion and
   *H dereference; Rust still performs the same conversion, lazy initialization, and
   multiscalar multiplication, so the in-crate refactor preserves the public function.
-Tests: cargo test --locked in zk-sdk (107 passed, 0 failed)
+  `pedersen_h` is the shared helper from 00-shared-helpers.patch; `into_scalar` is local.
+Tests: cargo test --locked in zk-sdk (108 passed, 0 failed)
   new: test_pedersen_with_matches_direct_multiscalar_mul (one deterministic success;
   the function has no branches or failure path)
   mutation: pedersen_h returns G -> the new equivalence assertion failed
 Upstreamable: yes
 Axioms: opaque into_scalar and pedersen_h helpers; existing opaque Dalek
   multiscalar/basepoint and Borrow boundaries unchanged
-
 --- a/zk-sdk/src/encryption/pedersen.rs
 +++ b/zk-sdk/src/encryption/pedersen.rs
-@@ -27,6 +27,16 @@
+@@ -27,6 +27,11 @@
      RistrettoPoint::hash_from_bytes::<Sha3_512>(RISTRETTO_BASEPOINT_COMPRESSED.as_bytes())
  });
  
-+#[inline]
-+fn pedersen_h() -> RistrettoPoint {
-+    *H
-+}
-+
 +#[inline]
 +fn into_scalar<T: Into<Scalar>>(amount: T) -> Scalar {
 +    amount.into()
@@ -33,7 +28,7 @@ Axioms: opaque into_scalar and pedersen_h helpers; existing opaque Dalek
  /// Algorithm handle for the Pedersen commitment scheme.
  pub struct Pedersen;
  impl Pedersen {
-@@ -47,10 +57,13 @@
+@@ -47,10 +52,13 @@
      ///
      /// This function is deterministic.
      pub fn with<T: Into<Scalar>>(amount: T, opening: &PedersenOpening) -> PedersenCommitment {
@@ -49,12 +44,10 @@ Axioms: opaque into_scalar and pedersen_h helpers; existing opaque Dalek
      }
  
      /// On input a message (numeric amount), the function returns a Pedersen commitment with zero
-@@ -337,7 +350,19 @@
- #[cfg(test)]
- mod tests {
+@@ -345,6 +353,18 @@
      use super::*;
-+
-+    #[test]
+ 
+     #[test]
 +    fn test_pedersen_with_matches_direct_multiscalar_mul() {
 +        let amount = 77_u64;
 +        let opening = PedersenOpening::new(Scalar::from(57_u64));
@@ -62,10 +55,11 @@ Axioms: opaque into_scalar and pedersen_h helpers; existing opaque Dalek
 +            &[Scalar::from(amount), *opening.get_scalar()],
 +            &[G, *H],
 +        ));
- 
++
 +        assert_eq!(Pedersen::with(amount, &opening), expected);
 +    }
 +
-     #[test]
++    #[test]
      fn test_pedersen_homomorphic_addition() {
          let amount_0: u64 = 77;
+         let amount_1: u64 = 57;
