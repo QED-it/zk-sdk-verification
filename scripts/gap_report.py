@@ -267,7 +267,13 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     axioms = set()
     if dest.is_dir():
         for tpl in sorted(dest.glob("*External_Template.lean")):
-            axioms |= {ln.strip() for ln in read_log(tpl) if ln.startswith("axiom ")}
+            lines = [ln.rstrip() for ln in read_log(tpl)]
+            for i, ln in enumerate(lines):
+                # Aeneas wraps a long name onto the line after a bare `axiom`.
+                if ln == "axiom":
+                    axioms |= {f"axiom {n.strip()}" for n in lines[i + 1 : i + 2]}
+                elif ln.startswith("axiom "):
+                    axioms.add(ln.strip())
 
     died = aborts(run, charon_errors, aeneas_msgs)
 

@@ -1,7 +1,6 @@
 Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator
 Error: "The input arguments don't have the proper type" at merlin::Transcript::append_message
   (merlin-3.0.0/src/transcript.rs:96; Aeneas interp/Interp.ml:617).
-Side: post
 Class: replay
 Observable change: none
 Ops: Append("dom-sep", "range-proof"), AppendU64("n", n)
