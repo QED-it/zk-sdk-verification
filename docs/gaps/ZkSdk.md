@@ -15,7 +15,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `Pedersen` | 1.4M | 4 | 2 | 0 | 2 | 0 | 0 | 29 | stub |
-| `Elgamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
+| `Elgamal` | 6.0M | 0 | 0 | 0 | 54 | 36 | 0 | 0 | no-lean |
 | `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
 | `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 12 | partial |
 | `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
@@ -25,7 +25,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
 | `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 22 | 15 | 0 | 0 | no-lean |
 | `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 10 | 0 | 0 | no-lean |
-| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 181 | stub |
+| `RangeProof` | 31.5M | 4 | 8 | 0 | 25 | 11 | 0 | 182 | stub |
 
 **Hard blockers: `Pedersen`, `Elgamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
@@ -236,7 +236,7 @@ _None._
 | 47 | 10 | Unexpected error |
 | 43 | 9 | The input arguments don't have the proper type |
 | 36 | 9 | The pushed variables and their values do not have the same type |
-| 24 | 10 | Arrow types are not supported yet |
+| 22 | 10 | Arrow types are not supported yet |
 | 21 | 10 | Internal error |
 | 10 | 10 | Invalid input for unop |
 | 7 | 1 | Assertion failed |
@@ -253,7 +253,7 @@ _None._
 Per target:
 
 - `Pedersen` (2): 2 Could not lookup the translated function
-- `Elgamal` (55): 24 Unexpected error; 7 Assertion failed; 7 Internal error; ...
+- `Elgamal` (54): 24 Unexpected error; 7 Assertion failed; 7 Internal error; ...
 - `Derivation` (8): 3 Arrow types are not supported yet; 2 Internal error; 1 Dynamic trait types are not supported yet; ...
 - `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
 - `CiphertextCiphertextEquality` (14): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Arrow types are not supported yet; ...
@@ -263,9 +263,9 @@ Per target:
 - `ZeroCiphertext` (15): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
 - `BatchedGroupedValidity` (22): 10 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 3 Unexpected error; ...
 - `GroupedValidity` (17): 5 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 3 Unexpected error; ...
-- `RangeProof` (26): 6 Unexpected error; 5 Internal error; 4 The pushed variables and their values do not have the same type; ...
+- `RangeProof` (25): 6 Unexpected error; 5 Internal error; 4 The pushed variables and their values do not have the same type; ...
 
-**Total: 220 error(s).**
+**Total: 218 error(s).**
 
 ## 6. Trusted surface
 
@@ -451,7 +451,7 @@ not translate.
 - `axiom digest.digest.Digest.Blanket.update`
   - needed by: `RangeProof`
 - `axiom encryption.pedersen.into_scalar`
-  - needed by: `Pedersen`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom encryption.pedersen.pedersen_h`
   - needed by: `Pedersen`, `RangeProof`
 - `axiom generic_array.GenericArray (T : Type) (U : Type) (Clause0_ArrayType :`
