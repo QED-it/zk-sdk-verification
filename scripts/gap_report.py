@@ -116,10 +116,11 @@ CHARON_LOC = re.compile(r"^\s*--> ")
 # Aeneas dies with an OCaml exception and no [Error] marker.
 CRASH = re.compile(r"^Uncaught exception|^\s*\((?:Invalid_argument|Failure|Not_found)")
 
-# Every Aeneas wording for a dropped item. The name runs to the reason: it holds
-# lifetimes and usually no closing quote.
+# Every Aeneas wording for a dropped item, not `Could not add type annotations`, which
+# keeps it. The name runs to the reason: it holds lifetimes and usually no closing quote.
 NO_BODY = re.compile(
-    r"(?:Ignoring the body of|Could not [a-z -]+?) '(.+?)'? because of previous error"
+    r"(?:Ignoring the body of|Could not (?:translate|generate names for) [a-z ]+?) "
+    r"'(.+?)'? because of previous error"
 )
 
 # An axiom's name; Aeneas may wrap it onto the line after a bare `axiom`.
