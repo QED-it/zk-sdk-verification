@@ -1,0 +1,41 @@
+Gap: helpers more than one pre-patch uses - `pedersen_h`, the `H` `LazyLock` dereference
+Shared helpers for the other pre-patches. Sorts first, so every patch after it can call
+these and none re-adds them. Each helper is `pub(crate)`, carries its own test, and is
+opaque scope-wide (`[defaults].opaque` in `scopes/ZkSdk.toml`) when it is a boundary.
+
+`pedersen_h`: `*H` as a plain function. Aeneas cannot represent the arrow type stored by
+`H`'s `LazyLock` initializer, so any caller that dereferences `H` directly fails to
+translate. Callers use `pedersen_h()` instead; Rust still performs the same lazy
+initialization and returns the same point. Opaque, so "`pedersen_h` is `H`" is a proof
+obligation, not a free fact.
+
+Tests: cargo test --locked in zk-sdk; new: test_pedersen_h_is_h (no branches or failure
+  path; also checks it is not `G`)
+  mutation: pedersen_h returns G -> test_pedersen_h_is_h failed
+Upstreamable: yes
+--- a/zk-sdk/src/encryption/pedersen.rs
++++ b/zk-sdk/src/encryption/pedersen.rs
+@@ -333,6 +333,12 @@
+     RHS = PedersenCommitment,
+     Output = PedersenCommitment
+ );
++
++/// The generator `H`, by value: the `LazyLock` dereference as a plain function.
++#[inline]
++pub(crate) fn pedersen_h() -> RistrettoPoint {
++    *H
++}
+ 
+ #[cfg(test)]
+ mod tests {
+@@ -476,4 +482,10 @@
+ 
+         assert_eq!(PedersenCommitment::from_bytes(&invalid_bytes), None);
+     }
++
++    #[test]
++    fn test_pedersen_h_is_h() {
++        assert_eq!(pedersen_h(), *H);
++        assert_ne!(pedersen_h(), G);
++    }
+ }
