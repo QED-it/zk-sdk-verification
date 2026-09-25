@@ -66,14 +66,14 @@ Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `Pedersen`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: ...") - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_newtype_struct`
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
 - dropped: `solana_zk_sdk::encryption::pedersen::{solana_zk_sdk::encryption::pedersen::PedersenOpening}::from_bytes`
 
 ### `Elgamal`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: ...") - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<&'_1 str> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `alloc::io::error::{core::io::error::Error}::other`
@@ -118,7 +118,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
 
 ### `Derivation`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: ...") - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `solana_zk_sdk::encryption::derivation::derive_confidential_keys`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
@@ -183,7 +183,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PubkeyValidity`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: ...") - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::from_bytes`
@@ -196,7 +196,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `ZeroCiphertext`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: - raised at Charon__TypesUtils.type_decl_get_fields`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt: ...") - raised at Charon__TypesUtils.type_decl_get_fields`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
