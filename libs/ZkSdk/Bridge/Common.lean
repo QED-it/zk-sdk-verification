@@ -1,0 +1,74 @@
+/-
+`Bridge/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
+`Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and `ZkSdk.Bytes`, and
+iterator draining, the loop `multiscalar_mul` needs. Dalek-free, so every target's model
+can import it (the fills themselves cannot be co-imported, `libs/ZkSdk.lean`).
+-/
+import Aeneas
+import ZkSdk.Bytes
+
+open Aeneas Aeneas.Std Result
+
+namespace ZkSdk.Bridge
+
+/-! ### Bytes -/
+
+/-- Aeneas bytes -> spec byte string; callers pass a `Slice`'s or `Array`'s `.val`. -/
+def bytesOf (l : List Std.U8) : ZkSdk.Bytes := l.map (fun x => UInt8.ofNat x.val)
+
+/-- Spec byte -> Aeneas `u8`. Total: `UScalar` is a bit-vector wrapper. -/
+def u8 (b : UInt8) : Std.U8 := ⟨ BitVec.ofNat _ b.toNat ⟩
+
+/-- Spec byte string of known length -> Aeneas fixed-size byte array. -/
+def arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) : Array Std.U8 n :=
+  Array.from (b.map u8) (by simpa using h)
+
+/-! ### Iterators -/
+
+/-- `mapM` under an identity `Borrow` is the identity. -/
+@[simp] theorem mapM_ok {T : Type} (l : List T) : l.mapM (ok : T → Result T) = ok l := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp [List.mapM_cons, ih, Functor.map]
+
+/-- Drains an iterator. `fuel` makes the recursion structural; `Usize.max + 1` outlasts any
+    slice iterator. -/
+def drain {I T : Type} (it : core.iter.traits.iterator.Iterator I T) :
+    Nat → I → Result (List T)
+  | 0, _ => fail .panic
+  | n + 1, i => do
+    let r ← it.next i
+    match r.1 with
+    | none => ok []
+    | some x => do let xs ← drain it n r.2; ok (x :: xs)
+
+/-- `impl_def` instances refer to themselves; unfolding one loops, so rewrite its field. -/
+theorem sliceIter_next {T : Type} :
+    (core.iter.traits.iterator.IteratorSliceIter T).next = core.slice.iter.IteratorSliceIter.next :=
+  rfl
+
+/-- Draining a slice iterator with enough fuel yields the rest of the slice. -/
+theorem drain_slice {T : Type} (s : Slice T) : ∀ n i, s.length - i < n →
+    drain (core.iter.traits.iterator.IteratorSliceIter T) n ⟨s, i⟩ = ok (s.val.drop i)
+  | 0, _, h => by omega
+  | n + 1, i, h => by
+    rw [drain, sliceIter_next, core.slice.iter.IteratorSliceIter.next]
+    split
+    · rename_i hi
+      simp only [Slice.len_val] at hi
+      simp only [bind_tc_ok]
+      rw [drain_slice s n (i + 1) (by omega)]
+      simp
+      exact (List.drop_eq_getElem_cons hi).symm
+    · rename_i hi
+      simp only [Slice.len_val] at hi
+      simp [List.drop_eq_nil_of_le (Nat.le_of_not_lt hi)]
+
+/-- `multiscalar_mul`'s fuel outlasts any slice. -/
+@[simp] theorem drain_from {T : Type} (l : List T) (h : l.length ≤ Usize.max) :
+    drain (core.iter.traits.iterator.IteratorSliceIter T) (Usize.max + 1)
+      ⟨Slice.from l h, 0⟩ = ok l := by
+  rw [drain_slice _ _ _ (by simp; omega)]
+  simp
+
+end ZkSdk.Bridge

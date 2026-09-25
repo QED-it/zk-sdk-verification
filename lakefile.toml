@@ -1,7 +1,7 @@
 name = "zk-sdk-verification"
 # `Example`'s generated half is committed (see .gitignore), so it builds from a fresh clone.
-# `ZkSdk`'s stays ignored but is still a build input: `libs/ZkSdk.lean` reaches the generated
-# `Model.Transcript.Types` through `FunsExternal`, so it needs an extraction first.
+# `ZkSdk`'s stays ignored but is still a build input: the glob below compiles every
+# `Model/<Target>/` fill and `Bridge/` proof, which import it, so it needs an extraction first.
 defaultTargets = ["ZkSdk", "Example"]
 
 [[require]]
@@ -9,11 +9,9 @@ name = "aeneas"
 path = "vendor/aeneas/backends/lean"
 
 # One library per scope. `.*` builds the root module and every submodule (`.+` would skip
-# the root), so each scope has a libs/<Scope>.lean listing what it contains, and that list
-# is compiled.
-#
-# The scopes are separate module trees: each fills its own TypesExternal template, so both
-# declare the dalek type names and cannot be co-imported. Nothing imports Example (CI checks).
+# the root). The root, libs/<Scope>.lean, imports what can be co-imported; the per-target
+# models and bridges cannot be (each target's TypesExternal declares the dalek type names),
+# so the glob is what builds them. Likewise across scopes: nothing imports Example (CI checks).
 [[lean_lib]]
 name = "ZkSdk"
 srcDir = "libs"

@@ -1,0 +1,30 @@
+-- A1.1 on the extracted code: `Pedersen::with` computes `Spec/Pedersen.lean`'s `commit`.
+-- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
+import ZkSdk.Model.Pedersen.Funs
+import ZkSdk.Spec.Pedersen
+
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve
+
+namespace ZkSdk.Bridge
+
+/-- `multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
+@[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n) (ps : Array Point n) :
+    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
+      (SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter _ n)
+      (Shared0T.Insts.CoreBorrowBorrow _)
+      (SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter _ n)
+      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) := by
+  simp [curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
+    SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter,
+    Shared0T.Insts.CoreBorrowBorrow.borrow]
+
+end ZkSdk.Bridge
+
+/-- A1.1, refinement: `Pedersen::with` commits to `x` with opening `r`, `x·G + r·H`. -/
+theorem ZkSdk.Pedersen.with_eq_commit {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x r : Scalar)
+    (hx : into.into amount = ok x) :
+    encryption.pedersen.Pedersen.with into amount r = ok (commit x r) := by
+  simp [encryption.pedersen.Pedersen.with, hx, encryption.pedersen.PedersenOpening.get_scalar,
+    encryption.pedersen.HPoint.Insts.CoreOpsDerefDerefRistrettoPoint.deref, encryption.pedersen.G,
+    curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT, msm, commit]

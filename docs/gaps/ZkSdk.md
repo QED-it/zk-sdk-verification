@@ -14,8 +14,8 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 
 | Target | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `Pedersen` | 4 | 1 | 0 | 2 | 1 | 0 | 56 | stub |
-| `ElGamal` | 4 | 38 | 0 | 53 | 39 | 0 | 261 | stub |
+| `Pedersen` | 4 | 0 | 0 | 1 | 0 | 1 | 50 | partial |
+| `ElGamal` | 4 | 28 | 0 | 43 | 29 | 0 | 242 | stub |
 | `Derivation` | 4 | 2 | 0 | 4 | 2 | 0 | 132 | stub |
 | `Transcript` | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
 | `CiphertextCiphertextEquality` | 0 | 0 | 0 | 8 | 8 | 0 | 0 | no-lean |
@@ -27,7 +27,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `GroupedValidity` | 0 | 0 | 0 | 10 | 10 | 0 | 0 | no-lean |
 | `RangeProof` | 4 | 4 | 0 | 13 | 10 | 0 | 198 | stub |
 
-**Hard blockers: `Pedersen`, `ElGamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
+**Hard blockers: `ElGamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
 Every theorem these targets claim is unreachable until they emit a model.
 
@@ -39,8 +39,8 @@ here, so cross-reference section 3.
 
 | Theorem | Target | Verdict | Item |
 | --- | --- | --- | --- |
-| A1.1 | `Pedersen` | stub | Pedersen::with, PedersenCommitment |
-| A1.2 | `Pedersen` | stub | pedersen binding reduction |
+| A1.1 | `Pedersen` | partial | Pedersen::with, PedersenCommitment |
+| A1.2 | `Pedersen` | partial | pedersen binding reduction |
 | A1.3 | `ElGamal` | stub | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `ElGamal` | stub | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
 | A1.5 | `Derivation` | stub | KDF (deterministic, version-domain-separated) |
@@ -66,22 +66,12 @@ Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `Pedersen`
-- dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize`
-- 1 `sorry` in generated Lean - grep `Pedersen/`
+- patched by `eq-assert-fields-default.patch`: `solana_zk_sdk::encryption::pedersen::{impl core::cmp::Eq for solana_zk_sdk::encryption::pedersen::PedersenOpening}`
 
 ### `ElGamal`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<&'_1 str> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
 - dropped: `alloc::io::error::{core::io::error::Error}::other`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalCiphertext> for solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::__Visitor<'de>}::visit_map`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::__Field> for solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::__FieldVisitor}::visit_bytes`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#8::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::DecryptHandle}::deserialize`
-- dropped: `solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize`
-- dropped: `solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalKeypair> for solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::__Visitor<'de>}::visit_map`
-- dropped: `solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::__Field> for solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::__FieldVisitor}::visit_bytes`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_seed_derivable::SeedDerivable for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_seed_derivable::SeedDerivable for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_and_derivation_path`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_seed_derivable::SeedDerivable for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_phrase_and_passphrase`
@@ -108,8 +98,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::from_seed_phrase_and_passphrase_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::new_from_signature_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::new_from_signer_legacy`
-- dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize`
-- 38 `sorry` in generated Lean - grep `ElGamal/`
+- 28 `sorry` in generated Lean - grep `ElGamal/`
 
 ### `Derivation`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
@@ -241,25 +230,24 @@ _None._
 
 | Count | Targets | Kind |
 | ---: | ---: | --- |
-| 52 | 11 | The input arguments don't have the proper type |
+| 45 | 9 | The input arguments don't have the proper type |
 | 36 | 9 | The pushed variables and their values do not have the same type |
 | 21 | 2 | Internal error |
 | 11 | 3 | Could not lookup the translated function |
 | 8 | 2 | Dynamic trait types are not supported yet |
 | 7 | 1 | Assertion failed |
 | 7 | 7 | Can't end abstraction 5 as it is set as non-endable |
-| 4 | 3 | Unimplemented |
 | 3 | 2 | Unreachable |
 | 2 | 1 | Early returns inside of loops are not supported yet |
 | 2 | 1 | Ignoring the body of '...' because of previous error |
-| 2 | 1 | Inconsistent projection |
+| 2 | 2 | Unimplemented |
 | 2 | 1 | Unsized cast between dynamic traits |
 | 1 | 1 | Could not match the contexts |
 
 Per target:
 
-- `Pedersen` (2): 1 The input arguments don't have the proper type; 1 Unreachable
-- `ElGamal` (53): 20 Internal error; 7 Assertion failed; 7 Dynamic trait types are not supported yet; ...
+- `Pedersen` (1): 1 Unreachable
+- `ElGamal` (43): 20 Internal error; 7 Assertion failed; 7 Dynamic trait types are not supported yet; ...
 - `Derivation` (4): 1 Could not lookup the translated function; 1 Dynamic trait types are not supported yet; 1 Internal error; ...
 - `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
 - `CiphertextCiphertextEquality` (8): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
@@ -271,7 +259,7 @@ Per target:
 - `GroupedValidity` (10): 5 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 1 Can't end abstraction 5 as it is set as non-endable
 - `RangeProof` (13): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Early returns inside of loops are not supported yet; ...
 
-**Total: 158 error(s).**
+**Total: 147 error(s).**
 
 ## 6. Trusted surface
 
@@ -308,8 +296,6 @@ not translate.
   - needed by: `PubkeyValidity`, `ZeroCiphertext`
 - `axiom Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub`
   - needed by: `Pedersen`
-- `axiom Shared0Str.Insts.Serde_coreDeExpected.fmt`
-  - needed by: `ElGamal`, `Pedersen`
 - `axiom Shared0T.Insts.CoreBorrowBorrow.borrow`
   - needed by: `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom Shared0T.Insts.CoreConvertAsRef.as_ref`
@@ -326,12 +312,8 @@ not translate.
   - needed by: `ElGamal`
 - `axiom Slice.Insts.SubtleConstantTimeEq.ct_eq`
   - needed by: `Derivation`, `ElGamal`
-- `axiom Str.Insts.CoreCmpPartialEqStr.eq`
-  - needed by: `ElGamal`
 - `axiom Str.Insts.CoreFmtDebug.fmt`
   - needed by: `ElGamal`, `Pedersen`
-- `axiom U8.Insts.Serde_coreDeDeserialize.deserialize`
-  - needed by: `ElGamal`
 - `axiom U8.Insts.SubtleConstantTimeEq.ct_eq`
   - needed by: `Derivation`, `ElGamal`
 - `axiom Usize.Insts.CoreIterTraitsAccumSumSharedAUsize.sum`
@@ -350,8 +332,6 @@ not translate.
   - needed by: `ElGamal`
 - `axiom alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend`
   - needed by: `RangeProof`
-- `axiom alloc.vec.Vec.Insts.Serde_coreDeDeserialize.deserialize`
-  - needed by: `ElGamal`
 - `axiom alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize`
   - needed by: `RangeProof`
 - `axiom alloc.vec.Vec.as_slice`
@@ -538,8 +518,6 @@ not translate.
   - needed by: `ElGamal`, `Pedersen`, `RangeProof`, `ZeroCiphertext`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul`
   - needed by: `PubkeyValidity`, `RangeProof`
-- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Serde_coreDeDeserialize.deserialize`
-  - needed by: `ElGamal`, `Pedersen`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConditionallySelectable.conditional_select`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq`
@@ -586,8 +564,6 @@ not translate.
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
-- `axiom curve25519_dalek.scalar.Scalar.Insts.Serde_coreDeDeserialize.deserialize`
-  - needed by: `ElGamal`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq`
   - needed by: `ElGamal`, `Pedersen`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize`
@@ -736,32 +712,6 @@ not translate.
   - needed by: `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.verification_scalars`
   - needed by: `RangeProof`
-- `axiom serde.private.de.missing_field`
-  - needed by: `ElGamal`
-- `axiom serde_core.de.Error.duplicate_field.default`
-  - needed by: `ElGamal`
-- `axiom serde_core.de.Error.invalid_length.default`
-  - needed by: `ElGamal`, `Pedersen`
-- `axiom serde_core.de.MapAccess.next_key.default`
-  - needed by: `ElGamal`
-- `axiom serde_core.de.MapAccess.next_value.default`
-  - needed by: `ElGamal`
-- `axiom serde_core.de.SeqAccess.next_element.default`
-  - needed by: `ElGamal`, `Pedersen`
-- `axiom serde_core.de.Visitor.visit_bytes.default`
-  - needed by: `ElGamal`
-- `axiom serde_core.de.Visitor.visit_map.default`
-  - needed by: `ElGamal`
-- `axiom serde_core.de.Visitor.visit_newtype_struct.default`
-  - needed by: `ElGamal`, `Pedersen`
-- `axiom serde_core.de.Visitor.visit_seq.default`
-  - needed by: `ElGamal`, `Pedersen`
-- `axiom serde_core.de.Visitor.visit_str.default`
-  - needed by: `ElGamal`
-- `axiom serde_core.de.Visitor.visit_u64.default`
-  - needed by: `ElGamal`
-- `axiom serde_core.de.ignored_any.IgnoredAny.Insts.Serde_coreDeDeserialize.deserialize`
-  - needed by: `ElGamal`
 - `axiom serde_json.de.from_reader`
   - needed by: `ElGamal`
 - `axiom serde_json.error.Error`
@@ -1025,7 +975,7 @@ not translate.
 - `axiom zeroize.Zeroizing.new`
   - needed by: `Derivation`, `ElGamal`
 
-**Total: 372 external item(s).**
+**Total: 353 external item(s).**
 
 ## 7. Patches
 
@@ -1039,6 +989,7 @@ Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated 
 before it was scanned. `sorry`, axioms and verdicts are post-patch; Aeneas errors
 and dropped functions are pre-patch, patched ones marked in section 3.
 
+- `Pedersen`: `eq-assert-fields-default.patch` patches `solana_zk_sdk::encryption::pedersen::{impl core::cmp::Eq for solana_zk_sdk::encryption::pedersen::PedersenOpening}`
 - `Transcript`: `batched-grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
 - `Transcript`: `ciphertext-ciphertext-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
 - `Transcript`: `ciphertext-commitment-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`

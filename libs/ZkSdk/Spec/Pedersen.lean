@@ -7,12 +7,11 @@ extracted code will be proven. In the Aeneas model of that source:
 
   * `PedersenCommitment := RistrettoPoint` (here `ZkSdk.Curve.Point`);
   * `PedersenOpening := Scalar` (here `ZkSdk.Curve.Scalar`);
-  * `Pedersen::with` translates to `multiscalar_mul [x, r] [G, *H]`, `*H` an opaque `Deref`
-    axiom. The refinement `with x r = commit x r` rests on binding both to the curve
-    interface; the target is still a `stub`, so its model is not in `libs/` yet.
+  * `Pedersen::with` translates to `multiscalar_mul [x, r] [G, *H]`. The refinement
+    `with x r = commit x r` is `Bridge/Pedersen.lean`'s `with_eq_commit`, over the curve
+    bindings in `Model/Pedersen/FunsExternal.lean`.
 
-The algebraic content that does not depend on that opaque body - the additive
-homomorphism, half of A1.1 - is proven here, no `sorry`.
+The algebraic content - the additive homomorphism, half of A1.1 - is proven here, no `sorry`.
 -/
 import ZkSdk.Interface.Curve
 import Mathlib.Tactic.Abel

@@ -5,7 +5,11 @@
    * `Spec/`       - statements and proofs, one file per `scopes/ZkSdk.toml` target.
    * `Model/`      - Charon/Aeneas output, plus the `*External.lean` fills typing it
                      against `Interface/`.
--/
+   * `Bridge/`     - the model-to-spec proofs, one file per target, over `Common.lean`.
+
+   Imported here: everything but the per-target models and bridges. Each target's
+   `TypesExternal` declares the dalek type names, so no two share an environment; the
+   lakefile glob builds them. -/
 import ZkSdk.Bytes
 import ZkSdk.Interface.Curve
 import ZkSdk.Interface.Transcript
@@ -14,5 +18,4 @@ import ZkSdk.Spec.Pedersen
 import ZkSdk.Spec.ElGamal
 import ZkSdk.Spec.Transcript
 import ZkSdk.Spec.Derivation
-import ZkSdk.Model.Transcript.TypesExternal
-import ZkSdk.Model.Transcript.FunsExternal
+import ZkSdk.Bridge.Common

@@ -10,6 +10,7 @@
 -- `is_identity` blanket takes the two trait structures declared there.
 import Aeneas
 import ZkSdk.Model.Transcript.Types
+import ZkSdk.Bridge.Common
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.unusedVariables false
@@ -17,45 +18,27 @@ set_option linter.unusedVariables false
 /- `challenge_bytes` is downstream of the noncomputable `ZkSdk.Transcript.squeeze`. -/
 noncomputable section
 
-namespace ZkSdk.Bridge
-
-/-- Aeneas byte slice -> spec byte string. -/
-def bytesOf (s : Slice Std.U8) : ZkSdk.Bytes := s.val.map (fun x => UInt8.ofNat x.val)
-
-/-- Spec byte -> Aeneas `u8`. Total: `UScalar` is a bit-vector wrapper. -/
-def u8 (b : UInt8) : Std.U8 := ⟨ BitVec.ofNat _ b.toNat ⟩
-
-/-- Aeneas fixed-size byte array -> spec byte string. -/
-def bytesOfArray {n : Usize} (a : Array Std.U8 n) : ZkSdk.Bytes :=
-  a.val.map (fun x => UInt8.ofNat x.val)
-
-/-- Spec byte string of known length -> Aeneas fixed-size byte array. -/
-def arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) : Array Std.U8 n :=
-  Array.from (b.map u8) (by simpa using h)
-
-end ZkSdk.Bridge
-
 open ZkSdk.Bridge
 
 /-- [merlin::transcript::{merlin::transcript::Transcript}::new] -/
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::new"]
 def merlin.transcript.Transcript.new (domain : Slice Std.U8) :
     Result merlin.transcript.Transcript :=
-  ok (ZkSdk.Transcript.new (bytesOf domain))
+  ok (ZkSdk.Transcript.new (bytesOf domain.val))
 
 /-- [merlin::transcript::{merlin::transcript::Transcript}::append_message] -/
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::append_message"]
 def merlin.transcript.Transcript.append_message
     (t : merlin.transcript.Transcript) (label message : Slice Std.U8) :
     Result merlin.transcript.Transcript :=
-  ok (ZkSdk.Transcript.absorb t (bytesOf label) (bytesOf message))
+  ok (ZkSdk.Transcript.absorb t (bytesOf label.val) (bytesOf message.val))
 
 /-- [merlin::transcript::{merlin::transcript::Transcript}::append_u64] -/
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::append_u64"]
 def merlin.transcript.Transcript.append_u64
     (t : merlin.transcript.Transcript) (label : Slice Std.U8) (n : Std.U64) :
     Result merlin.transcript.Transcript :=
-  ok (ZkSdk.Transcript.absorbU64 t (bytesOf label) n.val)
+  ok (ZkSdk.Transcript.absorbU64 t (bytesOf label.val) n.val)
 
 /-- [merlin::transcript::{merlin::transcript::Transcript}::challenge_bytes]
 
@@ -65,7 +48,7 @@ def merlin.transcript.Transcript.append_u64
 def merlin.transcript.Transcript.challenge_bytes
     (t : merlin.transcript.Transcript) (label dest : Slice Std.U8) :
     Result (merlin.transcript.Transcript × Slice Std.U8) :=
-  let out := ZkSdk.Transcript.squeeze t (bytesOf label)
+  let out := ZkSdk.Transcript.squeeze t (bytesOf label.val)
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by
     simp only [List.length_take, List.length_map]
     exact le_trans (Nat.min_le_left _ _) dest.property))
@@ -97,7 +80,7 @@ def curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsI
   "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::from_bytes_mod_order_wide"]
 def curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide (b : Array Std.U8 64#usize) :
     Result curve25519_dalek.scalar.Scalar :=
-  ok (ZkSdk.Curve.ofBytesWide (bytesOfArray b))
+  ok (ZkSdk.Curve.ofBytesWide (bytesOf b.val))
 
 @[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::as_bytes"]
 def curve25519_dalek.scalar.Scalar.as_bytes (s : curve25519_dalek.scalar.Scalar) :

@@ -18,7 +18,7 @@ claims_theorems = false
 [defaults]
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_"]
-exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
+exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}"]
 
 [[target]]
 repo = "zk-elgamal-proof"
