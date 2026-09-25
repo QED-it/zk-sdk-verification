@@ -15,7 +15,7 @@ namespace ZkSdk.Bridge
       (SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter _ n)
       (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) := by
   simp [curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
-    SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter,
+    collect, SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter,
     Shared0T.Insts.CoreBorrowBorrow.borrow]
 
 end ZkSdk.Bridge

@@ -1,8 +1,8 @@
 /-
 `Bridge/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
 `Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and `ZkSdk.Bytes`, and
-iterator draining, the loop `multiscalar_mul` needs. Dalek-free, so every target's model
-can import it (the fills themselves cannot be co-imported, `libs/ZkSdk.lean`).
+iterator collection, the argument pass `multiscalar_mul` needs. Dalek-free, so every
+target's model can import it (the fills themselves cannot be co-imported, `libs/ZkSdk.lean`).
 -/
 import Aeneas
 import ZkSdk.Bytes
@@ -41,6 +41,14 @@ def drain {I T : Type} (it : core.iter.traits.iterator.Iterator I T) :
     match r.1 with
     | none => ok []
     | some x => do let xs ← drain it n r.2; ok (x :: xs)
+
+/-- Drains an `IntoIterator` and borrows every item; the `Borrow` clause arrives as its
+    `borrow` field, keeping this free of the per-target trait structures. -/
+def collect {I Item Iter T : Type} (ii : core.iter.traits.collect.IntoIterator I Item Iter)
+    (borrow : Item → Result T) (xs : I) : Result (List T) := do
+  let it ← ii.into_iter xs
+  let l ← drain ii.iteratorInst (Usize.max + 1) it
+  l.mapM borrow
 
 /-- `impl_def` instances refer to themselves; unfolding one loops, so rewrite its field. -/
 theorem sliceIter_next {T : Type} :
