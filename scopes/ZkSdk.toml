@@ -11,10 +11,12 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
-          # the `H` generator: patches/pre/zk-elgamal-proof/pedersen-h-deref.patch
-          "crate::encryption::pedersen::{core::ops::deref::Deref<crate::encryption::pedersen::HPoint>}"]
+          # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
+          "crate::encryption::pedersen::pedersen_h"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
-exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}"]
+exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
+           # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
+           "crate::encryption::pedersen::H"]
 # ADTs our code constructs or matches on (`?` reads ControlFlow); else Aeneas aborts or drops.
 include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
            "core::marker::PhantomData", "core::ops::control_flow::ControlFlow",

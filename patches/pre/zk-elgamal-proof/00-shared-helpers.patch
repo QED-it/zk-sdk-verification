@@ -1,9 +1,9 @@
-Gap: helpers shared by the other pre-patches - `pedersen_h`, `*H` as a plain function
-Sorts first: later patches call these helpers, never re-add them. Each is `pub(crate)`,
-tested, and opaque in `[defaults]` when it is an extraction boundary.
+Gap: nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+Sorts first, so later patches call these and never re-add them. Each is `pub(crate)`, tested,
+and opaque in `[defaults]` when it is an extraction boundary.
 
-`pedersen_h`: `H`'s `LazyLock` stores an arrow type Aeneas rejects; this is the same lazy
-dereference as a function with a plain type.
+`pedersen_h`: the `*H` dereference behind a plain signature; `H`'s `LazyLock` type carries a
+closure, an arrow type Aeneas rejects.
 Tests: test_pedersen_h_is_h (no branches); mutation: return `G` -> it fails.
 --- a/zk-sdk/src/encryption/pedersen.rs
 +++ b/zk-sdk/src/encryption/pedersen.rs

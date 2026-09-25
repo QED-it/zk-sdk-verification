@@ -193,8 +193,7 @@ def subtle.Choice.unwrap_u8 (c : subtle.Choice) : Result Std.U8 := ok (if c then
 @[rust_fun "subtle::{subtle::CtOption<@T>}::into_option"]
 def subtle.CtOption.into_option {T : Type} (o : subtle.CtOption T) : Result (Option T) := ok o
 
-def encryption.pedersen.HPoint.Insts.CoreOpsDerefDerefRistrettoPoint.deref
-    (_ : encryption.pedersen.HPoint) : Result Point := ok H
+def encryption.pedersen.pedersen_h : Result Point := ok H
 
 opaque encryption.pedersen.PedersenOpening.Insts.CoreFmtDebug.fmt :
   encryption.pedersen.PedersenOpening → core.fmt.Formatter → FmtResult

@@ -662,10 +662,10 @@ not translate.
   - needed by: `ElGamal`
 - `axiom encryption.elgamal.ElGamalSecretKey.seed_from_signer_legacy`
   - needed by: `ElGamal`
-- `axiom encryption.pedersen.HPoint.Insts.CoreOpsDerefDerefRistrettoPoint.deref`
-  - needed by: `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom encryption.pedersen.PedersenOpening.Insts.CoreFmtDebug.fmt`
   - needed by: `Pedersen`
+- `axiom encryption.pedersen.pedersen_h`
+  - needed by: `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom generic_array.GenericArray`
   - needed by: `Derivation`, `ElGamal`, `RangeProof`
 - `axiom generic_array.GenericArray.Insts.CoreOpsDerefDerefSlice.deref`
@@ -982,7 +982,8 @@ not translate.
 Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
-- `zk-elgamal-proof` (source of 12 target(s)): `pedersen-h-deref.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
+- `zk-elgamal-proof` (source of 12 target(s)): `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+- `zk-elgamal-proof` (source of 12 target(s)): `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - `zk-elgamal-proof` (source of 12 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 
 Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean

@@ -26,5 +26,5 @@ theorem ZkSdk.Pedersen.with_eq_commit {T : Type}
     (hx : into.into amount = ok x) :
     encryption.pedersen.Pedersen.with into amount r = ok (commit x r) := by
   simp [encryption.pedersen.Pedersen.with, hx, encryption.pedersen.PedersenOpening.get_scalar,
-    encryption.pedersen.HPoint.Insts.CoreOpsDerefDerefRistrettoPoint.deref, encryption.pedersen.G,
+    encryption.pedersen.pedersen_h, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT, msm, commit]
