@@ -185,17 +185,15 @@ theorem cpFromSlice_eq_none {b : Bytes} (h : b.length ≠ 32) : cpFromSlice b = 
 
 /-! ## 4. Scalar encodings -/
 
-/-- `Scalar::as_bytes` (32 bytes, canonical little-endian).
-    Note: removable, with the two specs below - now that `Scalar` is concretely `ZMod ell`
-    and `leBytes` is imported from `ZkSdk/Bytes.lean`, this can be *defined* as
-    `leBytes (ZMod.val s) 32`. -/
-axiom scalarBytes : Scalar → Bytes
+/-- `Scalar::as_bytes`: the canonical representative, as 32 little-endian bytes. -/
+def scalarBytes (s : Scalar) : Bytes := leBytes s.val 32
 
-/-- Used by the Transcript bridge: `append_scalar` writes 32 bytes. -/
-axiom scalarBytes_length (s : Scalar) : (scalarBytes s).length = 32
+theorem scalarBytes_length (s : Scalar) : (scalarBytes s).length = 32 := leBytes_length _ _
 
-/-- The bytes encode the canonical representative of the scalar. -/
-axiom scalarBytes_spec (s : Scalar) : leNat (scalarBytes s) = ZMod.val s
+/-- Decoding gives the representative back: `ℓ < 256^32`, so nothing is truncated. -/
+theorem scalarBytes_spec (s : Scalar) : leNat (scalarBytes s) = ZMod.val s := by
+  rw [scalarBytes, leNat_leBytes]
+  exact Nat.mod_eq_of_lt (lt_trans s.val_lt (by norm_num [ell]))
 
 /-- Distinct scalars have distinct canonical encodings (relevant for e.g. transcript). -/
 theorem scalarBytes_injective : Function.Injective scalarBytes := by
