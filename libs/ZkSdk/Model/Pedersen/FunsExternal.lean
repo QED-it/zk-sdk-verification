@@ -80,8 +80,8 @@ def curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq :
 /-! ### Scalar encoding: 32 canonical little-endian bytes. -/
 
 @[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::to_bytes"]
-def curve25519_dalek.scalar.Scalar.to_bytes (s : Scalar) : Result (Array Std.U8 32#usize) :=
-  ok (arrayOf (scalarBytes s) (by simp [scalarBytes_length]))
+def curve25519_dalek.scalar.Scalar.to_bytes : Scalar → Result (Array Std.U8 32#usize) :=
+  liftFun1 scalarArray
 
 @[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::as_bytes"]
 def curve25519_dalek.scalar.Scalar.as_bytes := curve25519_dalek.scalar.Scalar.to_bytes
@@ -147,9 +147,8 @@ def curve25519_dalek.ristretto.CompressedRistretto.decompress :
     CompressedPoint → Result (Option Point) := liftFun1 ZkSdk.Curve.decompress
 
 @[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::ristretto::CompressedRistretto}::to_bytes"]
-def curve25519_dalek.ristretto.CompressedRistretto.to_bytes (c : CompressedPoint) :
-    Result (Array Std.U8 32#usize) :=
-  ok (arrayOf (cpBytes c) (by simp [cpBytes, c.length_eq]))
+def curve25519_dalek.ristretto.CompressedRistretto.to_bytes :
+    CompressedPoint → Result (Array Std.U8 32#usize) := liftFun1 cpArray
 
 /-- Errors on any length but 32, the only way `cpFromSlice` fails. -/
 @[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::ristretto::CompressedRistretto}::from_slice"]

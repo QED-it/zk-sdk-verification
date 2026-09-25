@@ -1,11 +1,12 @@
 /-
 `Bridge/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
-`Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and `ZkSdk.Bytes`, and
-iterator collection, the argument pass `multiscalar_mul` needs. Dalek-free, so every
+`Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and `ZkSdk.Bytes` or the curve
+interface's encodings, and iterator collection, the argument pass `multiscalar_mul` needs. Dalek-free, so every
 target's model can import it (the fills themselves cannot be co-imported, `libs/ZkSdk.lean`).
 -/
 import Aeneas
 import ZkSdk.Bytes
+import ZkSdk.Interface.Curve
 
 open Aeneas Aeneas.Std Result
 
@@ -22,6 +23,14 @@ def u8 (b : UInt8) : Std.U8 := ⟨ BitVec.ofNat _ b.toNat ⟩
 /-- Spec byte string of known length -> Aeneas fixed-size byte array. -/
 def arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) : Array Std.U8 n :=
   Array.from (b.map u8) (by simpa using h)
+
+/-- Scalar -> its canonical encoding as an Aeneas array (`Scalar::as_bytes`). -/
+def scalarArray (s : ZkSdk.Curve.Scalar) : Array Std.U8 32#usize :=
+  arrayOf (ZkSdk.Curve.scalarBytes s) (by simp [ZkSdk.Curve.scalarBytes_length])
+
+/-- Compressed point -> its bytes as an Aeneas array (`CompressedRistretto::as_bytes`). -/
+def cpArray (c : ZkSdk.Curve.CompressedPoint) : Array Std.U8 32#usize :=
+  arrayOf c.bytes (by simp [c.length_eq])
 
 /-! ### Iterators -/
 
