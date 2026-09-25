@@ -1,0 +1,33 @@
+Gap: helpers shared by the other pre-patches - `pedersen_h`, `*H` as a plain function
+Sorts first: later patches call these helpers, never re-add them. Each is `pub(crate)`,
+tested, and opaque in `[defaults]` when it is an extraction boundary.
+
+`pedersen_h`: `H`'s `LazyLock` stores an arrow type Aeneas rejects; this is the same lazy
+dereference as a function with a plain type.
+Tests: test_pedersen_h_is_h (no branches); mutation: return `G` -> it fails.
+--- a/zk-sdk/src/encryption/pedersen.rs
++++ b/zk-sdk/src/encryption/pedersen.rs
+@@ -333,6 +333,12 @@
+     RHS = PedersenCommitment,
+     Output = PedersenCommitment
+ );
++
++/// The generator `H`, by value: the `LazyLock` dereference as a plain function.
++#[inline]
++pub(crate) fn pedersen_h() -> RistrettoPoint {
++    *H
++}
+ 
+ #[cfg(test)]
+ mod tests {
+@@ -476,4 +482,10 @@
+ 
+         assert_eq!(PedersenCommitment::from_bytes(&invalid_bytes), None);
+     }
++
++    #[test]
++    fn test_pedersen_h_is_h() {
++        assert_eq!(pedersen_h(), *H);
++        assert_ne!(pedersen_h(), G);
++    }
+ }

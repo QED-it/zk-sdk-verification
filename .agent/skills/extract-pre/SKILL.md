@@ -61,6 +61,15 @@ thing to bite on.
 Trivial and mechanical stays inline. `range-proof-cloned` is four sites of
 `.cloned()` -> `.map(|x| *x)`; a helper for that would be noise.
 
+### Helpers shared across patches
+
+Such a helper lives in `patches/pre/<repo>/00-shared-helpers.patch` (sorts first), with
+its test and mutation check; patches call it, never re-add it. A boundary helper is opaque
+in `[defaults].opaque`: pre-patches apply repo-wide. Worked case: `pedersen_h`.
+
+`fetch-repos.sh` checks each patch alone for "already applied", so keep other patches'
+hunks off its context lines: helpers go at the end of the file and of its test module.
+
 ## Evidence: the suite is not an equivalence proof
 
 `cargo test --locked` catches regressions. It does not show that the original
