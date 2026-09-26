@@ -138,20 +138,22 @@ pipeline tooling. The layout is described below, as well as explanations about `
 ```
 scopes/<Scope>.toml        one self-contained extraction job
 libs/<Scope>/              the Lean library it yields
-  Spec/                    hand-written: axiomatized interfaces, theorem statements
-  <Target>/                one per target: Aeneas output + hand-written bridge
+  Interface/               hand-written: the axiomatized interfaces
+  Spec/                    hand-written: theorem statements and proofs
+  Model/<Target>/          one per target: Aeneas output + hand-written *External fills
+  Bridge/<Target>.lean     one per target: model-to-spec proofs
 extractions/<Scope>/       work dir: llbcs, logs, GAPS.md (gitignored)
 docs/gaps/<Scope>.md       published inventory (committed; review it in the diff)
 ```
 
 The scope name namespaces Specs, extracted code modules and gap inventories. This way, scopes never collide
 and can be re-run independently. Scope and target names are Lean module components - CamelCase,
-`[A-Z][A-Za-z0-9]*` - so `libs/ZkSdk/Pedersen/Types.lean` is module
-`ZkSdk.Pedersen.Types`. `scripts/extract.py` enforces that and derives every path from
+`[A-Z][A-Za-z0-9]*` - so `libs/ZkSdk/Model/Pedersen/Types.lean` is module
+`ZkSdk.Model.Pedersen.Types`. `scripts/extract.py` enforces that and derives every path from
 the two names.
 
-Generated `.lean` files are gitignored; the hand-written `TypesExternal.lean`,
-`FunsExternal.lean` and `Bridge.lean` are committed. `Example` is the exception - its
+Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`
+and `Bridge/` are committed. `Example` is the exception - its
 generated half is committed too, so CI can diff a fresh extraction against it.
 `lakefile.toml` declares one `lean_lib` per scope, at the repo root. A `Model/` fill
 (`FunsExternal.lean`) may import its target's generated `Types.lean`, so `lake build` needs an

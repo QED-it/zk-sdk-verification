@@ -1,7 +1,7 @@
 /-
 `Bridge/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
-`Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and `ZkSdk.Bytes` or the curve
-interface's encodings, and iterator collection, the argument pass `multiscalar_mul` needs. Dalek-free, so every
+`Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and the interfaces' encodings,
+and the iterator draining `multiscalar_mul`'s argument pass needs. Dalek-free, so every
 target's model can import it (the fills themselves cannot be co-imported, `libs/ZkSdk.lean`).
 -/
 import Aeneas

@@ -548,7 +548,7 @@ def main() -> int:
     ap.add_argument(
         "--no-sync",
         action="store_true",
-        help=f"do not copy generated files into {LIB_DIR}/<scope>/<target>/",
+        help=f"do not copy generated files into {LIB_DIR}/<scope>/{MODEL_DIR}/<target>/",
     )
     ap.add_argument(
         "--publish",

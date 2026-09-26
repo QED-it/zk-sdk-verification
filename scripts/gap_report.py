@@ -190,7 +190,7 @@ def crash_summary(lines):
     """The OCaml exception Aeneas died on and where it was raised. Empty if it did not."""
     for i, ln in enumerate(lines):
         if CRASH.match(ln):
-            # Up to the message's first line break: an adt dump can follow.
+            # Up to OCaml's `\` line continuation (an adt dump can follow) or the backtrace.
             head = " ".join(x.strip() for x in lines[i : i + 5] if x.strip())
             exc = re.split(r"\\| Raised at ", head)[0]
             at = next((x.split()[2] for x in lines[i:] if x.startswith("Raised at ")), "")

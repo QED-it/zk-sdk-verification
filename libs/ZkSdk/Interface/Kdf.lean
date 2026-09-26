@@ -23,8 +23,8 @@ import ZkSdk.Bytes
 namespace ZkSdk.Kdf
 
 /-- HKDF-SHA512 as `Extract(salt, ikm)` then `Expand(info, len)`, collapsed into the one
-    deterministic function the sdk actually calls. That distinct inputs give distinct
-    outputs is the PRF assumption on HKDF-SHA512, assumed rather than proven. -/
+    deterministic function the sdk calls. Only determinism is modeled; pseudorandomness is a
+    scope assumption, not a Lean axiom. -/
 axiom hkdf : (salt ikm info : Bytes) → (len : Nat) → Bytes
 
 end ZkSdk.Kdf

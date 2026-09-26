@@ -24,7 +24,7 @@ def elgamalSecret (ikm : Bytes) : Curve.Scalar :=
   Curve.ofBytesWide (Kdf.hkdf salt ikm elgamalInfo 64)
 
 /-- The AES half of `derive_confidential_keys_from_ikm`: 16 bytes, opaque to this
-    development beyond its length. -/
+    development. -/
 def aeKey (ikm : Bytes) : Bytes := Kdf.hkdf salt ikm aeInfo 16
 
 /-- A1.5, the secret scalar: the 64 expanded bytes, little-endian, reduced mod `ℓ`.
