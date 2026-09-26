@@ -185,7 +185,7 @@ jobs:
 
   # The pre-patches' evidence: the sdk's own tests on the patched tree. rustup installs the
   # sdk's pinned toolchain (rust-toolchain.toml) on first use.
-  sdk-tests:
+  pre-patch-applied-rust-test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
