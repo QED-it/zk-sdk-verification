@@ -183,6 +183,19 @@ jobs:
           retention-days: 4
           if-no-files-found: ignore
 
+  # The pre-patches' evidence: the sdk's own tests on the patched tree. rustup installs the
+  # sdk's pinned toolchain (rust-toolchain.toml) on first use.
+  sdk-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the patched sdk
+        run: ./scripts/fetch-repos.sh zk-elgamal-proof
+      - name: Test the patched sdk
+        working-directory: vendor/zk-elgamal-proof
+        run: cargo test --locked -p solana-zk-sdk --lib
+
   # Separate job: a lint nit should not hide behind the ~30m Lean build.
   lint:
     runs-on: ubuntu-latest
