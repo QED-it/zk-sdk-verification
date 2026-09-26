@@ -7,8 +7,8 @@
 #
 # Usage: fetch-repos.sh [--locked] [name ...] - with names, only those repos.lock entries are
 # materialized (CI fetches just its subset); with none, all of them.
-# Idempotent: repos already at their pinned commit and already-applied patches are skipped.
-# --locked: as for cargo - a checkout off its pin is an error (exit 1), not a re-fetch.
+# Idempotent: pinned repos and an applied patch series are skipped; a changed series re-applies.
+# --locked: as for cargo - a checkout off its pin or series is an error (exit 1), not a re-fetch.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -31,19 +31,6 @@ wanted() {
 mkdir -p "$VENDOR"
 
 sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
-
-# Apply $2 inside tree $1 unless already applied (a clean reverse run == applied).
-# `git apply`, as for the post-extraction patches in scripts/extract.py: one behavior on
-# every platform, and all-or-nothing, so a patch broken by upstream drift cannot
-# half-patch a checkout that outlives the run.
-apply_patch() {
-  if git -C "$1" apply -R --check -p1 "$2" 2>/dev/null; then
-    echo "ok   $(basename "$1"): $(basename "$2") (already applied)"
-  else
-    git -C "$1" apply -p1 "$2"
-    echo "ok   $(basename "$1"): applied $(basename "$2")"
-  fi
-}
 
 while read -r name url sha; do
   [ -z "${name:-}" ] && continue
@@ -70,10 +57,17 @@ while read -r name url sha; do
     echo "ok   $name @ $sha"
   fi
   # `|| continue`, not `&&`: the outer loop's last command, so a false test would `set -e` us out.
-  for patch in "$ROOT/patches/pre/$name"/*.patch; do
-    [ -f "$patch" ] || continue
-    apply_patch "$dir" "$patch"
-  done
+  patches=("$ROOT/patches/pre/$name"/*.patch)
+  [ -f "${patches[0]}" ] || continue
+  # Skip if applied (a clean reverse run). `git apply`, as for extract.py's post-patches: same
+  # on every platform, all-or-nothing. One stream, so a patch may edit an earlier one's lines.
+  if cat "${patches[@]}" | git -C "$dir" apply -R --check -p1 2>/dev/null; then
+    echo "ok   $name: patches (already applied)"
+  else
+    [ "$LOCKED" = 1 ] || git -C "$dir" checkout -q -- .  # changed series: restore first
+    cat "${patches[@]}" | git -C "$dir" apply -p1
+    echo "ok   $name: applied patches"
+  fi
 done < "$LOCK"
 
 [ "${drift:-0}" = 0 ] || { echo "vendor/ is off repos.lock: run scripts/fetch-repos.sh" >&2; exit 1; }

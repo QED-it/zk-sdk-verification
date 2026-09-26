@@ -165,8 +165,8 @@ target's generated `Types.lean`, so `lake build` needs an extraction first: on a
   [`patches/pre/`](patches/pre/) over each checkout - the pre-extraction patches, one file per
   gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
   a build failure, not a drift. Each names what it fixes on a `Gap:` line, listed in the
-  inventory. `--locked` (as for cargo) still patches but never re-fetches:
-  a checkout off its pin is an error. `scripts/extract.py` runs it that way first.
+  inventory. `--locked` (as for cargo) still patches but never re-fetches or restores:
+  a checkout off its pin or its patch series is an error. `scripts/extract.py` runs it that way first.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.

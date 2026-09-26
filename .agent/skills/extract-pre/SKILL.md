@@ -71,11 +71,6 @@ extraction boundary, make it opaque in the scope's `[defaults].opaque`, not a
 target's `opaque_extra`: pre-patches apply repo-wide, so every target reaches
 it. `pedersen_h` (the `H` `LazyLock` dereference) is the worked case.
 
-Keep a later patch's hunks off the shared patch's context lines: `fetch-repos.sh`
-checks each patch alone for "already applied", so a neighbouring edit makes a
-re-run on a patched checkout fail. The shared helpers therefore go at the end of
-the file and of its test module.
-
 ## Evidence: the suite is not an equivalence proof
 
 `cargo test --locked` catches regressions. It does not show that the original
