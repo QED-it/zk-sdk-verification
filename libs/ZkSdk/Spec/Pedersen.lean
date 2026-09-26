@@ -15,8 +15,6 @@ The algebraic content - the additive homomorphism, half of A1.1 - is proven here
 -/
 import ZkSdk.Interface.Curve
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Module
-import Mathlib.Tactic.LinearCombination
 
 namespace ZkSdk.Pedersen
 
@@ -47,38 +45,5 @@ theorem IsCommitment.add {c₁ c₂ : Point} {x₁ r₁ x₂ r₂ : Scalar}
   simp only [IsCommitment] at *
   subst h₁ h₂
   exact commit_add x₁ r₁ x₂ r₂
-
-/-- Subtractive counterpart of `commit_add`, for ciphertext subtraction (A1.4). -/
-theorem commit_sub (x₁ r₁ x₂ r₂ : Scalar) :
-    commit x₁ r₁ - commit x₂ r₂ = commit (x₁ - x₂) (r₁ - r₂) := by
-  simp only [commit, sub_smul]
-  abel
-
-/-! ### A1.2 - binding
-
-`dlog_of_binding_break` is the reduction, from `smulG_injective` alone: one commitment with
-two openings yields `log_G H`. `binding` is the usable form, and the only place
-`Curve.H_has_no_dlog` enters. -/
-
-/-- A1.2, the reduction: a binding break yields the discrete log of `H` base `G`. -/
-theorem dlog_of_binding_break {x₁ r₁ x₂ r₂ : Scalar}
-    (h : commit x₁ r₁ = commit x₂ r₂) (hne : (x₁, r₁) ≠ (x₂, r₂)) : ∃ d : Scalar, H = d • G := by
-  simp only [commit] at h
-  by_cases hr : r₁ = r₂
-  · subst hr
-    have hG : (x₁ - x₂) • G = (0 : Scalar) • G := by
-      rw [zero_smul]; linear_combination (norm := module) h
-    exact (hne (by rw [sub_eq_zero.mp (smulG_injective hG)])).elim
-  · have hH : (r₁ - r₂) • H = (x₂ - x₁) • G := by linear_combination (norm := module) h
-    exact ⟨(r₁ - r₂)⁻¹ * (x₂ - x₁),
-      by rw [← inv_smul_smul₀ (sub_ne_zero.mpr hr) H, hH, smul_smul]⟩
-
-/-- A1.2, binding: with `H`'s discrete log unknown, a commitment determines its value and
-    opening. -/
-theorem binding {c : Point} {x₁ r₁ x₂ r₂ : Scalar}
-    (h₁ : IsCommitment c x₁ r₁) (h₂ : IsCommitment c x₂ r₂) : x₁ = x₂ ∧ r₁ = r₂ := by
-  by_contra hne
-  obtain ⟨d, hd⟩ := dlog_of_binding_break (h₁.symm.trans h₂) (by simpa using hne)
-  exact H_has_no_dlog d hd
 
 end ZkSdk.Pedersen

@@ -62,7 +62,7 @@ noncomputable instance instDecidableEqPoint : DecidableEq Point :=
 axiom G : Point
 
 /-- Pedersen base point `H` - `hash_from_bytes::<Sha3_512>(G.compress())`. This axiom gives
-    only its existence; that its discrete log w.r.t. `G` is unknown is `H_has_no_dlog` below. -/
+    only its existence. -/
 axiom H : Point
 
 /-- `G` has order ℓ: distinct scalars give distinct multiples. Not surjectivity - a point
@@ -70,14 +70,8 @@ axiom H : Point
 axiom smulG_injective : Function.Injective (fun a : Scalar => a • G)
 
 /-- `H` is not the identity. Checkable by evaluating the generator, so this is a fact
-    about a constant rather than an assumption. Implied by `H_has_no_dlog` below; kept
-    as a separate axiom. -/
+    about a constant rather than an assumption. -/
 axiom H_ne_zero : H ≠ 0
-
-/-- The discrete log of `H` base `G`, idealized as nonexistent - false of the real
-    prime-order group, but a binding break computes it (`Pedersen.dlog_of_binding_break`).
-    The one non-testable axiom A1.2 rests on; implies the `H_ne_zero` fact above. -/
-axiom H_has_no_dlog (d : Scalar) : H ≠ d • G
 
 /-- Sanity check that the axioms above say something. -/
 theorem G_ne_zero : G ≠ 0 := by

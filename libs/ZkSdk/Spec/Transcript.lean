@@ -4,14 +4,13 @@
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
 here is assumed.
 
-A1.7 and A1.8 are the theorems marked below. A1.6 ("the challenge is a function of the
+A1.7 is the theorem marked below. A1.6 ("the challenge is a function of the
 absorbed sequence") is definitional in the interface, where `State` is the history, so its
 content is per-verifier: which sequence each absorbs, kept apart by the separators below
 (DS1-DS3). Instruction-level domain strings live in the program crate (DS2), not here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
-import Mathlib.Data.Int.CardIntervalMod
 
 /- Everything downstream of the `challengeOf` axiom is noncomputable. -/
 noncomputable section
@@ -132,24 +131,5 @@ theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
     validateAndAppendPoint t l p =
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
-
-/-- A1.8, the squeezed scalar: the 64 challenge bytes, little-endian, reduced mod `ℓ`.
-    Definitional; that dalek's `from_bytes_mod_order_wide` computes this is a binding for
-    the bridge that first needs it. -/
-theorem challengeScalar_spec (t : State) (l : Label) :
-    (challengeScalar t l).2 = (leNat (challengeOf t l) : ZMod Curve.ell) := rfl
-
-/-- A1.8, equidistribution: every residue mod `ℓ` has `⌊2^512/ℓ⌋` or `⌊2^512/ℓ⌋ + 1`
-    preimages among the `2^512` inputs of the wide reduction, so over uniform input the
-    distance from uniform is below `ℓ/2^512 < 2^-259`. -/
-theorem wide_reduction_equidistributed (z : ZMod Curve.ell) :
-    Nat.count (fun n => (n : ZMod Curve.ell) = z) (2 ^ 512) = 2 ^ 512 / Curve.ell ∨
-    Nat.count (fun n => (n : ZMod Curve.ell) = z) (2 ^ 512) = 2 ^ 512 / Curve.ell + 1 := by
-  have hp : (fun n : ℕ => (n : ZMod Curve.ell) = z) = (· ≡ z.val [MOD Curve.ell]) := by
-    ext n; rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
-  simp only [hp, Nat.count_modEq_card (hr := Curve.ell_prime.pos)]
-  by_cases h : z.val % Curve.ell < 2 ^ 512 % Curve.ell
-  · exact Or.inr (by rw [if_pos h])
-  · exact Or.inl (by rw [if_neg h, Nat.add_zero])
 
 end ZkSdk.Transcript
