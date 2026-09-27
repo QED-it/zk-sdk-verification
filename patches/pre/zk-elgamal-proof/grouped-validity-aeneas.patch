@@ -1,37 +1,60 @@
-Gap: GroupedValidity Aeneas compatibility - Merlin label lifetimes, Pedersen H, and multiscalar inputs
+Gap: GroupedValidity Aeneas compatibility - transcript label lifetimes, error/deserialization control flow, Pedersen H, and multiscalar inputs
 Aeneas compatibility rewrites needed by the GroupedValidity extraction.
 
 `TranscriptProtocol`: Aeneas does not handle the `'static [u8]` label signatures used by
 Merlin cleanly. The local protocol therefore exposes labels as ordinary `&[u8]`.
-`aeneas_merlin_append_message` and `aeneas_merlin_challenge_bytes` form the narrow
-boundary back to Merlin 3.0.0's `&'static [u8]` API. They extend the label lifetime only
-for the duration of the Merlin call; Merlin does not retain the label reference.
-The helpers are opaque to Aeneas, so equivalence with the corresponding Merlin
-operations is a proof obligation.
+`aeneas_merlin_append_message`, `aeneas_merlin_challenge_bytes`, and
+`aeneas_merlin_append_u64` form narrow boundaries back to Merlin 3.0.0's
+`&'static [u8]` API. They extend the label lifetime only for the duration of the
+corresponding Merlin call; Merlin does not retain the label reference. The helpers
+are opaque to Aeneas, so equivalence with the corresponding Merlin operations is a
+proof obligation.
 
 `pedersen_h`: GroupedValidity calls the shared `pedersen_h()` helper instead of
-dereferencing the `H` `LazyLock` directly. Aeneas cannot represent the arrow type stored
-by the `LazyLock` initializer. The helper is defined by `00-shared-helpers.patch`, so
-this patch only consumes it.
+dereferencing the `H` `LazyLock` directly. Aeneas cannot represent the arrow type
+stored by the `LazyLock` initializer. The helper is defined by
+`00-shared-helpers.patch`, so this patch only consumes it.
 
-`multiscalar_mul`: replace the temporary `vec!` inputs for the two-element
-`multiscalar_mul` call with fixed arrays. This preserves the same two scalars and points
-while avoiding the allocation/iterator machinery in the translated call graph.
+`multiscalar_mul`: replace heap-backed `vec!` inputs with fixed arrays. For verifier
+multiscalar operations, scalar expressions are first materialized into owned locals
+and the arrays borrow those locals. This preserves the scalar/point sequences while
+avoiding allocation/iterator machinery and references to temporary scalar
+expressions in the translated call graph.
+
+`Result`/`Option` control flow: replace cross-error `?`, `ok_or(...)?`, and related
+combinator-heavy paths in GroupedValidity verification/deserialization with explicit
+`match` and `ValidityProofVerificationError::from` conversions. This preserves the
+same success/error behavior while avoiding Aeneas substitution/lifetime failures.
+
+Deserialization helpers: rewrite the shared optional-slice Ristretto/scalar parsers
+with explicit control flow. The original implementations remain test-only and are
+compared directly against the rewrites over absent inputs, invalid lengths, edge
+cases, and a deterministic corpus.
 
 Tests: cargo test --locked
   test_aeneas_merlin_append_message_matches_direct:
-    compares the helper against direct Merlin transcript behaviour using a caller-owned,
-    non-`'static` label
+    compares the helper against direct Merlin transcript behaviour using a
+    caller-owned, non-`'static` label
   test_aeneas_merlin_challenge_bytes_matches_direct:
-    compares challenge bytes against direct Merlin using a caller-owned, non-`'static`
-    label
-  existing GroupedValidity tests cover the Pedersen-H and multiscalar rewrites
+    compares challenge bytes against direct Merlin using a caller-owned,
+    non-`'static` label
+  test_aeneas_merlin_append_u64_matches_direct:
+    compares the u64 helper against direct Merlin using a caller-owned,
+    non-`'static` label
+  test_ristretto_optional_slice_rewrite_matches_original:
+    compares the Aeneas-friendly parser against the original implementation
+  test_canonical_scalar_optional_slice_rewrite_matches_original:
+    compares the Aeneas-friendly parser against the original implementation
+  existing GroupedValidity tests cover the Pedersen-H, error-flow, and multiscalar
+  rewrites
 
-Axioms: `aeneas_merlin_append_message`, `aeneas_merlin_challenge_bytes`, and the shared
-`pedersen_h` helper are opaque Aeneas boundaries.
+Axioms: `aeneas_merlin_append_message`, `aeneas_merlin_challenge_bytes`,
+`aeneas_merlin_append_u64`, and the shared `pedersen_h` helper are opaque Aeneas
+boundaries.
 
 Observable change: none
-Upstreamable: the Pedersen and array rewrites are semantics-preserving; the Merlin
+Upstreamable: the Pedersen, fixed-array/multiscalar, explicit error-flow, and
+deserialization rewrites are semantics-preserving compatibility changes; the Merlin
 wrappers are extraction-specific compatibility code.
 
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
