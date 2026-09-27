@@ -146,7 +146,7 @@ crate = "zk-sdk"
 name = "GroupedValidity"
 status = "extracting"
 start_from = [
-    "crate::sigma_proofs::grouped_ciphertext_validity::handles_3",
+    "crate::sigma_proofs::grouped_ciphertext_validity",
 ]
 # grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
 # arrives through this call graph, so A2.4/A2.5 carry it.
