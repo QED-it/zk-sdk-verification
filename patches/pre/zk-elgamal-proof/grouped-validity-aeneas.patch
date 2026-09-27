@@ -107,7 +107,7 @@ index 425a04d..cd879d0 100644
  
      pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-index 607f971..940450d 100644
+index 607f971..f24b839 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 @@ -13,14 +13,14 @@ use {
@@ -144,24 +144,181 @@ index 607f971..940450d 100644
          let Y_1 = (&y_r * P_first).compress();
          let Y_2 = (&y_r * P_second).compress();
          let Y_3 = (&y_r * P_third).compress();
-@@ -252,6 +253,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -202,9 +203,25 @@ impl GroupedCiphertext3HandlesValidityProof {
+         transcript.grouped_ciphertext_validity_proof_domain_separator(3);
+ 
+         // include `Y_0`, `Y_1`, `Y_2` to transcript and extract challenges
+-        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
+-        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
+-        transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
++        //transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
++        //transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
++        //transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
++
++        match transcript.validate_and_append_point(b"Y_0", &self.Y_0) {
++            Ok(()) => {}
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        }
++
++        match transcript.validate_and_append_point(b"Y_1", &self.Y_1) {
++            Ok(()) => {}
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        }
++
++        match transcript.validate_and_append_point(b"Y_2", &self.Y_2) {
++            Ok(()) => {}
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        }
++
+         // the point `Y_3` is defined with respect to the third public key and can be zero if the
+         // third public key is zero
+         transcript.append_point(b"Y_3", &self.Y_3);
+@@ -222,22 +239,41 @@ impl GroupedCiphertext3HandlesValidityProof {
+         let www_negated = -&www;
+ 
+         // check the required algebraic conditions
+-        let Y_0 = self
+-            .Y_0
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
+-        let Y_1 = self
+-            .Y_1
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
+-        let Y_2 = self
+-            .Y_2
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
+-        let Y_3 = self
+-            .Y_3
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_0 = match self.Y_0.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
++
++        let Y_1 = match self.Y_1.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
++
++        let Y_2 = match self.Y_2.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
++
++        let Y_3 = match self.Y_3.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
+ 
+         let P_first = first_pubkey.get_point();
+         let P_second = second_pubkey.get_point();
+@@ -252,38 +288,54 @@ impl GroupedCiphertext3HandlesValidityProof {
          let D_second = second_handle.get_point();
          let D_third = third_handle.get_point();
  
-+        let h = pedersen_h();
-         let check = RistrettoPoint::vartime_multiscalar_mul(
-             vec![
-                 &self.z_r,            // z_r
-@@ -269,7 +271,7 @@ impl GroupedCiphertext3HandlesValidityProof {
-                 &www_negated,         // -www
-             ],
-             vec![
+-        let check = RistrettoPoint::vartime_multiscalar_mul(
+-            vec![
+-                &self.z_r,            // z_r
+-                &self.z_x,            // z_x
+-                &(-&c),               // -c
+-                &-(&Scalar::ONE),     // -identity
+-                &(&w * &self.z_r),    // w * z_r
+-                &(&w_negated * &c),   // -w * c
+-                &w_negated,           // -w
+-                &(&ww * &self.z_r),   // ww * z_r
+-                &(&ww_negated * &c),  // -ww * c
+-                &ww_negated,          // -ww
+-                &(&www * &self.z_r),  // www * z_r
+-                &(&www_negated * &c), // -www * c
+-                &www_negated,         // -www
+-            ],
+-            vec![
 -                &(*H),    // H
-+                &h,       // H
-                 &G,       // G
-                 C,        // C
-                 &Y_0,     // Y_0
-@@ -299,10 +301,15 @@ impl GroupedCiphertext3HandlesValidityProof {
+-                &G,       // G
+-                C,        // C
+-                &Y_0,     // Y_0
+-                P_first,  // P_first
+-                D_first,  // D_first
+-                &Y_1,     // Y_1
+-                P_second, // P_second
+-                D_second, // D_second
+-                &Y_2,     // Y_2
+-                P_third,  // P_third
+-                D_third,  // D_third
+-                &Y_3,     // Y_3
+-            ],
+-        );
++        let h = pedersen_h();
++
++        let c_negated = -&c;
++
++        let one = Scalar::ONE;
++        let one_negated = -&one;
++
++        let w_z_r = &w * &self.z_r;
++        let w_negated_c = &w_negated * &c;
++
++        let ww_z_r = &ww * &self.z_r;
++        let ww_negated_c = &ww_negated * &c;
++
++        let www_z_r = &www * &self.z_r;
++        let www_negated_c = &www_negated * &c;
++        let scalars = [
++            &self.z_r,      // z_r
++            &self.z_x,      // z_x
++            &c_negated,     // -c
++            &one_negated,   // -identity
++            &w_z_r,         // w * z_r
++            &w_negated_c,   // -w * c
++            &w_negated,     // -w
++            &ww_z_r,        // ww * z_r
++            &ww_negated_c,  // -ww * c
++            &ww_negated,    // -ww
++            &www_z_r,       // www * z_r
++            &www_negated_c, // -www * c
++            &www_negated,   // -www
++        ];
++
++        let points = [
++            &h,       // H
++            &G,       // G
++            C,        // C
++            &Y_0,     // Y_0
++            P_first,  // P_first
++            D_first,  // D_first
++            &Y_1,     // Y_1
++            P_second, // P_second
++            D_second, // D_second
++            &Y_2,     // Y_2
++            P_third,  // P_third
++            D_third,  // D_third
++            &Y_3,     // Y_3
++        ];
++
++        let check = RistrettoPoint::vartime_multiscalar_mul(scalars, points);
+ 
+         if check.is_identity() {
+             Ok(())
+@@ -299,10 +351,15 @@ impl GroupedCiphertext3HandlesValidityProof {
          grouped_ciphertext: &GroupedElGamalCiphertext<3>,
          transcript: &mut Transcript,
      ) {
@@ -181,6 +338,215 @@ index 607f971..940450d 100644
      }
  
      pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {
+@@ -323,12 +380,35 @@ impl GroupedCiphertext3HandlesValidityProof {
+         }
+ 
+         let mut chunks = bytes.chunks(UNIT_LEN);
+-        let Y_0 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let Y_1 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let Y_2 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let Y_3 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let z_r = canonical_scalar_from_optional_slice(chunks.next())?;
+-        let z_x = canonical_scalar_from_optional_slice(chunks.next())?;
++        let Y_0 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++
++        let Y_1 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++
++        let Y_2 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++
++        let Y_3 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++
++        let z_r = match canonical_scalar_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++
++        let z_x = match canonical_scalar_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
+ 
+         Ok(GroupedCiphertext3HandlesValidityProof {
+             Y_0,
+diff --git a/zk-sdk/src/sigma_proofs/mod.rs b/zk-sdk/src/sigma_proofs/mod.rs
+index 391dd84..be8967c 100644
+--- a/zk-sdk/src/sigma_proofs/mod.rs
++++ b/zk-sdk/src/sigma_proofs/mod.rs
+@@ -24,7 +24,8 @@ use {
+ ///
+ /// This is a helper function for deserializing byte encodings of sigma proofs. It is designed to
+ /// be used with `std::slice::Chunks`.
+-fn ristretto_point_from_optional_slice(
++#[cfg(test)]
++fn ristretto_point_from_optional_slice_original(
+     optional_slice: Option<&[u8]>,
+ ) -> Result<CompressedRistretto, SigmaProofVerificationError> {
+     let Some(slice) = optional_slice else {
+@@ -38,11 +39,30 @@ fn ristretto_point_from_optional_slice(
+     CompressedRistretto::from_slice(slice).map_err(|_| SigmaProofVerificationError::Deserialization)
+ }
+ 
++fn ristretto_point_from_optional_slice(
++    optional_slice: Option<&[u8]>,
++) -> Result<CompressedRistretto, SigmaProofVerificationError> {
++    let slice = match optional_slice {
++        Some(slice) => slice,
++        None => return Err(SigmaProofVerificationError::Deserialization),
++    };
++
++    if slice.len() != RISTRETTO_POINT_LEN {
++        return Err(SigmaProofVerificationError::Deserialization);
++    }
++
++    match CompressedRistretto::from_slice(slice) {
++        Ok(point) => Ok(point),
++        Err(_) => Err(SigmaProofVerificationError::Deserialization),
++    }
++}
++
+ /// Deserializes an optional slice of bytes to a scalar.
+ ///
+ /// This is a helper function for deserializing byte encodings of sigma proofs. It is designed to
+ /// be used with `std::slice::Chunks`.
+-fn canonical_scalar_from_optional_slice(
++#[cfg(test)]
++fn canonical_scalar_from_optional_slice_original(
+     optional_slice: Option<&[u8]>,
+ ) -> Result<Scalar, SigmaProofVerificationError> {
+     optional_slice
+@@ -51,3 +71,120 @@ fn canonical_scalar_from_optional_slice(
+         .and_then(|slice| Scalar::from_canonical_bytes(slice).into_option())
+         .ok_or(SigmaProofVerificationError::Deserialization)
+ }
++
++fn canonical_scalar_from_optional_slice(
++    optional_slice: Option<&[u8]>,
++) -> Result<Scalar, SigmaProofVerificationError> {
++    let slice = match optional_slice {
++        Some(slice) => slice,
++        None => return Err(SigmaProofVerificationError::Deserialization),
++    };
++
++    if slice.len() != SCALAR_LEN {
++        return Err(SigmaProofVerificationError::Deserialization);
++    }
++
++    let mut bytes = [0u8; SCALAR_LEN];
++    bytes.copy_from_slice(slice);
++
++    match Scalar::from_canonical_bytes(bytes).into_option() {
++        Some(scalar) => Ok(scalar),
++        None => Err(SigmaProofVerificationError::Deserialization),
++    }
++}
++
++#[cfg(test)]
++mod aeneas_deserialization_tests {
++    use super::*;
++
++    #[test]
++    fn test_ristretto_optional_slice_rewrite_matches_original() {
++        // None.
++        assert_eq!(
++            ristretto_point_from_optional_slice(None),
++            ristretto_point_from_optional_slice_original(None),
++        );
++
++        // Exercise every relevant slice length around the required size.
++        for len in 0..=(RISTRETTO_POINT_LEN * 2) {
++            let bytes = vec![0x5a; len];
++
++            assert_eq!(
++                ristretto_point_from_optional_slice(Some(&bytes)),
++                ristretto_point_from_optional_slice_original(Some(&bytes)),
++                "different result for slice length {len}",
++            );
++        }
++
++        // Exercise varying contents at the valid length.
++        for value in 0u8..=u8::MAX {
++            let bytes = [value; RISTRETTO_POINT_LEN];
++
++            assert_eq!(
++                ristretto_point_from_optional_slice(Some(&bytes)),
++                ristretto_point_from_optional_slice_original(Some(&bytes)),
++                "different result for repeated byte {value:#04x}",
++            );
++        }
++    }
++
++    #[test]
++    fn test_canonical_scalar_optional_slice_rewrite_matches_original() {
++        // None.
++        assert_eq!(
++            canonical_scalar_from_optional_slice(None),
++            canonical_scalar_from_optional_slice_original(None),
++        );
++
++        // Wrong lengths.
++        for len in 0..=(SCALAR_LEN * 2) {
++            if len == SCALAR_LEN {
++                continue;
++            }
++
++            let bytes = vec![0x5a; len];
++
++            assert_eq!(
++                canonical_scalar_from_optional_slice(Some(&bytes)),
++                canonical_scalar_from_optional_slice_original(Some(&bytes)),
++                "different result for slice length {len}",
++            );
++        }
++
++        // Useful canonical/non-canonical edge cases.
++        let cases = [
++            [0u8; SCALAR_LEN],
++            [1u8; SCALAR_LEN],
++            [0x7f; SCALAR_LEN],
++            [0x80; SCALAR_LEN],
++            [0xfe; SCALAR_LEN],
++            [0xff; SCALAR_LEN],
++        ];
++
++        for bytes in cases {
++            assert_eq!(
++                canonical_scalar_from_optional_slice(Some(&bytes)),
++                canonical_scalar_from_optional_slice_original(Some(&bytes)),
++                "different result for bytes {bytes:?}",
++            );
++        }
++
++        // Broader deterministic corpus of valid-length inputs.
++        for seed in 0u16..1024 {
++            let mut bytes = [0u8; SCALAR_LEN];
++            let mut state = seed as u32;
++
++            for byte in &mut bytes {
++                // Tiny deterministic PRNG; no extra test dependency required.
++                state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
++                *byte = (state >> 24) as u8;
++            }
++
++            assert_eq!(
++                canonical_scalar_from_optional_slice(Some(&bytes)),
++                canonical_scalar_from_optional_slice_original(Some(&bytes)),
++                "different result for seed {seed}",
++            );
++        }
++    }
++}
 diff --git a/zk-sdk/src/transcript.rs b/zk-sdk/src/transcript.rs
 index de456db..4fb7e97 100644
 --- a/zk-sdk/src/transcript.rs

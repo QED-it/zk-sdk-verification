@@ -156,6 +156,7 @@ proves = [
 ]
 include_extra = [
   "core::result::Result",
+  "core::option::Option",
 ]
 
 [[target]]
