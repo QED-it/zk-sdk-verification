@@ -417,7 +417,7 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
     # `-- --locked`: the crate graph must resolve exactly as the committed Cargo.lock.
     # `--sysroot=default`: skip Charon's full-MIR sysroot; std is opaque in every scope.
     crc, csec = run_tool(
-        [str(charon), "cargo", "--preset=aeneas", "--sysroot=default"]
+        [str(charon), "cargo", "--preset=aeneas"]
         + args
         + ["--dest-file", str(llbc), "--", "--locked"],
         out / f"charon-{name}.log",
