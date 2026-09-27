@@ -14,10 +14,22 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 # and `into_scalar` (pedersen-with-helpers.patch) are the boundary that lets
 # Pedersen::with translate at all. `pedersen_h` must be H and `into_scalar` the Into
 # conversion - both are proof obligations, not free facts.
-opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
-          "zeroize::_", "core::_", "alloc::_",
-          "crate::encryption::pedersen::into_scalar",
-          "crate::encryption::pedersen::pedersen_h"]
+opaque = [
+    "curve25519_dalek::_",
+    "merlin::_",
+    "sha3::_",
+    "subtle::_",
+    "zeroize::_",
+    "core::_",
+    "alloc::_",
+
+    "crate::encryption::pedersen::into_scalar",
+    "crate::encryption::pedersen::pedersen_h",
+
+    "crate::transcript::aeneas_merlin_append_message",
+    "crate::transcript::aeneas_merlin_challenge_bytes",
+    "crate::transcript::aeneas_merlin_append_u64",
+]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
 
@@ -133,9 +145,8 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "GroupedValidity"
 status = "extracting"
-#start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
 start_from = [
-    "crate::sigma_proofs::grouped_ciphertext_validity::handles_2",
+    "crate::sigma_proofs::grouped_ciphertext_validity::handles_3",
 ]
 # grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
 # arrives through this call graph, so A2.4/A2.5 carry it.
@@ -145,9 +156,6 @@ proves = [
 ]
 include_extra = [
   "core::result::Result",
-]
-opaque_extra = [
-    "crate::encryption::pedersen::pedersen_h",
 ]
 
 [[target]]
