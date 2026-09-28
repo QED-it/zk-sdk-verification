@@ -140,7 +140,7 @@ scopes/<Scope>.toml        one self-contained extraction job
 libs/<Scope>/              the Lean library it yields
   Spec/                    hand-written: axiomatized interfaces, theorem statements
   <Target>/                one per target: Aeneas output + hand-written bridge
-extractions/<Scope>/       work dir: llbcs, logs, GAPS.md (gitignored)
+extractions/<Scope>/       optional work dir: llbcs, logs, GAPS.md (gitignored; default $TMPDIR)
 docs/gaps/<Scope>.md       published inventory (committed; review it in the diff)
 ```
 
@@ -199,9 +199,11 @@ python scripts/extract.py --scope NAME --dry-run              # validate, no too
 python scripts/extract.py --help
 ```
 
-A run extracts into `extractions/NAME/`, then copies each target's generated `.lean` into
-`libs/NAME/TARGET/`, leaving hand-written files there untouched. A complete run also
-publishes its inventory to `docs/gaps/NAME.md`.
+A run writes its work files (llbcs, logs, `GAPS.md`) to `$TMPDIR/zk-sdk-extract/NAME/` by
+default. To keep them in the repo, where they are easier to reach, pass `extractions` as
+`OUT_DIR`: they then land in `extractions/NAME/`, which is gitignored. The run then copies each
+target's generated `.lean` into `libs/NAME/TARGET/`, leaving hand-written files there
+untouched. A complete run also publishes its inventory to `docs/gaps/NAME.md`.
 
 A library may import another's spec rather than duplicating it - `libs/Example` reuses
 `ZkSdk.Spec.*`. Not the reverse: each scope's bridge declares the same dalek type names, so
@@ -240,7 +242,7 @@ already built these (the default `lake build` target); open them to inspect the 
 source and check they connect to the spec's curve interface:
 
 ```sh
-python scripts/extract.py --scope Example extractions
+python scripts/extract.py --scope Example
 lake build Example.PedersenSlice.Bridge
 ```
 
