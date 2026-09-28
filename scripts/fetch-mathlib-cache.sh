@@ -58,7 +58,7 @@ case "${1:-fetch}" in
 
     echo "Fetching Mathlib cache for:"
     printf '  %s\n' "${modules[@]}"
-    (lake exe cache get "${modules[@]}")
+    (cd "$ROOT" && lake exe cache get "${modules[@]}")
     ;;
   *)
     echo "usage: $0 [--list]" >&2
