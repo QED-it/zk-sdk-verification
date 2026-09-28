@@ -116,7 +116,7 @@ and `vendor/aeneas/bin/aeneas`.
 **2. Warm the Lean side** (Mathlib cache + Aeneas Lean library + spec):
 
 ```sh
-./scripts/setup-verification.sh
+./scripts/setup-lean.sh
 ```
 
 This fetches the Mathlib oleans we and Aeneas import (~1/6 of Mathlib, via
@@ -168,7 +168,7 @@ target's generated `Types.lean`, so `lake build` needs an extraction first: on a
   inventory. `--locked` (as for cargo) still patches but never re-fetches:
   a checkout off its pin is an error. `scripts/extract.py` runs it that way first.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
-- [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
+- [`scripts/setup-lean.sh`](scripts/setup-lean.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
 - [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
   apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/<Target>/` to
@@ -233,7 +233,7 @@ It claims no theorem; the theorem targets are all in `scopes/ZkSdk.toml`.
 
 **Spec.** Committed under [`libs/ZkSdk/Spec/`](libs/ZkSdk/Spec/):
 [`Curve.lean`](libs/ZkSdk/Spec/Curve.lean) axiomatizes the Ristretto group; [`Pedersen.lean`](libs/ZkSdk/Spec/Pedersen.lean) states
-`commit(x,r) = x*G + r*H` and proves the additive homomorphism. `scripts/setup-verification.sh`
+`commit(x,r) = x*G + r*H` and proves the additive homomorphism. `scripts/setup-lean.sh`
 already built these (the default `lake build` target); open them to inspect the trust surface.
 
 **Extraction + bridge.** From the repo root, translate the Pedersen types from the pinned

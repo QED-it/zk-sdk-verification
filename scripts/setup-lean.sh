@@ -7,7 +7,7 @@
 #
 # Prerequisites: scripts/setup-toolchain.sh has run (vendor/ and the Charon + Aeneas
 # binaries), and elan is installed. When a commit in repos.lock changes, re-run setup-toolchain.sh
-# then setup-verification.sh; otherwise a plain `lake build` is enough.
+# then setup-lean.sh; otherwise a plain `lake build` is enough.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
