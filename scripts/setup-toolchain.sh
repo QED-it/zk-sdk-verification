@@ -36,6 +36,14 @@ MAKE="$(command -v gmake || command -v make)"
 
 echo "==> 1/5 fetch pinned sources"
 "$ROOT/scripts/fetch-repos.sh"
+# Check that Charon is the version Aeneas expects (its charon-pin). Aeneas's own check, in
+# step 5, is skipped because step 4 makes vendor/aeneas/charon a symlink.
+want="$(tail -1 "$VENDOR/aeneas/charon-pin")"
+have="$(git -C "$VENDOR/charon" rev-parse HEAD)"
+[ "$want" = "$have" ] || {
+  echo "ERROR: charon is at $have, but aeneas's charon-pin wants $want: fix repos.lock" >&2
+  exit 1
+}
 
 echo "==> 2/5 opam switch $OPAM_SWITCH (opam-repository @ ${OPAM_REPO_SHA:0:7}) + Aeneas deps"
 # The switch sees ONLY the pinned opam-repository commit, so dependency resolution
