@@ -31,8 +31,6 @@ wanted() {
 
 mkdir -p "$VENDOR"
 
-sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
-
 # Reset tree $1 to its pinned commit, then apply patches/pre/$2/ in sorted order. The reset
 # drops what the last run applied, so a deleted patch cannot linger. It keeps untracked build
 # output (target/, bin/) but discards any local edit to a tracked file.
