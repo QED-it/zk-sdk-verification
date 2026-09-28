@@ -493,6 +493,13 @@ def sync_dest(staging: Path, dest: Path, module: str):
     return copied
 
 
+def remove_generated(dest: Path):
+    """Delete the generated files a previous sync left in dest; hand-written ones stay."""
+    for n in gap_report.GENERATED:
+        if (dest / n).exists():
+            os.remove(dest / n)
+
+
 def blockers(records: dict):
     """Targets whose verdict means no usable model."""
     return [n for n, r in records.items() if r["verdict"] in gap_report.HARD_BLOCKERS]
@@ -649,12 +656,14 @@ def main() -> int:
         records[name] = rec
         print(f"    {gap_report.format_target(rec)}{note}")
 
-        # Only sync a usable extraction: a failed one must not wipe the model.
+        # Replace the target's model in libs/ with this run's; a failed extraction leaves none.
         usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
-        if usable and not args.no_sync:
-            copied = sync_dest(out / name, root / dest, f"{scope.stem}.{name}")
-            print(f"    synced to {dest}: {', '.join(copied)}")
-        elif not usable:
+        if not args.no_sync:
+            remove_generated(root / dest)
+            if usable:
+                copied = sync_dest(out / name, root / dest, f"{scope.stem}.{name}")
+                print(f"    synced to {dest}: {', '.join(copied)}")
+        if not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
