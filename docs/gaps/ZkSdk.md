@@ -14,18 +14,18 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 
 | Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `Pedersen` | 2.2M | 0 | 0 | 0 | 9 | 4 | 0 | 0 | no-lean |
-| `Elgamal` | 6.0M | 0 | 0 | 0 | 55 | 36 | 0 | 0 | no-lean |
-| `Derivation` | 1.8M | 0 | 0 | 0 | 8 | 2 | 0 | 0 | no-lean |
+| `Pedersen` | 1.4M | 4 | 2 | 0 | 2 | 0 | 0 | 37 | stub |
+| `Elgamal` | 6.0M | 0 | 0 | 0 | 22 | 10 | 0 | 0 | no-lean |
+| `Derivation` | 1.8M | 0 | 0 | 0 | 5 | 1 | 0 | 0 | no-lean |
 | `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
-| `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
-| `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 14 | 7 | 0 | 0 | no-lean |
-| `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
-| `PubkeyValidity` | 2.0M | 0 | 0 | 0 | 13 | 7 | 0 | 0 | no-lean |
-| `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 15 | 8 | 0 | 0 | no-lean |
-| `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 22 | 15 | 0 | 0 | no-lean |
-| `GroupedValidity` | 3.5M | 0 | 0 | 0 | 17 | 10 | 0 | 0 | no-lean |
-| `RangeProof` | 31.5M | 4 | 8 | 0 | 26 | 11 | 0 | 219 | stub |
+| `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
+| `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
+| `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
+| `PubkeyValidity` | 2.0M | 0 | 0 | 0 | 3 | 1 | 0 | 0 | no-lean |
+| `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 11 | 5 | 0 | 0 | no-lean |
+| `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 10 | 7 | 0 | 0 | no-lean |
+| `GroupedValidity` | 3.5M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
+| `RangeProof` | 31.5M | 4 | 8 | 0 | 25 | 11 | 0 | 220 | stub |
 
 **Hard blockers: `Pedersen`, `Elgamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
@@ -39,8 +39,8 @@ here, so cross-reference section 3.
 
 | Theorem | Target | Verdict | Item |
 | --- | --- | --- | --- |
-| A1.1 | `Pedersen` | no-lean | Pedersen::with, PedersenCommitment |
-| A1.2 | `Pedersen` | no-lean | pedersen binding reduction |
+| A1.1 | `Pedersen` | stub | Pedersen::with, PedersenCommitment |
+| A1.2 | `Pedersen` | stub | pedersen binding reduction |
 | A1.3 | `Elgamal` | no-lean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `Elgamal` | no-lean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
 | A1.5 | `Derivation` | no-lean | KDF (deterministic, version-domain-separated) |
@@ -66,35 +66,12 @@ Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `Pedersen`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 7;\`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_newtype_struct`
-- dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
-- dropped: `solana_zk_sdk::encryption::pedersen::{solana_zk_sdk::encryption::pedersen::PedersenOpening}::from_bytes`
+- 2 `sorry` in generated Lean - grep `Pedersen/`
 
 ### `Elgamal`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 10;\`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalPubkey> for solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::__Visitor<'de>}::visit_newtype_struct`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalPubkey> for solana_zk_sdk::encryption::elgamal::_#2::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::deserialize::__Visitor<'de>}::visit_seq`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalSecretKey> for solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize::__Visitor<'de>}::visit_newtype_struct`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalSecretKey> for solana_zk_sdk::encryption::elgamal::_#4::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::deserialize::__Visitor<'de>}::visit_seq`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalCiphertext> for solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::__Visitor<'de>}::visit_seq`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::__Field> for solana_zk_sdk::encryption::elgamal::_#6::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalCiphertext}::deserialize::__FieldVisitor}::visit_bytes`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#8::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::DecryptHandle}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::DecryptHandle> for solana_zk_sdk::encryption::elgamal::_#8::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::DecryptHandle}::deserialize::__Visitor<'de>}::visit_newtype_struct`
-- dropped: `solana_zk_sdk::encryption::elgamal::_#8::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::DecryptHandle}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::DecryptHandle> for solana_zk_sdk::encryption::elgamal::_#8::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::DecryptHandle}::deserialize::__Visitor<'de>}::visit_seq`
-- dropped: `solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::ElGamalKeypair> for solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::__Visitor<'de>}::visit_seq`
-- dropped: `solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::__Field> for solana_zk_sdk::encryption::elgamal::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::deserialize::__FieldVisitor}::visit_bytes`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl core::convert::TryFrom<&'_0 [u8], solana_zk_sdk::errors::ElGamalError> for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::try_from`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_seed_derivable::SeedDerivable for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_seed_derivable::SeedDerivable for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_phrase_and_passphrase`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_seed_derivable::SeedDerivable for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::from_seed`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_seed_derivable::SeedDerivable for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::from_seed_phrase_and_passphrase`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 15;\`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::read`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalPubkey}::write`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::read`
-- dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::write`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_phrase_and_passphrase_legacy`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::new_from_signature_legacy`
@@ -103,18 +80,10 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read_json_file`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write_json`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write_json_file`
-- dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::from_seed_phrase_and_passphrase_legacy`
-- dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::new_from_signature_legacy`
-- dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::new_from_signer_legacy`
-- dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalSecretKey}::seed_from_signer_legacy`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_newtype_struct`
-- dropped: `solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::{impl serde_core::de::Visitor<'de, solana_zk_sdk::encryption::pedersen::PedersenCommitment> for solana_zk_sdk::encryption::pedersen::_::{impl serde_core::de::Deserialize<'de> for solana_zk_sdk::encryption::pedersen::PedersenCommitment}::deserialize::__Visitor<'de>}::visit_seq`
 
 ### `Derivation`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 9;\`
 - dropped: `solana_zk_sdk::encryption::derivation::derive_confidential_keys`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
 
 ### `Transcript`
 - patched by `batched-grouped-ciphertext-validity-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
@@ -134,50 +103,19 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `CiphertextCiphertextEquality`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
-- dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::from_bytes`
-- dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::hash_context_into_transcript`
-- dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::verify`
-- dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
 
 ### `CiphertextCommitmentEquality`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
-- dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::from_bytes`
-- dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::hash_context_into_transcript`
-- dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::verify`
-- dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
 
 ### `PercentageWithCap`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
-- dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::from_bytes`
-- dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::hash_context_into_transcript`
-- dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::new`
-- dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::verify`
-- dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 1;\`
 
 ### `PubkeyValidity`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 18;\`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
-- dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::from_bytes`
-- dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::new`
-- dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
 
 ### `ZeroCiphertext`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 43;\`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
-- dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::from_bytes`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::new`
@@ -186,34 +124,16 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 
 ### `BatchedGroupedValidity`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::verify`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::BatchedGroupedCiphertext3HandlesValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::BatchedGroupedCiphertext3HandlesValidityProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::BatchedGroupedCiphertext3HandlesValidityProof}::verify`
-- dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::from_bytes`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::verify_direct`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::from_bytes`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::verify_direct`
-- dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
 
 ### `GroupedValidity`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
-- dropped: `solana_zk_sdk::encryption::pedersen::H`
-- dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::from_bytes`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::hash_context_into_transcript`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::verify_direct`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::from_bytes`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::hash_context_into_transcript`
-- dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::verify_direct`
-- dropped: `solana_zk_sdk::sigma_proofs::ristretto_point_from_optional_slice`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
 
 ### `RangeProof`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
@@ -237,39 +157,37 @@ _None._
 
 | Count | Targets | Kind |
 | ---: | ---: | --- |
-| 50 | 11 | Unexpected error |
-| 43 | 9 | The input arguments don't have the proper type |
-| 36 | 9 | The pushed variables and their values do not have the same type |
-| 27 | 11 | Arrow types are not supported yet |
-| 22 | 11 | Internal error |
-| 11 | 11 | Invalid input for unop |
-| 7 | 1 | Assertion failed |
-| 7 | 7 | Can't end abstraction 5 as it is set as non-endable |
+| 23 | 5 | The input arguments don't have the proper type |
+| 20 | 10 | Arrow types are not supported yet |
+| 14 | 4 | The pushed variables and their values do not have the same type |
+| 11 | 4 | Unexpected error |
+| 9 | 3 | Internal error |
+| 7 | 2 | Could not lookup the translated function |
 | 7 | 2 | Dynamic trait types are not supported yet |
-| 5 | 1 | Could not lookup the translated function |
-| 3 | 2 | Unreachable |
+| 6 | 1 | Assertion failed |
 | 2 | 1 | Early returns inside of loops are not supported yet |
 | 2 | 1 | Ignoring the body of '...' because of previous error |
-| 2 | 1 | Inconsistent projection |
-| 2 | 1 | Unsized cast between dynamic traits |
+| 1 | 1 | Invalid input for unop |
 | 1 | 1 | Unimplemented |
+| 1 | 1 | Unreachable |
+| 1 | 1 | Unsized cast between dynamic traits |
 
 Per target:
 
-- `Pedersen` (9): 3 Arrow types are not supported yet; 3 Unexpected error; 1 Internal error; ...
-- `Elgamal` (55): 24 Unexpected error; 7 Assertion failed; 7 Internal error; ...
-- `Derivation` (8): 3 Arrow types are not supported yet; 2 Internal error; 1 Dynamic trait types are not supported yet; ...
+- `Pedersen` (2): 2 Could not lookup the translated function
+- `Elgamal` (22): 6 Assertion failed; 6 Dynamic trait types are not supported yet; 3 Internal error; ...
+- `Derivation` (5): 2 Arrow types are not supported yet; 1 Dynamic trait types are not supported yet; 1 Internal error; ...
 - `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
-- `CiphertextCiphertextEquality` (14): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Arrow types are not supported yet; ...
-- `CiphertextCommitmentEquality` (14): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Arrow types are not supported yet; ...
-- `PercentageWithCap` (15): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
-- `PubkeyValidity` (13): 3 The input arguments don't have the proper type; 3 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
-- `ZeroCiphertext` (15): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
-- `BatchedGroupedValidity` (22): 10 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 3 Unexpected error; ...
-- `GroupedValidity` (17): 5 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 3 Unexpected error; ...
-- `RangeProof` (26): 6 Unexpected error; 5 Internal error; 4 The pushed variables and their values do not have the same type; ...
+- `CiphertextCiphertextEquality` (2): 2 Arrow types are not supported yet
+- `CiphertextCommitmentEquality` (2): 2 Arrow types are not supported yet
+- `PercentageWithCap` (2): 2 Arrow types are not supported yet
+- `PubkeyValidity` (3): 2 Arrow types are not supported yet; 1 The input arguments don't have the proper type
+- `ZeroCiphertext` (11): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
+- `BatchedGroupedValidity` (10): 7 The input arguments don't have the proper type; 2 Arrow types are not supported yet; 1 The pushed variables and their values do not have the same type
+- `GroupedValidity` (2): 2 Arrow types are not supported yet
+- `RangeProof` (25): 6 Unexpected error; 5 Internal error; 4 The pushed variables and their values do not have the same type; ...
 
-**Total: 227 error(s).**
+**Total: 105 error(s).**
 
 ## 6. Trusted surface
 
@@ -282,12 +200,24 @@ not translate.
   - needed by: `RangeProof`
 - `axiom Mut0I.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
+- `axiom Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add`
+  - needed by: `Pedersen`
 - `axiom Shared0RistrettoPoint.Insts.CoreOpsArithNegRistrettoPoint.neg`
   - needed by: `RangeProof`
+- `axiom Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub`
+  - needed by: `Pedersen`
+- `axiom Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add`
+  - needed by: `Pedersen`
+- `axiom Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul`
+  - needed by: `Pedersen`
 - `axiom Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub`
+  - needed by: `Pedersen`
 - `axiom Shared0T.Insts.CoreBorrowBorrow.borrow {T : Type} : T → Result T`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul`
+  - needed by: `Pedersen`
 - `axiom SharedAScalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
 - `axiom Usize.Insts.CoreIterTraitsAccumSumSharedAUsize.sum`
@@ -379,9 +309,9 @@ not translate.
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_COMPRESSED`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto : Type`
-  - needed by: `Transcript`
+  - needed by: `Pedersen`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity`
@@ -392,16 +322,22 @@ not translate.
   - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.decompress`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.CompressedRistretto.to_bytes`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint : Type`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCmpPartialEqRistrettoPoint.eq`
+  - needed by: `Pedersen`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreDefaultDefault.default`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreOpsArithAddAssignRistrettoPoint.add_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConditionallySelectable.conditional_select`
@@ -409,17 +345,19 @@ not translate.
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.compress`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.from_uniform_bytes`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.hash_from_bytes`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar : Type`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `Pedersen`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreIterTraitsAccumSum.sum`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddAssignScalar.add_assign`
@@ -435,23 +373,25 @@ not translate.
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubAssignScalar.sub_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.ONE`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.ZERO`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.as_bytes`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `Pedersen`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide`
   - needed by: `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.from_canonical_bytes`
@@ -459,7 +399,9 @@ not translate.
 - `axiom curve25519_dalek.scalar.Scalar.invert`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.random`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.to_bytes`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.traits.IsIdentity.Blanket.is_identity`
   - needed by: `RangeProof`, `Transcript`
 - `axiom digest.core_api.wrapper.CoreWrapper (T : Type) (Clause0_BufferKind :`
@@ -498,8 +440,10 @@ not translate.
   - needed by: `RangeProof`
 - `axiom digest.digest.Digest.Blanket.update`
   - needed by: `RangeProof`
-- `axiom encryption.pedersen.Pedersen.with`
-  - needed by: `RangeProof`
+- `axiom encryption.pedersen.into_scalar`
+  - needed by: `Pedersen`, `RangeProof`
+- `axiom encryption.pedersen.pedersen_h`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom generic_array.GenericArray (T : Type) (U : Type) (Clause0_ArrayType :`
   - needed by: `RangeProof`
 - `axiom generic_array.GenericArrayImplEven (T : Type) (U : Type) : Type`
@@ -517,17 +461,17 @@ not translate.
 - `axiom merlin.transcript.Transcript.new`
   - needed by: `Transcript`
 - `axiom rand_core.CryptoRngCore.Blanket.as_rngcore`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.error.Error : Type`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes`
-  - needed by: `RangeProof`
+  - needed by: `Pedersen`, `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.new`
   - needed by: `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.to_bytes`
@@ -577,9 +521,11 @@ not translate.
 - `axiom std.sync.lazy_lock.LazyLock.new`
   - needed by: `RangeProof`
 - `axiom subtle.Choice : Type`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `Pedersen`, `RangeProof`, `Transcript`
 - `axiom subtle.Choice.Insts.CoreConvertFromU8.from`
   - needed by: `RangeProof`
+- `axiom subtle.Choice.unwrap_u8 : subtle.Choice → Result Std.U8`
+  - needed by: `Pedersen`
 - `axiom subtle.ConditionallySelectable.conditional_assign.default`
   - needed by: `RangeProof`
 - `axiom subtle.CtOption (T : Type) : Type`
@@ -721,13 +667,15 @@ not translate.
 - `axiom typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUIntSoFarLess.private_cmp`
   - needed by: `RangeProof`
 
-**Total: 221 external item(s).**
+**Total: 235 external item(s).**
 
 ## 7. Patches
 
 Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
+- `zk-elgamal-proof` (source of 12 target(s)): `00-shared-helpers.patch` fixes helpers more than one pre-patch uses - `pedersen_h`, the `H` `LazyLock` dereference
+- `zk-elgamal-proof` (source of 12 target(s)): `pedersen-with-helpers.patch` fixes Pedersen::with generic conversion and LazyLock dereference
 - `zk-elgamal-proof` (source of 12 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 
 Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean
