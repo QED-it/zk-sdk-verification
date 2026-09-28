@@ -166,7 +166,10 @@ target's generated `Types.lean`, so `lake build` needs an extraction first: on a
   gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
   a build failure, not a drift. Each names what it fixes on a `Gap:` line, listed in the
   inventory. `--locked` (as for cargo) still patches but never re-fetches:
-  a checkout off its pin is an error. `scripts/extract.py` runs it that way first.
+  a checkout off its pin is an error. `scripts/extract.py` runs it that way first. Every run
+  resets each checkout to its pin + patches, discarding local edits in `vendor/`; to try a
+  pre-patch before writing it, `extract.py --local` skips it and keeps them. Such a run does
+  not publish `docs/gaps/`, even with `--publish`: no patch carries those edits yet.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-lean.sh`](scripts/setup-lean.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
@@ -193,6 +196,7 @@ for the targets it declares.
 python scripts/extract.py --list-scopes                       # what exists
 python scripts/extract.py --scope NAME OUT_DIR                # run one
 python scripts/extract.py --scope NAME --only TARGET          # one target of it
+python scripts/extract.py --scope NAME --local                # vendor/ as is; no publish
 python scripts/extract.py --scope NAME --dry-run              # validate, no toolchain needed
 
 # For all commands, use `--help`

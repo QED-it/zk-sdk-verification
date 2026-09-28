@@ -564,11 +564,20 @@ def main() -> int:
         help="never copy GAPS.md to docs/gaps/",
     )
     ap.add_argument(
+        "--local",
+        action="store_true",
+        help="extract vendor/ as it is, local edits included: skip fetch-repos.sh (no pin "
+        "check, no reset, patches/pre/ not re-applied), e.g. to try a pre-patch before "
+        "writing it; not published",
+    )
+    ap.add_argument(
         "--dry-run",
         action="store_true",
         help="validate the scope and write args, then stop " "(no toolchain needed)",
     )
     args = ap.parse_args()
+    if args.local and args.publish:
+        ap.error("--local runs are not published: drop --publish")
 
     if args.list_scopes:
         return list_scopes(root)
@@ -613,7 +622,7 @@ def main() -> int:
     # re-fetch here would swap the source mid-run and wipe the binaries checked below.
     repos = sorted({t["repo"] for t in targets} | {"charon", "aeneas"})
     fetch = root / "scripts/fetch-repos.sh"
-    if subprocess.run([str(fetch), "--locked", *repos], check=False).returncode:
+    if not args.local and subprocess.run([str(fetch), "--locked", *repos], check=False).returncode:
         return 1
 
     charon = root / "vendor/charon/bin/charon"
@@ -626,7 +635,8 @@ def main() -> int:
     env = build_env()
 
     rows, records, ran, filtered = [], {}, 0, 0
-    patched = pre_patch_rows(root, repos)  # fetch succeeded, so they are applied
+    # fetch-repos.sh applied them; --local skipped it, so nothing says they are in vendor/.
+    patched = [] if args.local else pre_patch_rows(root, repos)
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -675,13 +685,15 @@ def main() -> int:
     print(f"==> models in {out}/<target>/")
     print(f"==> report  {out}/GAPS.md   (summary: {out}/summary.tsv)")
 
-    # Only a complete run of this scope may overwrite its committed inventory.
-    complete = filtered == 0 and ran > 0
+    # Only a complete run of this scope, on the pinned source, may overwrite its committed
+    # inventory: --local may have extracted vendor/ edits that no patch carries yet.
+    complete = filtered == 0 and ran > 0 and not args.local
     do_publish = complete if args.publish is None else args.publish
     if do_publish:
         gap_report.publish(out, root, scope.stem)
     elif args.publish is None:
         why = f"partial run ({filtered} filtered out)" if filtered else "nothing ran"
+        why = "--local run" if args.local else why
         print(f"==> not published: {why}. Use --publish to override.")
 
     if args.strict:
