@@ -1,5 +1,6 @@
-//! A1.1 on the patched sdk: `Pedersen::with(x, r)` and `Pedersen::new(x)` commit to
-//! `x*G + r*H`, `G` and `H` rebuilt per `Interface/Curve.lean`. CI copies it into `zk-sdk/tests/`.
+//! A1.1 on the sdk: `Pedersen::with(x, r)` and `Pedersen::new(x)` commit to `x*G + r*H`, `G`
+//! and `H` rebuilt per `Interface/Curve.lean`. CI copies it into `zk-sdk/tests/` and runs it
+//! with and without the pre-patches.
 use {
     curve25519_dalek::{
         constants::RISTRETTO_BASEPOINT_POINT as G, ristretto::RistrettoPoint, scalar::Scalar,

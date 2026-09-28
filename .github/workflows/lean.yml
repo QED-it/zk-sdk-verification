@@ -183,9 +183,10 @@ jobs:
           retention-days: 4
           if-no-files-found: ignore
 
-  # The patched sdk's tests plus tests/zk-sdk/ as its integration tests. rustup installs the
-  # sdk's pinned toolchain on first use.
-  pre-patch-applied-rust-test:
+  # Rust tests for the pre-patches: the patched sdk's tests plus tests/zk-sdk/ as its
+  # integration tests, then A1.1 without the patches. rustup installs the sdk's pinned
+  # toolchain on first use.
+  pre-patch-rust-test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
