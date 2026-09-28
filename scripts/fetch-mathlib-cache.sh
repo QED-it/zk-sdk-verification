@@ -11,17 +11,20 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 AENEAS_LEAN="$ROOT/vendor/aeneas/backends/lean"
 export PATH="$HOME/.elan/bin:$PATH"
 
-# Our own sources are tracked; the Aeneas backend is a gitignored path dependency that
-# lake builds from source, so it contributes its own Mathlib imports (run fetch-repos.sh
-# first, or its share is silently missing).
+# The Aeneas Lean backend (vendor/, from fetch-repos.sh) imports Mathlib modules of its own.
+# Without it the list would be incomplete, and so would the fetch and CI's cache key.
+if [ ! -d "$AENEAS_LEAN" ]; then
+  echo "error: $AENEAS_LEAN is missing: run scripts/fetch-repos.sh first" >&2
+  exit 1
+fi
+
+# Our own sources are tracked; the Aeneas backend's are not.
 lean_sources() {
   git -C "$ROOT" ls-files '*.lean' | while IFS= read -r file; do
     printf '%s\n' "$ROOT/$file"
   done
-  if [ -d "$AENEAS_LEAN" ]; then
-    # Prune .lake: a build inside the backend would put all of Mathlib's sources there.
-    find "$AENEAS_LEAN" -name .lake -prune -o -name '*.lean' -type f -print
-  fi
+  # Prune .lake: a build inside the backend would put all of Mathlib's sources there.
+  find "$AENEAS_LEAN" -name .lake -prune -o -name '*.lean' -type f -print
 }
 
 list_mathlib_imports() {
