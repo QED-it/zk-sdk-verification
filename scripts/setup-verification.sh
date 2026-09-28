@@ -1,4 +1,13 @@
 #!/usr/bin/env bash
+# Warm the Lean side and build the proofs against a fresh extraction:
+#   - Mathlib ........... the oleans we and Aeneas import (fetch-mathlib-cache.sh)
+#   - Aeneas Lean lib ... vendor/aeneas/backends/lean, compiled once (the slow step)
+#   - extraction ........ every scope in scopes/, synced into libs/ (extract.py --no-publish)
+#   - lake build ........ libs/: specs, extracted model, bridges, kernel-checked
+#
+# Prerequisites: scripts/setup-toolchain.sh has run (vendor/ and the Charon + Aeneas
+# binaries), and elan is installed. When a commit in repos.lock changes, re-run setup-toolchain.sh
+# then setup-verification.sh; otherwise a plain `lake build` is enough.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
