@@ -11,7 +11,7 @@
 #   - Aeneas's OCaml deps ....... exact versions below, resolved against the OPAM_REPO_SHA
 #                                 commit of opam-repository (the whole universe is pinned)
 #
-# Prerequisites (install once, see README): rustup, elan, opam, and GNU make >= 4.
+# Prerequisites (install once, see README): rustup, opam, and GNU make >= 4.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,13 +23,13 @@ OPAM_REPO_SHA=7334a13f06e99ed3ec553d6bb4a39a7d7d58133a   # master, 2026-07-21
 OS="$(uname -s)"
 
 # On macOS, make Homebrew's opam/gmake discoverable even on a non-login shell. Done
-# first, so the rustup/elan prepend below still wins over Homebrew's own cargo/rustc.
+# first, so the rustup prepend below still wins over Homebrew's own cargo/rustc.
 if [ "$OS" = Darwin ] && command -v brew >/dev/null 2>&1; then
   export PATH="$(brew --prefix)/bin:$(brew --prefix)/opt/make/libexec/gnubin:$PATH"
 fi
-# rustup shims and elan MUST come first: Charon must build with rustup's pinned nightly
-# (never a Homebrew/system cargo), and lean/lake must come from elan.
-export PATH="$HOME/.cargo/bin:$HOME/.elan/bin:$PATH"
+# rustup shims MUST come first: Charon must build with rustup's pinned nightly (never a
+# Homebrew/system cargo).
+export PATH="$HOME/.cargo/bin:$PATH"
 
 # GNU make: `gmake` on macOS/Homebrew; on Linux the default `make` is already GNU make.
 MAKE="$(command -v gmake || command -v make)"
