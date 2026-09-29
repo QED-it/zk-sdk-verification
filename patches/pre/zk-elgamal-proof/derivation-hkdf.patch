@@ -1,0 +1,76 @@
+Gap: HKDF-SHA512 in `derive_confidential_keys_from_ikm`, through the generic `Hkdf<Sha512>`
+`Hkdf::<Sha512>::new(Some(HKDF_SALT), ikm)`, expanded twice, carries sha2's typenum-sized
+buffers into the translation: 132 externals, almost all hkdf / hmac / sha2 / digest /
+typenum internals. `Interface/Kdf.lean` has HKDF as one function, `ZkSdk.Kdf.hkdf salt ikm
+info len`.
+
+A private `hkdf_sha512_expand(salt, ikm, info, okm)` is that function: Extract then Expand,
+with Expand's error channel. Both call sites use it with the same salt and ikm, so Extract
+runs once per expand instead of once; it is deterministic, so the bytes and the `map_err`
+paths are unchanged. Opaque in the scope; the Derivation fill binds it to `ZkSdk.Kdf.hkdf`.
+Tests: test_hkdf_sha512_expand_matches_hkdf (against a direct `Hkdf` expand),
+test_hkdf_sha512_expand_rejects_overlong_output; mutation: salt dropped -> the first fails,
+with upstream's known-vector tests; expand error discarded -> the second fails.
+
+--- a/zk-sdk/src/encryption/derivation.rs
++++ b/zk-sdk/src/encryption/derivation.rs
+@@ -118,6 +118,18 @@
+     derive_confidential_keys_from_ikm(signature.as_ref())
+ }
+ 
++/// HKDF-SHA512 (RFC 5869): `Extract(salt, ikm)` then `Expand(info)` into `okm`. Fails only
++/// when `okm` is longer than 255 hash lengths.
++#[inline]
++fn hkdf_sha512_expand(
++    salt: &[u8],
++    ikm: &[u8],
++    info: &[u8],
++    okm: &mut [u8],
++) -> Result<(), hkdf::InvalidLength> {
++    Hkdf::<Sha512>::new(Some(salt), ikm).expand(info, okm)
++}
++
+ /// Derives the confidential-balances key pair from raw input key material.
+ ///
+ /// This is the universal entry point used by non-`Signer` adapters (WebAuthn
+@@ -133,15 +145,13 @@
+         return Err(ElGamalError::SeedLengthTooLong);
+     }
+ 
+-    let hkdf = Hkdf::<Sha512>::new(Some(HKDF_SALT), ikm);
+-
+     let mut ae_bytes = Zeroizing::new([0u8; AE_KEY_LEN]);
+-    hkdf.expand(AE_HKDF_INFO, ae_bytes.as_mut_slice())
++    hkdf_sha512_expand(HKDF_SALT, ikm, AE_HKDF_INFO, ae_bytes.as_mut_slice())
+         .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
+     let ae_key = AeKey::from(*ae_bytes);
+ 
+     let mut elgamal_wide = Zeroizing::new([0u8; 64]);
+-    hkdf.expand(ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
++    hkdf_sha512_expand(HKDF_SALT, ikm, ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
+         .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
+     let elgamal_secret = ElGamalSecretKey::from(Scalar::from_bytes_mod_order_wide(&elgamal_wide));
+ 
+@@ -321,4 +331,22 @@
+         let null_signer = NullSigner::new(&solana_address::Address::default());
+         assert!(derive_confidential_keys(&null_signer, &[0x11u8; 32]).is_err());
+     }
++
++    #[test]
++    fn test_hkdf_sha512_expand_matches_hkdf() {
++        let ikm = [0x22u8; 32];
++        let mut expected = [0u8; 64];
++        Hkdf::<Sha512>::new(Some(HKDF_SALT), &ikm)
++            .expand(ELGAMAL_HKDF_INFO, &mut expected)
++            .unwrap();
++        let mut got = [0u8; 64];
++        hkdf_sha512_expand(HKDF_SALT, &ikm, ELGAMAL_HKDF_INFO, &mut got).unwrap();
++        assert_eq!(got, expected);
++    }
++
++    #[test]
++    fn test_hkdf_sha512_expand_rejects_overlong_output() {
++        let mut okm = vec![0u8; 255 * 64 + 1];
++        assert!(hkdf_sha512_expand(HKDF_SALT, &[0x22u8; 32], AE_HKDF_INFO, &mut okm).is_err());
++    }
+ }

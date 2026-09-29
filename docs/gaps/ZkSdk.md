@@ -16,7 +16,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `Pedersen` | 4 | 0 | 0 | 1 | 0 | 0 | 50 | partial |
 | `ElGamal` | 4 | 0 | 0 | 0 | 0 | 0 | 56 | clean |
-| `Derivation` | 4 | 2 | 0 | 4 | 2 | 0 | 132 | stub |
+| `Derivation` | 4 | 0 | 0 | 0 | 0 | 0 | 29 | clean |
 | `Transcript` | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
 | `CiphertextCiphertextEquality` | 0 | 0 | 0 | 8 | 8 | 0 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | 0 | 0 | 0 | 8 | 8 | 0 | 0 | no-lean |
@@ -27,7 +27,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `GroupedValidity` | 0 | 0 | 0 | 10 | 10 | 0 | 0 | no-lean |
 | `RangeProof` | 4 | 4 | 0 | 13 | 10 | 0 | 198 | stub |
 
-**Hard blockers: `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
+**Hard blockers: `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
 Every theorem these targets claim is unreachable until they emit a model.
 
@@ -43,7 +43,7 @@ here, so cross-reference section 3.
 | A1.2 | `Pedersen` | partial | pedersen binding reduction |
 | A1.3 | `ElGamal` | clean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `ElGamal` | clean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
-| A1.5 | `Derivation` | stub | KDF (deterministic, version-domain-separated) |
+| A1.5 | `Derivation` | clean | KDF (deterministic, version-domain-separated) |
 | A1.6 | `Transcript` | partial | challenge is a function of the absorbed sequence |
 | A1.7 | `Transcript` | partial | validate_and_append_point: identity rejected |
 | A1.8 | `Transcript` | partial | challenge_scalar: unbiased wide reduction |
@@ -64,11 +64,6 @@ here, so cross-reference section 3.
 
 Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
-
-### `Derivation`
-- dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
-- dropped: `solana_zk_sdk::encryption::derivation::derive_confidential_keys`
-- 2 `sorry` in generated Lean - grep `Derivation/`
 
 ### `Transcript`
 - patched by `batched-grouped-ciphertext-validity-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
@@ -198,19 +193,16 @@ _None._
 | 45 | 9 | The input arguments don't have the proper type |
 | 36 | 9 | The pushed variables and their values do not have the same type |
 | 7 | 7 | Can't end abstraction 5 as it is set as non-endable |
-| 6 | 2 | Could not lookup the translated function |
+| 5 | 1 | Could not lookup the translated function |
 | 2 | 1 | Early returns inside of loops are not supported yet |
 | 2 | 1 | Ignoring the body of '...' because of previous error |
-| 2 | 2 | Unimplemented |
 | 1 | 1 | Could not match the contexts |
-| 1 | 1 | Dynamic trait types are not supported yet |
-| 1 | 1 | Internal error |
+| 1 | 1 | Unimplemented |
 | 1 | 1 | Unreachable |
 
 Per target:
 
 - `Pedersen` (1): 1 Unreachable
-- `Derivation` (4): 1 Could not lookup the translated function; 1 Dynamic trait types are not supported yet; 1 Internal error; ...
 - `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
 - `CiphertextCiphertextEquality` (8): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
 - `CiphertextCommitmentEquality` (8): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
@@ -221,7 +213,7 @@ Per target:
 - `GroupedValidity` (10): 5 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 1 Can't end abstraction 5 as it is set as non-endable
 - `RangeProof` (13): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Early returns inside of loops are not supported yet; ...
 
-**Total: 104 error(s).**
+**Total: 100 error(s).**
 
 ## 6. Trusted surface
 
@@ -238,8 +230,6 @@ not translate.
   - needed by: `RangeProof`
 - `axiom Mut0I.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
-- `axiom P.Insts.CoreOpsFunctionFnOnceTupleTU.call_once`
-  - needed by: `Derivation`
 - `axiom Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add`
   - needed by: `ElGamal`, `Pedersen`
 - `axiom Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul`
@@ -283,11 +273,11 @@ not translate.
 - `axiom alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize`
   - needed by: `RangeProof`
 - `axiom block_buffer.BlockBuffer`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom block_buffer.Eager.Insts.Block_bufferSealedSealed.invariant`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom block_buffer.Eager.Insts.Block_bufferSealedSealed.split_blocks`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom block_buffer.Eager.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
 - `axiom core.bool.Bool.then_some`
@@ -492,34 +482,14 @@ not translate.
   - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `axiom curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default`
   - needed by: `PubkeyValidity`
-- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper`
-  - needed by: `Derivation`
-- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.CoreCloneClone.clone`
-  - needed by: `Derivation`
-- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.CoreDefaultDefault.default`
-  - needed by: `Derivation`
-- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.DigestCore_apiFixedOutputCore.finalize_fixed_core`
-  - needed by: `Derivation`
-- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.DigestCore_apiUpdateCore.update_blocks`
-  - needed by: `Derivation`
 - `axiom digest.core_api.wrapper.CoreWrapper`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.CoreDefaultDefault.default`
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestExtendableOutputXofReaderCoreWrapper.finalize_xof`
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestUpdate.update`
   - needed by: `RangeProof`
-- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.finalize`
-  - needed by: `Derivation`
-- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.from_core`
-  - needed by: `Derivation`
-- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.new_core`
-  - needed by: `Derivation`
-- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.new_from_slice`
-  - needed by: `Derivation`
-- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.update`
-  - needed by: `Derivation`
 - `axiom digest.core_api.xof_reader.XofReaderCoreWrapper`
   - needed by: `RangeProof`
 - `axiom digest.core_api.xof_reader.XofReaderCoreWrapper.Insts.DigestXofReader.read`
@@ -527,6 +497,8 @@ not translate.
 - `axiom encryption.auth_encryption.AeKey`
   - needed by: `Derivation`
 - `axiom encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from`
+  - needed by: `Derivation`
+- `axiom encryption.derivation.hkdf_sha512_expand`
   - needed by: `Derivation`
 - `axiom encryption.discrete_log.DiscreteLog`
   - needed by: `ElGamal`
@@ -539,21 +511,11 @@ not translate.
 - `axiom encryption.pedersen.pedersen_h`
   - needed by: `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom generic_array.GenericArray`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom generic_array.GenericArrayImplEven`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom generic_array.GenericArrayImplOdd`
-  - needed by: `Derivation`, `RangeProof`
-- `axiom hkdf.Hkdf`
-  - needed by: `Derivation`
-- `axiom hkdf.Hkdf.expand`
-  - needed by: `Derivation`
-- `axiom hkdf.Hkdf.new`
-  - needed by: `Derivation`
-- `axiom hmac.optim.HmacCore`
-  - needed by: `Derivation`
-- `axiom hmac.optim.HmacCore.Insts.CoreCloneClone.clone`
-  - needed by: `Derivation`
+  - needed by: `RangeProof`
 - `axiom merlin.transcript.Transcript`
   - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `axiom merlin.transcript.Transcript.append_message`
@@ -582,20 +544,6 @@ not translate.
   - needed by: `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.verification_scalars`
   - needed by: `RangeProof`
-- `axiom sha2.OidSha512.Insts.CoreCloneClone.clone`
-  - needed by: `Derivation`
-- `axiom sha2.core_api.Sha512VarCore`
-  - needed by: `Derivation`
-- `axiom sha2.core_api.Sha512VarCore.Insts.CoreCloneClone.clone`
-  - needed by: `Derivation`
-- `axiom sha2.core_api.Sha512VarCore.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
-  - needed by: `Derivation`
-- `axiom sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.TRUNC_SIDE`
-  - needed by: `Derivation`
-- `axiom sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.finalize_variable_core`
-  - needed by: `Derivation`
-- `axiom sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.new`
-  - needed by: `Derivation`
 - `axiom sha3.Shake256Core`
   - needed by: `RangeProof`
 - `axiom sha3.Shake256Core.Insts.CoreDefaultDefault.default`
@@ -608,17 +556,11 @@ not translate.
   - needed by: `RangeProof`
 - `axiom sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block`
   - needed by: `RangeProof`
-- `axiom solana_address_1.Address`
-  - needed by: `Derivation`
 - `axiom solana_signature.Signature`
   - needed by: `Derivation`
 - `axiom solana_signature.Signature.Insts.CoreConvertAsRefSliceU8.as_ref`
   - needed by: `Derivation`
 - `axiom solana_signature.Signature.Insts.CoreDefaultDefault.default`
-  - needed by: `Derivation`
-- `axiom solana_signer.SignerError.Insts.CoreFmtDebug.fmt`
-  - needed by: `Derivation`
-- `axiom solana_signer.SignerError.Insts.CoreFmtDisplay.fmt`
   - needed by: `Derivation`
 - `axiom solana_zk_sdk_pod.RISTRETTO_POINT_LEN`
   - needed by: `PubkeyValidity`, `ZeroCiphertext`
@@ -663,147 +605,139 @@ not translate.
 - `axiom subtle.CtOption.into_option`
   - needed by: `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom typenum.Equal.Insts.TypenumMarker_traitsOrd.to_ordering`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.Greater.Insts.TypenumMarker_traitsOrd.to_ordering`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B0.Insts.CoreCloneClone.clone`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B0.Insts.CoreDefaultDefault.default`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.BOOL`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.U8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.new`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_bool`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_u8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B1.Insts.CoreCloneClone.clone`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B1.Insts.CoreDefaultDefault.default`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.BOOL`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.U8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.new`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_bool`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_u8`
-  - needed by: `Derivation`, `RangeProof`
-- `axiom typenum.private.IsLessOrEqualPrivateABEqualB1.Blanket.is_less_or_equal_private`
-  - needed by: `Derivation`
+  - needed by: `RangeProof`
 - `axiom typenum.private.IsLessPrivateABLessB1.Blanket.is_less_private`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.type_operators.IsLess.Blanket.is_less`
-  - needed by: `Derivation`, `RangeProof`
-- `axiom typenum.type_operators.IsLessOrEqual.Blanket.is_less_or_equal`
-  - needed by: `Derivation`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.CoreCloneClone.clone`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.CoreDefaultDefault.default`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I16`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I32`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I64`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.ISIZE`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U16`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U32`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U64`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i16`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i32`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i64`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_isize`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u16`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u32`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u64`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_usize`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UIntUlB0.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UIntUlB0.Insts.TypenumType_operatorsCmpUIntUrB0Clause2_Output.compare`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp`
-  - needed by: `Derivation`, `RangeProof`
-- `axiom typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB1SoFarClause3_Output.private_cmp`
-  - needed by: `Derivation`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.CoreCloneClone.clone`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.CoreDefaultDefault.default`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I16`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I32`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I64`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.ISIZE`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U16`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U32`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U64`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.USIZE`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i16`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i32`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i64`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_isize`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u16`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u32`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u64`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u8`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_usize`
-  - needed by: `Derivation`, `RangeProof`
+  - needed by: `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUIntSoFarLess.private_cmp`
-  - needed by: `Derivation`, `RangeProof`
-- `axiom typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUTermSoFarSoFar.private_cmp`
-  - needed by: `Derivation`
+  - needed by: `RangeProof`
 - `axiom zeroize.Zeroize.Blanket.zeroize`
   - needed by: `Derivation`
 - `axiom zeroize.Zeroizing`
@@ -815,7 +749,7 @@ not translate.
 - `axiom zeroize.Zeroizing.new`
   - needed by: `Derivation`, `ElGamal`
 
-**Total: 292 external item(s).**
+**Total: 263 external item(s).**
 
 ## 7. Patches
 
@@ -823,6 +757,7 @@ Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
 - `zk-elgamal-proof` (source of 12 target(s)): `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+- `zk-elgamal-proof` (source of 12 target(s)): `derivation-hkdf.patch` fixes HKDF-SHA512 in `derive_confidential_keys_from_ikm`, through the generic `Hkdf<Sha512>`
 - `zk-elgamal-proof` (source of 12 target(s)): `elgamal-secret-key-derive-eq.patch` fixes `impl Eq for ElGamalSecretKey` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - `zk-elgamal-proof` (source of 12 target(s)): `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - `zk-elgamal-proof` (source of 12 target(s)): `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
