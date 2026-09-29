@@ -24,7 +24,7 @@ If you do not yet have a classified function, follow extract-gap first.
 
 1. Confirm the operational spec from the Rust (inputs, success, failure).
 2. At most three distinct strategies, not three tweaks of one rewrite. `--only` that target.
-3. Every pre-patch ships its own tests: `cargo test --locked` green in the crate (see [commands.md](commands.md)) **and** a test that exercises the rewritten item directly. See [Evidence](#evidence-the-suite-is-not-an-equivalence-proof). Any pre-existing failure must be listed in the heading with a reason; only when there is no other path.
+3. Every pre-patch ships its own tests: `cargo test --locked` green in the crate (see [commands.md](commands.md)) **and** a test that exercises the rewritten item directly. See [Evidence](#evidence-the-suite-is-not-an-equivalence-proof). The patch must not edit or drop an upstream test - route a test's needs through its module instead (`scripts/check_upstream_tests.py`, in CI); if no strategy keeps the suite green and its tests untouched, the gap goes to post.
 4. Write `patches/pre/<repo>/<name>.patch` - heading (`Gap:` then prose) then the diff against the copy you took. `Gap:` is one line that completes "`<patch>` fixes ..." in the inventory. Run the `--dry-run` check ([commands.md](commands.md)), then re-extract so `fetch-repos.sh` applies it.
 5. Confirm this function has a Lean body and nothing else went `no-lean`: in `<OUT>/<Scope>/GAPS.md` (an `--only` run does not publish) it is gone from section 3, `No model` is down, and section 7 lists the patch under pre-extraction. Typecheck via [extract-post/commands.md](../extract-post/commands.md) before reporting.
 

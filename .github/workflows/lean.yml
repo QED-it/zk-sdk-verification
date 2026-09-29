@@ -196,6 +196,9 @@ jobs:
           ./scripts/fetch-repos.sh zk-elgamal-proof
           mkdir -p vendor/zk-elgamal-proof/zk-sdk/tests
           cp tests/zk-sdk/*.rs vendor/zk-elgamal-proof/zk-sdk/tests/
+      # A patch that edits or drops a test instead of the code would still pass below.
+      - name: Check the pre-patches leave upstream's tests alone
+        run: python3 scripts/check_upstream_tests.py
       - name: Test the patched sdk
         working-directory: vendor/zk-elgamal-proof
         run: cargo test --locked -p solana-zk-sdk --tests

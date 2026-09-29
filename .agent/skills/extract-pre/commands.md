@@ -11,9 +11,11 @@ Edit `vendor/<repo>/...` only after `scripts/fetch-repos.sh` (extract.py runs th
 ```sh
 # in the crate, e.g. vendor/zk-elgamal-proof/zk-sdk
 cargo test --locked
+# from the repo root: no pre-patch may edit or drop an upstream test
+python3 scripts/check_upstream_tests.py
 ```
 
-Zero failures required unless the heading documents each failure and why it is unavoidable.
+Zero failures, and no upstream test touched; CI runs both.
 
 Copy each file you are about to edit aside first; that copy is what you diff against.
 `fetch-repos.sh` has already applied the committed pre-patches to the checkout, so a diff
