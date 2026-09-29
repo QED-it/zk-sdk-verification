@@ -1,6 +1,7 @@
 Gap: `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 Every `*H` but the helper's own becomes `pedersen_h()` (00-shared-helpers.patch), so no
 translated body names the `LazyLock`. Same point; `&pedersen_h()` borrows a temporary.
+Upstream tests stay as shipped: percentage_with_cap's test module imports `H` itself.
 Tests: the helper's; the sites are a mechanical substitution.
 
 diff --git a/zk-sdk/src/encryption/elgamal.rs b/zk-sdk/src/encryption/elgamal.rs
@@ -286,17 +287,15 @@ diff --git a/zk-sdk/src/sigma_proofs/percentage_with_cap.rs b/zk-sdk/src/sigma_p
                  C_claimed,
                  &Y_claimed,
              ],
-@@ -854,8 +854,8 @@ mod test {
-         let (claimed_commitment, claimed_opening) = Pedersen::new(delta);
- 
-         assert_eq!(
--            delta_commitment.get_point() - delta_opening.get_scalar() * &(*H),
--            claimed_commitment.get_point() - claimed_opening.get_scalar() * &(*H)
-+            delta_commitment.get_point() - delta_opening.get_scalar() * &pedersen_h(),
-+            claimed_commitment.get_point() - claimed_opening.get_scalar() * &pedersen_h()
-         );
- 
-         let mut prover_transcript = Transcript::new_zk_elgamal_transcript(b"test");
+@@ -677,7 +677,7 @@ mod test {
+ mod test {
+     use {
+         super::*,
+-        crate::encryption::pedersen::Pedersen,
++        crate::encryption::pedersen::{Pedersen, H},
+         solana_zk_sdk_pod::{
+             encryption::pedersen::PodPedersenCommitment, sigma_proofs::PodPercentageWithCapProof,
+         },
 diff --git a/zk-sdk/src/sigma_proofs/pubkey_validity.rs b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
 --- a/zk-sdk/src/sigma_proofs/pubkey_validity.rs
 +++ b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
