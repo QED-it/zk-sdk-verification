@@ -1,0 +1,29 @@
+Gap: `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
+An empty `impl Eq` leaves `assert_fields_are_eq` defaulted; Aeneas fills the default with a
+call through the instance being defined, which Lean rejects ("could not resolve recursive
+fields"). `#[derive(Eq)]` emits the method explicitly, so Aeneas translates its body (`ok ()`,
+the same as the default), as it already does for `PedersenCommitment`. `Eq` is a marker and
+the hand-written constant-time `PartialEq` is kept, so behaviour is unchanged.
+Tests: none added - `Eq` has no runtime behaviour; cargo test --locked in zk-sdk still passes.
+Upstreamable: yes
+
+diff --git a/zk-sdk/src/encryption/pedersen.rs b/zk-sdk/src/encryption/pedersen.rs
+--- a/zk-sdk/src/encryption/pedersen.rs
++++ b/zk-sdk/src/encryption/pedersen.rs
+@@ -75,7 +75,7 @@
+ /// Pedersen opening type.
+ ///
+ /// Instances of Pedersen openings are zeroized on drop.
+-#[derive(Clone, Default, Zeroize)]
++#[derive(Clone, Default, Eq, Zeroize)]
+ #[zeroize(drop)]
+ pub struct PedersenOpening(Scalar);
+ 
+@@ -111,7 +111,6 @@
+         }
+     }
+ }
+-impl Eq for PedersenOpening {}
+ impl PartialEq for PedersenOpening {
+     fn eq(&self, other: &Self) -> bool {
+         self.ct_eq(other).unwrap_u8() == 1u8

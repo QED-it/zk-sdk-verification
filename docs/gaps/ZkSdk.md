@@ -14,7 +14,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 
 | Target | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `Pedersen` | 4 | 0 | 0 | 1 | 0 | 1 | 50 | partial |
+| `Pedersen` | 4 | 0 | 0 | 1 | 0 | 0 | 50 | partial |
 | `ElGamal` | 4 | 28 | 0 | 43 | 29 | 0 | 242 | stub |
 | `Derivation` | 4 | 2 | 0 | 4 | 2 | 0 | 132 | stub |
 | `Transcript` | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
@@ -64,9 +64,6 @@ here, so cross-reference section 3.
 
 Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
-
-### `Pedersen`
-- patched by `eq-assert-fields-default.patch`: `solana_zk_sdk::encryption::pedersen::{impl core::cmp::Eq for solana_zk_sdk::encryption::pedersen::PedersenOpening}`
 
 ### `ElGamal`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<&'_1 str> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
@@ -984,13 +981,13 @@ applied to the source before Charon, so what they fix appears nowhere above.
 
 - `zk-elgamal-proof` (source of 12 target(s)): `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
 - `zk-elgamal-proof` (source of 12 target(s)): `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
+- `zk-elgamal-proof` (source of 12 target(s)): `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - `zk-elgamal-proof` (source of 12 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 
 Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean
 before it was scanned. `sorry`, axioms and verdicts are post-patch; Aeneas errors
 and dropped functions are pre-patch, patched ones marked in section 3.
 
-- `Pedersen`: `eq-assert-fields-default.patch` patches `solana_zk_sdk::encryption::pedersen::{impl core::cmp::Eq for solana_zk_sdk::encryption::pedersen::PedersenOpening}`
 - `Transcript`: `batched-grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
 - `Transcript`: `ciphertext-ciphertext-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
 - `Transcript`: `ciphertext-commitment-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
