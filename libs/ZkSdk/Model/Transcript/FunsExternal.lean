@@ -30,12 +30,11 @@ def merlin.transcript.Transcript.append_u64 (t : Transcript.State) (label : Slic
     (n : Std.U64) : Result Transcript.State :=
   ok (ZkSdk.Transcript.absorbU64 t (bytesOf label.val) n.val)
 
-/-- Rust fills the caller's `dest` buffer in place, so the returned slice has `dest`'s
-    length; the sdk only ever passes 64 bytes (`challenge_scalar`). -/
+/-- Rust fills the caller's `dest` buffer in place, so the returned slice has `dest`'s length. -/
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::challenge_bytes"]
 def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
     (label dest : Slice Std.U8) : Result (Transcript.State × Slice Std.U8) :=
-  let out := ZkSdk.Transcript.squeeze t (bytesOf label.val)
+  let out := ZkSdk.Transcript.squeeze t (bytesOf label.val) dest.val.length
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by simp [dest.property]))
 
 /-! ### curve25519-dalek: wire encoding, and the identity check the
