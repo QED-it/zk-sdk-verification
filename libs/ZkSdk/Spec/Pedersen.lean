@@ -26,7 +26,7 @@ noncomputable def commit (x r : Scalar) : Point := x • G + r • H
 /-- A1.1, the acceptance predicate: `c` commits to value `x` with opening `r`. -/
 def IsCommitment (c : Point) (x r : Scalar) : Prop := c = commit x r
 
-/-- A1.1, correctness: `commit` produces exactly `x·G + r·H`. Definitional. -/
+/-- Definitional restatement of `commit`. -/
 theorem commit_eq (x r : Scalar) : commit x r = x • G + r • H := rfl
 
 /-- A1.1, additive homomorphism: the commitment to a sum, under the summed openings, is
