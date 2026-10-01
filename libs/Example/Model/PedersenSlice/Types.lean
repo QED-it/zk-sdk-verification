@@ -25,7 +25,7 @@ namespace solana_zk_sdk
 def encryption.pedersen.PedersenOpening := curve25519_dalek.scalar.Scalar
 
 /-- [solana_zk_sdk::encryption::pedersen::PedersenCommitment]
-    Source: 'zk-sdk/src/encryption/pedersen.rs', lines 212:0-212:46
+    Source: 'zk-sdk/src/encryption/pedersen.rs', lines 211:0-211:46
     Visibility: public -/
 @[reducible]
 def encryption.pedersen.PedersenCommitment :=
