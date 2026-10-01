@@ -8,8 +8,8 @@ extracted code will be proven. In the Aeneas model of that source:
   * `PedersenCommitment := RistrettoPoint` (here `ZkSdk.Curve.Point`);
   * `PedersenOpening := Scalar` (here `ZkSdk.Curve.Scalar`);
   * `Pedersen::with` translates to `multiscalar_mul [x, r] [G, *H]`. The refinement
-    `with x r = commit x r` is `Bridge/Pedersen.lean`'s `with_eq_commit`, over the curve
-    bindings in `Model/Pedersen/FunsExternal.lean`.
+    `with x r = commit x r` is `Bridge/Pedersen.lean`'s `with_eq_commit` (and `with_add` for
+    `Add`), over the curve bindings in `Model/Pedersen/FunsExternal.lean`.
 
 The algebraic content - the additive homomorphism, half of A1.1 - is proven here, no `sorry`.
 -/
