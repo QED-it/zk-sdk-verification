@@ -35,12 +35,13 @@ sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
 # Apply $2 inside tree $1 unless already applied (a clean reverse run == applied).
 # `git apply`, as for the post-extraction patches in scripts/extract.py: one behavior on
 # every platform, and all-or-nothing, so a patch broken by upstream drift cannot
-# half-patch a checkout that outlives the run.
+# half-patch a checkout that outlives the run. `--index` stages the patch, new files
+# included, so `git reset --hard` undoes every patch (CI's unpatched run).
 apply_patch() {
   if git -C "$1" apply -R --check -p1 "$2" 2>/dev/null; then
     echo "ok   $(basename "$1"): $(basename "$2") (already applied)"
   else
-    git -C "$1" apply -p1 "$2"
+    git -C "$1" apply --index -p1 "$2"
     echo "ok   $(basename "$1"): applied $(basename "$2")"
   fi
 }

@@ -199,10 +199,10 @@ jobs:
       - name: Test the patched sdk
         working-directory: vendor/zk-elgamal-proof
         run: cargo test --locked -p solana-zk-sdk --tests
-      # The shipped code too. checkout reverts the patches' edits, not the untracked test.
+      # The shipped code too. reset --hard drops the (staged) patches, not the untracked test.
       - name: Test A1.1 on the unpatched sdk
         working-directory: vendor/zk-elgamal-proof
-        run: git checkout -- . && cargo test --locked -p solana-zk-sdk --test a1_1
+        run: git reset --hard && cargo test --locked -p solana-zk-sdk --test a1_1
 
   # Separate job: a lint nit should not hide behind the ~30m Lean build.
   lint:
