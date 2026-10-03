@@ -269,9 +269,9 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 
 CI builds Charon + Aeneas, extracts every scope and runs `lake build`. Its checks live in
 [`scripts/check.sh`](scripts/check.sh), which CI calls at each step and which runs the same way
-locally: scope files, post-patch literals, the committed `Example` half against a fresh
-extraction, the `native_decide` ban, scope isolation and ruff. CI's Mathlib cache is
-keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
-the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
-land once the statement skeleton stabilizes; the whitelist is the mechanical form of the
-trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
+locally: scope files, post-patch literals, the committed `Example` half and `docs/gaps/`
+against a fresh extraction, the `native_decide` ban, scope isolation and ruff. CI's Mathlib
+cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof
+changes reuse the cache while import changes refresh it. A no-`sorry` rule and the reviewed
+axiom whitelist land once the statement skeleton stabilizes; the whitelist is the mechanical
+form of the trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
