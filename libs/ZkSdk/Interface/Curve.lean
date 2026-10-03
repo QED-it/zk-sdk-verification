@@ -213,6 +213,9 @@ theorem ofNat_inj {n m : Nat} (hn : n < 2 ^ 128) (hm : m < 2 ^ 128)
 
 /-! ### A1.8 - the wide reduction -/
 
+/-- The input length of `Scalar::from_bytes_mod_order_wide`. -/
+def wideLen : Nat := 64
+
 /-- `Scalar::from_bytes_mod_order_wide` - the mathematics, defined not assumed. -/
 def ofBytesWide (b : Bytes) : Scalar := (leNat b : ZMod ell)
 

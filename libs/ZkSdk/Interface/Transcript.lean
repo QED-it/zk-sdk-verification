@@ -51,11 +51,11 @@ def absorb (t : State) (label : Label) (bytes : Bytes) : State := t ++ [.msg lab
 /-- `Transcript::append_u64`: `append_message` of the 8-byte LE encoding. -/
 def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (le8 n)
 
-/-- The one axiom: the bytes merlin squeezes from a history, label and length. -/
-axiom challengeOf : State → Label → Nat → Bytes
+/-- The one axiom: the `len` bytes merlin squeezes from a history and a label. -/
+axiom challengeOf : State → Label → (len : Nat) → {b : Bytes // b.length = len}
 
 /-- `Transcript::challenge_bytes`: the squeezed bytes and the advanced state. -/
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
-  (t ++ [.challenge label len], challengeOf t label len)
+  (t ++ [.challenge label len], (challengeOf t label len).1)
 
 end ZkSdk.Transcript
