@@ -1,11 +1,12 @@
 -- External-function bridge for the `Transcript` target (hand-written; fills Aeneas's
 -- FunsExternal template).
 --
--- The four merlin operations are bound to `ZkSdk.Interface.Transcript`, the six
--- curve25519-dalek ones to `ZkSdk.Interface.Curve`, so the extracted code is typed against
--- the trusted interfaces, not fresh axioms.
+-- The four merlin operations are bound to `ZkSdk.Interface.Transcript`. The curve25519-dalek
+-- ones are shared, in `Model/CommonFunsExternal.lean`, except `is_identity`, generic over
+-- this target's `ConstantTimeEq` and `Identity` types.
 import Aeneas
 import ZkSdk.Model.Transcript.Types
+import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Bridge.Common
 open Aeneas Aeneas.Std Result
 set_option linter.dupNamespace false
@@ -40,27 +41,6 @@ def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
 
 /-! ### curve25519-dalek: wire encoding, and the identity check the
     `validate_and_append_point` guard rests on. -/
-
-@[rust_fun "curve25519_dalek::ristretto::{subtle::ConstantTimeEq<curve25519_dalek::ristretto::CompressedRistretto>}::ct_eq"]
-def curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq :
-    CompressedPoint → CompressedPoint → Result subtle.Choice :=
-  liftFun2 (fun a b => decide (a = b))
-
-@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::ristretto::CompressedRistretto}::as_bytes"]
-def curve25519_dalek.ristretto.CompressedRistretto.as_bytes :
-    CompressedPoint → Result (Array Std.U8 32#usize) := liftFun1 cpArray
-
-@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::traits::Identity<curve25519_dalek::ristretto::CompressedRistretto>}::identity"]
-def curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity :
-    Result CompressedPoint := ok compressedZero
-
-@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::from_bytes_mod_order_wide"]
-def curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide (b : Array Std.U8 64#usize) :
-    Result Scalar := ok (ofBytesWide (bytesOf b.val))
-
-@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::as_bytes"]
-def curve25519_dalek.scalar.Scalar.as_bytes : Scalar → Result (Array Std.U8 32#usize) :=
-  liftFun1 scalarArray
 
 /-- Compares its argument against the `Identity` instance's `identity`. -/
 @[rust_fun "curve25519_dalek::traits::{curve25519_dalek::traits::IsIdentity<@T>}::is_identity"]
