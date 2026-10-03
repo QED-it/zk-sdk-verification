@@ -2,7 +2,7 @@
 `Interface/Kdf.lean` - the axiomatized HKDF-SHA512 key-derivation function (RFC 5869).
 
 The HKDF half of the transcript interface of `docs/zk-sdk-scope.md` - not a sponge and not
-sha3, but the same kind of trusted, differentially-tested hash. What the sdk derives with
+sha3, but the same kind of trusted hash. What the sdk derives with
 it is `Spec/Derivation.lean` (A1.5).
 
 The in-scope sha3 uses at pin `baecd1c` are elsewhere, and neither is modeled here:

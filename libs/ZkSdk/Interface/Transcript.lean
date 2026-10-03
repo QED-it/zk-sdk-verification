@@ -5,9 +5,8 @@ interface is `Interface/Kdf.lean`.
 
 The state is the event history, `State := List Item`. Absorbing appends; the one axiom
 `challengeOf` maps a history, label and length to the squeezed bytes. This models merlin's STROBE
-state, whose framing is injective on the absorbed sequence; the differential harness tests
-it against the Rust. Collision resistance of the sponge is a scope assumption (Fiat-Shamir),
-not a Lean axiom.
+state, whose framing is injective on the absorbed sequence. Collision resistance of the
+sponge is a scope assumption (Fiat-Shamir), not a Lean axiom.
 
 Deferred: a byte-level realization of `challengeOf`.
 -/
