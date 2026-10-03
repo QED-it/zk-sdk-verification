@@ -17,6 +17,7 @@ itself (`sorry`, `axiom`). The tools' logs are never read.
 extract.py imports this module for the verdict, so it is defined once, here.
 """
 
+import contextlib
 import json
 import re
 import shutil
@@ -163,10 +164,9 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     # so a lost check shows up as `partial` rather than passing as `clean`.
     llbc_errors = None
     if llbc.exists():
-        try:
-            llbc_errors = json.loads(llbc.read_bytes()).get("has_errors")
-        except ValueError:
-            pass
+        with contextlib.suppress(ValueError, AttributeError):
+            flag = json.loads(llbc.read_bytes()).get("has_errors")
+            llbc_errors = flag if isinstance(flag, bool) else None
 
     if status != "extracting":
         verdict = Verdict.skipped(status)
