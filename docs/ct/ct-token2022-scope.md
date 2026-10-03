@@ -134,7 +134,7 @@ The decoupling device is `Assumption.lean`, a named-assumption file written in M
 
 ## M0 - Foundations
 
-Infrastructure only, and shared by both tracks. Track A's half - the zk-sdk pipeline, the axiomatized `Spec/Curve.lean` and `Spec/Transcript.lean` interfaces with their differential-test harnesses, and the zk-sdk gap inventory - is specified in [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md). This document adds the token-2022 half.
+Infrastructure only, and shared by both tracks. Track A's half - the zk-sdk pipeline, the axiomatized `Interface/{Curve,Transcript,Kdf}.lean` interfaces with their differential-test harnesses, and the zk-sdk gap inventory - is specified in [`docs/zk-sdk-scope.md`](../zk-sdk-scope.md). This document adds the token-2022 half.
 
 Deliverables here: the Charon/Aeneas pipeline producing compiling Lean models of the token-2022 CT extensions and the proof-extraction path, with a translation-gap inventory. Each gap in this inventory is classified as either axiomatized (with differential testing against reference vectors) or hand-modeled. The classification is agreed with the Solana team and frozen before A1 and B1 begin.
 

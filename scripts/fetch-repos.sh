@@ -31,14 +31,18 @@ wanted() {
 
 mkdir -p "$VENDOR"
 
+sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
+
 # Reset tree $1 to its pinned commit, then apply patches/pre/$2/ in sorted order. The reset
-# drops what the last run applied, so a deleted patch cannot linger. It keeps untracked build
+# drops what the last run applied, so a deleted patch cannot linger; it keeps untracked build
 # output (target/, bin/) but discards any local edit to a tracked file.
 # `git apply`, as for the post-extraction patches in scripts/extract.py: one behavior on
-# every platform, and all-or-nothing. `--index` stages what a patch adds, so the next reset
-# removes it too.
+# every platform, and all-or-nothing, so a patch broken by upstream drift cannot
+# half-patch a checkout that outlives the run. `--index` stages the patch, new files
+# included, so `git reset --hard` undoes every patch (here, and in CI's unpatched run).
 apply_patches() {
   git -C "$1" reset -q --hard
+  # `|| continue`, not `&&`: the loop's last command, so a false test would `set -e` us out.
   for patch in "$ROOT/patches/pre/$2"/*.patch; do
     [ -f "$patch" ] || continue
     git -C "$1" apply --index -p1 "$patch"

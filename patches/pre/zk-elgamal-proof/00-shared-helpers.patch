@@ -1,18 +1,10 @@
-Gap: helpers more than one pre-patch uses - `pedersen_h`, the `H` `LazyLock` dereference
-Shared helpers for the other pre-patches. Sorts first, so every patch after it can call
-these and none re-adds them. Each helper is `pub(crate)`, carries its own test, and is
-opaque scope-wide (`[defaults].opaque` in `scopes/ZkSdk.toml`) when it is a boundary.
+Gap: nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+Sorts first, so later patches call these and never re-add them. Each is `pub(crate)`, tested,
+and opaque in `[defaults]` when it is an extraction boundary.
 
-`pedersen_h`: `*H` as a plain function. Aeneas cannot represent the arrow type stored by
-`H`'s `LazyLock` initializer, so any caller that dereferences `H` directly fails to
-translate. Callers use `pedersen_h()` instead; Rust still performs the same lazy
-initialization and returns the same point. Opaque, so "`pedersen_h` is `H`" is a proof
-obligation, not a free fact.
-
-Tests: cargo test --locked in zk-sdk; new: test_pedersen_h_is_h (no branches or failure
-  path; also checks it is not `G`)
-  mutation: pedersen_h returns G -> test_pedersen_h_is_h failed
-Upstreamable: yes
+`pedersen_h`: the `*H` dereference behind a plain signature; `H`'s `LazyLock` type carries a
+closure, an arrow type Aeneas rejects.
+Tests: test_pedersen_h_is_h (no branches); mutation: return `G` -> it fails.
 --- a/zk-sdk/src/encryption/pedersen.rs
 +++ b/zk-sdk/src/encryption/pedersen.rs
 @@ -333,6 +333,12 @@

@@ -36,12 +36,13 @@ report. Target names, and therefore every artifact path, are only unique within
 a scope.
 
 Aeneas always writes to OUT/<target>/. Its generated files are then copied into
-libs/<Scope>/<Target>/, leaving hand-written files there untouched. That in-repo
-path is derived from the scope and target names, not declared.
+libs/<Scope>/Model/<Target>/, leaving hand-written files there untouched. That
+in-repo path is derived from the scope and target names, not declared; `Model/`
+keeps the generated tree apart from the scope's hand-written layers.
 
 Aeneas takes its Lean module prefix from the llbc basename, so it emits
 `import Pedersen.Types`; under scope namespacing the module is
-`ZkSdk.Pedersen.Types`. sync_dest rewrites those sibling imports on copy.
+`ZkSdk.Model.Pedersen.Types`. sync_dest rewrites those sibling imports on copy.
 
 gap_report.py is imported so that verdicts and the blocker set
 are defined once (avoiding code duplication and limiting possible inconsistencies).
@@ -63,16 +64,17 @@ import gap_report
 # Where --scope looks. One file per extraction, each must be self-contained
 SCOPE_DIR = "scopes"
 
-# Where generated Lean is copied: LIB_DIR/<Scope>/<Target>/. Both names are Lean
-# module components, so the module path is <Scope>.<Target>.<Stem>.
+# Where generated Lean is copied: LIB_DIR/<Scope>/MODEL_DIR/<Target>/. Scope and target
+# are Lean module components, so the module path is <Scope>.Model.<Target>.<Stem>.
 LIB_DIR = "libs"
+MODEL_DIR = "Model"
 
 # Scope and target names both become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
 # Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
 # fetch-repos.sh. Post-extraction: POST_PATCH_DIR/<Scope>/<Target>/*.patch, applied to the
-# generated Lean before it is scanned and synced; mirrors LIB_DIR/<Scope>/<Target>/. Each
+# generated Lean before it is scanned and synced; mirrors the target's dest. Each
 # names what it fixes on a `Gap:` line - for a post-patch, the function as Aeneas prints it.
 PRE_PATCH_DIR = "patches/pre"
 POST_PATCH_DIR = "patches/post"
@@ -85,6 +87,8 @@ GAP_LINE = re.compile(r"^Gap: (.+)$", re.MULTILINE)
 def build_env() -> dict:
     """PATH for the pinned nightly and Lean, plus the opam switch Aeneas needs."""
     env = dict(os.environ)
+    # A fresh `-C metadata` per target: incremental data is never reused, only piled up.
+    env["CARGO_INCREMENTAL"] = "0"
     # Shims first, as in setup-toolchain.sh: Charon shells out to a bare `cargo`, and a
     # Homebrew one is stable and ignores the RUSTUP_TOOLCHAIN Charon set.
     parts = [str(Path.home() / ".cargo/bin"), str(Path.home() / ".elan/bin")]
@@ -256,7 +260,7 @@ def parse_scope(scope: Path, out: Path, root: Path):
         if "dest" in t:
             sys.exit(
                 f"{scope.name} [{name}]: `dest` is no longer a scope field - the "
-                f"destination is {LIB_DIR}/{scope.stem}/{name}"
+                f"destination is {LIB_DIR}/{scope.stem}/{MODEL_DIR}/{name}"
             )
 
         targets.append(
@@ -267,7 +271,7 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 "name": name,
                 # Derived, not declared: scope and target name are both module
                 # components, so this path and the module path cannot disagree.
-                "dest": f"{LIB_DIR}/{scope.stem}/{name}",
+                "dest": f"{LIB_DIR}/{scope.stem}/{MODEL_DIR}/{name}",
             }
         )
         for pr in t.get("proves", []):
@@ -433,13 +437,14 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
             str(aeneas),
             "-backend", "lean",
             "-split-files",
-            "-sequential",
             "-no-progress-bar",
             "-print-error-emitters",
             "-print-error-diagnostics",
         ]
 
-        # Debugging aid: AENEAS_LOG=Translate or AENEAS_LOG=Translate,Interp
+        # Debugging aids, documented in --help.
+        if env.get("AENEAS_SEQUENTIAL") == "1":
+            aeneas_cmd.append("-sequential")
         if env.get("AENEAS_LOG"):
             aeneas_cmd += ["-log", env["AENEAS_LOG"]]
 
@@ -473,7 +478,7 @@ def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
 
 # Generated files cross-import their siblings as <Prefix>.<Stem>, where <Prefix>
 # is the camel-cased llbc basename - a single component. Under scope namespacing
-# the real module is <Scope>.<Target>.<Stem>, so the prefix is rewritten on copy.
+# the real module is <Scope>.Model.<Target>.<Stem>, so the prefix is rewritten on copy.
 GEN_IMPORT = re.compile(
     r"^import\s+\S+\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.MULTILINE
 )
@@ -514,7 +519,13 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(
         description="Run Charon + Aeneas over the targets in one "
-        f"{SCOPE_DIR}/ scope file."
+        f"{SCOPE_DIR}/ scope file.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="debugging (environment variables):\n"
+        "  AENEAS_SEQUENTIAL=1   run Aeneas with -sequential: an ordered log, but it\n"
+        "                        stops at the first crash, hiding later errors\n"
+        "  AENEAS_LOG=L1,L2      run Aeneas with -log L1,L2: trace loggers, no spaces\n"
+        "                        (e.g. Translate,Interp)",
     )
     ap.add_argument(
         "out_dir",
@@ -548,7 +559,7 @@ def main() -> int:
     ap.add_argument(
         "--no-sync",
         action="store_true",
-        help=f"do not copy generated files into {LIB_DIR}/<scope>/<target>/",
+        help=f"do not copy generated files into {LIB_DIR}/<scope>/{MODEL_DIR}/<target>/",
     )
     ap.add_argument(
         "--publish",
@@ -671,7 +682,9 @@ def main() -> int:
         if not args.no_sync:
             remove_generated(root / dest)
             if usable:
-                copied = sync_dest(out / name, root / dest, f"{scope.stem}.{name}")
+                # One derivation: the module path is the dest path below LIB_DIR.
+                module = dest[len(LIB_DIR) + 1 :].replace("/", ".")
+                copied = sync_dest(out / name, root / dest, module)
                 print(f"    synced to {dest}: {', '.join(copied)}")
         if not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")

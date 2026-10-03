@@ -69,16 +69,18 @@ jobs:
           key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
-      # Mathlib fetch, so a broken extraction fails fast. --no-publish: docs/gaps/ is committed.
+      # Mathlib fetch, so a broken extraction fails fast. Publishes to docs/gaps/; the work
+      # dir is extractions/ (gitignored), where the diagnostics upload below looks.
       - name: Extract every scope
         run: |
           for f in scopes/*.toml; do
-            python3 scripts/extract.py --scope "$(basename "$f" .toml)" --no-publish
+            python3 scripts/extract.py --scope "$(basename "$f" .toml)" extractions
           done
 
-      # Committed generated Lean (Example) must be what the pinned toolchain emits.
+      # Committed generated Lean (Example) and the gap reports must be what the pinned
+      # toolchain emits.
       - name: Check the committed extraction is current
-        run: ./scripts/check.sh libs
+        run: ./scripts/check.sh extraction
 
       # After the fetch: the module list covers the Aeneas backend under vendor/ too.
       - name: Determine Mathlib imports
@@ -154,6 +156,42 @@ jobs:
       # Scopes cannot be co-imported (lakefile.toml). Example is isolated.
       - name: Check scope isolation
         run: ./scripts/check.sh isolation
+
+      # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
+      # and the gap reports. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
+      - name: Upload extraction diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: extraction-diagnostics
+          path: |
+            extractions/**
+            docs/gaps/**
+            !extractions/**/*.llbc
+            !extractions/**/*.olean
+          retention-days: 4
+          if-no-files-found: ignore
+
+  # Rust tests for the pre-patches: the patched sdk's tests plus tests/zk-sdk/ as its
+  # integration tests, then A1.1 without the patches. rustup installs the sdk's pinned
+  # toolchain on first use.
+  pre-patch-rust-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the patched sdk
+        run: |
+          ./scripts/fetch-repos.sh zk-elgamal-proof
+          mkdir -p vendor/zk-elgamal-proof/zk-sdk/tests
+          cp tests/zk-sdk/*.rs vendor/zk-elgamal-proof/zk-sdk/tests/
+      - name: Test the patched sdk
+        working-directory: vendor/zk-elgamal-proof
+        run: cargo test --locked -p solana-zk-sdk --tests
+      # The shipped code too. reset --hard drops the (staged) patches, not the untracked test.
+      - name: Test A1.1 on the unpatched sdk
+        working-directory: vendor/zk-elgamal-proof
+        run: git reset --hard && cargo test --locked -p solana-zk-sdk --test a1_1
 
   # Separate job: a lint nit should not hide behind the ~30m Lean build.
   lint:

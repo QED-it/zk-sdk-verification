@@ -45,7 +45,7 @@ does not apply aborts the run - that is our own breakage, not a translation gap.
 
 Aeneas emitting Lean is not evidence that the Lean elaborates, and a `sorry` count is not
 a typecheck. `lake build` covers you only once the target syncs (`partial` or better): it
-sees `libs/`, and a `stub` target is never synced there, so `ZkSdk.<Target>` does not exist
+sees `libs/`, and a `stub` target is never synced there, so `ZkSdk.Model.<Target>` does not exist
 yet. Until then, typecheck the staging tree directly. `lake env lean` only accepts files
 under the repo root, so stage under the gitignored `extractions/.typecheck/`.
 

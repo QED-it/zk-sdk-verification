@@ -1,5 +1,5 @@
 /-
-`Spec/Curve.lean` - axiomatized curve-arithmetic interface.
+`Interface/Curve.lean` - axiomatized curve-arithmetic interface.
 
 The Ristretto arithmetic lives in `curve25519-dalek`.
 We expose it here as a trusted interface; every theorem that rests
@@ -7,25 +7,13 @@ on it does so through this file.
 
 Useful reference: https://www.ietf.org/archive/id/draft-irtf-cfrg-ristretto255-00.html
 -/
+import ZkSdk.Bytes
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Data.ZMod.Basic
 -- `ZMod.instField`; `ZMod.Basic` alone leaves `Scalar` a `CommRing`.
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.NormNum
-
-namespace ZkSdk
-
-abbrev Bytes := List UInt8
-
-/-- Little-endian decoding, `b[0] + 256·b[1] + ...`. -/
-def leNat (b : Bytes) : Nat := b.foldr (fun x acc => acc * 256 + x.toNat) 0
-
-/-- A Rust `b"..."` byte-string literal. Every label and domain separator in the sdk is
-    ASCII, so this is UTF-8 byte for byte, and it reduces (unlike `String.toUTF8`). -/
-def ofString (s : String) : Bytes := s.toList.map fun c => UInt8.ofNat c.toNat
-
-end ZkSdk
 
 namespace ZkSdk.Curve
 
@@ -73,8 +61,8 @@ noncomputable instance instDecidableEqPoint : DecidableEq Point :=
 /-- Pedersen base point `G` - `RISTRETTO_BASEPOINT_POINT`. -/
 axiom G : Point
 
-/-- Pedersen base point `H` - `hash_from_bytes::<Sha3_512>(G.compress())`. Its discrete log
-    w.r.t. `G` is unknown; that is an `Assumption.lean` item, not an axiom here. -/
+/-- Pedersen base point `H` - `hash_from_bytes::<Sha3_512>(G.compress())`. This axiom gives
+    only its existence. -/
 axiom H : Point
 
 /-- `G` has order ℓ: distinct scalars give distinct multiples. Not surjectivity - a point
@@ -82,9 +70,7 @@ axiom H : Point
 axiom smulG_injective : Function.Injective (fun a : Scalar => a • G)
 
 /-- `H` is not the identity. Checkable by evaluating the generator, so this is a fact
-    about a constant rather than an assumption - the *hardness* of `H`'s discrete log
-    stays in `Assumption.lean`. Without it A1.2's binding statement has a degenerate
-    case. -/
+    about a constant rather than an assumption. -/
 axiom H_ne_zero : H ≠ 0
 
 /-- Sanity check that the axioms above say something. -/
@@ -193,25 +179,15 @@ theorem cpFromSlice_eq_none {b : Bytes} (h : b.length ≠ 32) : cpFromSlice b = 
 
 /-! ## 4. Scalar encodings -/
 
-/-- `Scalar::as_bytes` (32 bytes, canonical little-endian).
-    Note: removable, with the two specs below - now that `Scalar` is concretely
-    `ZMod ell`, this can be defined as `leBytes (ZMod.val s) 32`, once `leBytes` moves
-    here from `Spec/Transcript.lean`. -/
-axiom scalarBytes : Scalar → Bytes
+/-- `Scalar::as_bytes`: the canonical representative, as 32 little-endian bytes. -/
+def scalarBytes (s : Scalar) : Bytes := leBytes s.val 32
 
-axiom scalarBytes_length (s : Scalar) : (scalarBytes s).length = 32
+theorem scalarBytes_length (s : Scalar) : (scalarBytes s).length = 32 := leBytes_length _ _
 
-/-- The bytes encode the canonical representative of the scalar. -/
-axiom scalarBytes_spec (s : Scalar) : leNat (scalarBytes s) = ZMod.val s
-
-/-- `Scalar::from_canonical_bytes`. The `iff` gives both directions at once: round-trip,
-    and rejection of any non-canonical (≥ ℓ) encoding. That rejection is what makes
-    byte-level transcript absorption determine the scalar, so it is load-bearing for the
-    A2 binding obligations rather than a mere sanity property. -/
-axiom scalarFromCanonicalBytes : Bytes → Option Scalar
-
-axiom scalarFromCanonicalBytes_spec (b : Bytes) (s : Scalar) :
-    scalarFromCanonicalBytes b = some s ↔ (b.length = 32 ∧ scalarBytes s = b)
+/-- Decoding gives the representative back: `ℓ < 256^32`, so nothing is truncated. -/
+theorem scalarBytes_spec (s : Scalar) : leNat (scalarBytes s) = ZMod.val s := by
+  rw [scalarBytes, leNat_leBytes]
+  exact Nat.mod_eq_of_lt (lt_trans s.val_lt (by norm_num [ell]))
 
 /-- Distinct scalars have distinct canonical encodings (relevant for e.g. transcript). -/
 theorem scalarBytes_injective : Function.Injective scalarBytes := by
@@ -237,54 +213,22 @@ theorem ofNat_inj {n m : Nat} (hn : n < 2 ^ 128) (hm : m < 2 ^ 128)
 
 /-! ### A1.8 - the wide reduction -/
 
+/-- The input length of `Scalar::from_bytes_mod_order_wide`. -/
+def wideLen : Nat := 64
+
 /-- `Scalar::from_bytes_mod_order_wide` - the mathematics, defined not assumed. -/
 def ofBytesWide (b : Bytes) : Scalar := (leNat b : ZMod ell)
 
-/-- dalek's `from_bytes_mod_order_wide` computes the wide reduction. -/
-axiom fromBytesModOrderWide : Bytes → Scalar
-
-axiom fromBytesModOrderWide_spec (b : Bytes) (h : b.length = 64) :
-    fromBytesModOrderWide b = ofBytesWide b
-
 /-! ## 5. Multiscalar multiplication
 
-The mathematics is defined, so downstream proofs see a plain sum. Only the claim that
-dalek's Straus/Pippenger code agrees with that sum is axiomatized.
+The mathematics is defined, so downstream proofs see a plain sum. The bindings to dalek's
+Straus/Pippenger entry points land with the bridge that first needs them.
 
-`zipWith` truncates on a length mismatch; dalek panics there, so every spec
-axiom below carries a length hypothesis regardless and no theorem should quantify over
-mismatched lists. -/
+`zipWith` truncates on a length mismatch; dalek panics there, so no theorem should
+quantify over mismatched lists. -/
 
 /-- `Σ aᵢ • Pᵢ`. -/
 noncomputable def msm (ss : List Scalar) (ps : List Point) : Point :=
   (ss.zipWith (fun a P => a • P) ps).sum
-
-/-- `RistrettoPoint::vartime_multiscalar_mul`. -/
-axiom multiscalarMul : List Scalar → List Point → Point
-
-/-- dalek panics on a length mismatch, so we leave its value unconstrained there. -/
-axiom multiscalarMul_spec (ss : List Scalar) (ps : List Point)
-    (h : ss.length = ps.length) : multiscalarMul ss ps = msm ss ps
-
-/-- `MultiscalarMul::multiscalar_mul`, the constant-time sibling. Same mathematics, a
-    different dalek function, so it needs its own binding. -/
-axiom multiscalarMulCt : List Scalar → List Point → Point
-
-axiom multiscalarMulCt_spec (ss : List Scalar) (ps : List Point)
-    (h : ss.length = ps.length) : multiscalarMulCt ss ps = msm ss ps
-
-/-- `VartimeMultiscalarMul::optional_multiscalar_mul` - the form the sigma verifiers
-    call, since their point arguments arrive as `decompress` results. `none` if any
-    decompression failed. -/
-axiom optionalMultiscalarMul : List Scalar → List (Option Point) → Option Point
-
-axiom optionalMultiscalarMul_some (ss : List Scalar) (ps : List Point)
-    (h : ss.length = ps.length) :
-    optionalMultiscalarMul ss (ps.map some) = some (msm ss ps)
-
-/-- Carries the same length hypothesis as its siblings: the mismatched case panics in
-    dalek, so nothing here should constrain it. -/
-axiom optionalMultiscalarMul_none (ss : List Scalar) (ps : List (Option Point))
-    (h : ss.length = ps.length) : none ∈ ps → optionalMultiscalarMul ss ps = none
 
 end ZkSdk.Curve

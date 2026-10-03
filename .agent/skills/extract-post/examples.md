@@ -39,7 +39,7 @@ Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript::append_message)
 ```
 
-Bound by the committed `libs/ZkSdk/Transcript/FunsExternal.lean` (`append_message` -> `absorb`). That fill is not a post-patch.
+Bound by the committed `libs/ZkSdk/Model/Transcript/FunsExternal.lean` (`append_message` -> `absorb`). That fill is not a post-patch.
 
 ## Totality: `validate_and_append_point`
 
