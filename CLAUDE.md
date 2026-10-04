@@ -17,7 +17,7 @@ Never add a `Co-Authored-By` trailer or any Claude/AI attribution to commits or 
 same check. After heavy edits, lint with ruff (via `uvx`, so nothing is installed):
 
 ```sh
-scripts/check.sh lint
+scripts/ci-checks.sh lint
 ```
 
 ## Documentation

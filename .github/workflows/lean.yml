@@ -23,11 +23,11 @@ jobs:
       # Fails fast on a malformed scope file: --dry-run returns before it looks for
       # vendor/ or the binaries, so this needs no toolchain. Covers every scope.
       - name: Validate scope files
-        run: ./scripts/check.sh scopes
+        run: ./scripts/ci-checks.sh scopes
 
       # Post-patch Lean literals must encode their Ops line. Stdlib only.
       - name: Check post-extraction patches
-        run: ./scripts/check.sh post-patches
+        run: ./scripts/ci-checks.sh post-patches
 
       # aeneas is the lake path dep, zk-elgamal-proof the extraction source. fetch-repos.sh
       # applies patches/pre/, so a patch broken by upstream fails here.
@@ -80,7 +80,7 @@ jobs:
       # Committed generated Lean (Example) and the gap reports must be what the pinned
       # toolchain emits.
       - name: Check the committed extraction is current
-        run: ./scripts/check.sh extraction
+        run: ./scripts/ci-checks.sh extraction
 
       # After the fetch: the module list covers the Aeneas backend under vendor/ too.
       - name: Determine Mathlib imports
@@ -151,11 +151,11 @@ jobs:
           key: aeneas-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.aeneas-pin.outputs.sha }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
       - name: Check native_decide guardrail
-        run: ./scripts/check.sh native-decide
+        run: ./scripts/ci-checks.sh native-decide
 
       # Scopes cannot be co-imported (lakefile.toml). Example is isolated.
       - name: Check scope isolation
-        run: ./scripts/check.sh isolation
+        run: ./scripts/ci-checks.sh isolation
 
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
       # and the gap reports. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
@@ -204,4 +204,4 @@ jobs:
 
       # Rules, line length, target version and the ruff version itself come from ruff.toml.
       - name: Lint Python scripts
-        run: ./scripts/check.sh lint
+        run: ./scripts/ci-checks.sh lint

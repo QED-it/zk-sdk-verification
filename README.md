@@ -128,7 +128,7 @@ Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
 checkout, and the extraction needs the binaries step 1 builds. Run them in order.
 
-Before pushing, run the checks CI runs: `scripts/check.sh`.
+Before pushing, run the checks CI runs: `scripts/ci-checks.sh`.
 
 ## Layout
 
@@ -268,10 +268,10 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 ## Lean guardrails
 
 CI builds Charon + Aeneas, extracts every scope and runs `lake build`. Its checks live in
-[`scripts/check.sh`](scripts/check.sh), which CI calls at each step and which runs the same way
-locally: scope files, post-patch literals, the committed `Example` half and `docs/gaps/`
-against a fresh extraction, the `native_decide` ban, scope isolation and ruff. CI's Mathlib
-cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof
-changes reuse the cache while import changes refresh it. A no-`sorry` rule and the reviewed
-axiom whitelist land once the statement skeleton stabilizes; the whitelist is the mechanical
-form of the trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
+[`scripts/ci-checks.sh`](scripts/ci-checks.sh), which CI calls at each step and which runs the
+same way locally: scope files, post-patch literals, the committed `Example` half and
+`docs/gaps/` against a fresh extraction, the `native_decide` ban, scope isolation and ruff.
+CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
+ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
+the reviewed axiom whitelist land once the statement skeleton stabilizes; the whitelist is the
+mechanical form of the trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
