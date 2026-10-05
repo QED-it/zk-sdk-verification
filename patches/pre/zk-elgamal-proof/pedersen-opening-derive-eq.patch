@@ -1,0 +1,25 @@
+Gap: `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
+`#[derive(Eq)]` emits `assert_fields_are_eq`, which Aeneas translates; behaviour unchanged.
+The bug is Aeneas's and hits every empty `impl Eq`: `impl Eq for ElGamalSecretKey {}`.
+Tests: none added - `Eq` has no runtime behaviour; cargo test --locked in zk-sdk still passes.
+
+diff --git a/zk-sdk/src/encryption/pedersen.rs b/zk-sdk/src/encryption/pedersen.rs
+--- a/zk-sdk/src/encryption/pedersen.rs
++++ b/zk-sdk/src/encryption/pedersen.rs
+@@ -75,7 +75,7 @@
+ /// Pedersen opening type.
+ ///
+ /// Instances of Pedersen openings are zeroized on drop.
+-#[derive(Clone, Default, Zeroize)]
++#[derive(Clone, Default, Eq, Zeroize)]
+ #[zeroize(drop)]
+ pub struct PedersenOpening(Scalar);
+ 
+@@ -111,7 +111,6 @@
+         }
+     }
+ }
+-impl Eq for PedersenOpening {}
+ impl PartialEq for PedersenOpening {
+     fn eq(&self, other: &Self) -> bool {
+         self.ct_eq(other).unwrap_u8() == 1u8

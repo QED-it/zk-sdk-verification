@@ -12,9 +12,9 @@ Errors are on the pre-patched source, before post-patches (section 7); `Patched`
 the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `Axioms`,
 `Verdict` are from the patched Lean.
 
-| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `PedersenSlice` | 0.1M | 3 | 0 | 0 | 0 | 0 | 0 | 2 | clean |
+| Target | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `PedersenSlice` | 3 | 0 | 0 | 0 | 0 | 0 | 2 | clean |
 
 ## 2. Theorem coverage
 
@@ -52,9 +52,9 @@ development will **assume** rather than prove. Some are boundaries the scope
 file chose (the curve, the transcript); others are items the toolchain could
 not translate.
 
-- `axiom curve25519_dalek.ristretto.RistrettoPoint : Type`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint`
   - needed by: `PedersenSlice`
-- `axiom curve25519_dalek.scalar.Scalar : Type`
+- `axiom curve25519_dalek.scalar.Scalar`
   - needed by: `PedersenSlice`
 
 **Total: 2 external item(s).**
@@ -64,8 +64,9 @@ not translate.
 Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
-- `zk-elgamal-proof` (source of 1 target(s)): `00-shared-helpers.patch` fixes helpers more than one pre-patch uses - `pedersen_h`, the `H` `LazyLock` dereference
-- `zk-elgamal-proof` (source of 1 target(s)): `pedersen-with-helpers.patch` fixes Pedersen::with generic conversion and LazyLock dereference
+- `zk-elgamal-proof` (source of 1 target(s)): `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+- `zk-elgamal-proof` (source of 1 target(s)): `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
+- `zk-elgamal-proof` (source of 1 target(s)): `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - `zk-elgamal-proof` (source of 1 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 
 Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean

@@ -116,12 +116,14 @@ CHARON_LOC = re.compile(r"^\s*--> ")
 # Aeneas dies with an OCaml exception and no [Error] marker.
 CRASH = re.compile(r"^Uncaught exception|^\s*\((?:Invalid_argument|Failure|Not_found)")
 
-# Both wordings name a function with no model (the second is tagged Warn, so match
-# every line). The name runs to the reason: it holds lifetimes and no closing quote.
+# Every Aeneas wording for a dropped item. The name runs to the reason: it holds
+# lifetimes and usually no closing quote.
 NO_BODY = re.compile(
-    r"(?:Ignoring the body of|Could not translate the body of function) "
-    r"'(.+?)'? because of previous error"
+    r"(?:Ignoring the body of|Could not [a-z -]+?) '(.+?)'? because of previous error"
 )
+
+# An axiom's name; Aeneas may wrap it onto the line after a bare `axiom`.
+AXIOM = re.compile(r"^axiom\s+([^\s:({\[]+)", re.MULTILINE)
 
 # `sorry` Lean keyword
 SORRY = re.compile(r"^[ \t]*sorry[ \t]*$|:=[ \t]*sorry\b", re.MULTILINE)
@@ -185,11 +187,14 @@ def charon_own_errors(lines):
 
 
 def crash_summary(lines):
-    """The OCaml exception Aeneas died on, as one line. Empty if it did not."""
+    """The OCaml exception Aeneas died on and where it was raised. Empty if it did not."""
     for i, ln in enumerate(lines):
         if CRASH.match(ln):
-            tail = [x.strip() for x in lines[i : i + 5] if x.strip()]
-            return [" ".join(tail)[:200]]
+            # Up to OCaml's `\` line continuation (an adt dump can follow) or the backtrace.
+            head = " ".join(x.strip() for x in lines[i : i + 5] if x.strip())
+            exc = re.split(r"\\| Raised at ", head)[0]
+            at = next((x.split()[2] for x in lines[i:] if x.startswith("Raised at ")), "")
+            return [f"{exc} - raised at {at}" if at else exc]
     return []
 
 
@@ -263,17 +268,11 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     skipped_bodies = sorted(dropped - {g for _, g in patched})
 
     # *External_Template.lean is where Aeneas names what it could not translate and
-    # expects us to supply.
+    # expects us to supply. Names only: the signature wraps unpredictably.
     axioms = set()
     if dest.is_dir():
         for tpl in sorted(dest.glob("*External_Template.lean")):
-            lines = [ln.rstrip() for ln in read_log(tpl)]
-            for i, ln in enumerate(lines):
-                # Aeneas wraps a long name onto the line after a bare `axiom`.
-                if ln == "axiom":
-                    axioms |= {f"axiom {n.strip()}" for n in lines[i + 1 : i + 2]}
-                elif ln.startswith("axiom "):
-                    axioms.add(ln.strip())
+            axioms |= {f"axiom {n}" for n in AXIOM.findall(tpl.read_text(errors="replace"))}
 
     died = aborts(run, charon_errors, aeneas_msgs)
 
@@ -418,15 +417,15 @@ def main(out_dir=None, records=None) -> int:
     w("the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `Axioms`,")
     w("`Verdict` are from the patched Lean.")
     w("")
+    # No llbc size: it embeds absolute paths, and CI diffs this report (summary.tsv has it).
     w(
-        "| Target | llbc | Lean | sorry | Charon err | Aeneas err | No model | Patched "
+        "| Target | Lean | sorry | Charon err | Aeneas err | No model | Patched "
         "| Axioms | Verdict |"
     )
-    w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+    w("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
     for name, t in by_target.items():
-        size = f"{t['llbc_bytes'] / 1e6:.1f}M" if t["llbc_bytes"] else "-"
         w(
-            f"| `{name}` | {size} | {len(t['lean_files'])} | {t['n_sorry']} | "
+            f"| `{name}` | {len(t['lean_files'])} | {t['n_sorry']} | "
             f"{len(t['charon_errors'])} | {len(t['aeneas_msgs'])} | "
             f"{len(t['skipped_bodies'])} | {len(t['patched'])} | {len(t['axioms'])} | "
             f"{t['verdict']} |"

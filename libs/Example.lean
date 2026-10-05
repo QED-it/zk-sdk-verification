@@ -1,1 +1,1 @@
-import Example.PedersenSlice.Bridge
+import Example.Bridge.PedersenSlice
