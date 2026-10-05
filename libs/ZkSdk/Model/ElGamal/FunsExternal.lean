@@ -11,10 +11,10 @@ import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
 open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
-/- `G`, `H`, `msm`, inversion and point equality are noncomputable. -/
+/- `msm` is noncomputable. -/
 noncomputable section
 
-/-! ### `Option`: `map` and the `?` operator. -/
+/-! ### `Option`: the `?` operator. -/
 
 @[rust_fun "core::option::{core::ops::try_trait::Try<core::option::Option<@T>>}::branch"]
 def core.option.Option.Insts.CoreOpsTry_traitTry.branch {T : Type} :
@@ -26,13 +26,7 @@ def core.option.Option.Insts.CoreOpsTry_traitTry.branch {T : Type} :
 def core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
     (T : Type) : Option core.convert.Infallible → Result (Option T) := fun _ => ok none
 
-/-! ### Scalars: `Scalar` is `ZMod ell`, so the field operations; 32 canonical LE bytes. -/
-
-@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::random"]
-opaque curve25519_dalek.scalar.Scalar.random {R : Type} (_ : rand_core.CryptoRngCore R) :
-  R → Result (Scalar × R)
-
-/-! ### Points: the group, scalar multiplication, and the wire encoding. -/
+/-! ### `multiscalar_mul` -/
 
 /-- As in `Model/Pedersen/FunsExternal.lean`: dalek's exact-`size_hint` assertion is the
     length check on the exact-size iterators the sdk passes. -/
@@ -47,7 +41,11 @@ def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultis
   let ps ← collect ij bj.borrow points
   if ss.length = ps.length then ok (msm ss ps) else fail .panic
 
-/-! ### Randomness, `subtle`, `zeroize`, the pod lengths, and the crate's own opaque items. -/
+/-! ### Randomness, `zeroize`, and the crate's own opaque items. -/
+
+@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::random"]
+opaque curve25519_dalek.scalar.Scalar.random {R : Type} (_ : rand_core.CryptoRngCore R) :
+  R → Result (Scalar × R)
 
 @[rust_fun "rand_core::{rand_core::CryptoRngCore<@T>}::as_rngcore"]
 opaque rand_core.CryptoRngCore.Blanket.as_rngcore {T : Type} (_ : rand_core.CryptoRng T)

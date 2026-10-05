@@ -10,7 +10,7 @@ import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
 open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
-/- `G`, `H`, `msm` and point equality are noncomputable. -/
+/- `msm` is noncomputable. -/
 noncomputable section
 
 /- The result of a `Debug::fmt`. -/
@@ -23,15 +23,7 @@ opaque core.fmt.Formatter.debug_tuple : core.fmt.Formatter → Str →
 @[rust_fun "core::fmt::{core::fmt::Debug<str>}::fmt"]
 opaque Str.Insts.CoreFmtDebug.fmt : Str → core.fmt.Formatter → FmtResult
 
-/-! ### Scalar arithmetic: `Scalar` is `ZMod ell`, so the field operations. -/
-
-/-! ### Scalar encoding: 32 canonical little-endian bytes. -/
-
-@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::random"]
-opaque curve25519_dalek.scalar.Scalar.random {R : Type} (_ : rand_core.CryptoRngCore R) :
-  R → Result (Scalar × R)
-
-/-! ### Points: the group, scalar multiplication, and the wire encoding. -/
+/-! ### `multiscalar_mul` -/
 
 /-- dalek asserts the two `size_hint`s are exact and equal; on the exact-size iterators the
     sdk passes (arrays, vecs, chains of those) that is a length check, modeled here. An
@@ -47,7 +39,11 @@ def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultis
   let ps ← collect ij bj.borrow points
   if ss.length = ps.length then ok (msm ss ps) else fail .panic
 
-/-! ### Randomness, `subtle`, the pod constant, and the crate's own opaque items. -/
+/-! ### Randomness and the crate's own opaque items. -/
+
+@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::random"]
+opaque curve25519_dalek.scalar.Scalar.random {R : Type} (_ : rand_core.CryptoRngCore R) :
+  R → Result (Scalar × R)
 
 @[rust_fun "rand_core::{rand_core::CryptoRngCore<@T>}::as_rngcore"]
 opaque rand_core.CryptoRngCore.Blanket.as_rngcore {T : Type} (_ : rand_core.CryptoRng T)

@@ -36,8 +36,7 @@ def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
   let out := ZkSdk.Transcript.squeeze t (bytesOf label.val)
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by simp [dest.property]))
 
-/-! ### curve25519-dalek: wire encoding, and the identity check the
-    `validate_and_append_point` guard rests on. -/
+/-! ### curve25519-dalek: the identity check the `validate_and_append_point` guard rests on. -/
 
 /-- Compares its argument against the `Identity` instance's `identity`. -/
 @[rust_fun "curve25519_dalek::traits::{curve25519_dalek::traits::IsIdentity<@T>}::is_identity"]
