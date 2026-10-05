@@ -5,12 +5,9 @@
 -- `Model/CommonFunsExternal.lean`. Here: `multiscalar_mul`, whose `Borrow` clauses are this
 -- target's types, and formatting and randomness, uninterpreted as `opaque` rather than the
 -- template's `axiom`: `Interface/` holds the development's axioms.
-import Aeneas
 import ZkSdk.Model.Pedersen.Types
 import ZkSdk.Model.CommonFunsExternal
-import ZkSdk.Bridge.Common
 open Aeneas Aeneas.Std Result
-set_option linter.dupNamespace false
 open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
 /- `G`, `H`, `msm` and point equality are noncomputable. -/

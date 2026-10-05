@@ -7,10 +7,7 @@
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
 import ZkSdk.Interface.Transcript
-open Aeneas Aeneas.Std Result ControlFlow Error
-set_option linter.dupNamespace false
-set_option linter.hashCommand false
-set_option linter.unusedVariables false
+open Aeneas Aeneas.Std Result
 
 @[rust_type "merlin::transcript::Transcript"]
 abbrev merlin.transcript.Transcript : Type := ZkSdk.Transcript.State

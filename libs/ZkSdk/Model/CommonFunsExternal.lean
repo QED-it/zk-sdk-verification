@@ -6,7 +6,6 @@ import Aeneas
 import ZkSdk.Model.CommonTypesExternal
 import ZkSdk.Bridge.Common
 open Aeneas Aeneas.Std Result
-set_option linter.dupNamespace false
 open ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
 /- `G`, `H`, `msm`, inversion and point equality are noncomputable. -/

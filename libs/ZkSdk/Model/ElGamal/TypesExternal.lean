@@ -7,10 +7,7 @@
 -- (`Interface/` holds the development's axioms).
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
-open Aeneas Aeneas.Std Result ControlFlow Error
-set_option linter.dupNamespace false
-set_option linter.hashCommand false
-set_option linter.unusedVariables false
+open Aeneas Aeneas.Std Result
 
 /-- The value it wraps; the wipe on drop is not modeled. -/
 @[rust_type "zeroize::Zeroizing"]
