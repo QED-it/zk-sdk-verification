@@ -4,13 +4,10 @@
 -- The four merlin operations are bound to `ZkSdk.Interface.Transcript`. The curve25519-dalek
 -- ones are shared, in `Model/CommonFunsExternal.lean`, except `is_identity`, generic over
 -- this target's `ConstantTimeEq` and `Identity` types.
-import Aeneas
 import ZkSdk.Model.Transcript.Types
 import ZkSdk.Model.CommonFunsExternal
-import ZkSdk.Bridge.Common
 open Aeneas Aeneas.Std Result
-set_option linter.dupNamespace false
-open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open solana_zk_sdk ZkSdk ZkSdk.Bridge
 
 /- `challenge_bytes` is downstream of the noncomputable `ZkSdk.Transcript.squeeze`. -/
 noncomputable section

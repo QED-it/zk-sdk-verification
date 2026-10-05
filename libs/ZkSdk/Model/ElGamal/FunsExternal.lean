@@ -6,19 +6,13 @@
 -- `multiscalar_mul`, whose `Borrow` clauses are this target's types, and `Zeroizing`;
 -- randomness and the `discrete_log` solver (opaque by scope; A1.4's round trip is at the
 -- group-element level) stay uninterpreted, as `opaque` rather than the template's `axiom`.
-import Aeneas
 import ZkSdk.Model.ElGamal.Types
 import ZkSdk.Model.CommonFunsExternal
-import ZkSdk.Bridge.Common
 open Aeneas Aeneas.Std Result
-set_option linter.dupNamespace false
 open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
 /- `G`, `H`, `msm`, inversion and point equality are noncomputable. -/
 noncomputable section
-
-/- The result of a `fmt`. -/
-local notation "FmtResult" => Result (core.result.Result Unit core.fmt.Error × core.fmt.Formatter)
 
 /-! ### `Option`: `map` and the `?` operator. -/
 

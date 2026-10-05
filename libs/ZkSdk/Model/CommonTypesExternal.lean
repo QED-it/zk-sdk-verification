@@ -3,10 +3,7 @@
 -- Imported by each target's `TypesExternal.lean`.
 import Aeneas
 import ZkSdk.Interface.Curve
-open Aeneas Aeneas.Std Result ControlFlow Error
-set_option linter.dupNamespace false
-set_option linter.hashCommand false
-set_option linter.unusedVariables false
+open Aeneas Aeneas.Std Result
 
 @[rust_type "curve25519_dalek::ristretto::RistrettoPoint"]
 abbrev curve25519_dalek.ristretto.RistrettoPoint : Type := ZkSdk.Curve.Point
