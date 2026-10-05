@@ -500,9 +500,10 @@ def sync_dest(staging: Path, dest: Path, module: str):
 
 def remove_generated(dest: Path):
     """Delete the generated files a previous sync left in dest; hand-written ones stay."""
-    for n in gap_report.GENERATED:
-        if (dest / n).exists():
-            os.remove(dest / n)
+    removed = [n for n in gap_report.GENERATED if (dest / n).exists()]
+    for n in removed:
+        os.remove(dest / n)
+    return removed
 
 
 def blockers(records: dict):
@@ -680,12 +681,15 @@ def main() -> int:
         # Replace the target's model in libs/ with this run's; a failed extraction leaves none.
         usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
         if not args.no_sync:
-            remove_generated(root / dest)
+            removed = remove_generated(root / dest)
             if usable:
                 # One derivation: the module path is the dest path below LIB_DIR.
                 module = dest[len(LIB_DIR) + 1 :].replace("/", ".")
                 copied = sync_dest(out / name, root / dest, module)
                 print(f"    synced to {dest}: {', '.join(copied)}")
+            elif removed:
+                # The fills stay and import the model, so `lake build` fails with a bad import.
+                print(f"    removed old model from {dest}: {', '.join(removed)}")
         if not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
