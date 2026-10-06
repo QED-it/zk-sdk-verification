@@ -1,15 +1,12 @@
 -- External-function bridge for the `Transcript` target (hand-written; fills Aeneas's
 -- FunsExternal template).
 --
--- The four merlin operations are bound to `ZkSdk.Interface.Transcript`, the six
--- curve25519-dalek ones to `ZkSdk.Interface.Curve`, so the extracted code is typed against
--- the trusted interfaces, not fresh axioms.
-import Aeneas
+-- Shared bindings: see `Model/CommonFunsExternal.lean`.
+-- Here: the four merlin operations, bound to `ZkSdk.Interface.Transcript`, and `is_identity`.
 import ZkSdk.Model.Transcript.Types
-import ZkSdk.Bridge.Common
+import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
-set_option linter.dupNamespace false
-open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open solana_zk_sdk ZkSdk ZkSdk.Bridge
 
 /- `challenge_bytes` is downstream of the noncomputable `ZkSdk.Transcript.squeeze`. -/
 noncomputable section
@@ -38,29 +35,7 @@ def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
   let out := ZkSdk.Transcript.squeeze t (bytesOf label.val)
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by simp [dest.property]))
 
-/-! ### curve25519-dalek: wire encoding, and the identity check the
-    `validate_and_append_point` guard rests on. -/
-
-@[rust_fun "curve25519_dalek::ristretto::{subtle::ConstantTimeEq<curve25519_dalek::ristretto::CompressedRistretto>}::ct_eq"]
-def curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq :
-    CompressedPoint → CompressedPoint → Result subtle.Choice :=
-  liftFun2 (fun a b => decide (a = b))
-
-@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::ristretto::CompressedRistretto}::as_bytes"]
-def curve25519_dalek.ristretto.CompressedRistretto.as_bytes :
-    CompressedPoint → Result (Array Std.U8 32#usize) := liftFun1 cpArray
-
-@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::traits::Identity<curve25519_dalek::ristretto::CompressedRistretto>}::identity"]
-def curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity :
-    Result CompressedPoint := ok compressedZero
-
-@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::from_bytes_mod_order_wide"]
-def curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide (b : Array Std.U8 64#usize) :
-    Result Scalar := ok (ofBytesWide (bytesOf b.val))
-
-@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::as_bytes"]
-def curve25519_dalek.scalar.Scalar.as_bytes : Scalar → Result (Array Std.U8 32#usize) :=
-  liftFun1 scalarArray
+/-! ### curve25519-dalek: the identity check the `validate_and_append_point` guard rests on. -/
 
 /-- Compares its argument against the `Identity` instance's `identity`. -/
 @[rust_fun "curve25519_dalek::traits::{curve25519_dalek::traits::IsIdentity<@T>}::is_identity"]
