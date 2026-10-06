@@ -9,7 +9,7 @@ import ZkSdk.Bridge.Common
 open Aeneas Aeneas.Std Result
 open ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
-/- `G`, `H`, `msm`, inversion and point equality are noncomputable. -/
+/- `G`, `H`, inversion and point equality are noncomputable. -/
 noncomputable section
 
 /- The result of a `fmt`. -/
