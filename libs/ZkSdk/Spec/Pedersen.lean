@@ -1,5 +1,5 @@
 /-
-`Spec/Pedersen.lean` - Pedersen commitments (A1.1). Target: `Pedersen`
+`Spec/Pedersen.lean` - Pedersen commitments (A1.1, A1.2). Target: `Pedersen`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/pedersen.rs`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
@@ -12,6 +12,7 @@ extracted code will be proven. In the Aeneas model of that source:
     `Add`), over the curve bindings in `Model/Pedersen/FunsExternal.lean`.
 
 The algebraic content - the additive homomorphism, half of A1.1 - is proven here, no `sorry`.
+A1.2, binding, is stated as a reduction: two openings of one commitment give `log_G H`.
 -/
 import ZkSdk.Interface.Curve
 import Mathlib.Tactic.Abel
@@ -45,5 +46,14 @@ theorem IsCommitment.add {c₁ c₂ : Point} {x₁ r₁ x₂ r₂ : Scalar}
   simp only [IsCommitment] at *
   subst h₁ h₂
   exact commit_add x₁ r₁ x₂ r₂
+
+/-- A1.2, Pedersen binding reduces to discrete log between `G` and `H`.
+    Two distinct openings of one commitment give `log_G H` explicitly.
+    That this logarithm is hard to compute is a scope assumption,
+    not a Lean axiom. -/
+theorem binding_reduction {c : Point} {x r x' r' : Scalar}
+    (h : IsCommitment c x r) (h' : IsCommitment c x' r') (hne : x ≠ x') :
+    r ≠ r' ∧ H = ((x' - x) / (r - r')) • G := by
+  sorry
 
 end ZkSdk.Pedersen
