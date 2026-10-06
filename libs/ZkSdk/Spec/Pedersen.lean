@@ -62,14 +62,19 @@ theorem binding_reduction {c : Point} {x r x' r' : Scalar}
   -- so `x = x'` by `smulG_injective`, contradicting `hne`.
   have hr : r ≠ r' := by
     intro hrr
-    rw [hrr] at hc
-    exact hne (smulG_injective (add_right_cancel hc))
+    have hG : x • G = x' • G := by
+      rw [hrr] at hc
+      exact add_right_cancel hc
+    have hxx : x = x' := smulG_injective hG
+    exact hne hxx
   -- Part 2, `H = ((x' - x) / (r - r')) • G`: rearranging `hc` gives
   -- `(r - r') • H = (x' - x) • G`; divide both sides by `r - r'`, nonzero by part 1.
   have hH : (r - r') • H = (x' - x) • G := by
     rw [sub_smul, sub_smul, sub_eq_sub_iff_add_eq_add, add_comm]
     exact hc
-  refine ⟨hr, ?_⟩
-  rw [div_eq_inv_mul, ← smul_smul, ← hH, inv_smul_smul₀ (sub_ne_zero.mpr hr)]
+  have hdiv : (r - r')⁻¹ • (r - r') • H = (r - r')⁻¹ • (x' - x) • G := by
+    rw [hH]
+  rw [inv_smul_smul₀ (sub_ne_zero.mpr hr), smul_smul, ← div_eq_inv_mul] at hdiv
+  exact ⟨hr, hdiv⟩
 
 end ZkSdk.Pedersen
