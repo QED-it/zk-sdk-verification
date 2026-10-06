@@ -1,7 +1,8 @@
--- Shared external functions: the curve25519-dalek, `subtle` and pod bindings every target's
--- fill would otherwise repeat. Uses only `CommonTypesExternal.lean`, the interfaces and
--- Aeneas's own types, never a target's generated ones. Imported by each target's
--- `FunsExternal.lean` only: the generated `FunsExternal_Template.lean` redeclares these names.
+-- External-function bridge shared by every target (hand-written; imported only by each
+-- target's FunsExternal.lean: the generated template redeclares these names).
+--
+-- Here: the dalek, `subtle` and pod bindings, against `ZkSdk.Interface.Curve`.
+-- Opaque (not `axiom`): `RistrettoPoint`'s `Debug`.
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
 import ZkSdk.Bridge.Common

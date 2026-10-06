@@ -1,11 +1,9 @@
 -- External-function bridge for the `ElGamal` target (hand-written; fills Aeneas's
 -- FunsExternal template).
 --
--- The curve25519-dalek, `subtle` and pod bindings are shared, in
--- `Model/CommonFunsExternal.lean`. Here: `Option`'s `?` (its `core` meaning),
--- `multiscalar_mul`, whose `Borrow` clauses are this target's types, and `Zeroizing`;
--- randomness and the `discrete_log` solver (opaque by scope; A1.4's round trip is at the
--- group-element level) stay uninterpreted, as `opaque` rather than the template's `axiom`.
+-- Shared bindings: see `Model/CommonFunsExternal.lean`.
+-- Here: `Option`'s `?`, `multiscalar_mul` and `Zeroizing`.
+-- Opaque (not `axiom`): randomness and `discrete_log`.
 import ZkSdk.Model.ElGamal.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result

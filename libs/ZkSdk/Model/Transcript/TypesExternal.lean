@@ -1,9 +1,8 @@
 -- External-type bridge for the `Transcript` target (hand-written; fills Aeneas's
 -- TypesExternal_Template).
 --
--- The dalek and `subtle` types are shared, in `Model/CommonTypesExternal.lean`. Here:
--- merlin's `Transcript`, identified with `ZkSdk.Interface.Transcript` so the generated model
--- is typed against the trusted interface. `abbrev`, not `def`: `simp` must see through it.
+-- Shared types (curve, `subtle`, rng): see `Model/CommonTypesExternal.lean`.
+-- Here: merlin's `Transcript`, as `ZkSdk.Interface.Transcript`'s `State`.
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
 import ZkSdk.Interface.Transcript

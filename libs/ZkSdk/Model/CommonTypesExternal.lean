@@ -1,6 +1,9 @@
--- Shared external types: the curve25519-dalek and `subtle` types every target's
--- `TypesExternal.lean` would otherwise repeat, identified with `ZkSdk.Interface.Curve`.
--- Imported by each target's `TypesExternal.lean`.
+-- External-type bridge shared by every target (hand-written; imported by each target's
+-- TypesExternal.lean).
+--
+-- Here: the dalek and `subtle` types, as `ZkSdk.Interface.Curve`'s.
+-- `abbrev`, not `def`: `simp` must see through them, or bridge proofs stall.
+-- Opaque (not `axiom`): `rand_core`'s error.
 import Aeneas
 import ZkSdk.Interface.Curve
 open Aeneas Aeneas.Std Result
@@ -14,11 +17,11 @@ abbrev curve25519_dalek.scalar.Scalar : Type := ZkSdk.Curve.Scalar
 @[rust_type "curve25519_dalek::ristretto::CompressedRistretto"]
 abbrev curve25519_dalek.ristretto.CompressedRistretto : Type := ZkSdk.Curve.CompressedPoint
 
-/-- A `u8` holding 0 or 1; constant-timeness is not modeled. -/
+/-- A `u8` holding 0 or 1. -/
 @[rust_type "subtle::Choice"]
 abbrev subtle.Choice : Type := Bool
 
-/-- An `Option` behind constant-time accessors; constant-timeness is not modeled. -/
+/-- An `Option` behind constant-time accessors. -/
 @[rust_type "subtle::CtOption"]
 abbrev subtle.CtOption (T : Type) : Type := Option T
 

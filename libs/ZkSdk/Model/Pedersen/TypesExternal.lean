@@ -1,9 +1,8 @@
 -- External-type bridge for the `Pedersen` target (hand-written; fills Aeneas's
 -- TypesExternal_Template).
 --
--- The curve, `subtle` and rng types are shared, in `Model/CommonTypesExternal.lean`. The
--- formatting type nothing under A1.1 reaches stays uninterpreted, as `opaque` rather than the
--- template's `axiom` (`Interface/` holds the development's axioms).
+-- Shared types (curve, `subtle`, rng): see `Model/CommonTypesExternal.lean`.
+-- Opaque (not `axiom`): formatting.
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
 open Aeneas Aeneas.Std Result

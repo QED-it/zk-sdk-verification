@@ -1,10 +1,9 @@
 -- External-function bridge for the `Pedersen` target (hand-written; fills Aeneas's
 -- FunsExternal template).
 --
--- The curve25519-dalek, `subtle` and pod bindings, `G` and `*H` included, are shared, in
--- `Model/CommonFunsExternal.lean`. Here: `multiscalar_mul`, whose `Borrow` clauses are this
--- target's types, and formatting and randomness, uninterpreted as `opaque` rather than the
--- template's `axiom`: `Interface/` holds the development's axioms.
+-- Shared bindings: see `Model/CommonFunsExternal.lean`.
+-- Here: `multiscalar_mul`.
+-- Opaque (not `axiom`): formatting and randomness.
 import ZkSdk.Model.Pedersen.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result

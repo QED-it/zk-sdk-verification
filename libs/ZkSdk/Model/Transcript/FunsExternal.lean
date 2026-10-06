@@ -1,9 +1,8 @@
 -- External-function bridge for the `Transcript` target (hand-written; fills Aeneas's
 -- FunsExternal template).
 --
--- The four merlin operations are bound to `ZkSdk.Interface.Transcript`. The curve25519-dalek
--- ones are shared, in `Model/CommonFunsExternal.lean`, except `is_identity`, generic over
--- this target's `ConstantTimeEq` and `Identity` types.
+-- Shared bindings: see `Model/CommonFunsExternal.lean`.
+-- Here: the four merlin operations, bound to `ZkSdk.Interface.Transcript`, and `is_identity`.
 import ZkSdk.Model.Transcript.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
