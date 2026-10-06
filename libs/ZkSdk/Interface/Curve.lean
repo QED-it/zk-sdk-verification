@@ -65,20 +65,29 @@ axiom G : Point
     only its existence. -/
 axiom H : Point
 
-/-- `G` has order ℓ: distinct scalars give distinct multiples. Not surjectivity - a point
-    need not be a multiple of `G`. Without this, A1.2 (binding) cannot be stated. -/
-axiom smulG_injective : Function.Injective (fun a : Scalar => a • G)
+/-- `G` is not the identity. Checkable by evaluating the generator, so this is a fact
+    about a constant rather than an assumption. -/
+axiom G_ne_zero : G ≠ 0
 
 /-- `H` is not the identity. Checkable by evaluating the generator, so this is a fact
     about a constant rather than an assumption. -/
 axiom H_ne_zero : H ≠ 0
 
-/-- Sanity check that the axioms above say something. -/
-theorem G_ne_zero : G ≠ 0 := by
-  intro h
-  have h1 : (1 : Scalar) • G = (0 : Scalar) • G := by rw [one_smul, zero_smul, h]
-  have h2 : (1 : Scalar) = 0 := smulG_injective h1
-  exact one_ne_zero h2
+/-- `G` has order ℓ: distinct scalars give distinct multiples. Not surjectivity - a point
+    need not be a multiple of `G`. Without this, A1.2 (binding) cannot be stated. From
+    `G_ne_zero`, as `Point` is a module over the field `Scalar`. -/
+theorem smulG_injective : Function.Injective (fun a : Scalar => a • G) := by
+  -- If `a • G = b • G` with `a ≠ b`, then `(a - b) • G = 0`. As `a ≠ b`, `a - b` has an
+  -- inverse, so `G = (a - b)⁻¹ • (a - b) • G = (a - b)⁻¹ • 0 = 0`,
+  -- contradicting `G_ne_zero`.
+  intro a b hab
+  by_contra hne
+  have h0 : (a - b) • G = 0 := by
+    rw [sub_smul, sub_eq_zero]
+    exact hab
+  have hG : G = 0 := by
+    rw [← inv_smul_smul₀ (sub_ne_zero.mpr hne) G, h0, smul_zero]
+  exact G_ne_zero hG
 
 /-- `IsIdentity::is_identity` for `RistrettoPoint`, as opposed to the byte comparison on
     `CompressedPoint` below. Every sigma `verify` ends by checking this on an
