@@ -51,7 +51,7 @@ theorem IsCommitment.add {c₁ c₂ : Point} {x₁ r₁ x₂ r₂ : Scalar}
     Two distinct openings of one commitment give `log_G H` explicitly.
     That this logarithm is hard to compute is a scope assumption,
     not a Lean axiom. -/
-theorem binding_reduction {c : Point} {x r x' r' : Scalar}
+theorem pedersen_binding_reduction {c : Point} {x r x' r' : Scalar}
     (h : IsCommitment c x r) (h' : IsCommitment c x' r') (hne : x ≠ x') :
     r ≠ r' ∧ H = ((x' - x) / (r - r')) • G := by
   -- `h` and `h'` open the same `c`: `x • G + r • H = x' • G + r' • H`.
