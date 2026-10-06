@@ -12,7 +12,7 @@ extracted code will be proven. In the Aeneas model of that source:
     `Add`), over the curve bindings in `Model/Pedersen/FunsExternal.lean`.
 
 The algebraic content - the additive homomorphism, half of A1.1 - is proven here, no `sorry`.
-A1.2, binding, is stated as a reduction: two openings of one commitment give `log_G H`.
+A1.2, binding, is proven as a reduction: opening one commitment to two values gives `log_G H`.
 -/
 import ZkSdk.Interface.Curve
 import Mathlib.Tactic.Abel
@@ -48,9 +48,7 @@ theorem IsCommitment.add {c₁ c₂ : Point} {x₁ r₁ x₂ r₂ : Scalar}
   exact commit_add x₁ r₁ x₂ r₂
 
 /-- A1.2, Pedersen binding reduces to discrete log between `G` and `H`.
-    Two distinct openings of one commitment give `log_G H` explicitly.
-    That this logarithm is hard to compute is a scope assumption,
-    not a Lean axiom. -/
+    Opening one commitment to two distinct values gives `log_G H` explicitly. -/
 theorem pedersen_binding_reduction {c : Point} {x r x' r' : Scalar}
     (h : IsCommitment c x r) (h' : IsCommitment c x' r') (hne : x ≠ x') :
     r ≠ r' ∧ H = ((x' - x) / (r - r')) • G := by
@@ -58,8 +56,8 @@ theorem pedersen_binding_reduction {c : Point} {x r x' r' : Scalar}
   have hc : x • G + r • H = x' • G + r' • H := by
     simp only [IsCommitment, commit] at h h'
     rw [← h, ← h']
-  -- Part 1, `r ≠ r'`: if `r = r'`, cancelling `r' • H` in `hc` leaves `x • G = x' • G`,
-  -- so `x = x'` by `smulG_injective`, contradicting `hne`.
+  -- Part 1, `r ≠ r'`: if `r = r'`, subtracting `r • H` from both sides of `hc` gives
+  -- `x • G = x' • G`, so `x = x'` by `smulG_injective`, contradicting `hne`.
   have hr : r ≠ r' := by
     intro hrr
     have hG : x • G = x' • G := by
@@ -68,7 +66,8 @@ theorem pedersen_binding_reduction {c : Point} {x r x' r' : Scalar}
     have hxx : x = x' := smulG_injective hG
     exact hne hxx
   -- Part 2, `H = ((x' - x) / (r - r')) • G`: rearranging `hc` gives
-  -- `(r - r') • H = (x' - x) • G`; divide both sides by `r - r'`, nonzero by part 1.
+  -- `(r - r') • H = (x' - x) • G`; apply `(r - r')⁻¹ •` to both sides, as `r - r' ≠ 0`
+  -- by part 1.
   have hH : (r - r') • H = (x' - x) • G := by
     rw [sub_smul, sub_smul, sub_eq_sub_iff_add_eq_add, add_comm]
     exact hc

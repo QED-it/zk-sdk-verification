@@ -73,9 +73,7 @@ axiom G_ne_zero : G ≠ 0
     about a constant rather than an assumption. -/
 axiom H_ne_zero : H ≠ 0
 
-/-- `G` has order ℓ: distinct scalars give distinct multiples. Not surjectivity - a point
-    need not be a multiple of `G`. Without this, A1.2 (binding) cannot be stated. From
-    `G_ne_zero`, as `Point` is a module over the field `Scalar`. -/
+/-- `G` has order ℓ: distinct scalars give distinct multiples. Used by A1.2 (binding). -/
 theorem smulG_injective : Function.Injective (fun a : Scalar => a • G) := by
   -- If `a • G = b • G` with `a ≠ b`, then `(a - b) • G = 0`. As `a ≠ b`, `a - b` has an
   -- inverse, so `G = (a - b)⁻¹ • (a - b) • G = (a - b)⁻¹ • 0 = 0`,
