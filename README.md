@@ -152,8 +152,8 @@ and can be re-run independently. Scope and target names are Lean module componen
 `ZkSdk.Model.Pedersen.Types`. `scripts/extract.py` enforces that and derives every path from
 the two names.
 
-Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`
-and `Bridge/` are committed. `Example` is the exception - its
+Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`,
+`Model/Common*` and `Bridge/` are committed. `Example` is the exception - its
 generated half is committed too, so CI can diff a fresh extraction against it.
 `lakefile.toml` declares one `lean_lib` per scope, at the repo root. A `Model/` fill
 (`FunsExternal.lean`) may import its target's generated `Types.lean`, so `lake build` needs an
