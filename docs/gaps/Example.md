@@ -68,6 +68,7 @@ applied to the source before Charon, so what they fix appears nowhere above.
 - `zk-elgamal-proof` (source of 1 target(s)): `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - `zk-elgamal-proof` (source of 1 target(s)): `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - `zk-elgamal-proof` (source of 1 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
+- `zk-elgamal-proof` (source of 1 target(s)): `transcript-dom-sep.patch` fixes the `*_domain_separator`s - merlin's `&'static [u8]` label: "The input arguments don't have the proper type"
 
 Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated Lean
 before it was scanned. `sorry`, axioms and verdicts are post-patch; Aeneas errors

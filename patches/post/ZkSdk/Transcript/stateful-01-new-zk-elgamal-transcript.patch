@@ -1,24 +1,24 @@
 Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript
-Error: "The pushed variables and their values do not have the same type" at the
-  stateful Merlin calls (Aeneas Translate.ml:298).
+Error: "The pushed variables and their values do not have the same type" while Aeneas
+  binds the `label: &'static [u8]` parameter (llbc/Contexts.ml:322, Translate.ml:298).
 Class: replay
 Observable change: none
-Ops: New(TRANSCRIPT_DOMAIN), Append("dom-sep", label), Return(updated transcript)
-Why not the other side: this is already a thin in-crate wrapper around opaque Merlin
-  state transitions. A Rust rewrite would need to reimplement Merlin or change the public
-  signature/state flow, both forbidden by extract-pre.
-Tests: scripts/check_post_patches.py (CI): the Lean literal encodes Ops. Built: Transcript
-  syncs as `partial`, so CI's `lake build` compiles the def and trait field; no sorryAx.
-  Rust test and refinement lemma: docs/m0.md Step 8.
+Ops: New(TRANSCRIPT_DOMAIN), AppendDomSep(label), Return(updated transcript)
+Why not the other side: the `'static` label is in the trait's public signature, and merlin
+  needs it in the body. A Rust rewrite would need to change that signature or reimplement
+  merlin, both forbidden by extract-pre.
+Tests: scripts/check_post_patches.py (CI): Ops has no byte literal to encode. Built:
+  Transcript syncs as `partial`, so CI's `lake build` compiles the def and trait field; no
+  sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
-Axioms: unchanged (opaque Transcript, Transcript.new, Transcript.append_message)
+Axioms: unchanged (opaque Transcript, Transcript.new, append_dom_sep)
 
 diff --git a/Funs.lean b/Funs.lean
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -161,6 +161,20 @@
-   merlin.transcript.Transcript.append_u64 self
-     (Array.to_slice (Array.make 1#usize [110#u8])) n
+@@ -214,13 +214,24 @@
+   let self1 ← transcript.append_dom_sep self s
+   transcript.append_u64_n self1 n
 
 +/-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript]:
 +    Source: 'zk-sdk/src/transcript.rs', lines 57:4-61:5
@@ -27,17 +27,12 @@ diff --git a/Funs.lean b/Funs.lean
 +  merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript
 +  (label : Slice Std.U8) : Result merlin.transcript.Transcript := do
 +  let transcript ← merlin.transcript.Transcript.new TRANSCRIPT_DOMAIN
-+  merlin.transcript.Transcript.append_message transcript
-+    (Array.to_slice
-+      (Array.make 7#usize [
-+        100#u8, 111#u8, 109#u8, 45#u8, 115#u8, 101#u8, 112#u8
-+        ]))
-+    label
++  -- `_root_`: the local `transcript` shadows the module `transcript`.
++  _root_.transcript.append_dom_sep transcript label
 +
  /-- Trait implementation: [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}]
      Source: 'zk-sdk/src/transcript.rs', lines 56:0-130:1 -/
  @[reducible]
-@@ -168,7 +183,8 @@
  def
    merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
    : transcript.TranscriptProtocol merlin.transcript.Transcript := {
