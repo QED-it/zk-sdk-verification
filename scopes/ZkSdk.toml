@@ -56,14 +56,8 @@ exclude_extra = ["crate::encryption::elgamal::_::from_seed",
                  "crate::encryption::elgamal::_::write_json",
                  "crate::encryption::elgamal::_::write_json_file",
                  "{impl solana_seed_derivable::SeedDerivable for _}",
-                 "{impl solana_signer::EncodableKey for _}",
-                 "{impl solana_signer::EncodableKeypair for _}",
-                 # The base64 text form, whose `Engine` impl Aeneas emits without `encode`'s
-                 # default body, so the model does not compile.
-                 "{impl core::fmt::Display for _}",
-                 # The two redacting `Debug`s (`&"[REDACTED]"`) crash Aeneas ("Unreachable").
-                 "{impl core::fmt::Debug for crate::encryption::elgamal::ElGamalKeypair}",
-                 "{impl core::fmt::Debug for crate::encryption::elgamal::ElGamalSecretKey}"]
+                 "{impl solana_signer::_}",
+                 "{impl core::fmt::_}"]
 proves = [
   { theorem = "A1.3", item = "ElGamalKeypair, ElGamalSecretKey" },
   { theorem = "A1.4", item = "ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log)" },

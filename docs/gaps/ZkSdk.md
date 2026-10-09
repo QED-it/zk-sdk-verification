@@ -416,7 +416,7 @@ not translate.
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreDefaultDefault.default`
   - needed by: `ElGamal`, `Pedersen`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreFmtDebug.fmt`
-  - needed by: `ElGamal`, `Pedersen`
+  - needed by: `Pedersen`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreOpsArithAddAssignRistrettoPoint.add_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity`
