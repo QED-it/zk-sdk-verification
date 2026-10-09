@@ -1,11 +1,13 @@
 -- External-type bridge shared by every target (hand-written; imported by each target's
 -- TypesExternal.lean).
 --
--- Here: the dalek and `subtle` types, as `ZkSdk.Interface.Curve`'s.
+-- Here: the dalek and `subtle` types, as `ZkSdk.Interface.Curve`'s, and merlin's `Transcript`, as
+-- `ZkSdk.Interface.Transcript`'s `State`.
 -- `abbrev`, not `def`: `simp` must see through them, or bridge proofs stall.
 -- Opaque (not `axiom`): `rand_core`'s error.
 import Aeneas
 import ZkSdk.Interface.Curve
+import ZkSdk.Interface.Transcript
 open Aeneas Aeneas.Std Result
 
 @[rust_type "curve25519_dalek::ristretto::RistrettoPoint"]
@@ -26,3 +28,6 @@ abbrev subtle.Choice : Type := Bool
 abbrev subtle.CtOption (T : Type) : Type := Option T
 
 opaque rand_core.error.Error : Type
+
+@[rust_type "merlin::transcript::Transcript"]
+abbrev merlin.transcript.Transcript : Type := ZkSdk.Transcript.State
