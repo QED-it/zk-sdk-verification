@@ -8,9 +8,10 @@ A private `hkdf_sha512_expand(salt, ikm, info, okm)` is that function: Extract t
 with Expand's error channel. Both call sites use it with the same salt and ikm, so Extract
 runs once per expand instead of once; it is deterministic, so the bytes and the `map_err`
 paths are unchanged. Opaque in the scope; the Derivation fill binds it to `ZkSdk.Kdf.hkdf`.
-Tests: test_hkdf_sha512_expand_matches_hkdf (against a direct `Hkdf` expand),
-test_hkdf_sha512_expand_rejects_overlong_output; mutation: salt dropped -> the first fails,
-with upstream's known-vector tests; expand error discarded -> the second fails.
+Tests: test_hkdf_sha512_expand_matches_successive_expands (against one `Hkdf` expanded
+twice, as unpatched), test_hkdf_sha512_expand_rejects_overlong_output; mutation: salt
+dropped -> the first fails, with upstream's known-vector tests; expand error discarded ->
+the second fails.
 
 --- a/zk-sdk/src/encryption/derivation.rs
 +++ b/zk-sdk/src/encryption/derivation.rs
@@ -51,21 +52,27 @@ with upstream's known-vector tests; expand error discarded -> the second fails.
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
      let elgamal_secret = ElGamalSecretKey::from(Scalar::from_bytes_mod_order_wide(&elgamal_wide));
  
-@@ -321,4 +331,22 @@
+@@ -321,4 +331,28 @@
          let null_signer = NullSigner::new(&solana_address::Address::default());
          assert!(derive_confidential_keys(&null_signer, &[0x11u8; 32]).is_err());
      }
 +
 +    #[test]
-+    fn test_hkdf_sha512_expand_matches_hkdf() {
++    fn test_hkdf_sha512_expand_matches_successive_expands() {
 +        let ikm = [0x22u8; 32];
-+        let mut expected = [0u8; 64];
-+        Hkdf::<Sha512>::new(Some(HKDF_SALT), &ikm)
-+            .expand(ELGAMAL_HKDF_INFO, &mut expected)
-+            .unwrap();
-+        let mut got = [0u8; 64];
-+        hkdf_sha512_expand(HKDF_SALT, &ikm, ELGAMAL_HKDF_INFO, &mut got).unwrap();
-+        assert_eq!(got, expected);
++        // The unpatched code: one `Hkdf`, expanded twice in a row.
++        let hkdf = Hkdf::<Sha512>::new(Some(HKDF_SALT), &ikm);
++        let mut ae_expected = [0u8; AE_KEY_LEN];
++        hkdf.expand(AE_HKDF_INFO, &mut ae_expected).unwrap();
++        let mut elgamal_expected = [0u8; 64];
++        hkdf.expand(ELGAMAL_HKDF_INFO, &mut elgamal_expected).unwrap();
++
++        let mut ae = [0u8; AE_KEY_LEN];
++        hkdf_sha512_expand(HKDF_SALT, &ikm, AE_HKDF_INFO, &mut ae).unwrap();
++        let mut elgamal = [0u8; 64];
++        hkdf_sha512_expand(HKDF_SALT, &ikm, ELGAMAL_HKDF_INFO, &mut elgamal).unwrap();
++        assert_eq!(ae, ae_expected);
++        assert_eq!(elgamal, elgamal_expected);
 +    }
 +
 +    #[test]
