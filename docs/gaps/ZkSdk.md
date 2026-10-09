@@ -17,15 +17,15 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | `Pedersen` | 4 | 0 | 0 | 1 | 0 | 0 | 50 | partial |
 | `ElGamal` | 4 | 0 | 0 | 0 | 0 | 0 | 56 | clean |
 | `Derivation` | 4 | 0 | 0 | 0 | 0 | 0 | 29 | clean |
-| `Transcript` | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
-| `CiphertextCiphertextEquality` | 0 | 0 | 0 | 8 | 8 | 0 | 0 | no-lean |
-| `CiphertextCommitmentEquality` | 0 | 0 | 0 | 8 | 8 | 0 | 0 | no-lean |
-| `PercentageWithCap` | 0 | 0 | 0 | 9 | 9 | 0 | 0 | no-lean |
-| `PubkeyValidity` | 4 | 5 | 0 | 8 | 8 | 0 | 58 | stub |
-| `ZeroCiphertext` | 4 | 5 | 0 | 9 | 9 | 0 | 54 | stub |
-| `BatchedGroupedValidity` | 0 | 0 | 0 | 15 | 15 | 0 | 0 | no-lean |
-| `GroupedValidity` | 0 | 0 | 0 | 10 | 10 | 0 | 0 | no-lean |
-| `RangeProof` | 4 | 4 | 0 | 13 | 10 | 0 | 198 | stub |
+| `Transcript` | 4 | 0 | 0 | 9 | 0 | 9 | 10 | partial |
+| `CiphertextCiphertextEquality` | 0 | 0 | 0 | 4 | 4 | 0 | 0 | no-lean |
+| `CiphertextCommitmentEquality` | 0 | 0 | 0 | 4 | 4 | 0 | 0 | no-lean |
+| `PercentageWithCap` | 0 | 0 | 0 | 5 | 5 | 0 | 0 | no-lean |
+| `PubkeyValidity` | 4 | 5 | 0 | 5 | 5 | 0 | 57 | stub |
+| `ZeroCiphertext` | 4 | 5 | 0 | 5 | 5 | 0 | 54 | stub |
+| `BatchedGroupedValidity` | 0 | 0 | 0 | 11 | 11 | 0 | 0 | no-lean |
+| `GroupedValidity` | 0 | 0 | 0 | 6 | 6 | 0 | 0 | no-lean |
+| `RangeProof` | 4 | 4 | 0 | 9 | 6 | 0 | 198 | stub |
 
 **Hard blockers: `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
@@ -74,11 +74,6 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - patched by `percentage-with-cap-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
 - patched by `pubkey-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
 - patched by `range-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
-- patched by `stateful-01-new-zk-elgamal-transcript.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
-- patched by `stateful-02-append-scalar.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- patched by `stateful-03-append-point.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- patched by `stateful-04-validate-and-append-point.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
-- patched by `stateful-05-challenge-scalar.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - patched by `zero-ciphertext-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
 ### `CiphertextCiphertextEquality`
@@ -86,22 +81,14 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::{solana_zk_sdk::sigma_proofs::ciphertext_ciphertext_equality::CiphertextCiphertextEqualityProof}::verify`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `CiphertextCommitmentEquality`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::{solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::CiphertextCommitmentEqualityProof}::verify`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PercentageWithCap`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
@@ -109,21 +96,14 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::percentage_with_cap::{solana_zk_sdk::sigma_proofs::percentage_with_cap::PercentageWithCapProof}::verify`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `PubkeyValidity`
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::verify`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 - 5 `sorry` in generated Lean - grep `PubkeyValidity/`
 
 ### `ZeroCiphertext`
@@ -131,10 +111,6 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::verify`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 - 5 `sorry` in generated Lean - grep `ZeroCiphertext/`
 
@@ -149,12 +125,8 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{impl core::ops::function::FnOnce<(&'_ [u8],), core::option::Option<&'_ [u8]>> for solana_zk_sdk::sigma_proofs::canonical_scalar_from_optional_slice::{closure}}::call_once`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::verify_direct`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::verify_direct`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `GroupedValidity`
 - Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") - raised at Aeneas__TypesUtils.ty_regions.add_region`
@@ -163,23 +135,15 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_2::GroupedCiphertext2HandlesValidityProof}::verify_direct`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::hash_context_into_transcript`
 - dropped: `solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::grouped_ciphertext_validity::handles_3::GroupedCiphertext3HandlesValidityProof}::verify_direct`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 
 ### `RangeProof`
 - dropped: `solana_zk_sdk::range_proof::inner_product::{solana_zk_sdk::range_proof::inner_product::InnerProductProof}::new`
 - dropped: `solana_zk_sdk::range_proof::inner_product::{solana_zk_sdk::range_proof::inner_product::InnerProductProof}::verification_scalars`
 - dropped: `solana_zk_sdk::range_proof::range::{solana_zk_sdk::range_proof::range::RangeProof}::new`
 - dropped: `solana_zk_sdk::range_proof::range::{solana_zk_sdk::range_proof::range::RangeProof}::verify`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
-- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 - 4 `sorry` in generated Lean - grep `RangeProof/`
 
 ## 4. Charon errors
@@ -191,9 +155,7 @@ _None._
 | Count | Targets | Kind |
 | ---: | ---: | --- |
 | 45 | 9 | The input arguments don't have the proper type |
-| 36 | 9 | The pushed variables and their values do not have the same type |
 | 7 | 7 | Can't end abstraction 5 as it is set as non-endable |
-| 5 | 1 | Could not lookup the translated function |
 | 2 | 1 | Early returns inside of loops are not supported yet |
 | 2 | 1 | Ignoring the body of '...' because of previous error |
 | 1 | 1 | Could not match the contexts |
@@ -203,17 +165,17 @@ _None._
 Per target:
 
 - `Pedersen` (1): 1 Unreachable
-- `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
-- `CiphertextCiphertextEquality` (8): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
-- `CiphertextCommitmentEquality` (8): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
-- `PercentageWithCap` (9): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 1 Can't end abstraction 5 as it is set as non-endable
-- `PubkeyValidity` (8): 4 The input arguments don't have the proper type; 3 The pushed variables and their values do not have the same type; 1 Can't end abstraction 5 as it is set as non-endable
-- `ZeroCiphertext` (9): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 1 Can't end abstraction 5 as it is set as non-endable
-- `BatchedGroupedValidity` (15): 10 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 1 Can't end abstraction 5 as it is set as non-endable
-- `GroupedValidity` (10): 5 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 1 Can't end abstraction 5 as it is set as non-endable
-- `RangeProof` (13): 4 The pushed variables and their values do not have the same type; 3 The input arguments don't have the proper type; 2 Early returns inside of loops are not supported yet; ...
+- `Transcript` (9): 9 The input arguments don't have the proper type
+- `CiphertextCiphertextEquality` (4): 3 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
+- `CiphertextCommitmentEquality` (4): 3 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
+- `PercentageWithCap` (5): 4 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
+- `PubkeyValidity` (5): 4 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
+- `ZeroCiphertext` (5): 4 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
+- `BatchedGroupedValidity` (11): 10 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
+- `GroupedValidity` (6): 5 The input arguments don't have the proper type; 1 Can't end abstraction 5 as it is set as non-endable
+- `RangeProof` (9): 3 The input arguments don't have the proper type; 2 Early returns inside of loops are not supported yet; 2 Ignoring the body of '...' because of previous error; ...
 
-**Total: 100 error(s).**
+**Total: 59 error(s).**
 
 ## 6. Trusted surface
 
@@ -382,12 +344,8 @@ not translate.
   - needed by: `ElGamal`, `Pedersen`, `PubkeyValidity`, `Transcript`, `ZeroCiphertext`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone`
   - needed by: `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
-- `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity`
-  - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq`
-  - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.as_bytes`
-  - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+  - needed by: `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.decompress`
   - needed by: `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.from_slice`
@@ -467,9 +425,9 @@ not translate.
 - `axiom curve25519_dalek.scalar.Scalar.ZERO`
   - needed by: `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.as_bytes`
-  - needed by: `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+  - needed by: `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide`
-  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+  - needed by: `Derivation`
 - `axiom curve25519_dalek.scalar.Scalar.from_canonical_bytes`
   - needed by: `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom curve25519_dalek.scalar.Scalar.invert`
@@ -479,7 +437,7 @@ not translate.
 - `axiom curve25519_dalek.scalar.Scalar.to_bytes`
   - needed by: `ElGamal`, `Pedersen`
 - `axiom curve25519_dalek.traits.IsIdentity.Blanket.is_identity`
-  - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+  - needed by: `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default`
   - needed by: `PubkeyValidity`
 - `axiom digest.core_api.wrapper.CoreWrapper`
@@ -518,14 +476,20 @@ not translate.
   - needed by: `RangeProof`
 - `axiom merlin.transcript.Transcript`
   - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `axiom merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_point`
+  - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `axiom merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_scalar`
+  - needed by: `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `axiom merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.challenge_scalar`
+  - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `axiom merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript`
+  - needed by: `Transcript`
+- `axiom merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point`
+  - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `axiom merlin.transcript.Transcript.append_message`
   - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `axiom merlin.transcript.Transcript.append_u64`
   - needed by: `RangeProof`, `Transcript`
-- `axiom merlin.transcript.Transcript.challenge_bytes`
-  - needed by: `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `axiom merlin.transcript.Transcript.new`
-  - needed by: `Transcript`
 - `axiom rand_core.CryptoRngCore.Blanket.as_rngcore`
   - needed by: `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom rand_core.error.Error`
@@ -593,7 +557,7 @@ not translate.
 - `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_U64_LEN`
   - needed by: `RangeProof`
 - `axiom subtle.Choice`
-  - needed by: `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+  - needed by: `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `axiom subtle.Choice.Insts.CoreConvertFromU8.from`
   - needed by: `RangeProof`
 - `axiom subtle.Choice.unwrap_u8`
@@ -749,7 +713,7 @@ not translate.
 - `axiom zeroize.Zeroizing.new`
   - needed by: `Derivation`, `ElGamal`
 
-**Total: 263 external item(s).**
+**Total: 264 external item(s).**
 
 ## 7. Patches
 
@@ -775,10 +739,5 @@ and dropped functions are pre-patch, patched ones marked in section 3.
 - `Transcript`: `percentage-with-cap-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
 - `Transcript`: `pubkey-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
 - `Transcript`: `range-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
-- `Transcript`: `stateful-01-new-zk-elgamal-transcript.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
-- `Transcript`: `stateful-02-append-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- `Transcript`: `stateful-03-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- `Transcript`: `stateful-04-validate-and-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
-- `Transcript`: `stateful-05-challenge-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - `Transcript`: `zero-ciphertext-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
