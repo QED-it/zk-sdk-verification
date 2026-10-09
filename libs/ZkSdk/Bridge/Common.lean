@@ -24,6 +24,21 @@ def u8 (b : UInt8) : Std.U8 := ⟨ BitVec.ofNat _ b.toNat ⟩
 def arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) : Array Std.U8 n :=
   Array.from (b.map u8) (by simpa using h)
 
+/-- `u8` then `bytesOf` is the identity: a spec byte string survives the round trip. -/
+@[simp] theorem bytesOf_map_u8 (b : ZkSdk.Bytes) : bytesOf (b.map u8) = b := by
+  rw [bytesOf, List.map_map]
+  conv_rhs => rw [← List.map_id b]
+  congr 1
+  funext x
+  simp only [Function.comp_apply, u8, id]
+  apply UInt8.toNat_inj.mp
+  simp [UScalar.val]
+
+/-- An `arrayOf` literal reads back as the spec bytes it was built from. -/
+@[simp] theorem bytesOf_arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) :
+    bytesOf (arrayOf b h).val = b := by
+  simp [arrayOf]
+
 /-- Scalar -> its canonical encoding as an Aeneas array (`Scalar::as_bytes`). -/
 def scalarArray (s : ZkSdk.Curve.Scalar) : Array Std.U8 32#usize :=
   arrayOf (ZkSdk.Curve.scalarBytes s) (by simp [ZkSdk.Curve.scalarBytes_length])
