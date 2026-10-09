@@ -69,13 +69,14 @@ crate = "zk-sdk"
 name = "Derivation"
 status = "extracting"
 start_from = ["crate::encryption::derivation"]
-# derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target.
-# It is excluded by scope (unreachable from any verify call graph), so seal it as an
-# opaque boundary - the same treatment discrete_log gets under ElGamal. The HKDF helper
-# (patches/pre/zk-elgamal-proof/derivation-hkdf.patch) is opaque too: the fill binds it to
-# `Interface/Kdf.lean`'s `hkdf`, which is the point of naming it.
-opaque_extra = ["crate::encryption::auth_encryption::_",
-                "crate::encryption::derivation::hkdf_sha512_expand"]
+opaque_extra = [
+  # derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target. It is
+  # out of scope (unreachable from any verify call graph), so seal it as an opaque boundary -
+  # the same treatment discrete_log gets under ElGamal.
+  "crate::encryption::auth_encryption::_",
+  # bound by the fill to Interface/Kdf.lean's `hkdf` (pre-patch derivation-hkdf.patch)
+  "crate::encryption::derivation::hkdf_sha512_expand",
+]
 # The `Signer` adapter: a `&dyn Signer` and `Box<dyn Error>`, which Aeneas cannot translate.
 # A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`,
 # and `confidential_derivation_message`, the message it signs.
