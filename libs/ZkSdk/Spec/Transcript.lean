@@ -4,13 +4,15 @@
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
 here is assumed.
 
-A1.7 is the theorem marked below. A1.6 ("the challenge is a function of the
-absorbed sequence") is definitional in the interface, where `State` is the history, so its
-content is per-verifier: which sequence each absorbs, kept apart by the separators below
-(DS1-DS3). Instruction-level domain strings live in the program crate (DS2), not here.
+A1.7 and A1.8's arithmetic half are the theorems marked below; both are lifted to the extracted
+code in `Bridge/Transcript.lean`. A1.6 ("the challenge is a function of the absorbed
+sequence") is definitional in the interface, where `State` is the history, so its content is
+per-verifier: which sequence each absorbs, kept apart by the separators below (DS1-DS3).
+Instruction-level domain strings live in the program crate (DS2), not here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
+import Mathlib.Data.Int.CardIntervalMod
 
 /- Everything downstream of the `challengeOf` axiom is noncomputable. -/
 noncomputable section
@@ -131,5 +133,24 @@ theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
     validateAndAppendPoint t l p =
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
+
+/-- A1.8, the arithmetic half: wide reduction is near-uniform. Of the `2^512` values a
+    `wideLen`-byte string reads as (`leNat`), each residue mod `ℓ` is hit `2^512 / ℓ` or
+    `2^512 / ℓ + 1` times, so a uniform squeeze gives each scalar probability within
+    `ℓ / 2^512` (about `2^-259`) of another's. The squeeze-then-reduce half is
+    `Bridge/Transcript.lean`'s `challenge_scalar_eq`. -/
+theorem wide_reduction_count (v : Nat) :
+    (2 ^ (8 * Curve.wideLen)).count (· ≡ v [MOD Curve.ell]) =
+        2 ^ (8 * Curve.wideLen) / Curve.ell ∨
+      (2 ^ (8 * Curve.wideLen)).count (· ≡ v [MOD Curve.ell]) =
+        2 ^ (8 * Curve.wideLen) / Curve.ell + 1 := by
+  rw [Nat.count_modEq_card _ Curve.ell_prime.pos]
+  split_ifs <;> simp
+
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.Transcript.wide_reduction_count' depends on axioms: [propext, Classical.choice, Quot.sound, Curve.ell_prime]
+-/
+#guard_msgs in #print axioms ZkSdk.Transcript.wide_reduction_count
 
 end ZkSdk.Transcript
