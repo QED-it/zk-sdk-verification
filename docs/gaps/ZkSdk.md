@@ -15,7 +15,7 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | Target | Lean | sorry | Charon err | Aeneas err | No model | Patched | Axioms | Verdict |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `Pedersen` | 4 | 0 | 0 | 1 | 0 | 0 | 50 | partial |
-| `ElGamal` | 4 | 0 | 0 | 0 | 0 | 1 | 57 | clean |
+| `ElGamal` | 4 | 0 | 0 | 0 | 0 | 0 | 56 | clean |
 | `Derivation` | 4 | 2 | 0 | 4 | 2 | 0 | 132 | stub |
 | `Transcript` | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
 | `CiphertextCiphertextEquality` | 0 | 0 | 0 | 8 | 8 | 0 | 0 | no-lean |
@@ -64,9 +64,6 @@ here, so cross-reference section 3.
 
 Aeneas dropped these functions, emitted them with a `sorry` body, or died.
 Post-patched ones (section 7) are marked `patched` and not counted.
-
-### `ElGamal`
-- patched by `serde-anon-const.patch`: `solana_zk_sdk::encryption::elgamal::_#1`
 
 ### `Derivation`
 - dropped: `alloc::boxed::convert::{impl core::convert::From<E> for alloc::boxed::Box<(dyn core::error::Error + 'a)>}::from`
@@ -835,7 +832,6 @@ Post-extraction (`patches/post/<scope>/<target>/`) are applied to the generated 
 before it was scanned. `sorry`, axioms and verdicts are post-patch; Aeneas errors
 and dropped functions are pre-patch, patched ones marked in section 3.
 
-- `ElGamal`: `serde-anon-const.patch` patches `solana_zk_sdk::encryption::elgamal::_#1`
 - `Transcript`: `batched-grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
 - `Transcript`: `ciphertext-ciphertext-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
 - `Transcript`: `ciphertext-commitment-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
