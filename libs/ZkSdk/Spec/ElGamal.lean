@@ -22,6 +22,21 @@ def IsKeypair (P : Point) (s : Scalar) : Prop := s ≠ 0 ∧ s • P = H
 
 /-- A1.3: a nonzero secret yields a well-formed keypair. -/
 theorem isKeypair_pubkeyOf {s : Scalar} (hs : s ≠ 0) : IsKeypair (pubkeyOf s) s := by
-  sorry
+  -- `s • P = s • (s⁻¹ • H) = (s * s⁻¹) • H = 1 • H = H`.
+  refine ⟨hs, ?_⟩
+  rw [pubkeyOf, smul_smul, mul_inv_cancel₀ hs, one_smul]
+
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.ElGamal.isKeypair_pubkeyOf' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.isKeypair_pubkeyOf
 
 end ZkSdk.ElGamal
