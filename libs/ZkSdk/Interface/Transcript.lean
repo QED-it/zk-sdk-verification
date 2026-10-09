@@ -4,10 +4,9 @@ wrappers, separators and A1.6-A1.8 are `Spec/Transcript.lean`; the HKDF half of 
 interface is `Interface/Kdf.lean`.
 
 The state is the event history, `State := List Item`. Absorbing appends; the one axiom
-`challengeOf` maps a history and a label to the squeezed bytes. This models merlin's STROBE
-state, whose framing is injective on the absorbed sequence; the differential harness tests
-it against the Rust. Collision resistance of the sponge is a scope assumption (Fiat-Shamir),
-not a Lean axiom.
+`challengeOf` maps a history, label and length to the squeezed bytes. This models merlin's STROBE
+state, whose framing is injective on the absorbed sequence. Collision resistance of the
+sponge is a scope assumption (Fiat-Shamir), not a Lean axiom.
 
 Deferred: a byte-level realization of `challengeOf`.
 -/
@@ -23,12 +22,12 @@ abbrev Label := Bytes
 
 /-- One transcript event. `init` is merlin's `Strobe128` protocol string. `challenge` is
     recorded because `challenge_bytes` mutates the state, so later absorptions depend on
-    earlier squeezes (the range proof squeezes `y, z, x, w, u`). `append_u64` is `msg` of
-    the 8-byte LE encoding, not a constructor. -/
+    earlier squeezes (the range proof squeezes `y, z, x, w, u`); merlin absorbs its length
+    too. `append_u64` is `msg` of the 8-byte LE encoding, not a constructor. -/
 inductive Item
   | init (protocol : Bytes)
   | msg (label : Label) (bytes : Bytes)
-  | challenge (label : Label)
+  | challenge (label : Label) (len : Nat)
   deriving DecidableEq
 
 /-- The transcript state: its event history. -/
@@ -51,11 +50,11 @@ def absorb (t : State) (label : Label) (bytes : Bytes) : State := t ++ [.msg lab
 /-- `Transcript::append_u64`: `append_message` of the 8-byte LE encoding. -/
 def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (le8 n)
 
-/-- The one axiom: the bytes merlin squeezes from a history and a label. -/
-axiom challengeOf : State → Label → Bytes
+/-- The one axiom: the `len` bytes merlin squeezes from a history and a label. -/
+axiom challengeOf : State → Label → (len : Nat) → {b : Bytes // b.length = len}
 
 /-- `Transcript::challenge_bytes`: the squeezed bytes and the advanced state. -/
-def squeeze (t : State) (label : Label) : State × Bytes :=
-  (t ++ [.challenge label], challengeOf t label)
+def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
+  (t ++ [.challenge label len], (challengeOf t label len).1)
 
 end ZkSdk.Transcript

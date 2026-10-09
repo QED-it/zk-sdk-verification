@@ -41,7 +41,7 @@ def validateAndAppendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) :
 
 /-- `challenge_scalar` (A1.8): squeeze 64 bytes, reduce wide. -/
 def challengeScalar (t : State) (l : Label) : State × Curve.Scalar :=
-  let (t', b) := squeeze t l
+  let (t', b) := squeeze t l Curve.wideLen
   (t', Curve.ofBytesWide b)
 
 /-! ### Domain separators (`TranscriptProtocol` `*_domain_separator`)

@@ -1,5 +1,5 @@
 /-
-`Spec/Pedersen.lean` - Pedersen commitments (A1.1, A1.2). Target: `Pedersen`
+`Spec/Pedersen.lean` - Pedersen commitments (A1.1). Target: `Pedersen`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/pedersen.rs`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
@@ -8,9 +8,9 @@ extracted code will be proven. In the Aeneas model of that source:
   * `PedersenCommitment := RistrettoPoint` (here `ZkSdk.Curve.Point`);
   * `PedersenOpening := Scalar` (here `ZkSdk.Curve.Scalar`);
   * `Pedersen::with` translates to `multiscalar_mul [x, r] [G, *H]`. The refinement
-    `with x r = commit x r` is `Bridge/Pedersen.lean`'s `with_eq_commit`, over the curve
-    bindings: `G` and `*H` in `Model/CommonFunsExternal.lean`, `multiscalar_mul` in
-    `Model/Pedersen/FunsExternal.lean`.
+    `with x r = commit x r` is `Bridge/Pedersen.lean`'s `with_eq_commit` (and `with_add` for
+    `Add`), over the curve bindings: `G` and `*H` in `Model/CommonFunsExternal.lean`,
+    `multiscalar_mul` in `Model/Pedersen/FunsExternal.lean`.
 
 The algebraic content - the additive homomorphism, half of A1.1 - is proven here, no `sorry`.
 -/
@@ -27,7 +27,7 @@ noncomputable def commit (x r : Scalar) : Point := x • G + r • H
 /-- A1.1, the acceptance predicate: `c` commits to value `x` with opening `r`. -/
 def IsCommitment (c : Point) (x r : Scalar) : Prop := c = commit x r
 
-/-- A1.1, correctness: `commit` produces exactly `x·G + r·H`. Definitional. -/
+/-- Definitional restatement of `commit`. -/
 theorem commit_eq (x r : Scalar) : commit x r = x • G + r • H := rfl
 
 /-- A1.1, additive homomorphism: the commitment to a sum, under the summed openings, is

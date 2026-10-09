@@ -442,11 +442,9 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
             "-print-error-diagnostics",
         ]
 
-        # Debugging aid: an ordered log. It stops at the first crash, hiding later errors.
+        # Debugging aids, documented in --help.
         if env.get("AENEAS_SEQUENTIAL") == "1":
             aeneas_cmd.append("-sequential")
-
-        # Debugging aid: AENEAS_LOG=Translate or AENEAS_LOG=Translate,Interp
         if env.get("AENEAS_LOG"):
             aeneas_cmd += ["-log", env["AENEAS_LOG"]]
 
@@ -514,7 +512,13 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(
         description="Run Charon + Aeneas over the targets in one "
-        f"{SCOPE_DIR}/ scope file."
+        f"{SCOPE_DIR}/ scope file.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="debugging (environment variables):\n"
+        "  AENEAS_SEQUENTIAL=1   run Aeneas with -sequential: an ordered log, but it\n"
+        "                        stops at the first crash, hiding later errors\n"
+        "  AENEAS_LOG=L1,L2      run Aeneas with -log L1,L2: trace loggers, no spaces\n"
+        "                        (e.g. Translate,Interp)",
     )
     ap.add_argument(
         "out_dir",
