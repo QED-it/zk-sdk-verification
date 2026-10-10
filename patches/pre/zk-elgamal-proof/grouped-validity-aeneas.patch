@@ -57,11 +57,222 @@ Upstreamable: the Pedersen, fixed-array/multiscalar, explicit error-flow, and
 deserialization rewrites are semantics-preserving compatibility changes; the Merlin
 wrappers are extraction-specific compatibility code.
 
+diff --git a/zk-sdk/src/aeneas_merlin.rs b/zk-sdk/src/aeneas_merlin.rs
+new file mode 100644
+index 0000000..b731dcb
+--- /dev/null
++++ b/zk-sdk/src/aeneas_merlin.rs
+@@ -0,0 +1,115 @@
++//! Opaque Aeneas boundary to Merlin's `&'static [u8]` label API.
++//!
++//! Merlin 3.0.0 takes its labels as `&'static [u8]`, which Aeneas cannot match at a call
++//! site, so the sdk calls Merlin through these three wrappers instead. Each is opaque to
++//! Aeneas: that it is the Merlin operation it wraps is a proof obligation, pinned on the
++//! Rust side by the tests below.
++//!
++//! Not in `crate::transcript`: Lean names an item by its module path, and the callers'
++//! `transcript` parameter would shadow any `transcript.*` name in the generated Lean.
++use merlin::Transcript;
++
++/// `Transcript::append_message`, with a non-`'static` label.
++#[inline]
++pub(crate) fn append_message(transcript: &mut Transcript, label: &[u8], message: &[u8]) {
++    // SAFETY: the pinned Merlin 3.0.0 implementation consumes `label` during
++    // this call and does not retain the reference afterwards.
++    let label: &'static [u8] = unsafe { core::mem::transmute(label) };
++    transcript.append_message(label, message);
++}
++
++/// `Transcript::challenge_bytes`, with a non-`'static` label.
++#[inline]
++pub(crate) fn challenge_bytes(transcript: &mut Transcript, label: &[u8], dest: &mut [u8]) {
++    // SAFETY: the pinned Merlin 3.0.0 implementation consumes `label` during
++    // this call and does not retain the reference afterwards.
++    let label: &'static [u8] = unsafe { core::mem::transmute(label) };
++    transcript.challenge_bytes(label, dest);
++}
++
++/// `Transcript::append_u64`, with a non-`'static` label.
++#[inline]
++pub(crate) fn append_u64(transcript: &mut Transcript, label: &[u8], value: u64) {
++    // SAFETY: the pinned Merlin 3.0.0 implementation consumes `label`
++    // during this call and does not retain the reference afterwards.
++    let label: &'static [u8] = unsafe { core::mem::transmute(label) };
++    transcript.append_u64(label, value);
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Observe a transcript through Merlin's public challenge interface.
++    ///
++    /// The observation label is genuinely static, so this function itself
++    /// does not exercise any wrapper.
++    fn transcript_observation(transcript: &mut Transcript) -> [u8; 32] {
++        let mut out = [0u8; 32];
++        transcript.challenge_bytes(b"test-observation", &mut out);
++        out
++    }
++
++    #[test]
++    fn test_append_message_matches_direct() {
++        static TRANSCRIPT_LABEL: &[u8] = b"test-transcript";
++        static DIRECT_LABEL: &[u8] = b"test-message";
++        let message = b"hello from the transcript";
++
++        let mut direct = Transcript::new(TRANSCRIPT_LABEL);
++        direct.append_message(DIRECT_LABEL, message);
++
++        let mut through_wrapper = Transcript::new(TRANSCRIPT_LABEL);
++
++        // Deliberately caller-owned rather than a byte-string literal. This
++        // exercises the reason the wrapper exists: its input is only `&[u8]`.
++        let owned_label = Vec::from(DIRECT_LABEL);
++        append_message(&mut through_wrapper, &owned_label, message);
++
++        assert_eq!(
++            transcript_observation(&mut through_wrapper),
++            transcript_observation(&mut direct),
++        );
++    }
++
++    #[test]
++    fn test_challenge_bytes_matches_direct() {
++        static TRANSCRIPT_LABEL: &[u8] = b"test-transcript";
++        static MESSAGE_LABEL: &[u8] = b"test-message";
++        static DIRECT_CHALLENGE_LABEL: &[u8] = b"test-challenge";
++
++        let mut direct = Transcript::new(TRANSCRIPT_LABEL);
++        let mut through_wrapper = Transcript::new(TRANSCRIPT_LABEL);
++
++        direct.append_message(MESSAGE_LABEL, b"same transcript state");
++        through_wrapper.append_message(MESSAGE_LABEL, b"same transcript state");
++
++        let mut direct_bytes = [0u8; 64];
++        direct.challenge_bytes(DIRECT_CHALLENGE_LABEL, &mut direct_bytes);
++
++        // Again caller-owned, so the test uses a genuinely non-`'static` label.
++        let owned_label = Vec::from(DIRECT_CHALLENGE_LABEL);
++        let mut wrapper_bytes = [0u8; 64];
++        challenge_bytes(&mut through_wrapper, &owned_label, &mut wrapper_bytes);
++
++        assert_eq!(wrapper_bytes, direct_bytes);
++    }
++
++    #[test]
++    fn test_append_u64_matches_direct() {
++        static TRANSCRIPT_LABEL: &[u8] = b"test-transcript";
++        static DIRECT_LABEL: &[u8] = b"test-u64";
++
++        let mut direct = Transcript::new(TRANSCRIPT_LABEL);
++        direct.append_u64(DIRECT_LABEL, 42);
++
++        let mut through_wrapper = Transcript::new(TRANSCRIPT_LABEL);
++        let owned_label = Vec::from(DIRECT_LABEL);
++        append_u64(&mut through_wrapper, &owned_label, 42);
++
++        assert_eq!(
++            transcript_observation(&mut through_wrapper),
++            transcript_observation(&mut direct),
++        );
++    }
++}
+\ No newline at end of file
+diff --git a/zk-sdk/src/encryption/grouped_elgamal.rs b/zk-sdk/src/encryption/grouped_elgamal.rs
+index ea9c491..75150b5 100644
+--- a/zk-sdk/src/encryption/grouped_elgamal.rs
++++ b/zk-sdk/src/encryption/grouped_elgamal.rs
+@@ -164,7 +164,9 @@ impl<const N: usize> GroupedElGamalCiphertext<N> {
+             .unwrap()
+     }
+ 
+-    pub fn to_bytes(&self) -> Vec<u8> {
++    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    #[cfg(test)]
++    fn to_bytes_original(&self) -> Vec<u8> {
+         let mut buf = Vec::with_capacity(Self::expected_byte_length());
+         buf.extend_from_slice(&self.commitment.to_bytes());
+         self.handles
+@@ -173,6 +175,20 @@ impl<const N: usize> GroupedElGamalCiphertext<N> {
+         buf
+     }
+ 
++    pub fn to_bytes(&self) -> Vec<u8> {
++        let mut buf = Vec::with_capacity(Self::expected_byte_length());
++        buf.extend_from_slice(&self.commitment.to_bytes());
++        // Aeneas: an index loop, not `iter().for_each(|h| buf.extend..)` - its model of
++        // `for_each` drops the closure's captured `buf`. Same bytes, same order; tested
++        // against the original in `test_to_bytes_rewrite_matches_original`.
++        let mut i = 0;
++        while i < N {
++            buf.extend_from_slice(&self.handles[i].to_bytes());
++            i += 1;
++        }
++        buf
++    }
++
+     pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
+         if bytes.len() != Self::expected_byte_length() {
+             return None;
+@@ -255,6 +271,29 @@ impl TryFrom<PodGroupedElGamalCiphertext3Handles> for GroupedElGamalCiphertext<3
+ mod tests {
+     use {super::*, crate::encryption::elgamal::ElGamalKeypair};
+ 
++    #[test]
++    fn test_to_bytes_rewrite_matches_original() {
++        // Every handle count the sdk uses (2, 3), plus the edges (0, 1).
++        // Mutation check: `while i + 1 < N` drops the last handle and fails here for N >= 1.
++        fn check<const N: usize>() {
++            let keypairs: Vec<ElGamalKeypair> =
++                (0..N).map(|_| ElGamalKeypair::new_rand()).collect();
++            let pubkeys: [&ElGamalPubkey; N] = core::array::from_fn(|i| keypairs[i].pubkey());
++            for amount in [0_u64, 1, 55, u64::MAX] {
++                let ciphertext = GroupedElGamal::<N>::encrypt(pubkeys, amount);
++                assert_eq!(
++                    ciphertext.to_bytes(),
++                    ciphertext.to_bytes_original(),
++                    "N = {N}"
++                );
++            }
++        }
++        check::<0>();
++        check::<1>();
++        check::<2>();
++        check::<3>();
++    }
++
+     #[test]
+     fn test_grouped_elgamal_encrypt_decrypt_correctness() {
+         let elgamal_keypair_0 = ElGamalKeypair::new_rand();
+@@ -408,4 +447,4 @@ mod tests {
+         bytes[32] = 1;
+         assert!(GroupedElGamalCiphertext::<1>::from_bytes(&bytes).is_none());
+     }
+-}
++}
+\ No newline at end of file
+diff --git a/zk-sdk/src/lib.rs b/zk-sdk/src/lib.rs
+index b2d59d9..6cc5321 100644
+--- a/zk-sdk/src/lib.rs
++++ b/zk-sdk/src/lib.rs
+@@ -24,6 +24,7 @@ pub mod errors;
+ #[doc(hidden)]
+ mod range_proof;
+ mod sigma_proofs;
++mod aeneas_merlin;
+ pub mod transcript;
+ pub mod zk_elgamal_proof_program;
+ 
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-index 425a04d..d79d25c 100644
+index 425a04d..8083519 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-@@ -13,14 +13,14 @@ use {
+@@ -10,10 +10,11 @@
+ 
+ use {
+     crate::{
++        aeneas_merlin,
          encryption::{
              elgamal::ElGamalPubkey,
              grouped_elgamal::GroupedElGamalCiphertext,
@@ -70,15 +281,16 @@ index 425a04d..d79d25c 100644
          },
          sigma_proofs::{
              canonical_scalar_from_optional_slice,
-             errors::{SigmaProofVerificationError, ValidityProofVerificationError},
-             ristretto_point_from_optional_slice,
-         },
--        transcript::TranscriptProtocol,
-+        transcript::{aeneas_merlin_append_message, TranscriptProtocol},
-     },
+@@ -25,7 +26,7 @@ use {
      curve25519_dalek::{
          ristretto::{CompressedRistretto, RistrettoPoint},
-@@ -86,6 +86,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+         scalar::Scalar,
+-        traits::{IsIdentity, MultiscalarMul, VartimeMultiscalarMul},
++        traits::{IsIdentity, MultiscalarMul},
+     },
+     merlin::Transcript,
+     rand::rngs::OsRng,
+@@ -86,6 +87,7 @@ impl GroupedCiphertext2HandlesValidityProof {
          transcript: &mut Transcript,
      ) -> Self {
          transcript.grouped_ciphertext_validity_proof_domain_separator(2);
@@ -86,7 +298,7 @@ index 425a04d..d79d25c 100644
  
          // extract the relevant scalar and Ristretto points from the inputs
          let P_first = first_pubkey.get_point();
-@@ -98,7 +99,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -98,7 +100,7 @@ impl GroupedCiphertext2HandlesValidityProof {
          let mut y_r = Scalar::random(&mut OsRng);
          let mut y_x = Scalar::random(&mut OsRng);
  
@@ -95,7 +307,7 @@ index 425a04d..d79d25c 100644
          let Y_1 = (&y_r * P_first).compress();
          let Y_2 = (&y_r * P_second).compress();
  
-@@ -173,8 +174,14 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -173,8 +175,14 @@ impl GroupedCiphertext2HandlesValidityProof {
          transcript.grouped_ciphertext_validity_proof_domain_separator(2);
  
          // include Y_0, Y_1, Y_2 to transcript and extract challenges
@@ -112,7 +324,7 @@ index 425a04d..d79d25c 100644
          // Y_2 can be an all zero point if the second public key is all zero
          transcript.append_point(b"Y_2", &self.Y_2);
  
-@@ -189,18 +196,30 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -189,18 +197,30 @@ impl GroupedCiphertext2HandlesValidityProof {
          let ww_negated = -&ww;
  
          // check the required algebraic conditions
@@ -155,7 +367,7 @@ index 425a04d..d79d25c 100644
  
          let P_first = first_pubkey.get_point();
          let P_second = second_pubkey.get_point();
-@@ -212,32 +231,37 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -212,32 +232,40 @@ impl GroupedCiphertext2HandlesValidityProof {
          let D_first = first_handle.get_point();
          let D_second = second_handle.get_point();
  
@@ -215,11 +427,14 @@ index 425a04d..d79d25c 100644
 +            &h, &G, C, &Y_0, P_first, D_first, &Y_1, P_second, D_second, &Y_2,
 +        ];
 +
-+        let check = RistrettoPoint::vartime_multiscalar_mul(scalars, points);
++        // Aeneas: `multiscalar_mul`, not `vartime_multiscalar_mul` - the vartime trait
++        // default is emitted as a self-referential `impl_def` Lean rejects. Same point;
++        // verify's inputs are all public, so constant time costs nothing here.
++        let check = RistrettoPoint::multiscalar_mul(scalars, points);
  
          if check.is_identity() {
              Ok(())
-@@ -252,9 +276,13 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -252,9 +280,13 @@ impl GroupedCiphertext2HandlesValidityProof {
          grouped_ciphertext: &GroupedElGamalCiphertext<2>,
          transcript: &mut Transcript,
      ) {
@@ -230,13 +445,13 @@ index 425a04d..d79d25c 100644
 +        let second_pubkey_bytes = second_pubkey.to_bytes();
 +        let grouped_ciphertext_bytes = grouped_ciphertext.to_bytes();
 +
-+        aeneas_merlin_append_message(transcript, b"first-pubkey", &first_pubkey_bytes);
-+        aeneas_merlin_append_message(transcript, b"second-pubkey", &second_pubkey_bytes);
-+        aeneas_merlin_append_message(transcript, b"grouped-ciphertext", &grouped_ciphertext_bytes);
++        aeneas_merlin::append_message(transcript, b"first-pubkey", &first_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"second-pubkey", &second_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"grouped-ciphertext", &grouped_ciphertext_bytes);
      }
  
      pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
-@@ -274,11 +302,26 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -274,11 +306,26 @@ impl GroupedCiphertext2HandlesValidityProof {
          }
  
          let mut chunks = bytes.chunks(UNIT_LEN);
@@ -268,11 +483,22 @@ index 425a04d..d79d25c 100644
  
          Ok(GroupedCiphertext2HandlesValidityProof {
              Y_0,
+@@ -474,4 +521,4 @@ mod test {
+             )
+             .unwrap();
+     }
+-}
++}
+\ No newline at end of file
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-index 607f971..59b3b19 100644
+index 607f971..e801e0c 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-@@ -13,14 +13,14 @@ use {
+@@ -10,10 +10,11 @@
+ 
+ use {
+     crate::{
++        aeneas_merlin,
          encryption::{
              elgamal::ElGamalPubkey,
              grouped_elgamal::GroupedElGamalCiphertext,
@@ -281,15 +507,16 @@ index 607f971..59b3b19 100644
          },
          sigma_proofs::{
              canonical_scalar_from_optional_slice,
-             errors::{SigmaProofVerificationError, ValidityProofVerificationError},
-             ristretto_point_from_optional_slice,
-         },
--        transcript::TranscriptProtocol,
-+        transcript::{aeneas_merlin_append_message, TranscriptProtocol},
-     },
+@@ -25,7 +26,7 @@ use {
      curve25519_dalek::{
          ristretto::{CompressedRistretto, RistrettoPoint},
-@@ -98,6 +98,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+         scalar::Scalar,
+-        traits::{IsIdentity, MultiscalarMul, VartimeMultiscalarMul},
++        traits::{IsIdentity, MultiscalarMul},
+     },
+     merlin::Transcript,
+     rand::rngs::OsRng,
+@@ -98,6 +99,7 @@ impl GroupedCiphertext3HandlesValidityProof {
          transcript: &mut Transcript,
      ) -> Self {
          transcript.grouped_ciphertext_validity_proof_domain_separator(3);
@@ -297,7 +524,7 @@ index 607f971..59b3b19 100644
  
          // extract the relevant scalar and Ristretto points from the inputs
          let P_first = first_pubkey.get_point();
-@@ -111,7 +112,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -111,7 +113,7 @@ impl GroupedCiphertext3HandlesValidityProof {
          let mut y_r = Scalar::random(&mut OsRng);
          let mut y_x = Scalar::random(&mut OsRng);
  
@@ -306,7 +533,7 @@ index 607f971..59b3b19 100644
          let Y_1 = (&y_r * P_first).compress();
          let Y_2 = (&y_r * P_second).compress();
          let Y_3 = (&y_r * P_third).compress();
-@@ -202,9 +203,19 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -202,9 +204,19 @@ impl GroupedCiphertext3HandlesValidityProof {
          transcript.grouped_ciphertext_validity_proof_domain_separator(3);
  
          // include `Y_0`, `Y_1`, `Y_2` to transcript and extract challenges
@@ -329,7 +556,7 @@ index 607f971..59b3b19 100644
          // the point `Y_3` is defined with respect to the third public key and can be zero if the
          // third public key is zero
          transcript.append_point(b"Y_3", &self.Y_3);
-@@ -222,22 +233,41 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -222,22 +234,41 @@ impl GroupedCiphertext3HandlesValidityProof {
          let www_negated = -&www;
  
          // check the required algebraic conditions
@@ -387,7 +614,7 @@ index 607f971..59b3b19 100644
  
          let P_first = first_pubkey.get_point();
          let P_second = second_pubkey.get_point();
-@@ -252,38 +282,54 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -252,38 +283,57 @@ impl GroupedCiphertext3HandlesValidityProof {
          let D_second = second_handle.get_point();
          let D_third = third_handle.get_point();
  
@@ -470,11 +697,14 @@ index 607f971..59b3b19 100644
 +            &Y_3,     // Y_3
 +        ];
 +
-+        let check = RistrettoPoint::vartime_multiscalar_mul(scalars, points);
++        // Aeneas: `multiscalar_mul`, not `vartime_multiscalar_mul` - the vartime trait
++        // default is emitted as a self-referential `impl_def` Lean rejects. Same point;
++        // verify's inputs are all public, so constant time costs nothing here.
++        let check = RistrettoPoint::multiscalar_mul(scalars, points);
  
          if check.is_identity() {
              Ok(())
-@@ -299,10 +345,15 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -299,10 +349,15 @@ impl GroupedCiphertext3HandlesValidityProof {
          grouped_ciphertext: &GroupedElGamalCiphertext<3>,
          transcript: &mut Transcript,
      ) {
@@ -487,14 +717,14 @@ index 607f971..59b3b19 100644
 +        let third_pubkey_bytes = third_pubkey.to_bytes();
 +        let grouped_ciphertext_bytes = grouped_ciphertext.to_bytes();
 +
-+        aeneas_merlin_append_message(transcript, b"first-pubkey", &first_pubkey_bytes);
-+        aeneas_merlin_append_message(transcript, b"second-pubkey", &second_pubkey_bytes);
-+        aeneas_merlin_append_message(transcript, b"third-pubkey", &third_pubkey_bytes);
-+        aeneas_merlin_append_message(transcript, b"grouped-ciphertext", &grouped_ciphertext_bytes);
++        aeneas_merlin::append_message(transcript, b"first-pubkey", &first_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"second-pubkey", &second_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"third-pubkey", &third_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"grouped-ciphertext", &grouped_ciphertext_bytes);
      }
  
      pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {
-@@ -323,12 +374,35 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -323,12 +378,35 @@ impl GroupedCiphertext3HandlesValidityProof {
          }
  
          let mut chunks = bytes.chunks(UNIT_LEN);
@@ -536,6 +766,13 @@ index 607f971..59b3b19 100644
  
          Ok(GroupedCiphertext3HandlesValidityProof {
              Y_0,
+@@ -547,4 +625,4 @@ mod test {
+             )
+             .unwrap();
+     }
+-}
++}
+\ No newline at end of file
 diff --git a/zk-sdk/src/sigma_proofs/mod.rs b/zk-sdk/src/sigma_proofs/mod.rs
 index 391dd84..be8967c 100644
 --- a/zk-sdk/src/sigma_proofs/mod.rs
@@ -704,53 +941,17 @@ index 391dd84..be8967c 100644
 +    }
 +}
 diff --git a/zk-sdk/src/transcript.rs b/zk-sdk/src/transcript.rs
-index de456db..4fb7e97 100644
+index de456db..b0ae47f 100644
 --- a/zk-sdk/src/transcript.rs
 +++ b/zk-sdk/src/transcript.rs
-@@ -4,21 +4,61 @@ use {
+@@ -1,24 +1,24 @@
+ use {
+-    crate::{errors::TranscriptError, TRANSCRIPT_DOMAIN},
++    crate::{aeneas_merlin, errors::TranscriptError, TRANSCRIPT_DOMAIN},
+     curve25519_dalek::{ristretto::CompressedRistretto, scalar::Scalar, traits::IsIdentity},
      merlin::Transcript,
  };
  
-+/// Append a message through Merlin without exposing its `'static` label
-+/// requirement to the Aeneas-visible API.
-+///
-+/// This helper is an opaque Aeneas boundary.
-+#[inline]
-+pub(crate) fn aeneas_merlin_append_message(
-+    transcript: &mut Transcript,
-+    label: &[u8],
-+    message: &[u8],
-+) {
-+    // SAFETY: the pinned Merlin 3.0.0 implementation consumes `label` during
-+    // this call and does not retain the reference afterwards.
-+    let label: &'static [u8] = unsafe { core::mem::transmute(label) };
-+    transcript.append_message(label, message);
-+}
-+
-+/// Extract challenge bytes through Merlin without exposing its `'static`
-+/// label requirement to the Aeneas-visible API.
-+///
-+/// This helper is an opaque Aeneas boundary.
-+#[inline]
-+pub(crate) fn aeneas_merlin_challenge_bytes(
-+    transcript: &mut Transcript,
-+    label: &[u8],
-+    dest: &mut [u8],
-+) {
-+    // SAFETY: the pinned Merlin 3.0.0 implementation consumes `label` during
-+    // this call and does not retain the reference afterwards.
-+    let label: &'static [u8] = unsafe { core::mem::transmute(label) };
-+    transcript.challenge_bytes(label, dest);
-+}
-+
-+#[inline]
-+pub(crate) fn aeneas_merlin_append_u64(transcript: &mut Transcript, label: &[u8], value: u64) {
-+    // SAFETY: the pinned Merlin 3.0.0 implementation consumes `label`
-+    // during this call and does not retain the reference afterwards.
-+    let label: &'static [u8] = unsafe { core::mem::transmute(label) };
-+    transcript.append_u64(label, value);
-+}
-+
  pub trait TranscriptProtocol {
      /// Create a new transcript with the global domain separator and a specific label.
 -    fn new_zk_elgamal_transcript(label: &'static [u8]) -> Transcript;
@@ -773,7 +974,7 @@ index de456db..4fb7e97 100644
          point: &CompressedRistretto,
      ) -> Result<(), TranscriptError>;
  
-@@ -50,33 +90,33 @@ pub trait TranscriptProtocol {
+@@ -50,33 +50,33 @@ pub trait TranscriptProtocol {
      fn pubkey_proof_domain_separator(&mut self);
  
      /// Compute a `label`ed challenge variable.
@@ -786,20 +987,20 @@ index de456db..4fb7e97 100644
 +    fn new_zk_elgamal_transcript(label: &[u8]) -> Transcript {
          let mut transcript = Transcript::new(TRANSCRIPT_DOMAIN);
 -        transcript.append_message(b"dom-sep", label);
-+        aeneas_merlin_append_message(&mut transcript, b"dom-sep", label);
++        aeneas_merlin::append_message(&mut transcript, b"dom-sep", label);
          transcript
      }
  
 -    fn append_scalar(&mut self, label: &'static [u8], scalar: &Scalar) {
 -        self.append_message(label, scalar.as_bytes());
 +    fn append_scalar(&mut self, label: &[u8], scalar: &Scalar) {
-+        aeneas_merlin_append_message(self, label, scalar.as_bytes());
++        aeneas_merlin::append_message(self, label, scalar.as_bytes());
      }
  
 -    fn append_point(&mut self, label: &'static [u8], point: &CompressedRistretto) {
 -        self.append_message(label, point.as_bytes());
 +    fn append_point(&mut self, label: &[u8], point: &CompressedRistretto) {
-+        aeneas_merlin_append_message(self, label, point.as_bytes());
++        aeneas_merlin::append_message(self, label, point.as_bytes());
      }
  
      fn validate_and_append_point(
@@ -812,22 +1013,22 @@ index de456db..4fb7e97 100644
              Err(TranscriptError::ValidationError)
          } else {
 -            self.append_message(label, point.as_bytes());
-+            aeneas_merlin_append_message(self, label, point.as_bytes());
++            aeneas_merlin::append_message(self, label, point.as_bytes());
              Ok(())
          }
      }
-@@ -104,8 +144,8 @@ impl TranscriptProtocol for Transcript {
+@@ -104,8 +104,8 @@ impl TranscriptProtocol for Transcript {
      }
  
      fn grouped_ciphertext_validity_proof_domain_separator(&mut self, handles: u64) {
 -        self.append_message(b"dom-sep", b"validity-proof");
 -        self.append_u64(b"handles", handles);
-+        aeneas_merlin_append_message(self, b"dom-sep", b"validity-proof");
-+        aeneas_merlin_append_u64(self, b"handles", handles);
++        aeneas_merlin::append_message(self, b"dom-sep", b"validity-proof");
++        aeneas_merlin::append_u64(self, b"handles", handles);
      }
  
      fn batched_grouped_ciphertext_validity_proof_domain_separator(&mut self, handles: u64) {
-@@ -121,10 +161,90 @@ impl TranscriptProtocol for Transcript {
+@@ -121,10 +121,10 @@ impl TranscriptProtocol for Transcript {
          self.append_message(b"dom-sep", b"pubkey-proof")
      }
  
@@ -835,88 +1036,10 @@ index de456db..4fb7e97 100644
 +    fn challenge_scalar(&mut self, label: &[u8]) -> Scalar {
          let mut buf = [0u8; 64];
 -        self.challenge_bytes(label, &mut buf);
-+        aeneas_merlin_challenge_bytes(self, label, &mut buf);
++        aeneas_merlin::challenge_bytes(self, label, &mut buf);
  
          Scalar::from_bytes_mod_order_wide(&buf)
      }
- }
-+
-+#[cfg(test)]
-+mod aeneas_helper_tests {
-+    use super::*;
-+
-+    /// Observe a transcript through Merlin's public challenge interface.
-+    ///
-+    /// The observation label is genuinely static, so this function itself
-+    /// does not exercise any compatibility helper.
-+    fn transcript_observation(transcript: &mut Transcript) -> [u8; 32] {
-+        let mut out = [0u8; 32];
-+        transcript.challenge_bytes(b"test-observation", &mut out);
-+        out
-+    }
-+
-+    #[test]
-+    fn test_aeneas_merlin_append_message_matches_direct() {
-+        static TRANSCRIPT_LABEL: &[u8] = b"test-transcript";
-+        static DIRECT_LABEL: &[u8] = b"test-message";
-+        let message = b"hello from the transcript";
-+
-+        let mut direct = Transcript::new(TRANSCRIPT_LABEL);
-+        direct.append_message(DIRECT_LABEL, message);
-+
-+        let mut through_helper = Transcript::new(TRANSCRIPT_LABEL);
-+
-+        // Deliberately caller-owned rather than a byte-string literal.  This
-+        // exercises the reason the compatibility helper exists: its public
-+        // input is only `&[u8]`.
-+        let owned_label = Vec::from(DIRECT_LABEL);
-+        aeneas_merlin_append_message(&mut through_helper, &owned_label, message);
-+
-+        assert_eq!(
-+            transcript_observation(&mut through_helper),
-+            transcript_observation(&mut direct),
-+        );
-+    }
-+
-+    #[test]
-+    fn test_aeneas_merlin_challenge_bytes_matches_direct() {
-+        static TRANSCRIPT_LABEL: &[u8] = b"test-transcript";
-+        static MESSAGE_LABEL: &[u8] = b"test-message";
-+        static DIRECT_CHALLENGE_LABEL: &[u8] = b"test-challenge";
-+
-+        let mut direct = Transcript::new(TRANSCRIPT_LABEL);
-+        let mut through_helper = Transcript::new(TRANSCRIPT_LABEL);
-+
-+        direct.append_message(MESSAGE_LABEL, b"same transcript state");
-+        through_helper.append_message(MESSAGE_LABEL, b"same transcript state");
-+
-+        let mut direct_bytes = [0u8; 64];
-+        direct.challenge_bytes(DIRECT_CHALLENGE_LABEL, &mut direct_bytes);
-+
-+        // Again use caller-owned storage so the test exercises a genuinely
-+        // non-`'static` reference at the helper boundary.
-+        let owned_label = Vec::from(DIRECT_CHALLENGE_LABEL);
-+        let mut helper_bytes = [0u8; 64];
-+        aeneas_merlin_challenge_bytes(&mut through_helper, &owned_label, &mut helper_bytes);
-+
-+        assert_eq!(helper_bytes, direct_bytes);
-+    }
-+
-+    #[test]
-+    fn test_aeneas_merlin_append_u64_matches_direct() {
-+        static TRANSCRIPT_LABEL: &[u8] = b"test-transcript";
-+        static DIRECT_LABEL: &[u8] = b"test-u64";
-+
-+        let mut direct = Transcript::new(TRANSCRIPT_LABEL);
-+        direct.append_u64(DIRECT_LABEL, 42);
-+
-+        let mut through_helper = Transcript::new(TRANSCRIPT_LABEL);
-+        let owned_label = Vec::from(DIRECT_LABEL);
-+        aeneas_merlin_append_u64(&mut through_helper, &owned_label, 42);
-+
-+        assert_eq!(
-+            transcript_observation(&mut through_helper),
-+            transcript_observation(&mut direct),
-+        );
-+    }
+-}
 +}
+\ No newline at end of file

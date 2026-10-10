@@ -26,9 +26,9 @@ opaque = [
     "crate::encryption::pedersen::into_scalar",
     "crate::encryption::pedersen::pedersen_h",
 
-    "crate::transcript::aeneas_merlin_append_message",
-    "crate::transcript::aeneas_merlin_challenge_bytes",
-    "crate::transcript::aeneas_merlin_append_u64",
+    "crate::aeneas_merlin::append_message",
+    "crate::aeneas_merlin::challenge_bytes",
+    "crate::aeneas_merlin::append_u64",
 ]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
@@ -157,6 +157,13 @@ proves = [
 include_extra = [
   "core::result::Result",
   "core::option::Option",
+]
+# The proof's own serialisation: off the verify path, in no theorem. Its
+# `chunks_mut().next().unwrap()` emits a `&mut` unwrap that Aeneas's Lean library
+# lacks (`core.option.Option.unwrap` returns no write-back).
+opaque_extra = [
+  "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
+  "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
 ]
 
 [[target]]
