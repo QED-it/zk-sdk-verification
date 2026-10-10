@@ -44,8 +44,8 @@ does not apply aborts the run - that is our own breakage, not a translation gap.
 ## Typecheck - required, not optional
 
 Aeneas emitting Lean is not evidence that the Lean elaborates, and a `sorry` count is not
-a typecheck. `lake build` covers you only once the target syncs (`partial` or better): it
-sees `libs/`, and a `stub` target is never synced there, so `ZkSdk.Model.<Target>` does not exist
+a typecheck. `lake build` covers you only once the target syncs (`tool-errors` or `clean`): it
+sees `libs/`, and a `sorry` target is never synced there, so `ZkSdk.Model.<Target>` does not exist
 yet. Until then, typecheck the staging tree directly. `lake env lean` only accepts files
 under the repo root, so stage under the gitignored `extractions/.typecheck/`.
 
@@ -71,7 +71,7 @@ Read it as:
 - errors anywhere else - re-run the same block with `S=extractions/.control/$T` and diff
   the two. Only a diagnostic that is *new* against that control is yours.
 
-Known pre-existing on every partial target: Aeneas emits unfilled trait-impl fields as
+Known pre-existing in some `sorry` targets: Aeneas emits unfilled trait-impl fields as
 bare `sorry` structure entries (`{ sorry sorry field := ... }`). That is a *parse* error,
 not a `sorry` warning, and it aborts the file there, hiding everything below. To see past
 it, typecheck a copy truncated above the trait impl.
