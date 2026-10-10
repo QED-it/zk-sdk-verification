@@ -7,7 +7,6 @@ scripts/gap_report.py - summarise one extraction run.
 Reads what scripts/extract.py left in OUT_DIR and writes:
 
     OUT_DIR/GAPS.md       the inventory, for the team
-    OUT_DIR/summary.tsv   one row per target, stable and diffable
     docs/gaps/<scope>.md  the published copy (direct runs; extract.py gates its own)
 
 TRUST RULE. Every figure comes from an exit code (run.tsv), a file on disk (the
@@ -29,11 +28,11 @@ from pathlib import Path
 
 
 class Verdict(StrEnum):
-    """Outcome of one target. The value is what lands in summary.tsv."""
+    """Outcome of one target, as printed in GAPS.md."""
 
     CLEAN = "clean"  # Lean emitted, both tools exit 0, no sorry
-    PARTIAL = "partial"  # Lean emitted, a tool reported errors (exit 1 or llbc flag)
-    STUB = "stub"  # Lean emitted, some of it `sorry`
+    TOOL_ERRORS = "tool-errors"  # Lean emitted, no sorry, a tool reported errors
+    SORRY = "sorry"  # Lean emitted, some of it `sorry`
     ABORTED = "aborted"  # a tool crashed; its output may be truncated
     NO_LEAN = "no-lean"  # Aeneas produced nothing
     NO_LLBC = "no-llbc"  # Charon produced nothing
@@ -46,12 +45,13 @@ class Verdict(StrEnum):
 
 
 # No usable model came out: not synced, and fails --strict.
-HARD_BLOCKERS = frozenset({Verdict.NO_LLBC, Verdict.NO_LEAN, Verdict.STUB, Verdict.ABORTED})
+HARD_BLOCKERS = frozenset({Verdict.NO_LLBC, Verdict.NO_LEAN, Verdict.SORRY, Verdict.ABORTED})
 
 VERDICT_HELP = {
     Verdict.CLEAN: "Lean emitted, both tools exit 0, no `sorry`",
-    Verdict.PARTIAL: "Lean emitted, a tool exited 1 or Charon flagged errors in the llbc",
-    Verdict.STUB: "Lean emitted, some of it `sorry`",
+    Verdict.TOOL_ERRORS: "Lean emitted, no `sorry`, a tool exited 1 or Charon flagged "
+    "errors in the llbc",
+    Verdict.SORRY: "Lean emitted, some of it `sorry`",
     Verdict.ABORTED: "a tool crashed (signal or any other non-zero exit)",
     Verdict.NO_LEAN: "Aeneas produced nothing",
     Verdict.NO_LLBC: "Charon produced nothing",
@@ -82,10 +82,6 @@ TSV_COLUMNS = {
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
     "patches.tsv": ["side", "name", "patch", "gap"],  # side: pre (name=repo) | post
     "scope.tsv": ["name", "path", "description", "claims_theorems"],
-    "summary.tsv": [
-        "name", "status", "charon_rc", "llbc", "llbc_errors", "aeneas_rc", "lean_files",
-        "sorry", "axioms", "verdict",
-    ],
 }
 
 FLAT = str.maketrans({"\t": " ", "\n": " ", "\r": " "})
@@ -93,10 +89,9 @@ FLAT = str.maketrans({"\t": " ", "\n": " ", "\r": " "})
 # Generated Lean. Comments go first, so a doc comment cannot fake a `sorry` or axiom.
 LEAN_COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.DOTALL)
 SORRY = re.compile(r"\bsorry\b")
-AXIOM = re.compile(
-    r"^(?:(?:private|protected|noncomputable|unsafe)\s+)*axiom\s+([^\s:({\[]+)",
-    re.MULTILINE,
-)
+# Unanchored: catches indented axioms, modifiers and attributes on the same line, and
+# a name Aeneas wrapped onto the next line. `axiom` is a reserved word in Lean.
+AXIOM = re.compile(r"(?<![\w.])axiom\s+([^\s:({\[]+)")
 
 
 def parse_rc(rc):
@@ -120,6 +115,20 @@ def describe_rc(rc) -> str:
         nm = "unknown"
     hint = " - likely stack overflow" if -rc in (signal.SIGSEGV, signal.SIGBUS) else ""
     return f"killed by {nm}{hint}"
+
+
+def tool_cell(rc, flagged=False) -> str:
+    """One tool's outcome in the run table.
+
+    `flagged` is Charon's llbc `has_errors`: True, False, or None when unreadable.
+    """
+    if rc is None:
+        return "not run"
+    if rc not in (0, ERROR_EXIT):
+        return f"crash: {describe_rc(rc)}"
+    if rc == ERROR_EXIT or flagged is True:
+        return "errors"
+    return "errors?" if flagged is None else "ok"
 
 
 def write_tsv(out: Path, name: str, rows):
@@ -161,10 +170,12 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
 
     # Charon can exit 0 and still record errors in the llbc it writes. None = unknown
     # (unreadable, or no such field after a Charon upgrade): treated as flagged below,
-    # so a lost check shows up as `partial` rather than passing as `clean`.
+    # so a lost check shows up as `tool-errors` rather than passing as `clean`.
+    # Broad catch on purpose: the fallback fails closed, and one bad llbc (e.g. a
+    # RecursionError on deep nesting) must not take down the whole report.
     llbc_errors = None
     if llbc.exists():
-        with contextlib.suppress(ValueError, AttributeError):
+        with contextlib.suppress(Exception):
             flag = json.loads(llbc.read_bytes()).get("has_errors")
             llbc_errors = flag if isinstance(flag, bool) else None
 
@@ -179,9 +190,9 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     elif crashed:  # ahead of the Lean: a truncated model can look complete
         verdict = Verdict.ABORTED
     elif n_sorry:
-        verdict = Verdict.STUB
+        verdict = Verdict.SORRY
     elif errored or llbc_errors is not False:
-        verdict = Verdict.PARTIAL
+        verdict = Verdict.TOOL_ERRORS
     else:
         verdict = Verdict.CLEAN
 
@@ -193,10 +204,9 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     return {
         "status": status,
         "verdict": verdict,
-        "charon_rc": describe_rc(run.get("charon_rc")),
-        "aeneas_rc": describe_rc(run.get("aeneas_rc")),
-        "llbc": llbc.exists(),
-        "llbc_errors": llbc_errors,
+        # Without an llbc the verdict already says so; the flag only matters with one.
+        "charon": tool_cell(rcs["Charon"], llbc_errors if llbc.exists() else False),
+        "aeneas": tool_cell(rcs["Aeneas"]),
         "lean_files": [f.name for f in lean],
         "n_sorry": n_sorry,
         "axioms": sorted(axioms),
@@ -248,18 +258,6 @@ def main(out_dir=None, records=None) -> int:
         records.setdefault(n, scan_target(out, t, runs.get(n, {}), post.get(n, ())))
     recs = {t["name"]: records[t["name"]] for t in targets}  # scope-file order
 
-    yn = {True: "yes", False: "no", None: "-"}
-    write_tsv(out, "summary.tsv", [
-        {
-            "name": n, "status": r["status"], "charon_rc": r["charon_rc"],
-            "llbc": yn[r["llbc"]], "llbc_errors": yn[r["llbc_errors"]],
-            "aeneas_rc": r["aeneas_rc"],
-            "lean_files": len(r["lean_files"]), "sorry": r["n_sorry"],
-            "axioms": len(r["axioms"]), "verdict": r["verdict"],
-        }
-        for n, r in recs.items()
-    ])
-
     L = []
     w = L.append
     w(f"# Translation outcome: {scope_name}")
@@ -274,18 +272,19 @@ def main(out_dir=None, records=None) -> int:
     w("")
     w("`verdict`: " + "; ".join(f"`{v}` = {h}" for v, h in VERDICT_HELP.items()) + ".")
     w("")
+    w("`Charon`, `Aeneas`: `ok` = exit 0; `errors` = exit 1, or for Charon the")
+    w("`has_errors` flag in the llbc (set even on exit 0); `errors?` = Charon exit 0 but")
+    w("the flag could not be read; `crash: ...` = any other exit; `not run` = no exit code.")
+    w("")
     w("`sorry` and axioms are occurrences detected in the post-patched Lean, comments")
-    w("excluded; `sorry` is not counted in `*External_Template.lean`.")
+    w("excluded; `sorry` is not counted in `*External_Template.lean`. `Post-patches` is")
+    w("the number applied to the target's Lean (listed in section 5).")
     w("")
-    w("`LLBC errors` is the `has_errors` flag Charon writes into the llbc; it can be")
-    w("`yes` when Charon exits 0.")
-    w("")
-    w("| Target | Charon | LLBC | LLBC errors | Aeneas | Lean | sorry | Axioms | Verdict |")
-    w("| --- | --- | --- | --- | --- | ---: | ---: | ---: | --- |")
+    w("| Target | Charon | Aeneas | sorry | Axioms | Post-patches | Verdict |")
+    w("| --- | --- | --- | ---: | ---: | ---: | --- |")
     for n, r in recs.items():
-        w(f"| `{n}` | {r['charon_rc']} | {yn[r['llbc']]} | {yn[r['llbc_errors']]} | "
-          f"{r['aeneas_rc']} | "
-          f"{len(r['lean_files'])} | {r['n_sorry']} | {len(r['axioms'])} | {r['verdict']} |")
+        w(f"| `{n}` | {r['charon']} | {r['aeneas']} | {r['n_sorry']} | "
+          f"{len(r['axioms'])} | {len(r['patched'])} | {r['verdict']} |")
     w("")
     blocked = [n for n, r in recs.items() if r["verdict"] in HARD_BLOCKERS]
     if blocked:
@@ -337,7 +336,8 @@ def main(out_dir=None, records=None) -> int:
             and not r["verdict"].startswith(Verdict.SKIPPED)]
     for n, r in look:
         logs = ", ".join(f"`{p.relative_to(out)}`" for p in r["logs"]) or "no log"
-        w(f"- `{n}` ({r['verdict']}): {logs}")
+        why = "; ".join([r["verdict"], *r["crashed"]])
+        w(f"- `{n}` ({why}): {logs}")
     if not look:
         w("_Nothing: every target that ran is clean._")
     w("")
