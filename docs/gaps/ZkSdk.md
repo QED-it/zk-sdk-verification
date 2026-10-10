@@ -16,18 +16,18 @@ the dropped functions a post-patch supplies, left out of `No model`; `sorry`, `A
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | `Pedersen` | 1.4M | 4 | 2 | 0 | 2 | 0 | 0 | 37 | stub |
 | `Elgamal` | 6.0M | 0 | 0 | 0 | 22 | 10 | 0 | 0 | no-lean |
-| `Derivation` | 1.8M | 0 | 0 | 0 | 5 | 1 | 0 | 0 | no-lean |
-| `Transcript` | 0.4M | 4 | 0 | 0 | 19 | 0 | 14 | 14 | partial |
+| `Derivation` | 1.8M | 4 | 3 | 0 | 14 | 3 | 0 | 158 | stub |
+| `Transcript` | 0.4M | 4 | 0 | 0 | 9 | 0 | 9 | 16 | partial |
 | `CiphertextCiphertextEquality` | 2.7M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
-| `CiphertextCommitmentEquality` | 2.6M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
-| `PercentageWithCap` | 3.4M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
-| `PubkeyValidity` | 2.0M | 0 | 0 | 0 | 3 | 1 | 0 | 0 | no-lean |
-| `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 11 | 5 | 0 | 0 | no-lean |
-| `BatchedGroupedValidity` | 4.1M | 0 | 0 | 0 | 10 | 7 | 0 | 0 | no-lean |
-| `GroupedValidity` | 3.5M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
-| `RangeProof` | 31.5M | 4 | 8 | 0 | 25 | 11 | 0 | 220 | stub |
+| `CiphertextCommitmentEquality` | 2.5M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
+| `PercentageWithCap` | 3.3M | 0 | 0 | 0 | 2 | 0 | 0 | 0 | no-lean |
+| `PubkeyValidity` | 1.9M | 4 | 4 | 0 | 13 | 5 | 0 | 154 | stub |
+| `ZeroCiphertext` | 2.1M | 0 | 0 | 0 | 6 | 4 | 0 | 0 | no-lean |
+| `BatchedGroupedValidity` | 3.1M | 4 | 3 | 0 | 3 | 3 | 0 | 63 | stub |
+| `GroupedValidity` | 2.4M | 4 | 0 | 0 | 0 | 0 | 0 | 55 | clean |
+| `RangeProof` | 31.5M | 4 | 8 | 0 | 21 | 11 | 0 | 221 | stub |
 
-**Hard blockers: `Pedersen`, `Elgamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
+**Hard blockers: `Pedersen`, `Elgamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `RangeProof`**
 
 Every theorem these targets claim is unreachable until they emit a model.
 
@@ -43,18 +43,18 @@ here, so cross-reference section 3.
 | A1.2 | `Pedersen` | stub | pedersen binding reduction |
 | A1.3 | `Elgamal` | no-lean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `Elgamal` | no-lean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
-| A1.5 | `Derivation` | no-lean | KDF (deterministic, version-domain-separated) |
+| A1.5 | `Derivation` | stub | KDF (deterministic, version-domain-separated) |
 | A1.6 | `Transcript` | partial | challenge is a function of the absorbed sequence |
 | A1.7 | `Transcript` | partial | validate_and_append_point: identity rejected |
 | A1.8 | `Transcript` | partial | challenge_scalar: unbiased wide reduction |
 | A2.2 | `CiphertextCiphertextEquality` | no-lean | CiphertextCiphertextEqualityProof::verify |
 | A2.1 | `CiphertextCommitmentEquality` | no-lean | CiphertextCommitmentEqualityProof::verify |
 | A2.7 | `PercentageWithCap` | no-lean | PercentageWithCapProof::verify |
-| A2.8 | `PubkeyValidity` | no-lean | PubkeyValidityProof::verify |
+| A2.8 | `PubkeyValidity` | stub | PubkeyValidityProof::verify |
 | A2.3 | `ZeroCiphertext` | no-lean | ZeroCiphertextProof::verify |
-| A2.6 | `BatchedGroupedValidity` | no-lean | BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi |
-| A2.4 | `GroupedValidity` | no-lean | GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
-| A2.5 | `GroupedValidity` | no-lean | GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
+| A2.6 | `BatchedGroupedValidity` | stub | BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi |
+| A2.4 | `GroupedValidity` | clean | GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
+| A2.5 | `GroupedValidity` | clean | GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
 | A3.1 | `RangeProof` | stub | RangeProof::verify (aggregated equation + inner product) |
 | A3.2 | `RangeProof` | stub | RangeProof::verify (completeness on honest proofs) |
 | A3.3 | `RangeProof` | stub | RangeProof::verify (bit-length vector enforcement) |
@@ -69,7 +69,7 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - 2 `sorry` in generated Lean - grep `Pedersen/`
 
 ### `Elgamal`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 15;\`
+- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 62;\`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::read`
 - dropped: `solana_zk_sdk::encryption::elgamal::{impl solana_signer::EncodableKey for solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write`
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::from_seed_legacy`
@@ -82,23 +82,20 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - dropped: `solana_zk_sdk::encryption::elgamal::{solana_zk_sdk::encryption::elgamal::ElGamalKeypair}::write_json_file`
 
 ### `Derivation`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 9;\`
 - dropped: `solana_zk_sdk::encryption::derivation::derive_confidential_keys`
+- dropped: `solana_zk_sdk::encryption::derivation::derive_confidential_keys_from_ikm`
+- dropped: `solana_zk_sdk::encryption::pedersen::H`
+- 3 `sorry` in generated Lean - grep `Derivation/`
 
 ### `Transcript`
 - patched by `batched-grouped-ciphertext-validity-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
 - patched by `ciphertext-ciphertext-equality-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
 - patched by `ciphertext-commitment-equality-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
-- patched by `grouped-ciphertext-validity-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
 - patched by `inner-product-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
 - patched by `percentage-with-cap-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
 - patched by `pubkey-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
 - patched by `range-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
 - patched by `stateful-01-new-zk-elgamal-transcript.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
-- patched by `stateful-02-append-scalar.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- patched by `stateful-03-append-point.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- patched by `stateful-04-validate-and-append-point.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
-- patched by `stateful-05-challenge-scalar.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - patched by `zero-ciphertext-proof-domain-separator.patch`: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
 ### `CiphertextCiphertextEquality`
@@ -111,29 +108,25 @@ Post-patched ones (section 7) are marked `patched` and not counted.
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 1;\`
 
 ### `PubkeyValidity`
-- Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 18;\`
-- dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::new`
+- dropped: `solana_zk_sdk::encryption::pedersen::H`
+- dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::from_bytes`
+- dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::hash_context_into_transcript`
+- dropped: `solana_zk_sdk::sigma_proofs::pubkey_validity::{solana_zk_sdk::sigma_proofs::pubkey_validity::PubkeyValidityProof}::verify`
+- dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
+- 4 `sorry` in generated Lean - grep `PubkeyValidity/`
 
 ### `ZeroCiphertext`
 - Aeneas crashed: `Uncaught exception: (Invalid_argument "Can't get the list of fields of this adt:\ \n{ Generated_Types.def_id = 43;\`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::from_bytes`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::hash_context_into_transcript`
-- dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::new`
 - dropped: `solana_zk_sdk::sigma_proofs::zero_ciphertext::{solana_zk_sdk::sigma_proofs::zero_ciphertext::ZeroCiphertextProof}::verify`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
 ### `BatchedGroupedValidity`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::hash_context_into_transcript`
-- dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::new`
-- dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_2::BatchedGroupedCiphertext2HandlesValidityProof}::verify`
 - dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::BatchedGroupedCiphertext3HandlesValidityProof}::hash_context_into_transcript`
-- dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::BatchedGroupedCiphertext3HandlesValidityProof}::new`
-- dropped: `solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::{solana_zk_sdk::sigma_proofs::batched_grouped_ciphertext_validity::handles_3::BatchedGroupedCiphertext3HandlesValidityProof}::verify`
 - dropped: `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
-
-### `GroupedValidity`
-- Aeneas crashed: `Uncaught exception: (Failure "ty_regions shouldn't be called on erased or body regions") Raised at Aeneas__TypesUtils.ty_regions.add_region in file "llbc/TypesUtils.ml", lines 48-49, characters 8-78 C`
+- 3 `sorry` in generated Lean - grep `BatchedGroupedValidity/`
 
 ### `RangeProof`
 - dropped: `solana_zk_sdk::encryption::pedersen::H`
@@ -157,17 +150,16 @@ _None._
 
 | Count | Targets | Kind |
 | ---: | ---: | --- |
-| 23 | 5 | The input arguments don't have the proper type |
-| 20 | 10 | Arrow types are not supported yet |
-| 14 | 4 | The pushed variables and their values do not have the same type |
-| 11 | 4 | Unexpected error |
-| 9 | 3 | Internal error |
-| 7 | 2 | Could not lookup the translated function |
+| 19 | 4 | Internal error |
+| 18 | 8 | Arrow types are not supported yet |
+| 18 | 5 | The input arguments don't have the proper type |
+| 15 | 5 | Unexpected error |
 | 7 | 2 | Dynamic trait types are not supported yet |
 | 6 | 1 | Assertion failed |
+| 3 | 2 | Could not lookup the translated function |
+| 3 | 3 | Invalid input for unop |
 | 2 | 1 | Early returns inside of loops are not supported yet |
 | 2 | 1 | Ignoring the body of '...' because of previous error |
-| 1 | 1 | Invalid input for unop |
 | 1 | 1 | Unimplemented |
 | 1 | 1 | Unreachable |
 | 1 | 1 | Unsized cast between dynamic traits |
@@ -176,18 +168,17 @@ Per target:
 
 - `Pedersen` (2): 2 Could not lookup the translated function
 - `Elgamal` (22): 6 Assertion failed; 6 Dynamic trait types are not supported yet; 3 Internal error; ...
-- `Derivation` (5): 2 Arrow types are not supported yet; 1 Dynamic trait types are not supported yet; 1 Internal error; ...
-- `Transcript` (19): 9 The input arguments don't have the proper type; 5 Could not lookup the translated function; 5 The pushed variables and their values do not have the same type
+- `Derivation` (14): 6 Internal error; 3 Arrow types are not supported yet; 2 Unexpected error; ...
+- `Transcript` (9): 9 The input arguments don't have the proper type
 - `CiphertextCiphertextEquality` (2): 2 Arrow types are not supported yet
 - `CiphertextCommitmentEquality` (2): 2 Arrow types are not supported yet
 - `PercentageWithCap` (2): 2 Arrow types are not supported yet
-- `PubkeyValidity` (3): 2 Arrow types are not supported yet; 1 The input arguments don't have the proper type
-- `ZeroCiphertext` (11): 4 The input arguments don't have the proper type; 4 The pushed variables and their values do not have the same type; 2 Arrow types are not supported yet; ...
-- `BatchedGroupedValidity` (10): 7 The input arguments don't have the proper type; 2 Arrow types are not supported yet; 1 The pushed variables and their values do not have the same type
-- `GroupedValidity` (2): 2 Arrow types are not supported yet
-- `RangeProof` (25): 6 Unexpected error; 5 Internal error; 4 The pushed variables and their values do not have the same type; ...
+- `PubkeyValidity` (13): 5 Internal error; 3 Arrow types are not supported yet; 2 The input arguments don't have the proper type; ...
+- `ZeroCiphertext` (6): 2 Arrow types are not supported yet; 2 The input arguments don't have the proper type; 2 Unexpected error
+- `BatchedGroupedValidity` (3): 3 The input arguments don't have the proper type
+- `RangeProof` (21): 6 Unexpected error; 5 Internal error; 2 Arrow types are not supported yet; ...
 
-**Total: 105 error(s).**
+**Total: 96 error(s).**
 
 ## 6. Trusted surface
 
@@ -196,44 +187,74 @@ development will **assume** rather than prove. Some are boundaries the scope
 file chose (the curve, the transcript); others are items the toolchain could
 not translate.
 
+- `axiom Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`
+- `axiom Array.Insts.ZeroizeZeroize.zeroize`
+  - needed by: `Derivation`
+- `axiom Bool.Insts.CoreConvertFromChoice.from : subtle.Choice → Result Bool`
+  - needed by: `Derivation`
 - `axiom Mut0I.Insts.CoreIterTraitsIteratorIterator.next`
   - needed by: `RangeProof`
 - `axiom Mut0I.Insts.CoreIterTraitsIteratorIterator.size_hint`
   - needed by: `RangeProof`
+- `axiom P.Insts.CoreOpsFunctionFnOnceTupleTU.call_once`
+  - needed by: `Derivation`
 - `axiom Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add`
-  - needed by: `Pedersen`
+  - needed by: `BatchedGroupedValidity`, `Pedersen`
+- `axiom Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul`
+  - needed by: `BatchedGroupedValidity`
 - `axiom Shared0RistrettoPoint.Insts.CoreOpsArithNegRistrettoPoint.neg`
   - needed by: `RangeProof`
 - `axiom Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub`
   - needed by: `Pedersen`
 - `axiom Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add`
-  - needed by: `Pedersen`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`
 - `axiom Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul`
-  - needed by: `Pedersen`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`
 - `axiom Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `RangeProof`
+- `axiom Shared0Scalar.Insts.CoreOpsArithNegScalar.neg`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`
 - `axiom Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub`
   - needed by: `Pedersen`
 - `axiom Shared0T.Insts.CoreBorrowBorrow.borrow {T : Type} : T → Result T`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul`
-  - needed by: `Pedersen`
+  - needed by: `Pedersen`, `PubkeyValidity`
 - `axiom SharedAScalar.Insts.CoreOpsArithSubScalarScalar.sub`
   - needed by: `RangeProof`
+- `axiom Slice.Insts.AllocSliceConcatTVec.concat`
+  - needed by: `Derivation`
+- `axiom Slice.Insts.SubtleConstantTimeEq.ct_eq`
+  - needed by: `Derivation`
+- `axiom U8.Insts.SubtleConstantTimeEq.ct_eq`
+  - needed by: `Derivation`
 - `axiom Usize.Insts.CoreIterTraitsAccumSumSharedAUsize.sum`
   - needed by: `RangeProof`
+- `axiom aeneas_merlin.append_message`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
+- `axiom aeneas_merlin.append_u64`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Transcript`
+- `axiom aeneas_merlin.challenge_bytes`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
+- `axiom alloc.slice.Slice.concat`
+  - needed by: `Derivation`
 - `axiom alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend`
   - needed by: `RangeProof`
 - `axiom alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize`
   - needed by: `RangeProof`
 - `axiom block_buffer.BlockBuffer (BlockSize : Type) (Kind : Type)`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom block_buffer.Eager.Insts.Block_bufferSealedSealed.invariant`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom block_buffer.Eager.Insts.Block_bufferSealedSealed.split_blocks`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom block_buffer.Eager.Insts.CoreDefaultDefault.default`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
+- `axiom core.array.iter.IntoIter (T : Type) (N : Std.Usize) : Type`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`
+- `axiom core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`
 - `axiom core.borrow.Borrow.Blanket.borrow {T : Type} : T → Result T`
   - needed by: `RangeProof`
 - `axiom core.iter.adapters.chain.Chain (A : Type) (B : Type) : Type`
@@ -286,6 +307,8 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.iter.traits.iterator.Iterator.sum.default`
   - needed by: `RangeProof`
+- `axiom core.mem.maybe_uninit.MaybeUninit (T : Type) : Type`
+  - needed by: `PubkeyValidity`
 - `axiom core.num.U64.checked_shr`
   - needed by: `RangeProof`
 - `axiom core.ops.range.Range.Insts.CoreIterTraitsIteratorIterator.size_hint`
@@ -294,12 +317,24 @@ not translate.
   - needed by: `RangeProof`
 - `axiom core.option.Option.Insts.CoreOpsTry_traitTry.branch`
   - needed by: `RangeProof`
+- `axiom core.option.Option.and_then`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`
+- `axiom core.result.Result.map`
+  - needed by: `BatchedGroupedValidity`
+- `axiom core.slice.Slice.chunks`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`
 - `axiom core.slice.Slice.chunks_mut`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `PubkeyValidity`, `RangeProof`
+- `axiom core.slice.Slice.first {T : Type} : Slice T → Result (Option T)`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`
+- `axiom core.slice.iter.Chunks (T : Type) : Type`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`
+- `axiom core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`
 - `axiom core.slice.iter.ChunksMut (T : Type) : Type`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT.next_back`
   - needed by: `RangeProof`
 - `axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any`
@@ -307,27 +342,29 @@ not translate.
 - `axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.size_hint`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_COMPRESSED`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto : Type`
-  - needed by: `Pedersen`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.as_bytes`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.decompress`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
+- `axiom curve25519_dalek.ristretto.CompressedRistretto.from_slice`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`
 - `axiom curve25519_dalek.ristretto.CompressedRistretto.to_bytes`
-  - needed by: `Pedersen`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint : Type`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone`
-  - needed by: `RangeProof`
+  - needed by: `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCmpPartialEqRistrettoPoint.eq`
   - needed by: `Pedersen`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreDefaultDefault.default`
@@ -335,25 +372,29 @@ not translate.
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreOpsArithAddAssignRistrettoPoint.add_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul`
-  - needed by: `RangeProof`
+  - needed by: `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConditionallySelectable.conditional_select`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
+- `axiom curve25519_dalek.ristretto.RistrettoPoint.Insts.ZeroizeZeroize.zeroize`
+  - needed by: `Derivation`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.compress`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.from_uniform_bytes`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.ristretto.RistrettoPoint.hash_from_bytes`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar : Type`
-  - needed by: `Pedersen`, `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
+- `axiom curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq`
+  - needed by: `Derivation`, `PubkeyValidity`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from`
   - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default`
@@ -363,7 +404,7 @@ not translate.
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddAssignScalar.add_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddSharedBScalarScalar.add`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignScalar.mul_assign`
@@ -371,9 +412,9 @@ not translate.
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignSharedAScalar.mul_assign`
   - needed by: `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `Derivation`, `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul`
   - needed by: `Pedersen`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg`
@@ -385,107 +426,157 @@ not translate.
 - `axiom curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq`
   - needed by: `Pedersen`
 - `axiom curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.ONE`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.ZERO`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.as_bytes`
-  - needed by: `Pedersen`, `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom curve25519_dalek.scalar.Scalar.from_canonical_bytes`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.invert`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.random`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom curve25519_dalek.scalar.Scalar.to_bytes`
   - needed by: `Pedersen`
 - `axiom curve25519_dalek.traits.IsIdentity.Blanket.is_identity`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
+- `axiom curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default`
+  - needed by: `PubkeyValidity`
+- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper (T : Type) (OutSize :`
+  - needed by: `Derivation`
+- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.CoreCloneClone.clone`
+  - needed by: `Derivation`
+- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.CoreDefaultDefault.default`
+  - needed by: `Derivation`
+- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.DigestCore_apiFixedOutputCore.finalize_fixed_core`
+  - needed by: `Derivation`
+- `axiom digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.DigestCore_apiUpdateCore.update_blocks`
+  - needed by: `Derivation`
 - `axiom digest.core_api.wrapper.CoreWrapper (T : Type) (Clause0_BufferKind :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.CoreDefaultDefault.default`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestExtendableOutputXofReaderCoreWrapper.finalize_xof`
   - needed by: `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestFixedOutput.finalize_into`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.core_api.wrapper.CoreWrapper.Insts.DigestUpdate.update`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
+- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.finalize`
+  - needed by: `Derivation`
+- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.from_core`
+  - needed by: `Derivation`
+- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.new_core`
+  - needed by: `Derivation`
+- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.new_from_slice`
+  - needed by: `Derivation`
+- `axiom digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.update`
+  - needed by: `Derivation`
 - `axiom digest.core_api.xof_reader.XofReaderCoreWrapper (T : Type)`
   - needed by: `RangeProof`
 - `axiom digest.core_api.xof_reader.XofReaderCoreWrapper.Insts.DigestXofReader.read`
   - needed by: `RangeProof`
 - `axiom digest.digest.Digest.Blanket.chain_update`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.digest`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.finalize`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.finalize_into`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.finalize_into_reset`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.finalize_reset`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.new`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.new_with_prefix`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.output_size`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.reset`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom digest.digest.Digest.Blanket.update`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
+- `axiom encryption.auth_encryption.AeKey : Type`
+  - needed by: `Derivation`
+- `axiom encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from`
+  - needed by: `Derivation`
+- `axiom encryption.elgamal.ElGamalPubkey.new`
+  - needed by: `Derivation`
 - `axiom encryption.pedersen.into_scalar`
   - needed by: `Pedersen`, `RangeProof`
 - `axiom encryption.pedersen.pedersen_h`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `RangeProof`
 - `axiom generic_array.GenericArray (T : Type) (U : Type) (Clause0_ArrayType :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom generic_array.GenericArrayImplEven (T : Type) (U : Type) : Type`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom generic_array.GenericArrayImplOdd (T : Type) (U : Type) : Type`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
+- `axiom hkdf.Hkdf (H : Type) (I : Type) (Clause0_OutputSize : Type)`
+  - needed by: `Derivation`
+- `axiom hkdf.Hkdf.expand`
+  - needed by: `Derivation`
+- `axiom hkdf.Hkdf.new`
+  - needed by: `Derivation`
+- `axiom hmac.optim.HmacCore (D : Type) (Clause0_Core : Type)`
+  - needed by: `Derivation`
+- `axiom hmac.optim.HmacCore.Insts.CoreCloneClone.clone`
+  - needed by: `Derivation`
 - `axiom merlin.transcript.Transcript : Type`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom merlin.transcript.Transcript.append_message`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom merlin.transcript.Transcript.append_u64`
-  - needed by: `RangeProof`, `Transcript`
-- `axiom merlin.transcript.Transcript.challenge_bytes`
-  - needed by: `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `RangeProof`, `Transcript`
 - `axiom merlin.transcript.Transcript.new`
   - needed by: `Transcript`
 - `axiom rand_core.CryptoRngCore.Blanket.as_rngcore`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom rand_core.error.Error : Type`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes`
-  - needed by: `Pedersen`, `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.new`
   - needed by: `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.to_bytes`
   - needed by: `RangeProof`
 - `axiom range_proof.inner_product.InnerProductProof.verification_scalars`
   - needed by: `RangeProof`
+- `axiom sha2.OidSha512.Insts.CoreCloneClone.clone`
+  - needed by: `Derivation`
+- `axiom sha2.core_api.Sha512VarCore : Type`
+  - needed by: `Derivation`
+- `axiom sha2.core_api.Sha512VarCore.Insts.CoreCloneClone.clone`
+  - needed by: `Derivation`
+- `axiom sha2.core_api.Sha512VarCore.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
+  - needed by: `Derivation`
+- `axiom sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.TRUNC_SIDE`
+  - needed by: `Derivation`
+- `axiom sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.finalize_variable_core`
+  - needed by: `Derivation`
+- `axiom sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.new`
+  - needed by: `Derivation`
 - `axiom sha3.Sha3_512Core : Type`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom sha3.Sha3_512Core.Insts.CoreDefaultDefault.default`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom sha3.Sha3_512Core.Insts.DigestCore_apiFixedOutputCoreUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.finalize_fixed_core`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom sha3.Sha3_512Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom sha3.Shake256Core : Type`
   - needed by: `RangeProof`
 - `axiom sha3.Shake256Core.Insts.CoreDefaultDefault.default`
@@ -498,8 +589,30 @@ not translate.
   - needed by: `RangeProof`
 - `axiom sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block`
   - needed by: `RangeProof`
+- `axiom sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes`
+  - needed by: `GroupedValidity`
+- `axiom sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes`
+  - needed by: `GroupedValidity`
+- `axiom sigma_proofs.pubkey_validity.PubkeyValidityProof.new`
+  - needed by: `PubkeyValidity`
+- `axiom solana_address_1.Address : Type`
+  - needed by: `Derivation`
+- `axiom solana_signature.Signature : Type`
+  - needed by: `Derivation`
+- `axiom solana_signature.Signature.Insts.CoreConvertAsRefSliceU8.as_ref`
+  - needed by: `Derivation`
+- `axiom solana_signature.Signature.Insts.CoreDefaultDefault.default`
+  - needed by: `Derivation`
+- `axiom solana_signer.SignerError.Insts.CoreFmtDebug.fmt`
+  - needed by: `Derivation`
+- `axiom solana_signer.SignerError.Insts.CoreFmtDisplay.fmt`
+  - needed by: `Derivation`
+- `axiom solana_zk_sdk_pod.RISTRETTO_POINT_LEN : Result Std.Usize`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`
+- `axiom solana_zk_sdk_pod.SCALAR_LEN : Result Std.Usize`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`
 - `axiom solana_zk_sdk_pod.UNIT_LEN : Result Std.Usize`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom solana_zk_sdk_pod.range_proof.INNER_PRODUCT_PROOF_U128_LEN`
   - needed by: `RangeProof`
 - `axiom solana_zk_sdk_pod.range_proof.INNER_PRODUCT_PROOF_U256_LEN`
@@ -515,13 +628,13 @@ not translate.
 - `axiom solana_zk_sdk_pod.range_proof.RANGE_PROOF_U64_LEN : Result Std.Usize`
   - needed by: `RangeProof`
 - `axiom std.sync.lazy_lock.LazyLock (T : Type) (F : Type) : Type`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom std.sync.lazy_lock.LazyLock.Insts.CoreOpsDerefDeref.deref`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom std.sync.lazy_lock.LazyLock.new`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom subtle.Choice : Type`
-  - needed by: `Pedersen`, `RangeProof`, `Transcript`
+  - needed by: `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`
 - `axiom subtle.Choice.Insts.CoreConvertFromU8.from`
   - needed by: `RangeProof`
 - `axiom subtle.Choice.unwrap_u8 : subtle.Choice → Result Std.U8`
@@ -529,145 +642,163 @@ not translate.
 - `axiom subtle.ConditionallySelectable.conditional_assign.default`
   - needed by: `RangeProof`
 - `axiom subtle.CtOption (T : Type) : Type`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom subtle.CtOption.into_option`
-  - needed by: `RangeProof`
+  - needed by: `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.Equal.Insts.TypenumMarker_traitsOrd.to_ordering : Result Ordering`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.Greater.Insts.TypenumMarker_traitsOrd.to_ordering`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B0.Insts.CoreCloneClone.clone`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B0.Insts.CoreDefaultDefault.default : Result typenum.bit.B0`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.BOOL : Result Bool`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.U8 : Result Std.U8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.new : Result typenum.bit.B0`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_bool : Result Bool`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_u8 : Result Std.U8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B1.Insts.CoreCloneClone.clone`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B1.Insts.CoreDefaultDefault.default : Result typenum.bit.B1`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.BOOL : Result Bool`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.U8 : Result Std.U8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.new : Result typenum.bit.B1`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_bool : Result Bool`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_u8 : Result Std.U8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
+- `axiom typenum.private.IsLessOrEqualPrivateABEqualB1.Blanket.is_less_or_equal_private`
+  - needed by: `Derivation`
 - `axiom typenum.private.IsLessPrivateABLessB1.Blanket.is_less_private`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.type_operators.IsLess.Blanket.is_less`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
+- `axiom typenum.type_operators.IsLessOrEqual.Blanket.is_less_or_equal`
+  - needed by: `Derivation`
 - `axiom typenum.uint.UInt (U : Type) (B : Type) : Type`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.CoreCloneClone.clone`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.CoreDefaultDefault.default`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I16 {U : Type} {B :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I32 {U : Type} {B :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I64 {U : Type} {B :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I8 {U : Type} {B :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.ISIZE {U : Type} {B`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U16 {U : Type} {B :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U32 {U : Type} {B :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U64 {U : Type} {B :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U8 {U : Type} {B :`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE {U : Type} {B`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i16`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i32`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i64`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_isize`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u16`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u32`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u64`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_usize`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UIntUlB0.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UIntUlB0.Insts.TypenumType_operatorsCmpUIntUrB0Clause2_Output.compare`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
+- `axiom typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB1SoFarClause3_Output.private_cmp`
+  - needed by: `Derivation`
 - `axiom typenum.uint.UTerm.Insts.CoreCloneClone.clone`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.CoreDefaultDefault.default`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I16`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I32`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I64`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I8 : Result Std.I8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.ISIZE`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U16`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U32`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U64`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U8 : Result Std.U8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.USIZE`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i16`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i32`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i64`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_isize`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u16`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u32`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u64`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u8`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_usize`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
 - `axiom typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUIntSoFarLess.private_cmp`
-  - needed by: `RangeProof`
+  - needed by: `Derivation`, `PubkeyValidity`, `RangeProof`
+- `axiom typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUTermSoFarSoFar.private_cmp`
+  - needed by: `Derivation`
+- `axiom zeroize.Zeroize.Blanket.zeroize`
+  - needed by: `Derivation`
+- `axiom zeroize.Zeroizing (Z : Type) : Type`
+  - needed by: `Derivation`
+- `axiom zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref`
+  - needed by: `Derivation`
+- `axiom zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut`
+  - needed by: `Derivation`
+- `axiom zeroize.Zeroizing.new`
+  - needed by: `Derivation`
 
-**Total: 235 external item(s).**
+**Total: 305 external item(s).**
 
 ## 7. Patches
 
@@ -675,6 +806,7 @@ Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
 - `zk-elgamal-proof` (source of 12 target(s)): `00-shared-helpers.patch` fixes helpers more than one pre-patch uses - `pedersen_h`, the `H` `LazyLock` dereference
+- `zk-elgamal-proof` (source of 12 target(s)): `grouped-validity-aeneas.patch` fixes GroupedValidity Aeneas compatibility - transcript label lifetimes, error/deserialization control flow, Pedersen H, and multiscalar inputs
 - `zk-elgamal-proof` (source of 12 target(s)): `pedersen-with-helpers.patch` fixes Pedersen::with generic conversion and LazyLock dereference
 - `zk-elgamal-proof` (source of 12 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 
@@ -685,15 +817,10 @@ and dropped functions are pre-patch, patched ones marked in section 3.
 - `Transcript`: `batched-grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
 - `Transcript`: `ciphertext-ciphertext-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
 - `Transcript`: `ciphertext-commitment-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
-- `Transcript`: `grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
 - `Transcript`: `inner-product-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
 - `Transcript`: `percentage-with-cap-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
 - `Transcript`: `pubkey-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
 - `Transcript`: `range-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
 - `Transcript`: `stateful-01-new-zk-elgamal-transcript.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
-- `Transcript`: `stateful-02-append-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- `Transcript`: `stateful-03-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- `Transcript`: `stateful-04-validate-and-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
-- `Transcript`: `stateful-05-challenge-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 - `Transcript`: `zero-ciphertext-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 

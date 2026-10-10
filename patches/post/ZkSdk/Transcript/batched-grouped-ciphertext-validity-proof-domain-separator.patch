@@ -15,9 +15,10 @@ Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript.append_message, append_u64)
 
 diff --git a/Funs.lean b/Funs.lean
+index b84b4d3..3f7c0b3 100644
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -87,6 +87,23 @@
+@@ -102,7 +102,24 @@ def
    (self : merlin.transcript.Transcript) (handles : Std.U64) :
    Result merlin.transcript.Transcript
    := do
@@ -40,5 +41,6 @@ diff --git a/Funs.lean b/Funs.lean
 +        104#u8, 97#u8, 110#u8, 100#u8, 108#u8, 101#u8, 115#u8
 +        ]))
 +    handles
-
+ 
  /-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator]:
+     Source: 'zk-sdk/src/transcript.rs', lines 106:4-109:5

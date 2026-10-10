@@ -32,6 +32,11 @@ opaque = [
 ]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
+# Aeneas dies when code constructs a value of an opaque ADT (docs/m0.md, range-proof
+# deep-dive 2). The pre-patches make `Ok(..)`/`Err(..)`/`Some(..)` explicit in code every
+# target reaches (transcript.rs), so every target needs these. Fields are plain data:
+# the trusted surface does not grow.
+include = ["core::result::Result", "core::option::Option"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -153,10 +158,6 @@ start_from = [
 proves = [
   { theorem = "A2.4", item = "GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
   { theorem = "A2.5", item = "GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
-]
-include_extra = [
-  "core::result::Result",
-  "core::option::Option",
 ]
 # The proof's own serialisation: off the verify path, in no theorem. Its
 # `chunks_mut().next().unwrap()` emits a `&mut` unwrap that Aeneas's Lean library

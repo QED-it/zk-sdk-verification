@@ -19,9 +19,10 @@ Upstreamable: no
 Axioms: unchanged (opaque merlin::Transcript::append_message)
 
 diff --git a/Funs.lean b/Funs.lean
+index 3f7c0b3..0d0c456 100644
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -136,7 +136,18 @@
+@@ -176,7 +176,18 @@ def
    (self : merlin.transcript.Transcript) :
    Result merlin.transcript.Transcript
    := do

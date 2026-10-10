@@ -70,6 +70,29 @@ def merlin.transcript.Transcript.challenge_bytes
     simp only [List.length_take, List.length_map]
     exact le_trans (Nat.min_le_left _ _) dest.property))
 
+/- `crate::aeneas_merlin`: the sdk calls Merlin through these wrappers (non-`'static`
+   labels, `aeneas_merlin.rs`). Each is defined as the Merlin operation it wraps, so it
+   inherits that operation's binding above; that the Rust wrapper is that operation is
+   pinned by the module's `*_matches_direct` tests. Signatures copied from the template. -/
+
+/-- [solana_zk_sdk::aeneas_merlin::append_message] -/
+def aeneas_merlin.append_message
+    (t : merlin.transcript.Transcript) (label message : Slice Std.U8) :
+    Result merlin.transcript.Transcript :=
+  merlin.transcript.Transcript.append_message t label message
+
+/-- [solana_zk_sdk::aeneas_merlin::challenge_bytes] -/
+def aeneas_merlin.challenge_bytes
+    (t : merlin.transcript.Transcript) (label dest : Slice Std.U8) :
+    Result (merlin.transcript.Transcript × Slice Std.U8) :=
+  merlin.transcript.Transcript.challenge_bytes t label dest
+
+/-- [solana_zk_sdk::aeneas_merlin::append_u64] -/
+def aeneas_merlin.append_u64
+    (t : merlin.transcript.Transcript) (label : Slice Std.U8) (n : Std.U64) :
+    Result merlin.transcript.Transcript :=
+  merlin.transcript.Transcript.append_u64 t label n
+
 /- curve25519-dalek, bound to `ZkSdk.Spec.Curve`: wire encoding, and the identity check the
    `validate_and_append_point` guard rests on. Each Rust path is on its `rust_fun`. -/
 
