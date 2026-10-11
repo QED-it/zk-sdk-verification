@@ -86,7 +86,7 @@ TSV_COLUMNS = {
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
     # One row per applied patch. side: pre (name = repo) or post (name = target).
     "patches.tsv": ["side", "name", "patch", "gap"],
-    "scope.tsv": ["name", "path", "description", "claims_theorems"],
+    "scope.tsv": ["name", "path", "description"],
     "summary.tsv": [
         "name",
         "status",
@@ -457,10 +457,7 @@ def main(out_dir=None, records=None) -> int:
         for n, t in by_target.items()
         if t["status"] == "extracting" and not any(p["name"] == n for p in proves)
     ]
-    if scope.get("claims_theorems") == "false":
-        w("This scope claims no theorem - it exercises the pipeline. Nothing to pin.")
-        w("")
-    elif unmapped:
+    if unmapped:
         w(
             "No `proves` mapping yet: "
             + ", ".join(f"`{n}`" for n in unmapped)

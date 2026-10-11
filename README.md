@@ -35,7 +35,7 @@ and each target's LLBC stays small enough for Aeneas. Those selections live in
 **The holes come named.** Aeneas's `-split-files` emits `TypesExternal_Template.lean` /
 `FunsExternal_Template.lean` listing exactly what to supply. Filling them against the trusted
 interface types the generated model against `Interface/Curve.lean` rather than against fresh,
-disconnected axioms - the Pedersen example below walks that path end to end.
+disconnected axioms.
 
 **No compiler is crossed.** The zk-sdk verifiers are compiled natively into the validator as
 the ZK ElGamal Proof builtin; they never see sBPF. The pipeline reads them as Rust source,
@@ -153,8 +153,7 @@ and can be re-run independently. Scope and target names are Lean module componen
 the two names.
 
 Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`,
-`Model/Common*` and `Bridge/` are committed. `Example` is the exception - its
-generated half is committed too, so CI can diff a fresh extraction against it.
+`Model/Common*` and `Bridge/` are committed.
 `lakefile.toml` declares one `lean_lib` per scope, at the repo root. A `Model/` fill
 (`FunsExternal.lean`) may import its target's generated `Types.lean`, so `lake build` needs an
 extraction first: on a fresh clone `ZkSdk` fails with `bad import 'ZkSdk.Model.Transcript.Types'`
@@ -193,7 +192,6 @@ for the targets it declares.
 | Scope | Covers |
 | --- | --- |
 | `ZkSdk` | one target per verifier / primitive submodule: the A1-A3 surface |
-| `Example` | the pipeline end to end: two Pedersen types that must build; the worked example below |
 
 ```sh
 python scripts/extract.py --list-scopes                       # what exists
@@ -213,10 +211,6 @@ copies each target's generated `.lean` into
 `libs/NAME/Model/TARGET/`, leaving hand-written files there untouched. A complete run also
 publishes its inventory to `docs/gaps/NAME.md`.
 
-A library may import another's interface rather than duplicating it - `libs/Example` reuses
-`ZkSdk.Interface.*`. Not the reverse: each scope's bridge declares the same dalek type names, so
-scopes cannot be co-imported. Nothing imports `Example` (CI checks); sweeps run per scope.
-
 **Import rewriting.** Aeneas derives its Lean module prefix from the llbc filename, so it
 emits `import Pedersen.Types` - a single component, with no way to know where its output
 will live. The copy step rewrites those sibling imports to the real module path
@@ -235,42 +229,12 @@ python scripts/gap_report.py extractions/NAME
 It republishes `docs/gaps/NAME.md` as it goes, so a regenerated report never leaves a stale
 published copy behind. Only the `extract.py` path gates publishing on the run being complete.
 
-## Example: the pipeline end to end
-
-A worked slice: extracted code, the spec it feeds, and the bridge tying them together.
-It is the one end-to-end path through the pipeline, and the template every other target follows.
-It claims no theorem; the theorem targets are all in `scopes/ZkSdk.toml`.
-
-**Spec.** Committed under [`libs/ZkSdk/`](libs/ZkSdk/):
-[`Interface/Curve.lean`](libs/ZkSdk/Interface/Curve.lean) axiomatizes the Ristretto group; [`Spec/Pedersen.lean`](libs/ZkSdk/Spec/Pedersen.lean) states
-`commit(x,r) = x*G + r*H` and proves the additive homomorphism. `scripts/setup-lean.sh`
-already built these (the default `lake build` target); open them to inspect the trust surface.
-
-**Extraction + bridge.** From the repo root, translate the Pedersen types from the pinned
-source and check they connect to the spec's curve interface:
-
-```sh
-python scripts/extract.py --scope Example extractions
-lake build Example.Bridge.PedersenSlice
-```
-
-The extracted `PedersenCommitment` is `curve25519_dalek::ristretto::RistrettoPoint`, an
-opaque external. The hand-written bridge [`TypesExternal.lean`](libs/Example/Model/PedersenSlice/TypesExternal.lean)
-identifies it with `ZkSdk.Curve.Point`, so [`Bridge/PedersenSlice.lean`](libs/Example/Bridge/PedersenSlice.lean)
-can prove `PedersenCommitment = ZkSdk.Curve.Point` by `rfl` - the extracted code is typed against
-the trusted interface, not fresh axioms. (Both halves are committed for this scope, so the
-extraction above only has to be re-run after a pin bump or pre-patch - the diff is the review.)
-
-Aeneas can't translate the `H` generator (`LazyLock` + hashing -> closure) or serde
-`derive` impls, so extraction starts from the target types rather than the whole module;
-see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto the M0 steps.
-
 ## Lean guardrails
 
 CI builds Charon + Aeneas, extracts every scope and runs `lake build`. Its checks live in
 [`scripts/ci-checks.sh`](scripts/ci-checks.sh), which CI calls at each step and which runs the
-same way locally: scope files, post-patch literals, the committed `Example` half and
-`docs/gaps/` against a fresh extraction, the `native_decide` ban, scope isolation and ruff.
+same way locally: scope files, post-patch literals, `docs/gaps/` against a fresh extraction,
+the `native_decide` ban and ruff.
 CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
 ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
 the reviewed axiom whitelist land once the statement skeleton stabilizes; the whitelist is the

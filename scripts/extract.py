@@ -217,9 +217,6 @@ def parse_scope(scope: Path, out: Path, root: Path):
     """One scope file -> per-target argument files, targets.tsv, proves.tsv, scope.tsv."""
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
-    claims = data.get("claims_theorems", True)
-    if not isinstance(claims, bool):
-        sys.exit(f"{scope.name}: `claims_theorems` must be a boolean")
     (out / "args").mkdir(parents=True, exist_ok=True)
     targets, proves, seen = [], [], set()
     pinned = lock_names(root)
@@ -295,8 +292,6 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 "name": scope.stem,
                 "path": rel(scope, root),
                 "description": data.get("description", ""),
-                # False: the scope pins no theorem, so an unset `proves` is not a gap.
-                "claims_theorems": str(claims).lower(),
             }
         ],
     )
