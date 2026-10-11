@@ -40,6 +40,24 @@ name = "ElGamal"
 status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
+# Off every verify call graph and not named by A1.3/A1.4: key files and JSON, seed phrases,
+# the signer-derived `*_legacy` keys (`dyn Signer`, `Box<dyn Error>`). `from_seed` is the
+# HKDF derivation, A1.5's subject, and would pull hkdf/hmac/sha2/typenum into this target.
+# Globs: Charon never matches an inherent-impl element by its type; each name is unique here.
+exclude_extra = ["crate::encryption::elgamal::_::from_seed",
+                 "crate::encryption::elgamal::_::seed_from_signer_legacy",
+                 "crate::encryption::elgamal::_::seed_from_signature_legacy",
+                 "crate::encryption::elgamal::_::from_seed_legacy",
+                 "crate::encryption::elgamal::_::from_seed_phrase_and_passphrase_legacy",
+                 "crate::encryption::elgamal::_::new_from_signature_legacy",
+                 "crate::encryption::elgamal::_::new_from_signer_legacy",
+                 "crate::encryption::elgamal::_::read_json",
+                 "crate::encryption::elgamal::_::read_json_file",
+                 "crate::encryption::elgamal::_::write_json",
+                 "crate::encryption::elgamal::_::write_json_file",
+                 "{impl solana_seed_derivable::SeedDerivable for _}",
+                 "{impl solana_signer::_}",
+                 "{impl core::fmt::_}"]
 proves = [
   { theorem = "A1.3", item = "ElGamalKeypair, ElGamalSecretKey" },
   { theorem = "A1.4", item = "ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log)" },
