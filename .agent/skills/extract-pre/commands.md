@@ -6,7 +6,15 @@ Always `--only` the target. Always pass the same `OUT_ROOT` (use `extractions`).
 python scripts/extract.py --scope ZkSdk --only Transcript extractions
 ```
 
-Edit `vendor/<repo>/...` only after `scripts/fetch-repos.sh` (extract.py runs this).
+Edit `vendor/<repo>/...` only after `scripts/fetch-repos.sh` (extract.py runs this). Every
+extract.py run resets `vendor/` to its pin + the committed pre-patches, discarding local
+edits. While trying a strategy, extract with `--local`, which skips `fetch-repos.sh` so the
+edit survives; such a run does not publish `docs/gaps/`, its report stays in
+`extractions/<Scope>/GAPS.md`.
+
+```sh
+python scripts/extract.py --scope ZkSdk --only Transcript --local extractions
+```
 
 ```sh
 # in the crate, e.g. vendor/zk-elgamal-proof/zk-sdk
@@ -42,5 +50,6 @@ sides, carries a `Gap:` line:
 python scripts/extract.py --scope ZkSdk --dry-run
 ```
 
-Re-extract so `fetch-repos.sh` applies the new pre-patch. It applies all-or-nothing: a patch
+Re-extract without `--local` so `fetch-repos.sh` resets the checkout and applies the new
+pre-patch; the edit now lives only in the patch. It applies all-or-nothing: a patch
 broken by upstream drift fails the run rather than half-patching a checkout that outlives it.
