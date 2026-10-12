@@ -1,0 +1,35 @@
+/-
+`Spec/ElGamal.lean` - twisted ElGamal keypairs (A1.3). Target: `ElGamal`
+(`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/elgamal.rs`.
+
+The protocol-math spec, derived from the design rather than the Rust, against which the
+extracted code will be proven. In twisted ElGamal, a secret key is a nonzero scalar `s` and
+its public key is `P = s⁻¹·H`.
+-/
+import ZkSdk.Interface.Curve
+
+namespace ZkSdk.ElGamal
+
+open ZkSdk.Curve
+
+/-- The keypair `(s⁻¹ • H, s)` of secret `s`, or `none` for `s = 0`. -/
+noncomputable def keypair (s : Scalar) : Option (Point × Scalar) :=
+  if s = 0 then none else some (s⁻¹ • H, s)
+
+/-- A1.3, a well-formed keypair: a nonzero secret, and a pubkey the secret maps back to `H`.
+    `s • P = H` is the relation decryption uses and the pubkey-validity proof (A2.8) proves. -/
+def IsKeypair (P : Point) (s : Scalar) : Prop := s ≠ 0 ∧ s • P = H
+
+/-- A1.3, a zero secret is rejected by keypair. -/
+theorem keypair_rejects_zero : keypair 0 = none := by
+  sorry
+
+/-- A1.3, well-formedness: `keypair` fails only on a zero secret, and otherwise returns a
+    well-formed keypair. -/
+theorem keypair_isKeypair (s : Scalar) :
+    match keypair s with
+    | none => s = 0
+    | some (P, s') => IsKeypair P s' ∧ s = s' := by
+  sorry
+
+end ZkSdk.ElGamal

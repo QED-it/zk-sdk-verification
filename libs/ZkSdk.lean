@@ -15,6 +15,7 @@ import ZkSdk.Interface.Curve
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Kdf
 import ZkSdk.Spec.Pedersen
+import ZkSdk.Spec.ElGamal
 import ZkSdk.Spec.Transcript
 import ZkSdk.Spec.Derivation
 import ZkSdk.Bridge.Common
