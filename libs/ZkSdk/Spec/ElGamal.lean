@@ -1,17 +1,18 @@
 /-
-`Spec/ElGamal.lean` - twisted ElGamal keypairs (A1.3). Target: `ElGamal`
+`Spec/ElGamal.lean` - twisted ElGamal keypairs (A1.3) and encryption (A1.4). Target: `ElGamal`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/elgamal.rs`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code will be proven. In twisted ElGamal, a secret key is a nonzero scalar `s` and
-its public key is `P = s⁻¹·H`.
+its public key is `P = s⁻¹·H`. A ciphertext of `x` under `P` with opening `r` is the Pedersen
+commitment `x·G + r·H` and the decrypt handle `r·P`.
 `Bridge/ElGamal.lean` shows `ElGamalPubkey::new` and `ElGamalKeypair::new` compute `keypair`.
 -/
-import ZkSdk.Interface.Curve
+import ZkSdk.Spec.Pedersen
 
 namespace ZkSdk.ElGamal
 
-open ZkSdk.Curve
+open ZkSdk.Curve ZkSdk.Pedersen
 
 /-- A twisted ElGamal keypair: a public key and its private key. -/
 structure Keypair where
@@ -44,6 +45,42 @@ theorem keypair_isKeypair (s : Scalar) :
     refine ⟨⟨hs, ?_⟩, trivial⟩
     -- `s • (s⁻¹ • H) = (s * s⁻¹) • H = 1 • H = H`.
     rw [smul_smul, mul_inv_cancel₀ hs, one_smul]
+
+/-- A twisted ElGamal ciphertext: a Pedersen commitment and a decrypt handle.
+    A pair, so that `+`, `-` and `•` are Mathlib's componentwise ones. -/
+abbrev Ciphertext := Point × Point
+
+/-- The Pedersen commitment `C` of a ciphertext. -/
+@[simp] abbrev Ciphertext.commitment (c : Ciphertext) : Point := c.1
+
+/-- The decrypt handle `D` of a ciphertext. -/
+@[simp] abbrev Ciphertext.handle (c : Ciphertext) : Point := c.2
+
+/-- Encryption `Enc_P(x, r)` of `x` under pubkey `P` with opening `r`: `(x·G + r·H, r·P)`. -/
+noncomputable def encrypt (P : Point) (x r : Scalar) : Ciphertext :=
+  (commit x r, r • P)
+
+/-- Decryption `Dec_s(c)` of ciphertext `c` with secret `s`, to the point `C - s·D` equal to
+    `x·G` for a well-formed keypair.
+    Recovering `x` would take the discrete log of `x·G`, which is out of scope. -/
+noncomputable def decrypt (s : Scalar) (c : Ciphertext) : Point :=
+  c.commitment - s • c.handle
+
+/-- A1.4, round-trip: `Dec_s(Enc_P(x, r)) = x • G` where `(P, s)` is a well-formed keypair. -/
+theorem elgamal_roundtrip {kp : Keypair} (x r : Scalar) (h : IsKeypair kp) :
+    decrypt kp.privateKey (encrypt kp.publicKey x r) = x • G := by sorry
+
+/-- A1.4, additive homomorphism: `Enc_P(x₁, r₁) + Enc_P(x₂, r₂) = Enc_P(x₁ + x₂, r₁ + r₂)`. -/
+theorem encrypt_add (P : Point) (x₁ x₂ r₁ r₂ : Scalar) :
+    encrypt P x₁ r₁ + encrypt P x₂ r₂ = encrypt P (x₁ + x₂) (r₁ + r₂) := by sorry
+
+/-- A1.4, subtractive homomorphism: `Enc_P(x₁, r₁) - Enc_P(x₂, r₂) = Enc_P(x₁ - x₂, r₁ - r₂)`. -/
+theorem encrypt_sub (P : Point) (x₁ x₂ r₁ r₂ : Scalar) :
+    encrypt P x₁ r₁ - encrypt P x₂ r₂ = encrypt P (x₁ - x₂) (r₁ - r₂) := by sorry
+
+/-- A1.4, scalar homomorphism: `k • Enc_P(x, r) = Enc_P(k * x, k * r)`. -/
+theorem encrypt_smul (P : Point) (k x r : Scalar) :
+    k • encrypt P x r = encrypt P (k * x) (k * r) := by sorry
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
