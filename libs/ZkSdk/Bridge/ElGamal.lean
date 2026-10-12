@@ -24,3 +24,28 @@ theorem ZkSdk.ElGamal.keypair_new_eq (s : Scalar) :
         .assertionFailure := by
   by_cases hs : s = 0 <;>
     simp [hs, encryption.elgamal.ElGamalKeypair.new, pubkey_new_eq, keypair, Result.ofOption]
+
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.ElGamal.pubkey_new_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.pubkey_new_eq
+
+/--
+info: 'ZkSdk.ElGamal.keypair_new_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_new_eq
