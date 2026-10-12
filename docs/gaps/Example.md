@@ -65,6 +65,7 @@ Each file carries its own rationale. Pre-extraction (`patches/pre/<repo>/`) are
 applied to the source before Charon, so what they fix appears nowhere above.
 
 - `zk-elgamal-proof` (source of 1 target(s)): `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+- `zk-elgamal-proof` (source of 1 target(s)): `elgamal-secret-key-derive-eq.patch` fixes `impl Eq for ElGamalSecretKey` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - `zk-elgamal-proof` (source of 1 target(s)): `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - `zk-elgamal-proof` (source of 1 target(s)): `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - `zk-elgamal-proof` (source of 1 target(s)): `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
