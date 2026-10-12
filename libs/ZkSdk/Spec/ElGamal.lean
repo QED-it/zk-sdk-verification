@@ -39,4 +39,29 @@ theorem keypair_isKeypair (s : Scalar) :
     -- `s • (s⁻¹ • H) = (s * s⁻¹) • H = 1 • H = H`.
     rw [smul_smul, mul_inv_cancel₀ hs, one_smul]
 
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.ElGamal.keypair_rejects_zero' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_rejects_zero
+
+/--
+info: 'ZkSdk.ElGamal.keypair_isKeypair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_isKeypair
+
 end ZkSdk.ElGamal
