@@ -22,7 +22,7 @@ def IsKeypair (P : Point) (s : Scalar) : Prop := s ≠ 0 ∧ s • P = H
 
 /-- A1.3, a zero secret is rejected by keypair. -/
 theorem keypair_rejects_zero : keypair 0 = none := by
-  sorry
+  simp [keypair]
 
 /-- A1.3, well-formedness: `keypair` fails only on a zero secret, and otherwise returns a
     well-formed keypair. -/
@@ -30,6 +30,13 @@ theorem keypair_isKeypair (s : Scalar) :
     match keypair s with
     | none => s = 0
     | some (P, s') => IsKeypair P s' ∧ s = s' := by
-  sorry
+  by_cases hs : s = 0
+  -- case 1: s = 0
+  · simp [keypair, hs]
+  -- case 2: ¬ s = 0
+  · simp only [keypair, hs, if_false]
+    refine ⟨⟨hs, ?_⟩, trivial⟩
+    -- `s • (s⁻¹ • H) = (s * s⁻¹) • H = 1 • H = H`.
+    rw [smul_smul, mul_inv_cancel₀ hs, one_smul]
 
 end ZkSdk.ElGamal
