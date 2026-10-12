@@ -6,7 +6,32 @@
 import ZkSdk.Model.ElGamal.Funs
 import ZkSdk.Spec.ElGamal
 
-open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve ZkSdk.Bridge
+
+namespace ZkSdk.Bridge
+
+/-- A Rust `ElGamalCiphertext` as a spec `Ciphertext`: the pair (commitment, handle). -/
+@[simp] def toSpec (c : encryption.elgamal.ElGamalCiphertext) : ZkSdk.ElGamal.Ciphertext :=
+  (c.commitment, c.handle)
+
+/-- A spec `Ciphertext` as a Rust `ElGamalCiphertext`. -/
+@[simp] def ofSpec (c : ZkSdk.ElGamal.Ciphertext) : encryption.elgamal.ElGamalCiphertext :=
+  { commitment := c.commitment, handle := c.handle }
+
+/-- This target's copy of `Pedersen::with` commits to `x` with opening `r`, as
+    `Bridge/Pedersen.lean`'s `with_eq_commit` (the two targets' models cannot be co-imported). -/
+theorem pedersen_with_eq_commit {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x r : Scalar)
+    (hx : into.into amount = ok x) :
+    encryption.pedersen.Pedersen.with into amount r = ok (ZkSdk.Pedersen.commit x r) := by
+  simp [encryption.pedersen.Pedersen.with, hx, encryption.pedersen.PedersenOpening.get_scalar,
+    encryption.pedersen.pedersen_h, encryption.pedersen.G,
+    curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT, msm, ZkSdk.Pedersen.commit,
+    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
+    collect, SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter,
+    Shared0T.Insts.CoreBorrowBorrow.borrow]
+
+end ZkSdk.Bridge
 
 /-- A1.3, refinement: `ElGamalPubkey::new` is the public half of `keypair`. -/
 theorem ZkSdk.ElGamal.pubkey_new_eq_keypair (s : Scalar) :
@@ -28,6 +53,121 @@ theorem ZkSdk.ElGamal.keypair_new_eq_keypair (s : Scalar) :
   by_cases hs : s = 0 <;>
     simp [hs, encryption.elgamal.ElGamalKeypair.new, pubkey_new_eq_keypair, keypair,
       Result.ofOption]
+
+/-- A1.4, refinement: `ElGamal::encrypt_with` of an amount converting to `x` is
+    `encrypt P x r`. -/
+theorem ZkSdk.ElGamal.encrypt_with_eq_encrypt {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x r : Scalar)
+    (P : Point) (hx : into.into amount = ok x) :
+    encryption.elgamal.ElGamal.encrypt_with into amount P r = ok (ofSpec (encrypt P x r)) := by
+  simp [encryption.elgamal.ElGamal.encrypt_with, pedersen_with_eq_commit into amount x r hx,
+    encryption.elgamal.ElGamalPubkey.decrypt_handle, encryption.elgamal.DecryptHandle.new,
+    encryption.pedersen.PedersenOpening.get_scalar,
+    Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul, encrypt]
+
+/-- A1.4, refinement: `ElGamal::decrypt` hands the discrete-log solver the point
+    `decrypt s c`. -/
+theorem ZkSdk.ElGamal.decrypt_eq_decrypt (s : Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) :
+    encryption.elgamal.ElGamal.decrypt s c =
+      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c)) := by
+  simp [encryption.elgamal.ElGamal.decrypt, encryption.pedersen.PedersenCommitment.get_point,
+    Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
+    Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub, decrypt]
+
+/-- A1.4, refinement: the ciphertext `Add` is the spec's `Ciphertext` `+`. -/
+@[simp] theorem ZkSdk.ElGamal.ciphertext_add (c₁ c₂ : encryption.elgamal.ElGamalCiphertext) :
+    Shared0ElGamalCiphertext.Insts.CoreOpsArithAddSharedBElGamalCiphertextElGamalCiphertext.add
+      c₁ c₂ = ok (ofSpec (toSpec c₁ + toSpec c₂)) := by
+  simp [Shared0ElGamalCiphertext.Insts.CoreOpsArithAddSharedBElGamalCiphertextElGamalCiphertext.add,
+    Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add,
+    Shared0DecryptHandle.Insts.CoreOpsArithAddSharedBDecryptHandleDecryptHandle.add,
+    Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add]
+
+/-- A1.4, refinement: the ciphertext `Sub` is the spec's `Ciphertext` `-`. -/
+@[simp] theorem ZkSdk.ElGamal.ciphertext_sub (c₁ c₂ : encryption.elgamal.ElGamalCiphertext) :
+    Shared0ElGamalCiphertext.Insts.CoreOpsArithSubSharedBElGamalCiphertextElGamalCiphertext.sub
+      c₁ c₂ = ok (ofSpec (toSpec c₁ - toSpec c₂)) := by
+  simp [Shared0ElGamalCiphertext.Insts.CoreOpsArithSubSharedBElGamalCiphertextElGamalCiphertext.sub,
+    Shared0PedersenCommitment.Insts.CoreOpsArithSubSharedBPedersenCommitmentPedersenCommitment.sub,
+    Shared0DecryptHandle.Insts.CoreOpsArithSubSharedBDecryptHandleDecryptHandle.sub,
+    Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub]
+
+/-- A1.4, refinement: the ciphertext `Mul` by a scalar `k` (`c * k`) is the spec's `k • c`. -/
+@[simp] theorem ZkSdk.ElGamal.ciphertext_smul (c : encryption.elgamal.ElGamalCiphertext)
+    (k : Scalar) :
+    Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBScalarElGamalCiphertext.mul c k =
+      ok (ofSpec (k • toSpec c)) := by
+  simp [Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBScalarElGamalCiphertext.mul,
+    Shared0PedersenCommitment.Insts.CoreOpsArithMulSharedBScalarPedersenCommitment.mul,
+    Shared0DecryptHandle.Insts.CoreOpsArithMulSharedBScalarDecryptHandle.mul,
+    Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
+    Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul]
+
+/-- A1.4, refinement: the scalar `Mul` of a ciphertext (`k * c`) is the spec's `k • c`. -/
+@[simp] theorem ZkSdk.ElGamal.scalar_mul_ciphertext (k : Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) :
+    Shared0Scalar.Insts.CoreOpsArithMulSharedBElGamalCiphertextElGamalCiphertext.mul k c =
+      ok (ofSpec (k • toSpec c)) := by
+  simp [Shared0Scalar.Insts.CoreOpsArithMulSharedBElGamalCiphertextElGamalCiphertext.mul,
+    Shared0Scalar.Insts.CoreOpsArithMulSharedBPedersenCommitmentPedersenCommitment.mul,
+    Shared0Scalar.Insts.CoreOpsArithMulSharedBDecryptHandleDecryptHandle.mul,
+    Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul]
+
+/-- A1.4, refinement: the ciphertext `Mul` by a `u64` `n` (`c * n`) is the spec's `n • c`, `n`
+    read as a scalar. -/
+@[simp] theorem ZkSdk.ElGamal.ciphertext_mul_u64 (c : encryption.elgamal.ElGamalCiphertext)
+    (n : Std.U64) :
+    Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBU64ElGamalCiphertext.mul c n =
+      ok (ofSpec (ofNat n.val • toSpec c)) := by
+  simp [Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBU64ElGamalCiphertext.mul,
+    Shared0PedersenCommitment.Insts.CoreOpsArithMulSharedBU64PedersenCommitment.mul,
+    Shared0DecryptHandle.Insts.CoreOpsArithMulSharedBU64DecryptHandle.mul,
+    curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from,
+    curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul,
+    SharedARistrettoPoint.Insts.CoreOpsArithMulScalarRistrettoPoint.mul]
+
+/-- A1.4, refinement: the `u64` `Mul` of a ciphertext (`n * c`) is the spec's `n • c`, `n` read
+    as a scalar. -/
+@[simp] theorem ZkSdk.ElGamal.u64_mul_ciphertext (n : Std.U64)
+    (c : encryption.elgamal.ElGamalCiphertext) :
+    Shared0U64.Insts.CoreOpsArithMulSharedBElGamalCiphertextElGamalCiphertext.mul n c =
+      ok (ofSpec (ofNat n.val • toSpec c)) := by
+  simp [Shared0U64.Insts.CoreOpsArithMulSharedBElGamalCiphertextElGamalCiphertext.mul,
+    Shared0U64.Insts.CoreOpsArithMulSharedBPedersenCommitmentPedersenCommitment.mul,
+    Shared0U64.Insts.CoreOpsArithMulSharedBDecryptHandleDecryptHandle.mul,
+    curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from,
+    curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul]
+
+/-- A1.4, refinement: `add_amount` of an amount converting to `x` adds `(x·G, 0)`: the encrypted
+    amount gains `x`, the opening is unchanged. -/
+@[simp] theorem ZkSdk.ElGamal.ciphertext_add_amount {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) (amount : T) (x : Scalar)
+    (hx : into.into amount = ok x) :
+    encryption.elgamal.ElGamalCiphertext.add_amount into c amount =
+      ok (ofSpec (toSpec c + (x • G, 0))) := by
+  simp [encryption.elgamal.ElGamalCiphertext.add_amount, hx, encryption.pedersen.G,
+    curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT,
+    curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulRistrettoPointRistrettoPoint.mul,
+    encryption.pedersen.PedersenCommitment.new,
+    Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add,
+    Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add]
+
+/-- A1.4, refinement: `subtract_amount` of an amount converting to `x` subtracts `(x·G, 0)`: the
+    encrypted amount loses `x`, the opening is unchanged. -/
+@[simp] theorem ZkSdk.ElGamal.ciphertext_subtract_amount {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) (amount : T) (x : Scalar)
+    (hx : into.into amount = ok x) :
+    encryption.elgamal.ElGamalCiphertext.subtract_amount into c amount =
+      ok (ofSpec (toSpec c - (x • G, 0))) := by
+  simp [encryption.elgamal.ElGamalCiphertext.subtract_amount, hx, encryption.pedersen.G,
+    curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT,
+    curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul,
+    encryption.pedersen.PedersenCommitment.new,
+    Shared0PedersenCommitment.Insts.CoreOpsArithSubSharedBPedersenCommitmentPedersenCommitment.sub,
+    Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -53,3 +193,113 @@ info: 'ZkSdk.ElGamal.keypair_new_eq_keypair' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.ElGamal.keypair_new_eq_keypair
+
+/--
+info: 'ZkSdk.ElGamal.encrypt_with_eq_encrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.encrypt_with_eq_encrypt
+
+/--
+info: 'ZkSdk.ElGamal.decrypt_eq_decrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.decrypt_eq_decrypt
+
+/--
+info: 'ZkSdk.ElGamal.ciphertext_add' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ instAddCommGroupPoint]
+-/
+#guard_msgs (whitespace := lax) in #print axioms ZkSdk.ElGamal.ciphertext_add
+
+/--
+info: 'ZkSdk.ElGamal.ciphertext_sub' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ instAddCommGroupPoint]
+-/
+#guard_msgs (whitespace := lax) in #print axioms ZkSdk.ElGamal.ciphertext_sub
+
+/--
+info: 'ZkSdk.ElGamal.ciphertext_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.ciphertext_smul
+
+/--
+info: 'ZkSdk.ElGamal.scalar_mul_ciphertext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.scalar_mul_ciphertext
+
+/--
+info: 'ZkSdk.ElGamal.ciphertext_mul_u64' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.ciphertext_mul_u64
+
+/--
+info: 'ZkSdk.ElGamal.u64_mul_ciphertext' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.u64_mul_ciphertext
+
+/--
+info: 'ZkSdk.ElGamal.ciphertext_add_amount' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.ciphertext_add_amount
+
+/--
+info: 'ZkSdk.ElGamal.ciphertext_subtract_amount' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.ciphertext_subtract_amount
