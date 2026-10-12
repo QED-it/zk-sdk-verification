@@ -5,6 +5,7 @@
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code will be proven. In twisted ElGamal, a secret key is a nonzero scalar `s` and
 its public key is `P = s⁻¹·H`.
+`Bridge/ElGamal.lean` shows `ElGamalPubkey::new` and `ElGamalKeypair::new` compute `keypair`.
 -/
 import ZkSdk.Interface.Curve
 

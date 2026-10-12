@@ -1,5 +1,7 @@
 -- A1.3 on the extracted code: `ElGamalPubkey::new` and `ElGamalKeypair::new` compute the spec's
 -- `keypair`, the spec's `none` being their `assert!(s != &Scalar::ZERO)` failure.
+-- Every keypair constructor goes through `ElGamalPubkey::new` except `new_for_tests` and
+-- serde `Deserialize`, which is not extracted.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.ElGamal.Funs
 import ZkSdk.Spec.ElGamal
