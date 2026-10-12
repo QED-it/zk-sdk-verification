@@ -9,7 +9,7 @@ import ZkSdk.Spec.ElGamal
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve
 
 /-- A1.3, refinement: `ElGamalPubkey::new` is the public half of `keypair`. -/
-theorem ZkSdk.ElGamal.pubkey_new_eq (s : Scalar) :
+theorem ZkSdk.ElGamal.pubkey_new_eq_keypair (s : Scalar) :
     encryption.elgamal.ElGamalPubkey.new s =
       Result.ofOption ((keypair s).map Prod.fst) .assertionFailure := by
   by_cases hs : s = 0 <;>
@@ -20,16 +20,17 @@ theorem ZkSdk.ElGamal.pubkey_new_eq (s : Scalar) :
       curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul]
 
 /-- A1.3, refinement: `ElGamalKeypair::new` is `keypair`, as an `ElGamalKeypair` record. -/
-theorem ZkSdk.ElGamal.keypair_new_eq (s : Scalar) :
+theorem ZkSdk.ElGamal.keypair_new_eq_keypair (s : Scalar) :
     encryption.elgamal.ElGamalKeypair.new s =
       Result.ofOption ((keypair s).map fun (P, s') => { «public» := P, secret := s' })
         .assertionFailure := by
   by_cases hs : s = 0 <;>
-    simp [hs, encryption.elgamal.ElGamalKeypair.new, pubkey_new_eq, keypair, Result.ofOption]
+    simp [hs, encryption.elgamal.ElGamalKeypair.new, pubkey_new_eq_keypair, keypair,
+      Result.ofOption]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.ElGamal.pubkey_new_eq' depends on axioms: [propext,
+info: 'ZkSdk.ElGamal.pubkey_new_eq_keypair' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  H,
@@ -38,10 +39,10 @@ info: 'ZkSdk.ElGamal.pubkey_new_eq' depends on axioms: [propext,
  instAddCommGroupPoint,
  instModulePoint]
 -/
-#guard_msgs in #print axioms ZkSdk.ElGamal.pubkey_new_eq
+#guard_msgs in #print axioms ZkSdk.ElGamal.pubkey_new_eq_keypair
 
 /--
-info: 'ZkSdk.ElGamal.keypair_new_eq' depends on axioms: [propext,
+info: 'ZkSdk.ElGamal.keypair_new_eq_keypair' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  H,
@@ -50,4 +51,4 @@ info: 'ZkSdk.ElGamal.keypair_new_eq' depends on axioms: [propext,
  instAddCommGroupPoint,
  instModulePoint]
 -/
-#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_new_eq
+#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_new_eq_keypair
