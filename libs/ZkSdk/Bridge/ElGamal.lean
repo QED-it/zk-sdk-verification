@@ -11,7 +11,7 @@ open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve
 /-- A1.3, refinement: `ElGamalPubkey::new` is the public half of `keypair`. -/
 theorem ZkSdk.ElGamal.pubkey_new_eq_keypair (s : Scalar) :
     encryption.elgamal.ElGamalPubkey.new s =
-      Result.ofOption ((keypair s).map Prod.fst) .assertionFailure := by
+      Result.ofOption ((keypair s).map Keypair.publicKey) .assertionFailure := by
   by_cases hs : s = 0 <;>
     simp [hs, keypair, Result.ofOption, encryption.elgamal.ElGamalPubkey.new,
       curve25519_dalek.scalar.Scalar.ZERO, core.cmp.PartialEq.ne.default,
@@ -22,7 +22,8 @@ theorem ZkSdk.ElGamal.pubkey_new_eq_keypair (s : Scalar) :
 /-- A1.3, refinement: `ElGamalKeypair::new` is `keypair`, as an `ElGamalKeypair` record. -/
 theorem ZkSdk.ElGamal.keypair_new_eq_keypair (s : Scalar) :
     encryption.elgamal.ElGamalKeypair.new s =
-      Result.ofOption ((keypair s).map fun (P, s') => { «public» := P, secret := s' })
+      Result.ofOption
+        ((keypair s).map fun kp => { «public» := kp.publicKey, secret := kp.privateKey })
         .assertionFailure := by
   by_cases hs : s = 0 <;>
     simp [hs, encryption.elgamal.ElGamalKeypair.new, pubkey_new_eq_keypair, keypair,
