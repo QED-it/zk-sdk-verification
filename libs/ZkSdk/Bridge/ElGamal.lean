@@ -1,0 +1,26 @@
+-- A1.3 on the extracted code: `ElGamalPubkey::new` and `ElGamalKeypair::new` compute the spec's
+-- `keypair`, the spec's `none` being their `assert!(s != &Scalar::ZERO)` failure.
+-- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
+import ZkSdk.Model.ElGamal.Funs
+import ZkSdk.Spec.ElGamal
+
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve
+
+/-- A1.3, refinement: `ElGamalPubkey::new` is the public half of `keypair`. -/
+theorem ZkSdk.ElGamal.pubkey_new_eq (s : Scalar) :
+    encryption.elgamal.ElGamalPubkey.new s =
+      Result.ofOption ((keypair s).map Prod.fst) .assertionFailure := by
+  by_cases hs : s = 0 <;>
+    simp [hs, keypair, Result.ofOption, encryption.elgamal.ElGamalPubkey.new,
+      curve25519_dalek.scalar.Scalar.ZERO, core.cmp.PartialEq.ne.default,
+      curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq, liftFun2, massert,
+      curve25519_dalek.scalar.Scalar.invert, encryption.pedersen.pedersen_h,
+      curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul]
+
+/-- A1.3, refinement: `ElGamalKeypair::new` is `keypair`, as an `ElGamalKeypair` record. -/
+theorem ZkSdk.ElGamal.keypair_new_eq (s : Scalar) :
+    encryption.elgamal.ElGamalKeypair.new s =
+      Result.ofOption ((keypair s).map fun (P, s') => { «public» := P, secret := s' })
+        .assertionFailure := by
+  by_cases hs : s = 0 <;>
+    simp [hs, encryption.elgamal.ElGamalKeypair.new, pubkey_new_eq, keypair, Result.ofOption]
