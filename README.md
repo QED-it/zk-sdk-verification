@@ -116,7 +116,7 @@ and `vendor/aeneas/bin/aeneas`.
 **2. Warm the Lean side** (Mathlib cache + Aeneas Lean library + spec):
 
 ```sh
-./scripts/setup-verification.sh
+./scripts/setup-lean.sh
 ```
 
 This fetches the Mathlib oleans we and Aeneas import (~1/6 of Mathlib, via
@@ -128,7 +128,7 @@ Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
 checkout, and the extraction needs the binaries step 1 builds. Run them in order.
 
-Editing `scripts/`? Lint it as CI does: `uvx ruff@0.16.7 check scripts/` (config: [`ruff.toml`](ruff.toml)).
+Before pushing, run the checks CI runs: `scripts/ci-checks.sh`.
 
 ## Layout
 
@@ -142,7 +142,7 @@ libs/<Scope>/              the Lean library it yields
   Spec/                    hand-written: theorem statements and proofs
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
-extractions/<Scope>/       work dir: llbcs, logs, GAPS.md (gitignored)
+extractions/<Scope>/       optional work dir: llbcs, logs, GAPS.md (gitignored; default $TMPDIR)
 docs/gaps/<Scope>.md       published inventory (committed; review it in the diff)
 ```
 
@@ -152,8 +152,8 @@ and can be re-run independently. Scope and target names are Lean module componen
 `ZkSdk.Model.Pedersen.Types`. `scripts/extract.py` enforces that and derives every path from
 the two names.
 
-Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`
-and `Bridge/` are committed. `Example` is the exception - its
+Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`,
+`Model/Common*` and `Bridge/` are committed. `Example` is the exception - its
 generated half is committed too, so CI can diff a fresh extraction against it.
 `lakefile.toml` declares one `lean_lib` per scope, at the repo root. A `Model/` fill
 (`FunsExternal.lean`) may import its target's generated `Types.lean`, so `lake build` needs an
@@ -169,9 +169,12 @@ until step 2 above has run.
   gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
   a build failure, not a drift. Each names what it fixes on a `Gap:` line, listed in the
   inventory. `--locked` (as for cargo) still patches but never re-fetches:
-  a checkout off its pin is an error. `scripts/extract.py` runs it that way first.
+  a checkout off its pin is an error. `scripts/extract.py` runs it that way first. Every run
+  resets each checkout to its pin + patches, discarding local edits in `vendor/`; to try a
+  pre-patch before writing it, `extract.py --local` skips it and keeps them. Such a run does
+  not publish `docs/gaps/`, even with `--publish`: no patch carries those edits yet.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
-- [`scripts/setup-verification.sh`](scripts/setup-verification.sh) - warms the Lean side: fetches the Mathlib olean
+- [`scripts/setup-lean.sh`](scripts/setup-lean.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
 - [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
   apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/<Target>/` to
@@ -196,13 +199,17 @@ for the targets it declares.
 python scripts/extract.py --list-scopes                       # what exists
 python scripts/extract.py --scope NAME OUT_DIR                # run one
 python scripts/extract.py --scope NAME --only TARGET          # one target of it
+python scripts/extract.py --scope NAME --local                # vendor/ as is; no publish
 python scripts/extract.py --scope NAME --dry-run              # validate, no toolchain needed
 
 # For all commands, use `--help`
 python scripts/extract.py --help
 ```
 
-A run extracts into `extractions/NAME/`, then copies each target's generated `.lean` into
+A run writes its work files (llbcs, logs, `GAPS.md`) to `$TMPDIR/zk-sdk-extract/NAME/` by
+default. To keep them in the repo, where they are easier to reach, pass `extractions` as
+`OUT_DIR`: they then land in `extractions/NAME/`, which is gitignored. The run then
+copies each target's generated `.lean` into
 `libs/NAME/Model/TARGET/`, leaving hand-written files there untouched. A complete run also
 publishes its inventory to `docs/gaps/NAME.md`.
 
@@ -213,8 +220,9 @@ scopes cannot be co-imported. Nothing imports `Example` (CI checks); sweeps run 
 **Import rewriting.** Aeneas derives its Lean module prefix from the llbc filename, so it
 emits `import Pedersen.Types` - a single component, with no way to know where its output
 will live. The copy step rewrites those sibling imports to the real module path
-(`ZkSdk.Model.Pedersen.Types`). This is the one place the pipeline edits generated code; see
-`sync_dest` in [`scripts/extract.py`](scripts/extract.py).
+(`ZkSdk.Model.Pedersen.Types`). Apart from the post-extraction patches, this is the only edit
+the pipeline makes to generated code; see `sync_dest` in
+[`scripts/extract.py`](scripts/extract.py).
 
 [`scripts/gap_report.py`](scripts/gap_report.py) regenerates the report from a finished
 output directory, without re-extracting, e.g. if the extraction was generated in `extractions`
@@ -235,7 +243,7 @@ It claims no theorem; the theorem targets are all in `scopes/ZkSdk.toml`.
 
 **Spec.** Committed under [`libs/ZkSdk/`](libs/ZkSdk/):
 [`Interface/Curve.lean`](libs/ZkSdk/Interface/Curve.lean) axiomatizes the Ristretto group; [`Spec/Pedersen.lean`](libs/ZkSdk/Spec/Pedersen.lean) states
-`commit(x,r) = x*G + r*H` and proves the additive homomorphism. `scripts/setup-verification.sh`
+`commit(x,r) = x*G + r*H` and proves the additive homomorphism. `scripts/setup-lean.sh`
 already built these (the default `lake build` target); open them to inspect the trust surface.
 
 **Extraction + bridge.** From the repo root, translate the Pedersen types from the pinned
@@ -259,9 +267,11 @@ see [`docs/m0.md`](docs/m0.md) for the extraction recipe and how this maps onto 
 
 ## Lean guardrails
 
-CI builds Charon + Aeneas, extracts every scope, diffs the committed `Example` half against the
-fresh one, runs `lake build` and rejects `native_decide` in the Lean sources. Its Mathlib cache is
-keyed on the same import list `fetch-mathlib-cache.sh` derives, so ordinary proof changes reuse
-the cache while import changes refresh it. A no-`sorry` rule and the reviewed axiom whitelist
-land once the statement skeleton stabilizes; the whitelist is the mechanical form of the
-trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
+CI builds Charon + Aeneas, extracts every scope and runs `lake build`. Its checks live in
+[`scripts/ci-checks.sh`](scripts/ci-checks.sh), which CI calls at each step and which runs the
+same way locally: scope files, post-patch literals, the committed `Example` half and
+`docs/gaps/` against a fresh extraction, the `native_decide` ban, scope isolation and ruff.
+CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
+ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
+the reviewed axiom whitelist land once the statement skeleton stabilizes; the whitelist is the
+mechanical form of the trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
