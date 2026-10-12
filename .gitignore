@@ -7,6 +7,9 @@
 # macOS
 .DS_Store
 
+# Claude Code's per-user settings (.claude -> .agent)
+/.agent/settings.local.json
+
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
