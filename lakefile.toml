@@ -16,8 +16,10 @@ path = "vendor/aeneas/backends/lean"
 name = "ZkSdk"
 srcDir = "libs"
 globs = ["ZkSdk.*"]
+leanOptions = { autoImplicit = false }
 
 [[lean_lib]]
 name = "Example"
 srcDir = "libs"
 globs = ["Example.*"]
+leanOptions = { autoImplicit = false }
