@@ -1,7 +1,10 @@
 -- A1.3 on the extracted code: `ElGamalPubkey::new` and `ElGamalKeypair::new` compute the spec's
 -- `keypair`, the spec's `none` being their `assert!(s != &Scalar::ZERO)` failure.
 -- Every keypair constructor goes through `ElGamalPubkey::new` except `new_for_tests` and
--- serde `Deserialize`, which is not extracted.
+-- serde `Deserialize`, which is not extracted. `ElGamal::keygen_with_scalar` computes `keypair`
+-- too; `ElGamal::keygen` and `ElGamalKeypair::new_rand` compute it on the secret drawn by
+-- `ElGamalSecretKey::new_rand` (opaque randomness). `from_seed` (A1.5's HKDF) is excluded from
+-- this target (`scopes/ZkSdk.toml`).
 -- A1.4 on the extracted code: `ElGamal::encrypt_with` computes `encrypt`, `ElGamal::decrypt`
 -- hands `DiscreteLog::new_for_g` the point `decrypt`, and the ciphertext `Add`, `Sub`, `Mul` by
 -- a scalar (`c * k`, `k * c`) or a `u64` (`c * n`, `n * c`), `add_amount` and `subtract_amount`
@@ -21,6 +24,10 @@ namespace ZkSdk.Bridge
 /-- A spec `Ciphertext` as a Rust `ElGamalCiphertext`. -/
 @[simp] def ofSpec (c : ZkSdk.ElGamal.Ciphertext) : encryption.elgamal.ElGamalCiphertext :=
   { commitment := c.commitment, handle := c.handle }
+
+/-- A spec `Keypair` as a Rust `ElGamalKeypair`. -/
+@[simp] def keypairOfSpec (kp : ZkSdk.ElGamal.Keypair) : encryption.elgamal.ElGamalKeypair :=
+  { «public» := kp.publicKey, secret := kp.privateKey }
 
 /-- This target's copy of `Pedersen::with` commits to `x` with opening `r`, as
     `Bridge/Pedersen.lean`'s `with_eq_commit` (the two targets' models cannot be co-imported). -/
@@ -51,12 +58,37 @@ theorem ZkSdk.ElGamal.pubkey_new_eq_keypair (s : Scalar) :
 /-- A1.3, refinement: `ElGamalKeypair::new` is `keypair`, as an `ElGamalKeypair` record. -/
 theorem ZkSdk.ElGamal.keypair_new_eq_keypair (s : Scalar) :
     encryption.elgamal.ElGamalKeypair.new s =
-      Result.ofOption
-        ((keypair s).map fun kp => { «public» := kp.publicKey, secret := kp.privateKey })
-        .assertionFailure := by
+      Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure := by
   by_cases hs : s = 0 <;>
     simp [hs, encryption.elgamal.ElGamalKeypair.new, pubkey_new_eq_keypair, keypair,
       Result.ofOption]
+
+/-- A1.3, refinement: `ElGamal::keygen_with_scalar` is `keypair`, as an `ElGamalKeypair` record. -/
+theorem ZkSdk.ElGamal.keygen_with_scalar_eq_keypair (s : Scalar) :
+    encryption.elgamal.ElGamal.keygen_with_scalar s =
+      Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure := by
+  by_cases hs : s = 0 <;>
+    simp [hs, encryption.elgamal.ElGamal.keygen_with_scalar, pubkey_new_eq_keypair, keypair,
+      Result.ofOption]
+
+/-- A1.3, refinement: `ElGamal::keygen` is `keypair` of the secret drawn by
+    `ElGamalSecretKey::new_rand`. -/
+theorem ZkSdk.ElGamal.keygen_eq_keypair :
+    encryption.elgamal.ElGamal.keygen =
+      (do let s ← encryption.elgamal.ElGamalSecretKey.new_rand
+          Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure) := by
+  simp only [encryption.elgamal.ElGamal.keygen, encryption.elgamal.ElGamalSecretKey.new_rand,
+    zeroize.Zeroizing.new, zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref,
+    keygen_with_scalar_eq_keypair, bind_assoc]
+  congr 1; funext ⟨s, _⟩; simp
+
+/-- A1.3, refinement: `ElGamalKeypair::new_rand` is `ElGamal::keygen`, so `keypair` of the
+    secret drawn by `ElGamalSecretKey::new_rand`. -/
+theorem ZkSdk.ElGamal.keypair_new_rand_eq_keypair :
+    encryption.elgamal.ElGamalKeypair.new_rand =
+      (do let s ← encryption.elgamal.ElGamalSecretKey.new_rand
+          Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure) := by
+  simp [encryption.elgamal.ElGamalKeypair.new_rand, keygen_eq_keypair]
 
 /-- A1.4, refinement: `ElGamal::encrypt_with` of an amount converting to `x` is
     `encrypt P x r`. -/
@@ -199,6 +231,42 @@ info: 'ZkSdk.ElGamal.keypair_new_eq_keypair' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.ElGamal.keypair_new_eq_keypair
+
+/--
+info: 'ZkSdk.ElGamal.keygen_with_scalar_eq_keypair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.keygen_with_scalar_eq_keypair
+
+/--
+info: 'ZkSdk.ElGamal.keygen_eq_keypair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.keygen_eq_keypair
+
+/--
+info: 'ZkSdk.ElGamal.keypair_new_rand_eq_keypair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_new_rand_eq_keypair
 
 /--
 info: 'ZkSdk.ElGamal.encrypt_with_eq_encrypt' depends on axioms: [propext,
