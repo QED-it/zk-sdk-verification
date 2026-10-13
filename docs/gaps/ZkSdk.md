@@ -19,7 +19,7 @@ the number applied to the target's Lean (listed in section 5).
 | --- | --- | --- | ---: | ---: | ---: | --- |
 | `Pedersen` | ok | errors | 0 | 50 | 0 | tool-errors |
 | `ElGamal` | ok | ok | 0 | 56 | 0 | clean |
-| `Derivation` | ok | errors | 2 | 132 | 0 | sorry |
+| `Derivation` | ok | ok | 0 | 29 | 0 | clean |
 | `Transcript` | ok | errors | 0 | 14 | 14 | tool-errors |
 | `CiphertextCiphertextEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
@@ -30,7 +30,7 @@ the number applied to the target's Lean (listed in section 5).
 | `GroupedValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `RangeProof` | ok | errors | 4 | 198 | 0 | sorry |
 
-**Hard blockers (no usable model): `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
+**Hard blockers (no usable model): `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
 ## 2. Theorem coverage
 
@@ -43,7 +43,7 @@ names was translated - the second half is not checked here.
 | A1.2 | `Pedersen` | tool-errors | pedersen binding reduction |
 | A1.3 | `ElGamal` | clean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `ElGamal` | clean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
-| A1.5 | `Derivation` | sorry | KDF (deterministic, version-domain-separated) |
+| A1.5 | `Derivation` | clean | KDF (deterministic, version-domain-separated) |
 | A1.6 | `Transcript` | tool-errors | challenge is a function of the absorbed sequence |
 | A1.7 | `Transcript` | tool-errors | validate_and_append_point: identity rejected |
 | A1.8 | `Transcript` | tool-errors | challenge_scalar: unbiased wide reduction |
@@ -69,7 +69,6 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `Bool.Insts.CoreConvertFromChoice.from` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Mut0I.Insts.CoreIterTraitsIteratorIterator.next` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `Mut0I.Insts.CoreIterTraitsIteratorIterator.size_hint` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `P.Insts.CoreOpsFunctionFnOnceTupleTU.call_once` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `Shared0RistrettoPoint.Insts.CoreOpsArithNegRistrettoPoint.neg` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -91,9 +90,9 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `alloc.slice.Slice.concat` (FunsExternal_Template.lean) - needed by `Derivation`
 - `alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `block_buffer.BlockBuffer` (TypesExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `block_buffer.Eager.Insts.Block_bufferSealedSealed.invariant` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `block_buffer.Eager.Insts.Block_bufferSealedSealed.split_blocks` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
+- `block_buffer.BlockBuffer` (TypesExternal_Template.lean) - needed by `RangeProof`
+- `block_buffer.Eager.Insts.Block_bufferSealedSealed.invariant` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `block_buffer.Eager.Insts.Block_bufferSealedSealed.split_blocks` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `block_buffer.Eager.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.bool.Bool.then_some` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `ZeroCiphertext`
 - `core.borrow.Borrow.Blanket.borrow` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -196,37 +195,23 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.scalar.Scalar.to_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `curve25519_dalek.traits.IsIdentity.Blanket.is_identity` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default` (FunsExternal_Template.lean) - needed by `PubkeyValidity`
-- `digest.core_api.ct_variable.CtVariableCoreWrapper` (TypesExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.DigestCore_apiFixedOutputCore.finalize_fixed_core` (FunsExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.ct_variable.CtVariableCoreWrapper.Insts.DigestCore_apiUpdateCore.update_blocks` (FunsExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.wrapper.CoreWrapper` (TypesExternal_Template.lean) - needed by `Derivation`, `RangeProof`
+- `digest.core_api.wrapper.CoreWrapper` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `digest.core_api.wrapper.CoreWrapper.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `digest.core_api.wrapper.CoreWrapper.Insts.DigestExtendableOutputXofReaderCoreWrapper.finalize_xof` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `digest.core_api.wrapper.CoreWrapper.Insts.DigestUpdate.update` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.finalize` (FunsExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.from_core` (FunsExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.new_core` (FunsExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.new_from_slice` (FunsExternal_Template.lean) - needed by `Derivation`
-- `digest.core_api.wrapper.CoreWrapperHmacCoreEagerClause3_Clause0_BlockSizeClause3_Clause0_Clause0_ArrayTypeClause8_Output.Insts.HkdfSealedSealedHHmacCoreClause1_OutputSizeClause1_Clause0_ArrayType.update` (FunsExternal_Template.lean) - needed by `Derivation`
 - `digest.core_api.xof_reader.XofReaderCoreWrapper` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `digest.core_api.xof_reader.XofReaderCoreWrapper.Insts.DigestXofReader.read` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `encryption.auth_encryption.AeKey` (TypesExternal_Template.lean) - needed by `Derivation`
 - `encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from` (FunsExternal_Template.lean) - needed by `Derivation`
+- `encryption.derivation.hkdf_sha512_expand` (FunsExternal_Template.lean) - needed by `Derivation`
 - `encryption.discrete_log.DiscreteLog` (TypesExternal_Template.lean) - needed by `ElGamal`
 - `encryption.discrete_log.DiscreteLog.decode_u32` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `encryption.discrete_log.DiscreteLog.new_for_g` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `encryption.pedersen.PedersenOpening.Insts.CoreFmtDebug.fmt` (FunsExternal_Template.lean) - needed by `Pedersen`
 - `encryption.pedersen.pedersen_h` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
-- `generic_array.GenericArray` (TypesExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `generic_array.GenericArrayImplEven` (TypesExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `generic_array.GenericArrayImplOdd` (TypesExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `hkdf.Hkdf` (TypesExternal_Template.lean) - needed by `Derivation`
-- `hkdf.Hkdf.expand` (FunsExternal_Template.lean) - needed by `Derivation`
-- `hkdf.Hkdf.new` (FunsExternal_Template.lean) - needed by `Derivation`
-- `hmac.optim.HmacCore` (TypesExternal_Template.lean) - needed by `Derivation`
-- `hmac.optim.HmacCore.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Derivation`
+- `generic_array.GenericArray` (TypesExternal_Template.lean) - needed by `RangeProof`
+- `generic_array.GenericArrayImplEven` (TypesExternal_Template.lean) - needed by `RangeProof`
+- `generic_array.GenericArrayImplOdd` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `merlin.transcript.Transcript` (TypesExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
@@ -241,25 +226,15 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `range_proof.inner_product.InnerProductProof.new` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.inner_product.InnerProductProof.to_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.inner_product.InnerProductProof.verification_scalars` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `sha2.OidSha512.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Derivation`
-- `sha2.core_api.Sha512VarCore` (TypesExternal_Template.lean) - needed by `Derivation`
-- `sha2.core_api.Sha512VarCore.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Derivation`
-- `sha2.core_api.Sha512VarCore.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks` (FunsExternal_Template.lean) - needed by `Derivation`
-- `sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.TRUNC_SIDE` (FunsExternal_Template.lean) - needed by `Derivation`
-- `sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.finalize_variable_core` (FunsExternal_Template.lean) - needed by `Derivation`
-- `sha2.core_api.Sha512VarCore.Insts.DigestCore_apiVariableOutputCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80UIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B0B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1.new` (FunsExternal_Template.lean) - needed by `Derivation`
 - `sha3.Shake256Core` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256Core.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256Core.Insts.DigestCore_apiExtendableOutputCoreShake256ReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80EagerUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80B1UIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.finalize_xof_core` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256ReaderCore` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `solana_address_1.Address` (TypesExternal_Template.lean) - needed by `Derivation`
 - `solana_signature.Signature` (TypesExternal_Template.lean) - needed by `Derivation`
 - `solana_signature.Signature.Insts.CoreConvertAsRefSliceU8.as_ref` (FunsExternal_Template.lean) - needed by `Derivation`
 - `solana_signature.Signature.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Derivation`
-- `solana_signer.SignerError.Insts.CoreFmtDebug.fmt` (FunsExternal_Template.lean) - needed by `Derivation`
-- `solana_signer.SignerError.Insts.CoreFmtDisplay.fmt` (FunsExternal_Template.lean) - needed by `Derivation`
 - `solana_zk_sdk_pod.RISTRETTO_POINT_LEN` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `ZeroCiphertext`
 - `solana_zk_sdk_pod.SCALAR_LEN` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `ZeroCiphertext`
 - `solana_zk_sdk_pod.UNIT_LEN` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
@@ -281,89 +256,84 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `subtle.ConditionallySelectable.conditional_assign.default` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `subtle.CtOption` (TypesExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `subtle.CtOption.into_option` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
-- `typenum.Equal.Insts.TypenumMarker_traitsOrd.to_ordering` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.Greater.Insts.TypenumMarker_traitsOrd.to_ordering` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B0.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B0.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.BOOL` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.U8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.new` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_bool` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_u8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B1.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B1.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.BOOL` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.U8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.new` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_bool` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_u8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.private.IsLessOrEqualPrivateABEqualB1.Blanket.is_less_or_equal_private` (FunsExternal_Template.lean) - needed by `Derivation`
-- `typenum.private.IsLessPrivateABLessB1.Blanket.is_less_private` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.type_operators.IsLess.Blanket.is_less` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.type_operators.IsLessOrEqual.Blanket.is_less_or_equal` (FunsExternal_Template.lean) - needed by `Derivation`
-- `typenum.uint.UInt` (TypesExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I16` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I32` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I64` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.ISIZE` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U16` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U32` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U64` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i16` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i32` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i64` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_isize` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u16` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u32` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u64` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_usize` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UIntUlB0.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UIntUlB0.Insts.TypenumType_operatorsCmpUIntUrB0Clause2_Output.compare` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB1SoFarClause3_Output.private_cmp` (FunsExternal_Template.lean) - needed by `Derivation`
-- `typenum.uint.UTerm.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I16` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I32` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I64` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.ISIZE` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U16` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U32` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U64` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.USIZE` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i16` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i32` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i64` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_isize` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u16` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u32` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u64` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u8` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_usize` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUIntSoFarLess.private_cmp` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`
-- `typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUTermSoFarSoFar.private_cmp` (FunsExternal_Template.lean) - needed by `Derivation`
+- `typenum.Equal.Insts.TypenumMarker_traitsOrd.to_ordering` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.Greater.Insts.TypenumMarker_traitsOrd.to_ordering` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B0.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B0.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.BOOL` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.U8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.new` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_bool` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B0.Insts.TypenumMarker_traitsBit.to_u8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B1.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B1.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.BOOL` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.U8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.new` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_bool` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.bit.B1.Insts.TypenumMarker_traitsBit.to_u8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.private.IsLessPrivateABLessB1.Blanket.is_less_private` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.type_operators.IsLess.Blanket.is_less` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt` (TypesExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I16` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I32` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I64` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.I8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.ISIZE` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U16` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U32` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U64` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.U8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.USIZE` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i16` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i32` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i64` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_i8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_isize` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u16` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u32` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u64` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_u8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UInt.Insts.TypenumMarker_traitsUnsigned.to_usize` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UIntUlB0.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UIntUlB0.Insts.TypenumType_operatorsCmpUIntUrB0Clause2_Output.compare` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UIntUlB1.Insts.TypenumPrivatePrivateCmpUIntUrB0SoFarClause3_Output.private_cmp` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I16` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I32` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I64` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.I8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.ISIZE` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U16` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U32` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U64` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.U8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.USIZE` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i16` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i32` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i64` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_i8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_isize` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u16` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u32` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u64` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_u8` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumMarker_traitsUnsigned.to_usize` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `typenum.uint.UTerm.Insts.TypenumPrivatePrivateCmpUIntSoFarLess.private_cmp` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `zeroize.Zeroize.Blanket.zeroize` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing` (TypesExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 
-**Total: 292 axiom(s).**
+**Total: 263 axiom(s).**
 
 ## 4. Where to look
 
 - `Pedersen` (tool-errors): `charon-Pedersen.log`, `aeneas-Pedersen.log`
-- `Derivation` (sorry): `charon-Derivation.log`, `aeneas-Derivation.log`
 - `Transcript` (tool-errors): `charon-Transcript.log`, `aeneas-Transcript.log`
 - `CiphertextCiphertextEquality` (no-lean; Aeneas exit 2): `charon-CiphertextCiphertextEquality.log`, `aeneas-CiphertextCiphertextEquality.log`
 - `CiphertextCommitmentEquality` (no-lean; Aeneas exit 2): `charon-CiphertextCommitmentEquality.log`, `aeneas-CiphertextCommitmentEquality.log`
@@ -380,6 +350,7 @@ Pre-patches change the source before Charon. Post-patches change the generated
 Lean before it is scanned.
 
 - pre `zk-elgamal-proof`: `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+- pre `zk-elgamal-proof`: `derivation-hkdf.patch` fixes HKDF-SHA512 in `derive_confidential_keys_from_ikm`, through the generic `Hkdf<Sha512>`
 - pre `zk-elgamal-proof`: `elgamal-secret-key-derive-eq.patch` fixes `impl Eq for ElGamalSecretKey` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - pre `zk-elgamal-proof`: `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
