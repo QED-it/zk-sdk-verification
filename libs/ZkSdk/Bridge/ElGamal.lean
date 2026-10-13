@@ -8,7 +8,9 @@
 -- A1.4 on the extracted code: `ElGamal::encrypt_with` computes `encrypt`, `ElGamal::decrypt`
 -- hands `DiscreteLog::new_for_g` the point `decrypt`, and the ciphertext `Add`, `Sub`, `Mul` by
 -- a scalar (`c * k`, `k * c`) or a `u64` (`c * n`, `n * c`), `add_amount` and `subtract_amount`
--- are the spec's `+`, `-` and `•`. Not covered: `ElGamal::encrypt` (random opening).
+-- are the spec's `+`, `-` and `•`. `ElGamal::encrypt` and the `ElGamalPubkey::encrypt*` methods
+-- compute `encrypt`, the random ones on the opening drawn by `PedersenOpening::new_rand` (opaque
+-- randomness). `ElGamal::encode` is `#[cfg(test)]`, so not extracted.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.ElGamal.Funs
 import ZkSdk.Spec.ElGamal
@@ -100,6 +102,63 @@ theorem ZkSdk.ElGamal.encrypt_with_eq_encrypt {T : Type}
     encryption.elgamal.ElGamalPubkey.decrypt_handle, encryption.elgamal.DecryptHandle.new,
     encryption.pedersen.PedersenOpening.get_scalar,
     Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul, encrypt]
+
+/-- A1.4, refinement: `ElGamal::encrypt` of an amount converting to `x` is `encrypt P x r`, `r`
+    the opening drawn by `PedersenOpening::new_rand`. -/
+theorem ZkSdk.ElGamal.encrypt_eq_encrypt {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x : Scalar)
+    (P : Point) (hx : into.into amount = ok x) :
+    encryption.elgamal.ElGamal.encrypt into P amount =
+      (do let r ← encryption.pedersen.PedersenOpening.new_rand
+          ok (ofSpec (encrypt P x r))) := by
+  simp only [encryption.elgamal.ElGamal.encrypt, encryption.pedersen.Pedersen.new, bind_assoc]
+  congr 1; funext r
+  simp [pedersen_with_eq_commit into amount x r hx,
+    encryption.elgamal.ElGamalPubkey.decrypt_handle, encryption.elgamal.DecryptHandle.new,
+    encryption.pedersen.PedersenOpening.get_scalar,
+    Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul, encrypt]
+
+/-- A1.4, refinement: `ElGamalPubkey::encrypt` is `ElGamal::encrypt`, so `encrypt P x r` on the
+    opening drawn by `PedersenOpening::new_rand`. -/
+theorem ZkSdk.ElGamal.pubkey_encrypt_eq_encrypt {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x : Scalar)
+    (P : Point) (hx : into.into amount = ok x) :
+    encryption.elgamal.ElGamalPubkey.encrypt into P amount =
+      (do let r ← encryption.pedersen.PedersenOpening.new_rand
+          ok (ofSpec (encrypt P x r))) := by
+  simp [encryption.elgamal.ElGamalPubkey.encrypt, encrypt_eq_encrypt into amount x P hx]
+
+/-- A1.4, refinement: `ElGamalPubkey::encrypt_with` is `ElGamal::encrypt_with`, so
+    `encrypt P x r`. -/
+theorem ZkSdk.ElGamal.pubkey_encrypt_with_eq_encrypt {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x r : Scalar)
+    (P : Point) (hx : into.into amount = ok x) :
+    encryption.elgamal.ElGamalPubkey.encrypt_with into P amount r =
+      ok (ofSpec (encrypt P x r)) := by
+  simp [encryption.elgamal.ElGamalPubkey.encrypt_with,
+    encrypt_with_eq_encrypt into amount x r P hx]
+
+/-- A1.4, refinement: `ElGamalPubkey::encrypt_u64` of `n` is `encrypt P n r`, `n` read as a
+    scalar and `r` the opening drawn by `PedersenOpening::new_rand`. -/
+theorem ZkSdk.ElGamal.pubkey_encrypt_u64_eq_encrypt (P : Point) (n : Std.U64) :
+    encryption.elgamal.ElGamalPubkey.encrypt_u64 P n =
+      (do let r ← encryption.pedersen.PedersenOpening.new_rand
+          ok (ofSpec (encrypt P (ofNat n.val) r))) := by
+  simp [encryption.elgamal.ElGamalPubkey.encrypt_u64,
+    encrypt_eq_encrypt
+      (core.convert.IntoFrom curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64) n
+      (ofNat n.val) P rfl]
+
+/-- A1.4, refinement: `ElGamalPubkey::encrypt_with_u64` of `n` is `encrypt P n r`, `n` read as a
+    scalar. -/
+theorem ZkSdk.ElGamal.pubkey_encrypt_with_u64_eq_encrypt (P : Point) (n : Std.U64)
+    (r : Scalar) :
+    encryption.elgamal.ElGamalPubkey.encrypt_with_u64 P n r =
+      ok (ofSpec (encrypt P (ofNat n.val) r)) := by
+  simp [encryption.elgamal.ElGamalPubkey.encrypt_with_u64,
+    encrypt_with_eq_encrypt
+      (core.convert.IntoFrom curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64) n
+      (ofNat n.val) r P rfl]
 
 /-- A1.4, refinement: `ElGamal::decrypt` hands the discrete-log solver the point
     `decrypt s c`. -/
@@ -280,6 +339,71 @@ info: 'ZkSdk.ElGamal.encrypt_with_eq_encrypt' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.ElGamal.encrypt_with_eq_encrypt
+
+/--
+info: 'ZkSdk.ElGamal.encrypt_eq_encrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.encrypt_eq_encrypt
+
+/--
+info: 'ZkSdk.ElGamal.pubkey_encrypt_eq_encrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.pubkey_encrypt_eq_encrypt
+
+/--
+info: 'ZkSdk.ElGamal.pubkey_encrypt_with_eq_encrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.pubkey_encrypt_with_eq_encrypt
+
+/--
+info: 'ZkSdk.ElGamal.pubkey_encrypt_u64_eq_encrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.pubkey_encrypt_u64_eq_encrypt
+
+/--
+info: 'ZkSdk.ElGamal.pubkey_encrypt_with_u64_eq_encrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.pubkey_encrypt_with_u64_eq_encrypt
 
 /--
 info: 'ZkSdk.ElGamal.decrypt_eq_decrypt' depends on axioms: [propext,
