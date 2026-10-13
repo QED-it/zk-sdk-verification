@@ -1,6 +1,7 @@
 Gap: `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 Every `*H` but the helper's own becomes `pedersen_h()` (00-shared-helpers.patch), so no
 translated body names the `LazyLock`. Same point; `&pedersen_h()` borrows a temporary.
+Repeat sites in a function share one `let h = pedersen_h();`.
 Upstream tests stay as shipped: percentage_with_cap's test module imports `H` itself.
 Tests: the helper's; the sites are a mechanical substitution.
 
@@ -48,25 +49,26 @@ diff --git a/zk-sdk/src/range_proof/range.rs b/zk-sdk/src/range_proof/range.rs
          range_proof::{
              errors::{RangeProofGenerationError, RangeProofVerificationError},
              generators::RangeProofGens,
-@@ -104,7 +104,7 @@ impl RangeProof {
+@@ -104,7 +104,8 @@ impl RangeProof {
          // 2. Create commitments A and S.
          // A is a commitment to the bit-vectors a_L and a_R
          let mut a_blinding = Scalar::random(&mut OsRng);
 -        let mut A = a_blinding * &(*H);
-+        let mut A = a_blinding * &pedersen_h();
++        let h = pedersen_h();
++        let mut A = a_blinding * &h;
  
          let mut gens_iter = bp_gens.G(nm).zip(bp_gens.H(nm));
          for (amount_i, n_i) in amounts.iter().zip(bit_lengths.iter()) {
-@@ -132,7 +132,7 @@ impl RangeProof {
+@@ -132,7 +133,7 @@ impl RangeProof {
  
          let S = RistrettoPoint::multiscalar_mul(
              iter::once(&s_blinding).chain(s_L.iter()).chain(s_R.iter()),
 -            iter::once(&(*H)).chain(bp_gens.G(nm)).chain(bp_gens.H(nm)),
-+            iter::once(&pedersen_h()).chain(bp_gens.G(nm)).chain(bp_gens.H(nm)),
++            iter::once(&h).chain(bp_gens.G(nm)).chain(bp_gens.H(nm)),
          )
          .compress();
  
-@@ -381,7 +381,7 @@ impl RangeProof {
+@@ -381,7 +382,7 @@ impl RangeProof {
                  .chain(iter::once(self.S.decompress()))
                  .chain(iter::once(self.T_1.decompress()))
                  .chain(iter::once(self.T_2.decompress()))
@@ -96,12 +98,20 @@ diff --git a/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs b/zk-sdk/
          let Y_3 = (&y_r * P_second).compress();
  
          // record masking factors in the transcript
-@@ -233,14 +233,14 @@ impl CiphertextCiphertextEqualityProof {
+@@ -214,6 +214,7 @@ impl CiphertextCiphertextEqualityProof {
+             .decompress()
+             .ok_or(SigmaProofVerificationError::Deserialization)?;
+ 
++        let h = pedersen_h();
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+             vec![
+                 &self.z_s,            // z_s
+@@ -233,14 +234,14 @@ impl CiphertextCiphertextEqualityProof {
              ],
              vec![
                  P_first,  // P_first
 -                &(*H),    // H
-+                &pedersen_h(),    // H
++                &h,       // H
                  &Y_0,     // Y_0
                  &G,       // G
                  D_first,  // D_first
@@ -109,7 +119,7 @@ diff --git a/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs b/zk-sdk/
                  &Y_1,     // Y_1
                  &G,       // G
 -                &(*H),    // H
-+                &pedersen_h(),    // H
++                &h,       // H
                  C_second, // C_second
                  &Y_2,     // Y_2
                  P_second, // P_second
@@ -134,12 +144,20 @@ diff --git a/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs b/zk-sdk/
  
          // record masking factors in the transcript
          transcript.append_point(b"Y_0", &Y_0);
-@@ -202,14 +202,14 @@ impl CiphertextCommitmentEqualityProof {
+@@ -186,6 +186,7 @@ impl CiphertextCommitmentEqualityProof {
+             .decompress()
+             .ok_or(SigmaProofVerificationError::Deserialization)?;
+ 
++        let h = pedersen_h();
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+             vec![
+                 &self.z_s,           // z_s
+@@ -202,14 +203,14 @@ impl CiphertextCommitmentEqualityProof {
              ],
              vec![
                  P,            // P
 -                &(*H),        // H
-+                &pedersen_h(),        // H
++                &h,           // H
                  &Y_0,         // Y_0
                  &G,           // G
                  D,            // D
@@ -147,7 +165,7 @@ diff --git a/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs b/zk-sdk/
                  &Y_1,         // Y_1
                  &G,           // G
 -                &(*H),        // H
-+                &pedersen_h(),        // H
++                &h,           // H
                  C_commitment, // C_commitment
                  &Y_2,         // Y_2
              ],
@@ -223,71 +241,86 @@ diff --git a/zk-sdk/src/sigma_proofs/percentage_with_cap.rs b/zk-sdk/src/sigma_p
          sigma_proofs::{
              canonical_scalar_from_optional_slice,
              errors::{PercentageWithCapProofVerificationError, SigmaProofVerificationError},
-@@ -227,13 +227,13 @@ impl PercentageWithCapProof {
+@@ -225,15 +225,16 @@ impl PercentageWithCapProof {
+         let z_claimed = Scalar::random(&mut OsRng);
+         let mut c_equality = Scalar::random(&mut OsRng);
  
++        let h = pedersen_h();
          let Y_delta = RistrettoPoint::multiscalar_mul(
              vec![z_x, z_delta, -c_equality],
 -            vec![&G, &(*H), C_delta],
-+            vec![&G, &pedersen_h(), C_delta],
++            vec![&G, &h, C_delta],
          )
          .compress();
  
          let Y_claimed = RistrettoPoint::multiscalar_mul(
              vec![z_x, z_claimed, -c_equality],
 -            vec![&G, &(*H), C_claimed],
-+            vec![&G, &pedersen_h(), C_claimed],
++            vec![&G, &h, C_claimed],
          )
          .compress();
  
-@@ -249,7 +249,7 @@ impl PercentageWithCapProof {
+@@ -249,7 +250,7 @@ impl PercentageWithCapProof {
          let r_percentage = percentage_opening.get_scalar();
  
          let mut y_max_proof = Scalar::random(&mut OsRng); // blinding factor for the percentage opening
 -        let Y_max_proof = (y_max_proof * &(*H)).compress(); // commitment to blinding factor
-+        let Y_max_proof = (y_max_proof * &pedersen_h()).compress(); // commitment to blinding factor
++        let Y_max_proof = (y_max_proof * &h).compress(); // commitment to blinding factor
  
          // provide the simulated `Y_max_proof`, `Y_delta`, and the properly generated `Y_claimed`
          // commitments to the verifier; the verifier does not know which of these values are
-@@ -326,7 +326,7 @@ impl PercentageWithCapProof {
+@@ -323,10 +324,11 @@ impl PercentageWithCapProof {
+         let z_max_proof = Scalar::random(&mut OsRng);
+         let c_max_proof = Scalar::random(&mut OsRng); // random challenge
+ 
++        let h = pedersen_h();
          // solve for Y_max in the verification algebraic relation
          let Y_max_proof = RistrettoPoint::multiscalar_mul(
              vec![z_max_proof, -c_max_proof, c_max_proof * m],
 -            vec![&(*H), C_percentage, &G],
-+            vec![&pedersen_h(), C_percentage, &G],
++            vec![&h, C_percentage, &G],
          )
          .compress();
  
-@@ -348,9 +348,9 @@ impl PercentageWithCapProof {
+@@ -348,9 +350,9 @@ impl PercentageWithCapProof {
  
          // commitment to blinding factors
          let Y_delta =
 -            RistrettoPoint::multiscalar_mul(vec![y_x, y_delta], vec![&G, &(*H)]).compress();
-+            RistrettoPoint::multiscalar_mul(vec![y_x, y_delta], vec![&G, &pedersen_h()]).compress();
++            RistrettoPoint::multiscalar_mul(vec![y_x, y_delta], vec![&G, &h]).compress();
          let Y_claimed =
 -            RistrettoPoint::multiscalar_mul(vec![y_x, y_claimed], vec![&G, &(*H)]).compress();
-+            RistrettoPoint::multiscalar_mul(vec![y_x, y_claimed], vec![&G, &pedersen_h()]).compress();
++            RistrettoPoint::multiscalar_mul(vec![y_x, y_claimed], vec![&G, &h]).compress();
  
          // provide the properly generated `Y_max_proof`, `Y_delta`, and the simulated `Y_claimed`
          // commitments to the verifier; the verifier does not know which of these values are
-@@ -494,14 +494,14 @@ impl PercentageWithCapProof {
+@@ -476,6 +478,7 @@ impl PercentageWithCapProof {
+         let w = transcript.challenge_scalar(b"w");
+         let ww = w * w;
+ 
++        let h = pedersen_h();
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+             vec![
+                 c_max_proof,
+@@ -494,14 +497,14 @@ impl PercentageWithCapProof {
              vec![
                  C_max,
                  &G,
 -                &(*H),
-+                &pedersen_h(),
++                &h,
                  &Y_max,
                  &G,
 -                &(*H),
-+                &pedersen_h(),
++                &h,
                  C_delta,
                  &Y_delta_real,
                  &G,
 -                &(*H),
-+                &pedersen_h(),
++                &h,
                  C_claimed,
                  &Y_claimed,
              ],
-@@ -677,7 +677,7 @@ mod test {
+@@ -677,7 +680,7 @@ mod test {
  mod test {
      use {
          super::*,
