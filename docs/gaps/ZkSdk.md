@@ -8,9 +8,8 @@ For what failed and why, open the logs listed in section 4.
 
 `verdict`: `clean` = Lean emitted, both tools exit 0, no `sorry`; `tool-errors` = Lean emitted, no `sorry`, a tool exited 1 or Charon flagged errors in the llbc; `sorry` = Lean emitted, some of it `sorry`; `aborted` = a tool crashed (signal or any other non-zero exit); `no-lean` = Aeneas produced nothing; `no-llbc` = Charon produced nothing; `not-run` = filtered out by --only; `skip` = not attempted, shown as skip:<status from the scope file>.
 
-`Charon`, `Aeneas`: `ok` = exit 0; `errors` = exit 1, or for Charon the
-`has_errors` flag in the llbc (set even on exit 0); `errors?` = Charon exit 0 but
-the flag could not be read; `crash: ...` = any other exit; `not run` = no exit code.
+`Charon`, `Aeneas`: `ok` = exit 0; `errors` = exit 1 or Charon's llbc `has_errors`;
+`errors?` = flag unreadable; `not run` = no exit code; otherwise the exit code or signal.
 
 `sorry` and axioms are occurrences detected in the post-patched Lean, comments
 excluded; `sorry` is not counted in `*External_Template.lean`. `Post-patches` is
@@ -22,13 +21,13 @@ the number applied to the target's Lean (listed in section 5).
 | `ElGamal` | ok | errors | 28 | 242 | 0 | sorry |
 | `Derivation` | ok | errors | 2 | 132 | 0 | sorry |
 | `Transcript` | ok | errors | 0 | 14 | 14 | tool-errors |
-| `CiphertextCiphertextEquality` | ok | crash: exit 2 | 0 | 0 | 0 | no-lean |
-| `CiphertextCommitmentEquality` | ok | crash: exit 2 | 0 | 0 | 0 | no-lean |
-| `PercentageWithCap` | ok | crash: exit 2 | 0 | 0 | 0 | no-lean |
+| `CiphertextCiphertextEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
+| `CiphertextCommitmentEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
+| `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `PubkeyValidity` | ok | errors | 5 | 58 | 0 | sorry |
 | `ZeroCiphertext` | ok | errors | 5 | 54 | 0 | sorry |
-| `BatchedGroupedValidity` | ok | crash: exit 2 | 0 | 0 | 0 | no-lean |
-| `GroupedValidity` | ok | crash: exit 2 | 0 | 0 | 0 | no-lean |
+| `BatchedGroupedValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
+| `GroupedValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `RangeProof` | ok | errors | 4 | 198 | 0 | sorry |
 
 **Hard blockers (no usable model): `ElGamal`, `Derivation`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**

@@ -8,9 +8,8 @@ For what failed and why, open the logs listed in section 4.
 
 `verdict`: `clean` = Lean emitted, both tools exit 0, no `sorry`; `tool-errors` = Lean emitted, no `sorry`, a tool exited 1 or Charon flagged errors in the llbc; `sorry` = Lean emitted, some of it `sorry`; `aborted` = a tool crashed (signal or any other non-zero exit); `no-lean` = Aeneas produced nothing; `no-llbc` = Charon produced nothing; `not-run` = filtered out by --only; `skip` = not attempted, shown as skip:<status from the scope file>.
 
-`Charon`, `Aeneas`: `ok` = exit 0; `errors` = exit 1, or for Charon the
-`has_errors` flag in the llbc (set even on exit 0); `errors?` = Charon exit 0 but
-the flag could not be read; `crash: ...` = any other exit; `not run` = no exit code.
+`Charon`, `Aeneas`: `ok` = exit 0; `errors` = exit 1 or Charon's llbc `has_errors`;
+`errors?` = flag unreadable; `not run` = no exit code; otherwise the exit code or signal.
 
 `sorry` and axioms are occurrences detected in the post-patched Lean, comments
 excluded; `sorry` is not counted in `*External_Template.lean`. `Post-patches` is

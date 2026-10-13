@@ -59,9 +59,8 @@ VERDICT_HELP = {
     Verdict.SKIPPED: "not attempted, shown as skip:<status from the scope file>",
 }
 
-# Exit 1 = the tool finished and reported errors (rustc/Charon errors; Aeneas errors).
-# Anything else non-zero is a crash: an uncaught OCaml exception in Aeneas exits 2,
-# signals are negative. An unknown code blocks rather than passes.
+# Exit 1 = Aeneas finished with errors; Charon exits 0 on its errors and sets `has_errors`.
+# Any other non-zero exit blocks: Aeneas 2 = uncaught exception, Charon 101 = build failed.
 ERROR_EXIT = 1
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,7 +124,7 @@ def tool_cell(rc, flagged=False) -> str:
     if rc is None:
         return "not run"
     if rc not in (0, ERROR_EXIT):
-        return f"crash: {describe_rc(rc)}"
+        return describe_rc(rc)
     if rc == ERROR_EXIT or flagged is True:
         return "errors"
     return "errors?" if flagged is None else "ok"
@@ -272,9 +271,8 @@ def main(out_dir=None, records=None) -> int:
     w("")
     w("`verdict`: " + "; ".join(f"`{v}` = {h}" for v, h in VERDICT_HELP.items()) + ".")
     w("")
-    w("`Charon`, `Aeneas`: `ok` = exit 0; `errors` = exit 1, or for Charon the")
-    w("`has_errors` flag in the llbc (set even on exit 0); `errors?` = Charon exit 0 but")
-    w("the flag could not be read; `crash: ...` = any other exit; `not run` = no exit code.")
+    w("`Charon`, `Aeneas`: `ok` = exit 0; `errors` = exit 1 or Charon's llbc `has_errors`;")
+    w("`errors?` = flag unreadable; `not run` = no exit code; otherwise the exit code or signal.")
     w("")
     w("`sorry` and axioms are occurrences detected in the post-patched Lean, comments")
     w("excluded; `sorry` is not counted in `*External_Template.lean`. `Post-patches` is")
@@ -335,7 +333,7 @@ def main(out_dir=None, records=None) -> int:
             if r["verdict"] != Verdict.CLEAN and r["verdict"] != Verdict.NOT_RUN
             and not r["verdict"].startswith(Verdict.SKIPPED)]
     for n, r in look:
-        logs = ", ".join(f"`{p.relative_to(out)}`" for p in r["logs"]) or "no log"
+        logs = ", ".join(f"`{p.name}`" for p in r["logs"]) or "no log"
         why = "; ".join([r["verdict"], *r["crashed"]])
         w(f"- `{n}` ({why}): {logs}")
     if not look:
