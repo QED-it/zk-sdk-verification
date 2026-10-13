@@ -1,19 +1,31 @@
--- A1.3 on the extracted code: `ElGamalPubkey::new` and `ElGamalKeypair::new` compute the spec's
--- `keypair`, the spec's `none` being their `assert!(s != &Scalar::ZERO)` failure.
--- Every keypair constructor goes through `ElGamalPubkey::new` except `new_for_tests` and
--- serde `Deserialize`, which is not extracted. `ElGamal::keygen_with_scalar` computes `keypair`
--- too; `ElGamal::keygen` and `ElGamalKeypair::new_rand` compute it on the secret drawn by
--- `ElGamalSecretKey::new_rand` (opaque randomness). `from_seed` (A1.5's HKDF) is excluded from
--- this target (`scopes/ZkSdk.toml`).
--- A1.4 on the extracted code: `ElGamal::encrypt_with` computes `encrypt`; `ElGamal::decrypt`
--- hands `DiscreteLog::new_for_g` the point `decrypt`, and so do `decrypt_u32` and the
--- `ElGamalSecretKey`/`ElGamalCiphertext` `decrypt*` methods, before the opaque `decode_u32`;
--- the ciphertext `Add`, `Sub`, `Mul` by a scalar (`c * k`, `k * c`) or a `u64` (`c * n`,
--- `n * c`), `add_amount` and `subtract_amount` are the spec's `+`, `-` and `•`. `ElGamal::encrypt`
--- and the `ElGamalPubkey::encrypt*` methods compute `encrypt`, the random ones on the opening
--- drawn by `PedersenOpening::new_rand` (opaque randomness). `ElGamal::encode` is `#[cfg(test)]`,
--- so not extracted.
--- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
+/-
+`Bridge/ElGamal.lean` - the extracted ElGamal code against `Spec/ElGamal.lean`. Per target,
+built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
+
+- ElGamal key generation (A1.3): `ElGamalPubkey::new`, `ElGamalKeypair::new` and
+  `ElGamal::keygen_with_scalar` compute `keypair`, its `none` being their
+  `assert!(s != &Scalar::ZERO)` failure. `ElGamal::keygen` and `ElGamalKeypair::new_rand`
+  compute it on the secret drawn by `ElGamalSecretKey::new_rand` (opaque randomness).
+- ElGamal encryption (A1.4): the `ElGamal::encrypt*` and `ElGamalPubkey::encrypt*` methods
+  compute `encrypt`, the random ones on the opening drawn by `PedersenOpening::new_rand`
+  (opaque randomness), and fail as the amount's `into` does.
+- ElGamal decryption (A1.4): the `ElGamal`/`ElGamalSecretKey`/`ElGamalCiphertext` `decrypt`
+  methods hand `DiscreteLog::new_for_g` the point `decrypt`; the `decrypt_u32` variants
+  then decode it with the opaque `DiscreteLog::decode_u32`.
+- Operations on ciphertexts (A1.4): the ciphertext `Add`, `Sub`, `Mul` by a scalar (`c * k`,
+  `k * c`) or a `u64` (`c * n`, `n * c`), `add_amount` and `subtract_amount` are the spec's
+  `+`, `-` and `•`.
+- Not covered:
+  - `ElGamalKeypair::new_for_tests` and serde `Deserialize` (not extracted) build a keypair
+    without `ElGamalPubkey::new`.
+  - `ElGamalSecretKey::from_seed` (A1.5's HKDF) and the `SeedDerivable` keypair built on it are
+    excluded from this target (`scopes/ZkSdk.toml`).
+  - Key files (JSON) are excluded from this target (`scopes/ZkSdk.toml`).
+  - `#[cfg(test)]` and `#[deprecated]` functions are not extracted.
+  - The discrete-log solver (`DiscreteLog::new_for_g`, `DiscreteLog::decode_u32`) is opaque:
+    recovering `x` from `x·G` is out of scope.
+  - Byte encodings (`to_bytes`, `from_bytes`) and getters carry no A1.3/A1.4 statement.
+-/
 import ZkSdk.Model.ElGamal.Funs
 import ZkSdk.Spec.ElGamal
 
