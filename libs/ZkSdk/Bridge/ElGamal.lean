@@ -5,12 +5,14 @@
 -- too; `ElGamal::keygen` and `ElGamalKeypair::new_rand` compute it on the secret drawn by
 -- `ElGamalSecretKey::new_rand` (opaque randomness). `from_seed` (A1.5's HKDF) is excluded from
 -- this target (`scopes/ZkSdk.toml`).
--- A1.4 on the extracted code: `ElGamal::encrypt_with` computes `encrypt`, `ElGamal::decrypt`
--- hands `DiscreteLog::new_for_g` the point `decrypt`, and the ciphertext `Add`, `Sub`, `Mul` by
--- a scalar (`c * k`, `k * c`) or a `u64` (`c * n`, `n * c`), `add_amount` and `subtract_amount`
--- are the spec's `+`, `-` and `•`. `ElGamal::encrypt` and the `ElGamalPubkey::encrypt*` methods
--- compute `encrypt`, the random ones on the opening drawn by `PedersenOpening::new_rand` (opaque
--- randomness). `ElGamal::encode` is `#[cfg(test)]`, so not extracted.
+-- A1.4 on the extracted code: `ElGamal::encrypt_with` computes `encrypt`; `ElGamal::decrypt`
+-- hands `DiscreteLog::new_for_g` the point `decrypt`, and so do `decrypt_u32` and the
+-- `ElGamalSecretKey`/`ElGamalCiphertext` `decrypt*` methods, before the opaque `decode_u32`;
+-- the ciphertext `Add`, `Sub`, `Mul` by a scalar (`c * k`, `k * c`) or a `u64` (`c * n`,
+-- `n * c`), `add_amount` and `subtract_amount` are the spec's `+`, `-` and `•`. `ElGamal::encrypt`
+-- and the `ElGamalPubkey::encrypt*` methods compute `encrypt`, the random ones on the opening
+-- drawn by `PedersenOpening::new_rand` (opaque randomness). `ElGamal::encode` is `#[cfg(test)]`,
+-- so not extracted.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.ElGamal.Funs
 import ZkSdk.Spec.ElGamal
@@ -169,6 +171,45 @@ theorem ZkSdk.ElGamal.decrypt_eq_decrypt (s : Scalar)
   simp [encryption.elgamal.ElGamal.decrypt, encryption.pedersen.PedersenCommitment.get_point,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub, decrypt]
+
+/-- A1.4, refinement: `ElGamal::decrypt_u32` decodes, with the discrete-log solver, the point
+    `decrypt s c`. -/
+theorem ZkSdk.ElGamal.decrypt_u32_eq_decrypt (s : Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) :
+    encryption.elgamal.ElGamal.decrypt_u32 s c =
+      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c))
+          encryption.discrete_log.DiscreteLog.decode_u32 d) := by
+  simp [encryption.elgamal.ElGamal.decrypt_u32, decrypt_eq_decrypt]
+
+/-- A1.4, refinement: `ElGamalSecretKey::decrypt` is `ElGamal::decrypt`. -/
+theorem ZkSdk.ElGamal.secret_decrypt_eq_decrypt (s : Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) :
+    encryption.elgamal.ElGamalSecretKey.decrypt s c =
+      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c)) := by
+  simp [encryption.elgamal.ElGamalSecretKey.decrypt, decrypt_eq_decrypt]
+
+/-- A1.4, refinement: `ElGamalSecretKey::decrypt_u32` is `ElGamal::decrypt_u32`. -/
+theorem ZkSdk.ElGamal.secret_decrypt_u32_eq_decrypt (s : Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) :
+    encryption.elgamal.ElGamalSecretKey.decrypt_u32 s c =
+      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c))
+          encryption.discrete_log.DiscreteLog.decode_u32 d) := by
+  simp [encryption.elgamal.ElGamalSecretKey.decrypt_u32, decrypt_u32_eq_decrypt]
+
+/-- A1.4, refinement: `ElGamalCiphertext::decrypt` is `ElGamal::decrypt`. -/
+theorem ZkSdk.ElGamal.ciphertext_decrypt_eq_decrypt (s : Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) :
+    encryption.elgamal.ElGamalCiphertext.decrypt c s =
+      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c)) := by
+  simp [encryption.elgamal.ElGamalCiphertext.decrypt, decrypt_eq_decrypt]
+
+/-- A1.4, refinement: `ElGamalCiphertext::decrypt_u32` is `ElGamal::decrypt_u32`. -/
+theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
+    (c : encryption.elgamal.ElGamalCiphertext) :
+    encryption.elgamal.ElGamalCiphertext.decrypt_u32 c s =
+      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c))
+          encryption.discrete_log.DiscreteLog.decode_u32 d) := by
+  simp [encryption.elgamal.ElGamalCiphertext.decrypt_u32, decrypt_u32_eq_decrypt]
 
 /-- A1.4, refinement: the ciphertext `Add` is the spec's `Ciphertext` `+`. -/
 @[simp] theorem ZkSdk.ElGamal.ciphertext_add (c₁ c₂ : encryption.elgamal.ElGamalCiphertext) :
@@ -415,6 +456,61 @@ info: 'ZkSdk.ElGamal.decrypt_eq_decrypt' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.ElGamal.decrypt_eq_decrypt
+
+/--
+info: 'ZkSdk.ElGamal.decrypt_u32_eq_decrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.decrypt_u32_eq_decrypt
+
+/--
+info: 'ZkSdk.ElGamal.secret_decrypt_eq_decrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.secret_decrypt_eq_decrypt
+
+/--
+info: 'ZkSdk.ElGamal.secret_decrypt_u32_eq_decrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.secret_decrypt_u32_eq_decrypt
+
+/--
+info: 'ZkSdk.ElGamal.ciphertext_decrypt_eq_decrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.ciphertext_decrypt_eq_decrypt
+
+/--
+info: 'ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt
 
 /--
 info: 'ZkSdk.ElGamal.ciphertext_add' depends on axioms: [propext,
