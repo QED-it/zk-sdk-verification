@@ -24,7 +24,7 @@ PIPELINE
           |                                          OUT/<target>/, in sorted order;
           |                                          one that fails aborts the run
           v
-  scripts/gap_report.py  ->  GAPS.md + summary.tsv
+  scripts/gap_report.py  ->  GAPS.md
 
 SCOPES
 ------
@@ -498,6 +498,14 @@ def sync_dest(staging: Path, dest: Path, module: str):
     return copied
 
 
+def remove_generated(dest: Path):
+    """Delete the generated files a previous sync left in dest; hand-written ones stay."""
+    removed = [n for n in gap_report.GENERATED if (dest / n).exists()]
+    for n in removed:
+        os.remove(dest / n)
+    return removed
+
+
 def blockers(records: dict):
     """Targets whose verdict means no usable model."""
     return [n for n, r in records.items() if r["verdict"] in gap_report.HARD_BLOCKERS]
@@ -568,11 +576,20 @@ def main() -> int:
         help="never copy GAPS.md to docs/gaps/",
     )
     ap.add_argument(
+        "--local",
+        action="store_true",
+        help="extract vendor/ as it is, local edits included: skip fetch-repos.sh (no pin "
+        "check, no reset, patches/pre/ not re-applied), e.g. to try a pre-patch before "
+        "writing it; not published",
+    )
+    ap.add_argument(
         "--dry-run",
         action="store_true",
         help="validate the scope and write args, then stop " "(no toolchain needed)",
     )
     args = ap.parse_args()
+    if args.local and args.publish:
+        ap.error("--local runs are not published: drop --publish")
 
     if args.list_scopes:
         return list_scopes(root)
@@ -617,7 +634,7 @@ def main() -> int:
     # re-fetch here would swap the source mid-run and wipe the binaries checked below.
     repos = sorted({t["repo"] for t in targets} | {"charon", "aeneas"})
     fetch = root / "scripts/fetch-repos.sh"
-    if subprocess.run([str(fetch), "--locked", *repos], check=False).returncode:
+    if not args.local and subprocess.run([str(fetch), "--locked", *repos], check=False).returncode:
         return 1
 
     charon = root / "vendor/charon/bin/charon"
@@ -630,7 +647,8 @@ def main() -> int:
     env = build_env()
 
     rows, records, ran, filtered = [], {}, 0, 0
-    patched = pre_patch_rows(root, repos)  # fetch succeeded, so they are applied
+    # fetch-repos.sh applied them; --local skipped it, so nothing says they are in vendor/.
+    patched = [] if args.local else pre_patch_rows(root, repos)
 
     for t in targets:
         status, repo, crate = t["status"], t["repo"], t["crate"]
@@ -660,14 +678,19 @@ def main() -> int:
         records[name] = rec
         print(f"    {gap_report.format_target(rec)}{note}")
 
-        # Only sync a usable extraction: a failed one must not wipe the model.
+        # Replace the target's model in libs/ with this run's; a failed extraction leaves none.
         usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
-        if usable and not args.no_sync:
-            # One derivation: the module path is the dest path below LIB_DIR.
-            module = dest[len(LIB_DIR) + 1 :].replace("/", ".")
-            copied = sync_dest(out / name, root / dest, module)
-            print(f"    synced to {dest}: {', '.join(copied)}")
-        elif not usable:
+        if not args.no_sync:
+            removed = remove_generated(root / dest)
+            if usable:
+                # One derivation: the module path is the dest path below LIB_DIR.
+                module = dest[len(LIB_DIR) + 1 :].replace("/", ".")
+                copied = sync_dest(out / name, root / dest, module)
+                print(f"    synced to {dest}: {', '.join(copied)}")
+            elif removed:
+                # The fills stay and import the model, so `lake build` fails with a bad import.
+                print(f"    removed old model from {dest}: {', '.join(removed)}")
+        if not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
@@ -677,15 +700,17 @@ def main() -> int:
     # Records already scanned above; skipped and not-run targets are filled in there.
     gap_report.main(out, records)
     print(f"==> models in {out}/<target>/")
-    print(f"==> report  {out}/GAPS.md   (summary: {out}/summary.tsv)")
+    print(f"==> report  {out}/GAPS.md")
 
-    # Only a complete run of this scope may overwrite its committed inventory.
-    complete = filtered == 0 and ran > 0
+    # Only a complete run of this scope, on the pinned source, may overwrite its committed
+    # inventory: --local may have extracted vendor/ edits that no patch carries yet.
+    complete = filtered == 0 and ran > 0 and not args.local
     do_publish = complete if args.publish is None else args.publish
     if do_publish:
         gap_report.publish(out, root, scope.stem)
     elif args.publish is None:
         why = f"partial run ({filtered} filtered out)" if filtered else "nothing ran"
+        why = "--local run" if args.local else why
         print(f"==> not published: {why}. Use --publish to override.")
 
     if args.strict:
