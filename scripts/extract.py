@@ -3,7 +3,7 @@
 scripts/extract.py: Run the source under verification through
 Charon + Aeneas, and regenerate the translation-gap inventory.
 
-    scripts/extract.py --scope NAME [OUT_ROOT] [options]
+    scripts/extract.py [--scope NAME] [OUT_ROOT] [options]
 
 PIPELINE
 --------
@@ -533,9 +533,9 @@ def main() -> int:
     ap.add_argument(
         "--scope",
         metavar="NAME",
-        default=os.environ.get("EXTRACT_SCOPE", ""),
+        default=os.environ.get("EXTRACT_SCOPE", "ZkSdk"),
         help=f"which extraction to run: a file stem in {SCOPE_DIR}/, "
-        f"or a path to a scope file. Required.",
+        f"or a path to a scope file (default: ZkSdk)",
     )
     ap.add_argument(
         "--list-scopes", action="store_true", help="print the available scopes and exit"

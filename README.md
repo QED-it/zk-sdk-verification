@@ -195,7 +195,7 @@ for the targets it declares.
 
 ```sh
 python scripts/extract.py --list-scopes                       # what exists
-python scripts/extract.py --scope NAME OUT_DIR                # run one
+python scripts/extract.py --scope NAME OUT_DIR                # run one (default: ZkSdk)
 python scripts/extract.py --scope NAME --only TARGET          # one target of it
 python scripts/extract.py --scope NAME --local                # vendor/ as is; no publish
 python scripts/extract.py --scope NAME --dry-run              # validate, no toolchain needed
