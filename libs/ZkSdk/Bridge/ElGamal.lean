@@ -33,13 +33,15 @@ namespace ZkSdk.Bridge
 @[simp] def keypairOfSpec (kp : ZkSdk.ElGamal.Keypair) : encryption.elgamal.ElGamalKeypair :=
   { «public» := kp.publicKey, secret := kp.privateKey }
 
-/-- This target's copy of `Pedersen::with` commits to `x` with opening `r`, as
-    `Bridge/Pedersen.lean`'s `with_eq_commit` (the two targets' models cannot be co-imported). -/
+/-- This target's copy of `Pedersen::with` commits to the amount `x`, converted to a scalar,
+    with opening `r`, as `Bridge/Pedersen.lean`'s `with_eq_commit` (the two targets' models
+    cannot be co-imported). -/
 theorem pedersen_with_eq_commit {T : Type}
-    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x r : Scalar)
-    (hx : into.into amount = ok x) :
-    encryption.pedersen.Pedersen.with into amount r = ok (ZkSdk.Pedersen.commit x r) := by
-  simp [encryption.pedersen.Pedersen.with, hx, encryption.pedersen.PedersenOpening.get_scalar,
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (r : Scalar) :
+    encryption.pedersen.Pedersen.with into amount r =
+      (do let x ← into.into amount
+          ok (ZkSdk.Pedersen.commit x r)) := by
+  simp [encryption.pedersen.Pedersen.with, encryption.pedersen.PedersenOpening.get_scalar,
     encryption.pedersen.pedersen_h, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT, msm, ZkSdk.Pedersen.commit,
     curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
@@ -94,28 +96,30 @@ theorem ZkSdk.ElGamal.keypair_new_rand_eq_keypair :
           Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure) := by
   simp [encryption.elgamal.ElGamalKeypair.new_rand, keygen_eq_keypair]
 
-/-- A1.4, refinement: `ElGamal::encrypt_with` of an amount converting to `x` is
-    `encrypt P x r`. -/
+/-- A1.4, refinement: `ElGamal::encrypt_with` is `encrypt P x r`, `x` the amount converted to
+    a scalar. -/
 theorem ZkSdk.ElGamal.encrypt_with_eq_encrypt {T : Type}
-    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x r : Scalar)
-    (P : Point) (hx : into.into amount = ok x) :
-    encryption.elgamal.ElGamal.encrypt_with into amount P r = ok (ofSpec (encrypt P x r)) := by
-  simp [encryption.elgamal.ElGamal.encrypt_with, pedersen_with_eq_commit into amount x r hx,
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (r : Scalar)
+    (P : Point) :
+    encryption.elgamal.ElGamal.encrypt_with into amount P r =
+      (do let x ← into.into amount
+          ok (ofSpec (encrypt P x r))) := by
+  simp [encryption.elgamal.ElGamal.encrypt_with, pedersen_with_eq_commit,
     encryption.elgamal.ElGamalPubkey.decrypt_handle, encryption.elgamal.DecryptHandle.new,
     encryption.pedersen.PedersenOpening.get_scalar,
     Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul, encrypt]
 
-/-- A1.4, refinement: `ElGamal::encrypt` of an amount converting to `x` is `encrypt P x r`, `r`
-    the opening drawn by `PedersenOpening::new_rand`. -/
+/-- A1.4, refinement: `ElGamal::encrypt` is `encrypt P x r`, `r` the opening drawn by
+    `PedersenOpening::new_rand` and `x` the amount converted to a scalar. -/
 theorem ZkSdk.ElGamal.encrypt_eq_encrypt {T : Type}
-    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x : Scalar)
-    (P : Point) (hx : into.into amount = ok x) :
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (P : Point) :
     encryption.elgamal.ElGamal.encrypt into P amount =
       (do let r ← encryption.pedersen.PedersenOpening.new_rand
+          let x ← into.into amount
           ok (ofSpec (encrypt P x r))) := by
   simp only [encryption.elgamal.ElGamal.encrypt, encryption.pedersen.Pedersen.new, bind_assoc]
   congr 1; funext r
-  simp [pedersen_with_eq_commit into amount x r hx,
+  simp [pedersen_with_eq_commit,
     encryption.elgamal.ElGamalPubkey.decrypt_handle, encryption.elgamal.DecryptHandle.new,
     encryption.pedersen.PedersenOpening.get_scalar,
     Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul, encrypt]
@@ -123,22 +127,22 @@ theorem ZkSdk.ElGamal.encrypt_eq_encrypt {T : Type}
 /-- A1.4, refinement: `ElGamalPubkey::encrypt` is `ElGamal::encrypt`, so `encrypt P x r` on the
     opening drawn by `PedersenOpening::new_rand`. -/
 theorem ZkSdk.ElGamal.pubkey_encrypt_eq_encrypt {T : Type}
-    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x : Scalar)
-    (P : Point) (hx : into.into amount = ok x) :
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (P : Point) :
     encryption.elgamal.ElGamalPubkey.encrypt into P amount =
       (do let r ← encryption.pedersen.PedersenOpening.new_rand
+          let x ← into.into amount
           ok (ofSpec (encrypt P x r))) := by
-  simp [encryption.elgamal.ElGamalPubkey.encrypt, encrypt_eq_encrypt into amount x P hx]
+  simp [encryption.elgamal.ElGamalPubkey.encrypt, encrypt_eq_encrypt]
 
 /-- A1.4, refinement: `ElGamalPubkey::encrypt_with` is `ElGamal::encrypt_with`, so
     `encrypt P x r`. -/
 theorem ZkSdk.ElGamal.pubkey_encrypt_with_eq_encrypt {T : Type}
-    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x r : Scalar)
-    (P : Point) (hx : into.into amount = ok x) :
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (r : Scalar)
+    (P : Point) :
     encryption.elgamal.ElGamalPubkey.encrypt_with into P amount r =
-      ok (ofSpec (encrypt P x r)) := by
-  simp [encryption.elgamal.ElGamalPubkey.encrypt_with,
-    encrypt_with_eq_encrypt into amount x r P hx]
+      (do let x ← into.into amount
+          ok (ofSpec (encrypt P x r))) := by
+  simp [encryption.elgamal.ElGamalPubkey.encrypt_with, encrypt_with_eq_encrypt]
 
 /-- A1.4, refinement: `ElGamalPubkey::encrypt_u64` of `n` is `encrypt P n r`, `n` read as a
     scalar and `r` the opening drawn by `PedersenOpening::new_rand`. -/
@@ -146,10 +150,8 @@ theorem ZkSdk.ElGamal.pubkey_encrypt_u64_eq_encrypt (P : Point) (n : Std.U64) :
     encryption.elgamal.ElGamalPubkey.encrypt_u64 P n =
       (do let r ← encryption.pedersen.PedersenOpening.new_rand
           ok (ofSpec (encrypt P (ofNat n.val) r))) := by
-  simp [encryption.elgamal.ElGamalPubkey.encrypt_u64,
-    encrypt_eq_encrypt
-      (core.convert.IntoFrom curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64) n
-      (ofNat n.val) P rfl]
+  simp [encryption.elgamal.ElGamalPubkey.encrypt_u64, encrypt_eq_encrypt, core.convert.IntoFrom,
+    curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from]
 
 /-- A1.4, refinement: `ElGamalPubkey::encrypt_with_u64` of `n` is `encrypt P n r`, `n` read as a
     scalar. -/
@@ -157,10 +159,8 @@ theorem ZkSdk.ElGamal.pubkey_encrypt_with_u64_eq_encrypt (P : Point) (n : Std.U6
     (r : Scalar) :
     encryption.elgamal.ElGamalPubkey.encrypt_with_u64 P n r =
       ok (ofSpec (encrypt P (ofNat n.val) r)) := by
-  simp [encryption.elgamal.ElGamalPubkey.encrypt_with_u64,
-    encrypt_with_eq_encrypt
-      (core.convert.IntoFrom curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64) n
-      (ofNat n.val) r P rfl]
+  simp [encryption.elgamal.ElGamalPubkey.encrypt_with_u64, encrypt_with_eq_encrypt,
+    core.convert.IntoFrom, curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from]
 
 /-- A1.4, refinement: `ElGamal::decrypt` hands the discrete-log solver the point
     `decrypt s c`. -/
@@ -275,32 +275,32 @@ theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
     curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from,
     curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul]
 
-/-- A1.4, refinement: `add_amount` of an amount converting to `x` adds `(x·G, 0)`, which is
-    `Enc_P(x, 0)`: by the spec's `encrypt_add`, a ciphertext `Enc_P(y, r)` becomes
+/-- A1.4, refinement: `add_amount` adds `(x·G, 0)`, `x` the amount converted to a scalar,
+    which is `Enc_P(x, 0)`: by the spec's `encrypt_add`, a ciphertext `Enc_P(y, r)` becomes
     `Enc_P(y + x, r)`. -/
 @[simp] theorem ZkSdk.ElGamal.ciphertext_add_amount {T : Type}
     (into : core.convert.Into T curve25519_dalek.scalar.Scalar)
-    (c : encryption.elgamal.ElGamalCiphertext) (amount : T) (x : Scalar)
-    (hx : into.into amount = ok x) :
+    (c : encryption.elgamal.ElGamalCiphertext) (amount : T) :
     encryption.elgamal.ElGamalCiphertext.add_amount into c amount =
-      ok (ofSpec (toSpec c + (x • G, 0))) := by
-  simp [encryption.elgamal.ElGamalCiphertext.add_amount, hx, encryption.pedersen.G,
+      (do let x ← into.into amount
+          ok (ofSpec (toSpec c + (x • G, 0)))) := by
+  simp [encryption.elgamal.ElGamalCiphertext.add_amount, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT,
     curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulRistrettoPointRistrettoPoint.mul,
     encryption.pedersen.PedersenCommitment.new,
     Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add,
     Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add]
 
-/-- A1.4, refinement: `subtract_amount` of an amount converting to `x` subtracts `(x·G, 0)`,
-    which is `Enc_P(x, 0)`: by the spec's `encrypt_sub`, a ciphertext `Enc_P(y, r)` becomes
-    `Enc_P(y - x, r)`. -/
+/-- A1.4, refinement: `subtract_amount` subtracts `(x·G, 0)`, `x` the amount converted to a
+    scalar, which is `Enc_P(x, 0)`: by the spec's `encrypt_sub`, a ciphertext `Enc_P(y, r)`
+    becomes `Enc_P(y - x, r)`. -/
 @[simp] theorem ZkSdk.ElGamal.ciphertext_subtract_amount {T : Type}
     (into : core.convert.Into T curve25519_dalek.scalar.Scalar)
-    (c : encryption.elgamal.ElGamalCiphertext) (amount : T) (x : Scalar)
-    (hx : into.into amount = ok x) :
+    (c : encryption.elgamal.ElGamalCiphertext) (amount : T) :
     encryption.elgamal.ElGamalCiphertext.subtract_amount into c amount =
-      ok (ofSpec (toSpec c - (x • G, 0))) := by
-  simp [encryption.elgamal.ElGamalCiphertext.subtract_amount, hx, encryption.pedersen.G,
+      (do let x ← into.into amount
+          ok (ofSpec (toSpec c - (x • G, 0)))) := by
+  simp [encryption.elgamal.ElGamalCiphertext.subtract_amount, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT,
     curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul,
     encryption.pedersen.PedersenCommitment.new,
