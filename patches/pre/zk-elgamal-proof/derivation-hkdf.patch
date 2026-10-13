@@ -1,27 +1,15 @@
 Gap: HKDF-SHA512 in `derive_confidential_keys_from_ikm`, through the generic `Hkdf<Sha512>`
-`Hkdf::<Sha512>::new(Some(HKDF_SALT), ikm)`, expanded twice, carries sha2's typenum-sized
-buffers into the translation: 132 externals, almost all hkdf / hmac / sha2 / digest /
-typenum internals. `Interface/Kdf.lean` has HKDF as one function, `ZkSdk.Kdf.hkdf salt ikm
-info len`.
-
-A private `hkdf_sha512_expand(salt, ikm, info, okm)` is that function: Extract then Expand,
-with Expand's error channel. Both call sites use it with the same salt and ikm, so Extract
-runs once per expand instead of once; it is deterministic, so the bytes and the `map_err`
-paths are unchanged. Opaque in the scope; the Derivation fill binds it to `ZkSdk.Kdf.hkdf`.
-Tests: test_hkdf_sha512_expand_matches_successive_expands (against one `Hkdf` expanded
-twice, as unpatched), test_hkdf_sha512_expand_rejects_overlong_output; mutation: salt
-dropped -> the first fails, with upstream's known-vector tests; expand error discarded ->
-the second fails.
+pulls hkdf/hmac/sha2/typenum internals into the translation. Both expands go through
+`hkdf_sha512_expand`, opaque and bound to `ZkSdk.Kdf.hkdf`. Same bytes: `new` is
+deterministic and `expand` takes `&self`.
+Tests: the helper against one `Hkdf` expanded twice; overlong output rejected.
 
 --- a/zk-sdk/src/encryption/derivation.rs
 +++ b/zk-sdk/src/encryption/derivation.rs
-@@ -118,6 +118,18 @@
+@@ -118,6 +118,15 @@
      derive_confidential_keys_from_ikm(signature.as_ref())
  }
- 
-+/// HKDF-SHA512 (RFC 5869): `Extract(salt, ikm)` then `Expand(info)` into `okm`. Fails only
-+/// when `okm` is longer than 255 hash lengths.
-+#[inline]
+
 +fn hkdf_sha512_expand(
 +    salt: &[u8],
 +    ikm: &[u8],
@@ -34,7 +22,7 @@ the second fails.
  /// Derives the confidential-balances key pair from raw input key material.
  ///
  /// This is the universal entry point used by non-`Signer` adapters (WebAuthn
-@@ -133,15 +145,13 @@
+@@ -133,15 +142,13 @@
          return Err(ElGamalError::SeedLengthTooLong);
      }
  
@@ -52,7 +40,7 @@ the second fails.
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
      let elgamal_secret = ElGamalSecretKey::from(Scalar::from_bytes_mod_order_wide(&elgamal_wide));
  
-@@ -321,4 +331,28 @@
+@@ -321,4 +328,28 @@
          let null_signer = NullSigner::new(&solana_address::Address::default());
          assert!(derive_confidential_keys(&null_signer, &[0x11u8; 32]).is_err());
      }
