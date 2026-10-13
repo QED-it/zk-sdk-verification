@@ -2,6 +2,10 @@
 -- `keypair`, the spec's `none` being their `assert!(s != &Scalar::ZERO)` failure.
 -- Every keypair constructor goes through `ElGamalPubkey::new` except `new_for_tests` and
 -- serde `Deserialize`, which is not extracted.
+-- A1.4 on the extracted code: `ElGamal::encrypt_with` computes `encrypt`, `ElGamal::decrypt`
+-- hands `DiscreteLog::new_for_g` the point `decrypt`, and the ciphertext `Add`, `Sub`, `Mul` by
+-- a scalar (`c * k`, `k * c`) or a `u64` (`c * n`, `n * c`), `add_amount` and `subtract_amount`
+-- are the spec's `+`, `-` and `•`. Not covered: `ElGamal::encrypt` (random opening).
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.ElGamal.Funs
 import ZkSdk.Spec.ElGamal
@@ -139,8 +143,9 @@ theorem ZkSdk.ElGamal.decrypt_eq_decrypt (s : Scalar)
     curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from,
     curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul]
 
-/-- A1.4, refinement: `add_amount` of an amount converting to `x` adds `(x·G, 0)`: the encrypted
-    amount gains `x`, the opening is unchanged. -/
+/-- A1.4, refinement: `add_amount` of an amount converting to `x` adds `(x·G, 0)`, which is
+    `Enc_P(x, 0)`: by the spec's `encrypt_add`, a ciphertext `Enc_P(y, r)` becomes
+    `Enc_P(y + x, r)`. -/
 @[simp] theorem ZkSdk.ElGamal.ciphertext_add_amount {T : Type}
     (into : core.convert.Into T curve25519_dalek.scalar.Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) (amount : T) (x : Scalar)
@@ -154,8 +159,9 @@ theorem ZkSdk.ElGamal.decrypt_eq_decrypt (s : Scalar)
     Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add,
     Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add]
 
-/-- A1.4, refinement: `subtract_amount` of an amount converting to `x` subtracts `(x·G, 0)`: the
-    encrypted amount loses `x`, the opening is unchanged. -/
+/-- A1.4, refinement: `subtract_amount` of an amount converting to `x` subtracts `(x·G, 0)`,
+    which is `Enc_P(x, 0)`: by the spec's `encrypt_sub`, a ciphertext `Enc_P(y, r)` becomes
+    `Enc_P(y - x, r)`. -/
 @[simp] theorem ZkSdk.ElGamal.ciphertext_subtract_amount {T : Type}
     (into : core.convert.Into T curve25519_dalek.scalar.Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) (amount : T) (x : Scalar)

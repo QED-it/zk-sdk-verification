@@ -6,7 +6,8 @@ The protocol-math spec, derived from the design rather than the Rust, against wh
 extracted code will be proven. In twisted ElGamal, a secret key is a nonzero scalar `s` and
 its public key is `P = s⁻¹·H`. A ciphertext of `x` under `P` with opening `r` is the Pedersen
 commitment `x·G + r·H` and the decrypt handle `r·P`.
-`Bridge/ElGamal.lean` shows `ElGamalPubkey::new` and `ElGamalKeypair::new` compute `keypair`.
+`Bridge/ElGamal.lean` shows `ElGamalPubkey::new` and `ElGamalKeypair::new` compute `keypair`,
+and refines `encrypt`, `decrypt` and the ciphertext `+`, `-` and `•` to the extracted code.
 -/
 import ZkSdk.Spec.Pedersen
 
@@ -19,15 +20,16 @@ structure Keypair where
   publicKey : Point
   privateKey : Scalar
 
-/-- The keypair `(s⁻¹ • H, s)` of secret `s`, or `none` for `s = 0`. -/
+/-- The keypair with public key `s⁻¹ • H` and private key `s`, or `none` for `s = 0`. -/
 noncomputable def keypair (s : Scalar) : Option Keypair :=
   if s = 0 then none else some ⟨s⁻¹ • H, s⟩
 
 /-- A1.3, a well-formed keypair: a nonzero secret, and a pubkey the secret maps back to `H`.
-    `s • P = H` is the relation decryption uses and the pubkey-validity proof (A2.8) proves. -/
+    `s • P = H` (secret `s`, public key `P`) is the relation decryption uses and the
+    pubkey-validity proof (A2.8) proves. -/
 def IsKeypair (kp : Keypair) : Prop := kp.privateKey ≠ 0 ∧ kp.privateKey • kp.publicKey = H
 
-/-- A1.3, a zero secret is rejected by keypair. -/
+/-- A1.3, a zero secret is rejected by `keypair`. -/
 theorem keypair_rejects_zero : keypair 0 = none := by
   simp [keypair]
 
@@ -66,7 +68,7 @@ noncomputable def encrypt (P : Point) (x r : Scalar) : Ciphertext :=
 noncomputable def decrypt (s : Scalar) (c : Ciphertext) : Point :=
   c.commitment - s • c.handle
 
-/-- A1.4, round-trip: `Dec_s(Enc_P(x, r)) = x • G` where `(P, s)` is a well-formed keypair. -/
+/-- A1.4, round-trip: `Dec_s(Enc_P(x, r)) = x·G` where `(P, s)` is a well-formed keypair. -/
 theorem elgamal_roundtrip {kp : Keypair} (x r : Scalar) (h : IsKeypair kp) :
     decrypt kp.privateKey (encrypt kp.publicKey x r) = x • G := by
   simp [decrypt, encrypt, commit, smul_comm kp.privateKey r, h.2]
