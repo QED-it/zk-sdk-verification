@@ -24,7 +24,7 @@ PIPELINE
           |                                          OUT/<target>/, in sorted order;
           |                                          one that fails aborts the run
           v
-  scripts/gap_report.py  ->  GAPS.md + summary.tsv
+  scripts/gap_report.py  ->  GAPS.md
 
 SCOPES
 ------
@@ -700,7 +700,7 @@ def main() -> int:
     # Records already scanned above; skipped and not-run targets are filled in there.
     gap_report.main(out, records)
     print(f"==> models in {out}/<target>/")
-    print(f"==> report  {out}/GAPS.md   (summary: {out}/summary.tsv)")
+    print(f"==> report  {out}/GAPS.md")
 
     # Only a complete run of this scope, on the pinned source, may overwrite its committed
     # inventory: --local may have extracted vendor/ edits that no patch carries yet.
