@@ -80,7 +80,7 @@ TSV_COLUMNS = {
     "proves.tsv": ["name", "theorem", "item"],
     "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
     "patches.tsv": ["side", "name", "patch", "gap"],  # side: pre (name=repo) | post
-    "scope.tsv": ["name", "path", "description", "claims_theorems"],
+    "scope.tsv": ["name", "path", "description"],
 }
 
 FLAT = str.maketrans({"\t": " ", "\n": " ", "\r": " "})
@@ -291,22 +291,19 @@ def main(out_dir=None, records=None) -> int:
 
     w("## 2. Theorem coverage")
     w("")
-    if scope.get("claims_theorems") == "false":
-        w("This scope claims no theorem - it exercises the pipeline.")
-    else:
-        w("A theorem is in play only if its target has a usable model and the item it")
-        w("names was translated - the second half is not checked here.")
+    w("A theorem is in play only if its target has a usable model and the item it")
+    w("names was translated - the second half is not checked here.")
+    w("")
+    w("| Theorem | Target | Verdict | Item |")
+    w("| --- | --- | --- | --- |")
+    for p in proves:
+        v = recs.get(p["name"], {}).get("verdict", "?")
+        w(f"| {p['theorem']} | `{p['name']}` | {v} | {p['item']} |")
+    mapped = {p["name"] for p in proves}
+    unmapped = [n for n, r in recs.items() if r["status"] == "extracting" and n not in mapped]
+    if unmapped:
         w("")
-        w("| Theorem | Target | Verdict | Item |")
-        w("| --- | --- | --- | --- |")
-        for p in proves:
-            v = recs.get(p["name"], {}).get("verdict", "?")
-            w(f"| {p['theorem']} | `{p['name']}` | {v} | {p['item']} |")
-        mapped = {p["name"] for p in proves}
-        unmapped = [n for n, r in recs.items() if r["status"] == "extracting" and n not in mapped]
-        if unmapped:
-            w("")
-            w("No `proves` mapping yet: " + ", ".join(f"`{n}`" for n in unmapped) + ".")
+        w("No `proves` mapping yet: " + ", ".join(f"`{n}`" for n in unmapped) + ".")
     w("")
 
     w("## 3. Trusted surface")
