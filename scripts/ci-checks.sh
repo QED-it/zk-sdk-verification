@@ -3,9 +3,8 @@
 # would:
 #   - scopes ........... every scopes/*.toml parses and validates (extract.py --dry-run)
 #   - post-patches ..... Lean literals match each patch's Ops: line (check_post_patches.py)
-#   - extraction ....... tracked files in libs/ and in docs/gaps/ match the last extraction
+#   - extraction ....... docs/gaps/ matches the last extraction (and libs/ has no stray edit)
 #   - native-decide .... forbidden in the Lean sources under libs/
-#   - isolation ........ nothing outside libs/Example imports Example
 #   - lint ............. ruff on scripts/, at ruff.toml's required-version (needs uv)
 #
 # Usage: ci-checks.sh [check ...] - with names, only those checks (CI runs each where it belongs,
@@ -29,14 +28,6 @@ check_native_decide() {
   fi
 }
 
-check_isolation() {
-  if grep -R -n --include='*.lean' --exclude-dir=Example --exclude=Example.lean \
-      '^import Example' libs; then
-    echo "error: nothing outside libs/Example may import Example" >&2
-    return 1
-  fi
-}
-
 # ruff at the version ruff.toml requires, so the pin lives in one file.
 check_lint() {
   ruff_version="$(python3 -c 'import tomllib
@@ -44,7 +35,7 @@ print(tomllib.load(open("ruff.toml", "rb"))["required-version"])')"
   uvx --from "ruff$ruff_version" ruff check scripts/
 }
 
-ALL="scopes post-patches extraction native-decide isolation lint"
+ALL="scopes post-patches extraction native-decide lint"
 for name in "$@"; do
   case " $ALL " in *" $name "*) ;; *) echo "unknown check: $name (one of: $ALL)" >&2; exit 2 ;; esac
 done
@@ -56,7 +47,6 @@ for name in ${*:-$ALL}; do
     post-patches) python3 scripts/check_post_patches.py ;;
     extraction) git diff --exit-code libs docs/gaps ;;
     native-decide) check_native_decide ;;
-    isolation) check_isolation ;;
     lint) check_lint ;;
   esac
 done

@@ -18,7 +18,6 @@ Each file is self-contained: there is no inheritance between scope files, so `[d
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `description` | string | One line, shown by `--list-scopes` and in `GAPS.md`. |
-| `claims_theorems` | bool | Default `true`. `false` says this scope pins no theorem, so `GAPS.md` states that instead of warning about targets with no `proves`. |
 | `[defaults]` | table | `opaque` / `exclude` / `include` applied to every target in this file that does not set its own. |
 | `[[target]]` | array of tables | The units of extraction. One Charon + Aeneas run each. |
 
