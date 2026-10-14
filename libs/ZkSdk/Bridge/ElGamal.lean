@@ -34,15 +34,18 @@ open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve ZkSdk.Bridge
 namespace ZkSdk.Bridge
 
 /-- A Rust `ElGamalCiphertext` as a spec `Ciphertext`: the pair (commitment, handle). -/
-@[simp] def toSpec (c : encryption.elgamal.ElGamalCiphertext) : ZkSdk.ElGamal.Ciphertext :=
+@[simp] def _root_.solana_zk_sdk.encryption.elgamal.ElGamalCiphertext.toSpec
+    (c : encryption.elgamal.ElGamalCiphertext) : ZkSdk.ElGamal.Ciphertext :=
   (c.commitment, c.handle)
 
 /-- A spec `Ciphertext` as a Rust `ElGamalCiphertext`. -/
-@[simp] def ofSpec (c : ZkSdk.ElGamal.Ciphertext) : encryption.elgamal.ElGamalCiphertext :=
+@[simp] def _root_.ZkSdk.ElGamal.Ciphertext.toRust (c : ZkSdk.ElGamal.Ciphertext) :
+    encryption.elgamal.ElGamalCiphertext :=
   { commitment := c.commitment, handle := c.handle }
 
 /-- A spec `Keypair` as a Rust `ElGamalKeypair`. -/
-@[simp] def keypairOfSpec (kp : ZkSdk.ElGamal.Keypair) : encryption.elgamal.ElGamalKeypair :=
+@[simp] def _root_.ZkSdk.ElGamal.Keypair.toRust (kp : ZkSdk.ElGamal.Keypair) :
+    encryption.elgamal.ElGamalKeypair :=
   { «public» := kp.publicKey, secret := kp.privateKey }
 
 /-- This target's copy of `Pedersen::with` commits to the amount `x`, converted to a scalar,
@@ -80,7 +83,7 @@ theorem ZkSdk.ElGamal.pubkey_new_eq_keypair (s : Scalar) :
 /-- A1.3, refinement: `ElGamalKeypair::new` is `keypair`, as an `ElGamalKeypair` record. -/
 theorem ZkSdk.ElGamal.keypair_new_eq_keypair (s : Scalar) :
     encryption.elgamal.ElGamalKeypair.new s =
-      Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure := by
+      Result.ofOption ((keypair s).map Keypair.toRust) .assertionFailure := by
   by_cases hs : s = 0 <;>
     simp [hs, encryption.elgamal.ElGamalKeypair.new, pubkey_new_eq_keypair, keypair,
       Result.ofOption]
@@ -88,7 +91,7 @@ theorem ZkSdk.ElGamal.keypair_new_eq_keypair (s : Scalar) :
 /-- A1.3, refinement: `ElGamal::keygen_with_scalar` is `keypair`, as an `ElGamalKeypair` record. -/
 theorem ZkSdk.ElGamal.keygen_with_scalar_eq_keypair (s : Scalar) :
     encryption.elgamal.ElGamal.keygen_with_scalar s =
-      Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure := by
+      Result.ofOption ((keypair s).map Keypair.toRust) .assertionFailure := by
   by_cases hs : s = 0 <;>
     simp [hs, encryption.elgamal.ElGamal.keygen_with_scalar, pubkey_new_eq_keypair, keypair,
       Result.ofOption]
@@ -98,7 +101,7 @@ theorem ZkSdk.ElGamal.keygen_with_scalar_eq_keypair (s : Scalar) :
 theorem ZkSdk.ElGamal.keygen_eq_keypair :
     encryption.elgamal.ElGamal.keygen =
       (do let s ← encryption.elgamal.ElGamalSecretKey.new_rand
-          Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure) := by
+          Result.ofOption ((keypair s).map Keypair.toRust) .assertionFailure) := by
   simp only [encryption.elgamal.ElGamal.keygen, encryption.elgamal.ElGamalSecretKey.new_rand,
     zeroize.Zeroizing.new, zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref,
     keygen_with_scalar_eq_keypair, bind_assoc]
@@ -109,7 +112,7 @@ theorem ZkSdk.ElGamal.keygen_eq_keypair :
 theorem ZkSdk.ElGamal.keypair_new_rand_eq_keypair :
     encryption.elgamal.ElGamalKeypair.new_rand =
       (do let s ← encryption.elgamal.ElGamalSecretKey.new_rand
-          Result.ofOption ((keypair s).map keypairOfSpec) .assertionFailure) := by
+          Result.ofOption ((keypair s).map Keypair.toRust) .assertionFailure) := by
   simp [encryption.elgamal.ElGamalKeypair.new_rand, keygen_eq_keypair]
 
 -- A1.4 theorems (encryption, decryption, ciphertext operations), in `elgamal.rs` order.
@@ -121,7 +124,7 @@ theorem ZkSdk.ElGamal.encrypt_eq_encrypt {T : Type}
     encryption.elgamal.ElGamal.encrypt into P amount =
       (do let r ← encryption.pedersen.PedersenOpening.new_rand
           let x ← into.into amount
-          ok (ofSpec (encrypt P x r))) := by
+          ok (encrypt P x r).toRust) := by
   simp only [encryption.elgamal.ElGamal.encrypt, encryption.pedersen.Pedersen.new, bind_assoc]
   congr 1; funext r
   simp [pedersen_with_eq_commit,
@@ -136,7 +139,7 @@ theorem ZkSdk.ElGamal.encrypt_with_eq_encrypt {T : Type}
     (P : Point) :
     encryption.elgamal.ElGamal.encrypt_with into amount P r =
       (do let x ← into.into amount
-          ok (ofSpec (encrypt P x r))) := by
+          ok (encrypt P x r).toRust) := by
   simp [encryption.elgamal.ElGamal.encrypt_with, pedersen_with_eq_commit,
     encryption.elgamal.ElGamalPubkey.decrypt_handle, encryption.elgamal.DecryptHandle.new,
     encryption.pedersen.PedersenOpening.get_scalar,
@@ -147,7 +150,7 @@ theorem ZkSdk.ElGamal.encrypt_with_eq_encrypt {T : Type}
 theorem ZkSdk.ElGamal.decrypt_eq_decrypt (s : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) :
     encryption.elgamal.ElGamal.decrypt s c =
-      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c)) := by
+      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s c.toSpec) := by
   simp [encryption.elgamal.ElGamal.decrypt, encryption.pedersen.PedersenCommitment.get_point,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub, decrypt]
@@ -157,7 +160,7 @@ theorem ZkSdk.ElGamal.decrypt_eq_decrypt (s : Scalar)
 theorem ZkSdk.ElGamal.decrypt_u32_eq_decrypt (s : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) :
     encryption.elgamal.ElGamal.decrypt_u32 s c =
-      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c))
+      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s c.toSpec)
           encryption.discrete_log.DiscreteLog.decode_u32 d) := by
   simp [encryption.elgamal.ElGamal.decrypt_u32, decrypt_eq_decrypt]
 
@@ -168,7 +171,7 @@ theorem ZkSdk.ElGamal.pubkey_encrypt_eq_encrypt {T : Type}
     encryption.elgamal.ElGamalPubkey.encrypt into P amount =
       (do let r ← encryption.pedersen.PedersenOpening.new_rand
           let x ← into.into amount
-          ok (ofSpec (encrypt P x r))) := by
+          ok (encrypt P x r).toRust) := by
   simp [encryption.elgamal.ElGamalPubkey.encrypt, encrypt_eq_encrypt]
 
 /-- A1.4, refinement: `ElGamalPubkey::encrypt_with` is `ElGamal::encrypt_with`, so
@@ -178,7 +181,7 @@ theorem ZkSdk.ElGamal.pubkey_encrypt_with_eq_encrypt {T : Type}
     (P : Point) :
     encryption.elgamal.ElGamalPubkey.encrypt_with into P amount r =
       (do let x ← into.into amount
-          ok (ofSpec (encrypt P x r))) := by
+          ok (encrypt P x r).toRust) := by
   simp [encryption.elgamal.ElGamalPubkey.encrypt_with, encrypt_with_eq_encrypt]
 
 /-- A1.4, refinement: `ElGamalPubkey::encrypt_u64` of `n` is `encrypt P n r`, `n` read as a
@@ -186,7 +189,7 @@ theorem ZkSdk.ElGamal.pubkey_encrypt_with_eq_encrypt {T : Type}
 theorem ZkSdk.ElGamal.pubkey_encrypt_u64_eq_encrypt (P : Point) (n : Std.U64) :
     encryption.elgamal.ElGamalPubkey.encrypt_u64 P n =
       (do let r ← encryption.pedersen.PedersenOpening.new_rand
-          ok (ofSpec (encrypt P (ofNat n.val) r))) := by
+          ok (encrypt P (ofNat n.val) r).toRust) := by
   simp [encryption.elgamal.ElGamalPubkey.encrypt_u64, encrypt_eq_encrypt, core.convert.IntoFrom,
     curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from]
 
@@ -195,7 +198,7 @@ theorem ZkSdk.ElGamal.pubkey_encrypt_u64_eq_encrypt (P : Point) (n : Std.U64) :
 theorem ZkSdk.ElGamal.pubkey_encrypt_with_u64_eq_encrypt (P : Point) (n : Std.U64)
     (r : Scalar) :
     encryption.elgamal.ElGamalPubkey.encrypt_with_u64 P n r =
-      ok (ofSpec (encrypt P (ofNat n.val) r)) := by
+      ok (encrypt P (ofNat n.val) r).toRust := by
   simp [encryption.elgamal.ElGamalPubkey.encrypt_with_u64, encrypt_with_eq_encrypt,
     core.convert.IntoFrom, curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from]
 
@@ -203,14 +206,14 @@ theorem ZkSdk.ElGamal.pubkey_encrypt_with_u64_eq_encrypt (P : Point) (n : Std.U6
 theorem ZkSdk.ElGamal.secret_decrypt_eq_decrypt (s : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) :
     encryption.elgamal.ElGamalSecretKey.decrypt s c =
-      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c)) := by
+      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s c.toSpec) := by
   simp [encryption.elgamal.ElGamalSecretKey.decrypt, decrypt_eq_decrypt]
 
 /-- A1.4, refinement: `ElGamalSecretKey::decrypt_u32` is `ElGamal::decrypt_u32`. -/
 theorem ZkSdk.ElGamal.secret_decrypt_u32_eq_decrypt (s : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) :
     encryption.elgamal.ElGamalSecretKey.decrypt_u32 s c =
-      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c))
+      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s c.toSpec)
           encryption.discrete_log.DiscreteLog.decode_u32 d) := by
   simp [encryption.elgamal.ElGamalSecretKey.decrypt_u32, decrypt_u32_eq_decrypt]
 
@@ -222,7 +225,7 @@ theorem ZkSdk.ElGamal.secret_decrypt_u32_eq_decrypt (s : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) (amount : T) :
     encryption.elgamal.ElGamalCiphertext.add_amount into c amount =
       (do let x ← into.into amount
-          ok (ofSpec (toSpec c + (x • G, 0)))) := by
+          ok (c.toSpec + (x • G, 0)).toRust) := by
   simp [encryption.elgamal.ElGamalCiphertext.add_amount, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT,
     curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulRistrettoPointRistrettoPoint.mul,
@@ -238,7 +241,7 @@ theorem ZkSdk.ElGamal.secret_decrypt_u32_eq_decrypt (s : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) (amount : T) :
     encryption.elgamal.ElGamalCiphertext.subtract_amount into c amount =
       (do let x ← into.into amount
-          ok (ofSpec (toSpec c - (x • G, 0)))) := by
+          ok (c.toSpec - (x • G, 0)).toRust) := by
   simp [encryption.elgamal.ElGamalCiphertext.subtract_amount, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT,
     curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul,
@@ -250,21 +253,21 @@ theorem ZkSdk.ElGamal.secret_decrypt_u32_eq_decrypt (s : Scalar)
 theorem ZkSdk.ElGamal.ciphertext_decrypt_eq_decrypt (s : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) :
     encryption.elgamal.ElGamalCiphertext.decrypt c s =
-      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c)) := by
+      encryption.discrete_log.DiscreteLog.new_for_g (decrypt s c.toSpec) := by
   simp [encryption.elgamal.ElGamalCiphertext.decrypt, decrypt_eq_decrypt]
 
 /-- A1.4, refinement: `ElGamalCiphertext::decrypt_u32` is `ElGamal::decrypt_u32`. -/
 theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) :
     encryption.elgamal.ElGamalCiphertext.decrypt_u32 c s =
-      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s (toSpec c))
+      (do let d ← encryption.discrete_log.DiscreteLog.new_for_g (decrypt s c.toSpec)
           encryption.discrete_log.DiscreteLog.decode_u32 d) := by
   simp [encryption.elgamal.ElGamalCiphertext.decrypt_u32, decrypt_u32_eq_decrypt]
 
 /-- A1.4, refinement: the ciphertext `Add` is the spec's `Ciphertext` `+`. -/
 @[simp] theorem ZkSdk.ElGamal.ciphertext_add (c₁ c₂ : encryption.elgamal.ElGamalCiphertext) :
     Shared0ElGamalCiphertext.Insts.CoreOpsArithAddSharedBElGamalCiphertextElGamalCiphertext.add
-      c₁ c₂ = ok (ofSpec (toSpec c₁ + toSpec c₂)) := by
+      c₁ c₂ = ok (c₁.toSpec + c₂.toSpec).toRust := by
   simp [Shared0ElGamalCiphertext.Insts.CoreOpsArithAddSharedBElGamalCiphertextElGamalCiphertext.add,
     Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add,
     Shared0DecryptHandle.Insts.CoreOpsArithAddSharedBDecryptHandleDecryptHandle.add,
@@ -273,7 +276,7 @@ theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
 /-- A1.4, refinement: the ciphertext `Sub` is the spec's `Ciphertext` `-`. -/
 @[simp] theorem ZkSdk.ElGamal.ciphertext_sub (c₁ c₂ : encryption.elgamal.ElGamalCiphertext) :
     Shared0ElGamalCiphertext.Insts.CoreOpsArithSubSharedBElGamalCiphertextElGamalCiphertext.sub
-      c₁ c₂ = ok (ofSpec (toSpec c₁ - toSpec c₂)) := by
+      c₁ c₂ = ok (c₁.toSpec - c₂.toSpec).toRust := by
   simp [Shared0ElGamalCiphertext.Insts.CoreOpsArithSubSharedBElGamalCiphertextElGamalCiphertext.sub,
     Shared0PedersenCommitment.Insts.CoreOpsArithSubSharedBPedersenCommitmentPedersenCommitment.sub,
     Shared0DecryptHandle.Insts.CoreOpsArithSubSharedBDecryptHandleDecryptHandle.sub,
@@ -283,7 +286,7 @@ theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
 @[simp] theorem ZkSdk.ElGamal.ciphertext_smul (c : encryption.elgamal.ElGamalCiphertext)
     (k : Scalar) :
     Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBScalarElGamalCiphertext.mul c k =
-      ok (ofSpec (k • toSpec c)) := by
+      ok (k • c.toSpec).toRust := by
   simp [Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBScalarElGamalCiphertext.mul,
     Shared0PedersenCommitment.Insts.CoreOpsArithMulSharedBScalarPedersenCommitment.mul,
     Shared0DecryptHandle.Insts.CoreOpsArithMulSharedBScalarDecryptHandle.mul,
@@ -294,7 +297,7 @@ theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
 @[simp] theorem ZkSdk.ElGamal.scalar_mul_ciphertext (k : Scalar)
     (c : encryption.elgamal.ElGamalCiphertext) :
     Shared0Scalar.Insts.CoreOpsArithMulSharedBElGamalCiphertextElGamalCiphertext.mul k c =
-      ok (ofSpec (k • toSpec c)) := by
+      ok (k • c.toSpec).toRust := by
   simp [Shared0Scalar.Insts.CoreOpsArithMulSharedBElGamalCiphertextElGamalCiphertext.mul,
     Shared0Scalar.Insts.CoreOpsArithMulSharedBPedersenCommitmentPedersenCommitment.mul,
     Shared0Scalar.Insts.CoreOpsArithMulSharedBDecryptHandleDecryptHandle.mul,
@@ -305,7 +308,7 @@ theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
 @[simp] theorem ZkSdk.ElGamal.ciphertext_mul_u64 (c : encryption.elgamal.ElGamalCiphertext)
     (n : Std.U64) :
     Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBU64ElGamalCiphertext.mul c n =
-      ok (ofSpec (ofNat n.val • toSpec c)) := by
+      ok (ofNat n.val • c.toSpec).toRust := by
   simp [Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBU64ElGamalCiphertext.mul,
     Shared0PedersenCommitment.Insts.CoreOpsArithMulSharedBU64PedersenCommitment.mul,
     Shared0DecryptHandle.Insts.CoreOpsArithMulSharedBU64DecryptHandle.mul,
@@ -318,7 +321,7 @@ theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
 @[simp] theorem ZkSdk.ElGamal.u64_mul_ciphertext (n : Std.U64)
     (c : encryption.elgamal.ElGamalCiphertext) :
     Shared0U64.Insts.CoreOpsArithMulSharedBElGamalCiphertextElGamalCiphertext.mul n c =
-      ok (ofSpec (ofNat n.val • toSpec c)) := by
+      ok (ofNat n.val • c.toSpec).toRust := by
   simp [Shared0U64.Insts.CoreOpsArithMulSharedBElGamalCiphertextElGamalCiphertext.mul,
     Shared0U64.Insts.CoreOpsArithMulSharedBPedersenCommitmentPedersenCommitment.mul,
     Shared0U64.Insts.CoreOpsArithMulSharedBDecryptHandleDecryptHandle.mul,
