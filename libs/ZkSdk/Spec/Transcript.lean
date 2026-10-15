@@ -67,18 +67,68 @@ theorem challengeScalar_wide_reduction (t : State) (l : Label) :
     b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
   ⟨(challengeOf t l 64).2, rfl⟩
 
-/-- A1.8, the arithmetic half: wide reduction is near-uniform. Of the `2^512` values a
-    `wideLen`-byte string reads as (`leNat`), each residue mod `ℓ` is hit `2^512 / ℓ` or
-    `2^512 / ℓ + 1` times, so a uniform squeeze gives each scalar probability within
-    `ℓ / 2^512` (about `2^-259`) of another's. The squeeze-then-reduce half is
-    `Bridge/Transcript.lean`'s `challenge_scalar_eq`. -/
-theorem wide_reduction_count (v : Nat) :
-    (2 ^ (8 * Curve.wideLen)).count (· ≡ v [MOD Curve.ell]) =
-        2 ^ (8 * Curve.wideLen) / Curve.ell ∨
-      (2 ^ (8 * Curve.wideLen)).count (· ≡ v [MOD Curve.ell]) =
-        2 ^ (8 * Curve.wideLen) / Curve.ell + 1 := by
-  rw [Nat.count_modEq_card _ Curve.ell_prime.pos]
-  split_ifs <;> simp
+
+/-- `P(challenge = s)`: the number of `n < 2^512` with `n mod ℓ = s`, divided by `2^512`.
+    Here `n` is the 64 squeezed bytes read as a number (`leNat`). Assumes the 64 squeezed
+    bytes are uniform, i.e. merlin's sponge is a random oracle (the scope's Fiat-Shamir
+    assumption); `challengeOf` itself has no distribution. -/
+def challengeProbability (s : Curve.Scalar) : ℚ :=
+  ((Finset.range (2 ^ 512)).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card / 2 ^ 512
+
+set_option exponentiation.threshold 600 in
+/-- A1.8, unbiased: the challenge is within statistical distance `2^-260` of uniform. -/
+theorem challengeProbability_unbiased :
+    (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 260 := by
+  -- Each term is at most `1 / N`, with `N = 2^512` kept symbolic.
+  have hterm : ∀ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 512 := by
+    intro s
+    unfold challengeProbability
+    rw [← Nat.cast_ofNat (R := ℚ) (n := 2), ← Nat.cast_pow]
+    have hN : 0 < (2 : ℕ) ^ 512 := by positivity
+    generalize (2 : ℕ) ^ 512 = N at hN ⊢
+    have hNq : (0 : ℚ) < N := by exact_mod_cast hN
+    have hl : (0 : ℚ) < Curve.ell := by exact_mod_cast Curve.ell_prime.pos
+    -- The count is `q` or `q + 1` (`q = ⌊N / ℓ⌋`), so `P(challenge = s)` is `q / N` or
+    -- `(q + 1) / N`.
+    have hc : ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card
+        = N / Curve.ell ∨
+        ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card
+        = N / Curve.ell + 1 := by
+      have key : (Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s) =
+          (Finset.range N).filter (· ≡ s.val [MOD Curve.ell]) := by
+        ext n
+        simp only [Finset.mem_filter, Finset.mem_range, and_congr_right_iff]
+        intro _
+        rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
+      rw [key, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ Curve.ell_prime.pos]
+      split_ifs
+      · exact Or.inr rfl
+      · exact Or.inl rfl
+    -- `q ℓ ≤ N < (q + 1) ℓ`, so `q / N ≤ 1 / ℓ ≤ (q + 1) / N`, hence
+    -- `|P(challenge = s) - 1 / ℓ| ≤ 1 / N`.
+    set q := N / Curve.ell
+    have hlo : (q : ℚ) * Curve.ell ≤ N := by exact_mod_cast Nat.div_mul_le_self N Curve.ell
+    have hhi : (N : ℚ) < q * Curve.ell + Curve.ell := by
+      exact_mod_cast Nat.lt_div_mul_add (a := N) Curve.ell_prime.pos
+    have h1 : (q : ℚ) / N ≤ 1 / Curve.ell := by
+      rw [div_le_div_iff₀ hNq hl]; linarith
+    have h2 : 1 / (Curve.ell : ℚ) ≤ q / N + 1 / N := by
+      rw [← add_div, div_le_div_iff₀ hl hNq]; linarith
+    have hD : (0 : ℚ) < 1 / N := by positivity
+    rcases hc with h | h
+    · -- `P(challenge = s) = q / N`.
+      rw [h, abs_sub_le_iff]
+      constructor <;> linarith
+    · -- `P(challenge = s) = (q + 1) / N`.
+      rw [h, Nat.cast_add_one, add_div, abs_sub_le_iff]
+      constructor <;> linarith
+  -- Summing the `ℓ` terms: the distance is at most `ℓ / 2^513 < 2^-260`.
+  calc (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell|
+      ≤ 1 / 2 * ∑ _s : Curve.Scalar, (1 / 2 ^ 512 : ℚ) := by
+        gcongr with s; exact hterm s
+    _ = 1 / 2 * (Curve.ell * (1 / 2 ^ 512)) := by
+        rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+    _ ≤ 1 / 2 ^ 260 := by unfold Curve.ell; norm_num
 
 /-! ## A2: domain separators
 
@@ -181,8 +231,11 @@ info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [prop
 #guard_msgs in #print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
 
 /--
-info: 'ZkSdk.Transcript.wide_reduction_count' depends on axioms: [propext, Classical.choice, Quot.sound, Curve.ell_prime]
+info: 'ZkSdk.Transcript.challengeProbability_unbiased' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Curve.ell_prime]
 -/
-#guard_msgs in #print axioms ZkSdk.Transcript.wide_reduction_count
+#guard_msgs (whitespace := lax) in #print axioms ZkSdk.Transcript.challengeProbability_unbiased
 
 end ZkSdk.Transcript
