@@ -74,7 +74,7 @@ its separator -> each fails.
      }
  
      fn challenge_scalar(&mut self, label: &'static [u8]) -> Scalar {
-@@ -128,3 +128,104 @@
+@@ -128,3 +128,98 @@
          Scalar::from_bytes_mod_order_wide(&buf)
      }
  }
@@ -82,20 +82,14 @@ its separator -> each fails.
 +// Merlin calls with a literal label, kept out of the callers' bodies: Aeneas cannot translate a
 +// literal passed to merlin's `&'static [u8]` label, so these are opaque to it.
 +
-+/// `append_message(b"dom-sep", separator)`.
-+#[inline]
 +fn append_dom_sep(transcript: &mut Transcript, separator: &[u8]) {
 +    transcript.append_message(b"dom-sep", separator)
 +}
 +
-+/// `append_u64(b"n", n)`.
-+#[inline]
 +fn append_u64_n(transcript: &mut Transcript, n: u64) {
 +    transcript.append_u64(b"n", n)
 +}
 +
-+/// `append_u64(b"handles", handles)`.
-+#[inline]
 +fn append_u64_handles(transcript: &mut Transcript, handles: u64) {
 +    transcript.append_u64(b"handles", handles)
 +}
