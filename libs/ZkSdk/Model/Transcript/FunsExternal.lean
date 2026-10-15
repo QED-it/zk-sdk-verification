@@ -2,7 +2,9 @@
 -- FunsExternal template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
--- Here: the four merlin operations, bound to `ZkSdk.Interface.Transcript`, and `is_identity`.
+-- Here: the four merlin operations, bound to `ZkSdk.Interface.Transcript`; the crate's three
+-- merlin label helpers (`append_dom_sep`, `append_u64_n`, `append_u64_handles`), written over
+-- them; and `is_identity`.
 import ZkSdk.Model.Transcript.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
