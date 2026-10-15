@@ -2,13 +2,13 @@
 `Spec/Transcript.lean` - the sdk's transcript usage (A1.6-A1.8). Target: `Transcript`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
-here is assumed.
+here is a Lean axiom (A1.8's probability assumes uniform squeezed bytes, see
+`challengeProbability`).
 
-A1.7 and A1.8's arithmetic half are the theorems marked below; both are lifted to the extracted
-code in `Bridge/Transcript.lean`. A1.6 ("the challenge is a function of the absorbed
-sequence") is definitional in the interface, where `State` is the history, so its content is
-per-verifier: which sequence each absorbs, kept apart by the separators below (DS1-DS3).
-Instruction-level domain strings live in the program crate (DS2), not here.
+A1.7 and A1.8 are the theorems marked below, stated on `validateAndAppendPoint` and
+`challengeScalar`; `Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its
+counterpart here. A1.6 has no theorem yet. The domain separators (A2, DS1-DS3) keep different
+proofs' sequences apart.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
@@ -67,7 +67,6 @@ theorem challengeScalar_wide_reduction (t : State) (l : Label) :
     b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
   ⟨(challengeOf t l 64).2, rfl⟩
 
-
 /-- `P(challenge = s)`: the number of `n < 2^512` with `n mod ℓ = s`, divided by `2^512`.
     Here `n` is the 64 squeezed bytes read as a number (`leNat`). Assumes the 64 squeezed
     bytes are uniform, i.e. merlin's sponge is a random oracle (the scope's Fiat-Shamir
@@ -75,7 +74,8 @@ theorem challengeScalar_wide_reduction (t : State) (l : Label) :
 def challengeProbability (s : Curve.Scalar) : ℚ :=
   ((Finset.range (2 ^ 512)).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card / 2 ^ 512
 
-set_option exponentiation.threshold 600 in
+-- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
+set_option exponentiation.threshold 512 in
 /-- A1.8, unbiased: the challenge is within statistical distance `2^-260` of uniform. -/
 theorem challengeProbability_unbiased :
     (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 260 := by
