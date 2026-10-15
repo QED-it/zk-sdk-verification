@@ -60,6 +60,13 @@ theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedP
     validateAndAppendPoint t l p =
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
 
+/-- A1.8, 64-byte wide reduction, by definition: the challenge is the 64 bytes `b` squeezed
+    under `l`, read as a little-endian number `leNat b` and reduced mod `ℓ`. -/
+theorem challengeScalar_wide_reduction (t : State) (l : Label) :
+    let b := (squeeze t l 64).2
+    b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
+  ⟨(challengeOf t l 64).2, rfl⟩
+
 /-- A1.8, the arithmetic half: wide reduction is near-uniform. Of the `2^512` values a
     `wideLen`-byte string reads as (`leNat`), each residue mod `ℓ` is hit `2^512 / ℓ` or
     `2^512 / ℓ + 1` times, so a uniform squeeze gives each scalar probability within
@@ -163,6 +170,15 @@ theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 info: 'ZkSdk.Transcript.validateAndAppendPoint_eq' depends on axioms: [propext]
 -/
 #guard_msgs in #print axioms ZkSdk.Transcript.validateAndAppendPoint_eq
+
+/--
+info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Curve.ell_prime,
+ challengeOf]
+-/
+#guard_msgs in #print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
 
 /--
 info: 'ZkSdk.Transcript.wide_reduction_count' depends on axioms: [propext, Classical.choice, Quot.sound, Curve.ell_prime]
