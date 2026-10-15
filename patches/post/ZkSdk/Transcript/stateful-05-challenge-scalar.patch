@@ -9,8 +9,8 @@ Why not the other side: the `'static` label is in the trait's public signature, 
   needs it in the body. A Rust rewrite would need to change that signature or reimplement
   merlin or dalek, both forbidden by extract-pre.
 Tests: scripts/check_post_patches.py (CI): Ops has no Array.make literal to encode. Built:
-  Transcript syncs as `partial`, so CI's `lake build` compiles the 64-byte back-function
-  flow and trait field; no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+  CI's `lake build` compiles the 64-byte back-function flow and trait field; no sorryAx. Rust
+  test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque Scalar/from_bytes_mod_order_wide, Transcript/challenge_bytes)
 

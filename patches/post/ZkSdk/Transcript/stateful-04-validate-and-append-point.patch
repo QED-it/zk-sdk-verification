@@ -8,9 +8,9 @@ Ops: Identity(point); true -> Err(ValidationError), State(self); false ->
 Why not the other side: the `'static` label is in the trait's public signature, and merlin
   needs it in the body. A Rust rewrite would need to change that signature or reimplement
   merlin or dalek, both forbidden by extract-pre.
-Tests: scripts/check_post_patches.py (CI): Ops has no byte literal to encode. Built:
-  Transcript syncs as `partial`, so CI's `lake build` compiles both branches and the trait
-  field; no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): Ops has no byte literal to encode. Built: CI's
+  `lake build` compiles both branches and the trait field; no sorryAx. Rust test and
+  refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque identity/ct_eq/is_identity, point as_bytes, append_message)
 
