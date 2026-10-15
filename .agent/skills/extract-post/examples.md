@@ -37,12 +37,9 @@ Error: "The pushed variables and their values do not have the same type" while A
 Class: replay
 Observable change: none
 Ops: New(TRANSCRIPT_DOMAIN), AppendDomSep(label), Return(updated transcript)
-Why not the other side: the `'static` label is in the trait's public signature, and merlin
-  needs it in the body. A Rust rewrite would need to change that signature or reimplement
-  merlin, both forbidden by extract-pre.
-Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
-  Transcript syncs as `tool-errors`, so CI's `lake build` compiles the patched def. Rust test
-  and refinement lemma: docs/m0.md Step 8.
+Why not the other side: merlin needs the `'static` label; extract-pre forbids changing it.
+Tests: no byte literal, so check_post_patches.py has nothing to check. Built: CI's `lake build`
+  compiles the def and trait field; no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque Transcript, Transcript.new, append_dom_sep)
 ```
