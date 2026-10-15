@@ -47,11 +47,11 @@ def appendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) : State :=
 def validateAndAppendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) : Option State :=
   if Curve.isIdentity p then none else some (appendPoint t l p)
 
-/-- The transcript after squeezing `wideLen` bytes under `l`, and the challenge: those bytes
-    reduced mod `ℓ`. -/
-def challengeScalar (t : State) (l : Label) : State × Curve.Scalar :=
+/-- Draws a challenge under `l`: squeezes 64 bytes from `t` and reduces them mod `ℓ`.
+    Returns `(challenge, transcript)`, the transcript recording that this challenge was drawn. -/
+def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
-  (t', Curve.ofBytesWide b)
+  (Curve.ofBytesWide b, t')
 
 /-- A1.7, the definitional half: a rejected point leaves no trace, and an accepted one
     absorbs exactly its encoding. The wire-bytes half is

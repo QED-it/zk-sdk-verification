@@ -50,8 +50,7 @@ theorem validate_and_append_point_eq (t : State) (label : Slice Std.U8)
     absorbed history and reduces them wide; the challenge is `challengeOf` of that history. -/
 theorem challenge_scalar_eq (t : State) (label : Slice Std.U8) :
     challenge_scalar t label =
-      ok ((challengeScalar t (bytesOf label.val)).2,
-        (challengeScalar t (bytesOf label.val)).1) := by
+      ok (challengeScalar t (bytesOf label.val)) := by
   -- `challengeOf`'s result type depends on the length, so generalize it before rewriting.
   have key : ∀ n, n = 64 → Curve.ofBytesWide (bytesOf (List.take 64
       (List.map u8 (challengeOf t (bytesOf label.val) n).1))) =
