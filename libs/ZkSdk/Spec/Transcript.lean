@@ -53,9 +53,9 @@ def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
   (Curve.ofBytesWide b, t')
 
-/-- A1.7, the definitional half: a rejected point leaves no trace, and an accepted one
-    absorbs exactly its encoding. The wire-bytes half is
-    `Curve.ne_zero_of_not_isIdentity`. -/
+/-- A1.7, on the encoding: an all-zero encoding (the identity's) is rejected and leaves
+    the transcript unchanged; any other is absorbed as is. That a non-zero encoding never
+    decompresses to the identity is `Curve.ne_zero_of_not_isIdentity`. -/
 theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
     validateAndAppendPoint t l p =
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
