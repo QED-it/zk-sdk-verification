@@ -19,29 +19,34 @@ noncomputable section
 
 namespace ZkSdk.Transcript
 
-/-- `solana_zk_sdk::TRANSCRIPT_DOMAIN`. -/
+/-! ### The sdk's transcript usage (`zk-sdk/src/transcript.rs`, `TranscriptProtocol`)
+
+A proof's transcript opens on the global domain and the proof's label. Prover messages are
+absorbed under their labels: scalars and points by their canonical 32-byte encodings, after
+rejecting the identity where the protocol requires it. Challenges are scalars reduced from
+`wideLen` (64) squeezed bytes. -/
+
+/-- The global transcript domain, `solana_zk_sdk::TRANSCRIPT_DOMAIN`. -/
 def transcriptDomain : Bytes := b!"solana-zk-elgamal-proof-program-v1"
 
-/-! ### The sdk wrappers (`zk-sdk/src/transcript.rs`, `TranscriptProtocol`) -/
-
-/-- `new_zk_elgamal_transcript`: STROBE init, the global domain, then `label` under
+/-- A proof's transcript: the global domain, then the proof's `label`, both under
     `b"dom-sep"`. -/
 def newZkElgamal (label : Label) : State := absorb (new transcriptDomain) domSep label
 
-/-- `append_scalar`. -/
+/-- Absorbs scalar `s` under `l`, as its canonical 32-byte encoding. -/
 def appendScalar (t : State) (l : Label) (s : Curve.Scalar) : State :=
   absorb t l (Curve.scalarBytes s)
 
-/-- `append_point`. -/
+/-- Absorbs point `p` under `l`, as its 32-byte compressed encoding. -/
 def appendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) : State :=
   absorb t l (Curve.cpBytes p)
 
-/-- `validate_and_append_point` (A1.7). `none` is the `TranscriptError::ValidationError`
-    branch: the identity is rejected before anything is absorbed. -/
+/-- Absorbs point `p` under `l`, or rejects it (`none`) if it is the identity. -/
 def validateAndAppendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) : Option State :=
   if Curve.isIdentity p then none else some (appendPoint t l p)
 
-/-- `challenge_scalar` (A1.8): squeeze 64 bytes, reduce wide. -/
+/-- The transcript after squeezing `wideLen` bytes under `l`, and the challenge: those bytes
+    reduced mod `ℓ`. -/
 def challengeScalar (t : State) (l : Label) : State × Curve.Scalar :=
   let (t', b) := squeeze t l Curve.wideLen
   (t', Curve.ofBytesWide b)
