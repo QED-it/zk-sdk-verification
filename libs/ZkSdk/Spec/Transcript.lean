@@ -19,6 +19,8 @@ noncomputable section
 
 namespace ZkSdk.Transcript
 
+/-! ## A1: the transcript core (A1.6-A1.8) -/
+
 /-! ### The sdk's transcript usage (`zk-sdk/src/transcript.rs`, `TranscriptProtocol`)
 
 A proof's transcript opens on the global domain and the proof's label. Prover messages are
@@ -50,6 +52,30 @@ def validateAndAppendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) :
 def challengeScalar (t : State) (l : Label) : State × Curve.Scalar :=
   let (t', b) := squeeze t l Curve.wideLen
   (t', Curve.ofBytesWide b)
+
+/-- A1.7, the definitional half: a rejected point leaves no trace, and an accepted one
+    absorbs exactly its encoding. The wire-bytes half is
+    `Curve.ne_zero_of_not_isIdentity`. -/
+theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
+    validateAndAppendPoint t l p =
+      if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
+
+/-- A1.8, the arithmetic half: wide reduction is near-uniform. Of the `2^512` values a
+    `wideLen`-byte string reads as (`leNat`), each residue mod `ℓ` is hit `2^512 / ℓ` or
+    `2^512 / ℓ + 1` times, so a uniform squeeze gives each scalar probability within
+    `ℓ / 2^512` (about `2^-259`) of another's. The squeeze-then-reduce half is
+    `Bridge/Transcript.lean`'s `challenge_scalar_eq`. -/
+theorem wide_reduction_count (v : Nat) :
+    (2 ^ (8 * Curve.wideLen)).count (· ≡ v [MOD Curve.ell]) =
+        2 ^ (8 * Curve.wideLen) / Curve.ell ∨
+      (2 ^ (8 * Curve.wideLen)).count (· ≡ v [MOD Curve.ell]) =
+        2 ^ (8 * Curve.wideLen) / Curve.ell + 1 := by
+  rw [Nat.count_modEq_card _ Curve.ell_prime.pos]
+  split_ifs <;> simp
+
+/-! ## A2: domain separators
+
+Not used by A1.6-A1.8: the sigma verifiers (A2) absorb them to keep proof types apart. -/
 
 /-! ### Domain separators (`TranscriptProtocol` `*_domain_separator`)
 
@@ -131,26 +157,6 @@ theorem transcriptDomain_not_sep : transcriptDomain ∉ sepNames := by
 /-- DS3: the two parameterized-separator labels differ. Proof-type names are DS1, and the
     arity half is `le8_inj` (`ZkSdk/Bytes.lean`). -/
 theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
-
-/-- A1.7, the definitional half: a rejected point leaves no trace, and an accepted one
-    absorbs exactly its encoding. The wire-bytes half is
-    `Curve.ne_zero_of_not_isIdentity`. -/
-theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
-    validateAndAppendPoint t l p =
-      if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
-
-/-- A1.8, the arithmetic half: wide reduction is near-uniform. Of the `2^512` values a
-    `wideLen`-byte string reads as (`leNat`), each residue mod `ℓ` is hit `2^512 / ℓ` or
-    `2^512 / ℓ + 1` times, so a uniform squeeze gives each scalar probability within
-    `ℓ / 2^512` (about `2^-259`) of another's. The squeeze-then-reduce half is
-    `Bridge/Transcript.lean`'s `challenge_scalar_eq`. -/
-theorem wide_reduction_count (v : Nat) :
-    (2 ^ (8 * Curve.wideLen)).count (· ≡ v [MOD Curve.ell]) =
-        2 ^ (8 * Curve.wideLen) / Curve.ell ∨
-      (2 ^ (8 * Curve.wideLen)).count (· ≡ v [MOD Curve.ell]) =
-        2 ^ (8 * Curve.wideLen) / Curve.ell + 1 := by
-  rw [Nat.count_modEq_card _ Curve.ell_prime.pos]
-  split_ifs <;> simp
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
