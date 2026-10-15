@@ -160,6 +160,11 @@ theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
+info: 'ZkSdk.Transcript.validateAndAppendPoint_eq' depends on axioms: [propext]
+-/
+#guard_msgs in #print axioms ZkSdk.Transcript.validateAndAppendPoint_eq
+
+/--
 info: 'ZkSdk.Transcript.wide_reduction_count' depends on axioms: [propext, Classical.choice, Quot.sound, Curve.ell_prime]
 -/
 #guard_msgs in #print axioms ZkSdk.Transcript.wide_reduction_count
