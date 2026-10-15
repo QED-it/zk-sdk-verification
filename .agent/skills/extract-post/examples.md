@@ -27,8 +27,8 @@ module). That is `replay` only if the calls are exactly those.
 unless the user approved it.
 
 Heading (the record; slogans are not enough). `Gap:` is the function as the Aeneas log
-prints it - copy it, do not retype it: `gap_report` matches that exact string to move the
-function from `dropped` to `patched by`, and a near-miss is silent.
+prints it - copy it, do not retype it: the inventory prints it and nothing checks it, so a
+near-miss is silent.
 
 ```
 Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript
@@ -40,9 +40,9 @@ Ops: New(TRANSCRIPT_DOMAIN), AppendDomSep(label), Return(updated transcript)
 Why not the other side: the `'static` label is in the trait's public signature, and merlin
   needs it in the body. A Rust rewrite would need to change that signature or reimplement
   merlin, both forbidden by extract-pre.
-Tests: scripts/check_post_patches.py (CI): Ops has no byte literal to encode. Built:
-  Transcript syncs as `partial`, so CI's `lake build` compiles the def and trait field; no
-  sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+Tests: scripts/check_post_patches.py (CI): the Lean literals encode the Ops line. Built:
+  Transcript syncs as `tool-errors`, so CI's `lake build` compiles the patched def. Rust test
+  and refinement lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque Transcript, Transcript.new, append_dom_sep)
 ```

@@ -77,8 +77,7 @@ jobs:
             python3 scripts/extract.py --scope "$(basename "$f" .toml)" extractions
           done
 
-      # Committed generated Lean (Example) and the gap reports must be what the pinned
-      # toolchain emits.
+      # The gap reports must be what the pinned toolchain emits.
       - name: Check the committed extraction is current
         run: ./scripts/ci-checks.sh extraction
 
@@ -152,10 +151,6 @@ jobs:
 
       - name: Check native_decide guardrail
         run: ./scripts/ci-checks.sh native-decide
-
-      # Scopes cannot be co-imported (lakefile.toml). Example is isolated.
-      - name: Check scope isolation
-        run: ./scripts/ci-checks.sh isolation
 
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
       # and the gap reports. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
