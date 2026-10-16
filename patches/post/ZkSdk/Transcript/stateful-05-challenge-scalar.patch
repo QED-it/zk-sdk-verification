@@ -1,22 +1,23 @@
 Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar
-Error: "The pushed variables and their values do not have the same type" across the
-  mutable destination and stateful Merlin call (Aeneas Translate.ml:298).
+Error: "The pushed variables and their values do not have the same type" while Aeneas
+  binds the `label: &'static [u8]` parameter (llbc/Contexts.ml:322, Translate.ml:298).
 Class: replay
 Observable change: none
 Ops: ZeroArray(64), Challenge(label, 64), FromBytesModOrderWide(dest),
   Return(scalar, updated transcript)
-Why not the other side: the Rust is already the direct opaque Merlin squeeze followed by
-  Dalek wide reduction; rewriting it would reimplement an opaque callee or alter buffer/state flow.
-Tests: scripts/check_post_patches.py (CI): Ops has no Array.make literal to encode. Built:
-  Transcript syncs as `partial`, so CI's `lake build` compiles the 64-byte back-function
-  flow and trait field; no sorryAx. Rust test and refinement lemma: docs/m0.md Step 8.
+Why not the other side: the `'static` label is in the trait's public signature, and merlin
+  needs it in the body. A Rust rewrite would need to change that signature or reimplement
+  merlin or dalek, both forbidden by extract-pre.
+Tests: no byte literal, so check_post_patches.py has nothing to check. Built: CI's `lake build`
+  compiles the 64-byte back-function flow and trait field; no sorryAx. Rust test and refinement
+  lemma: docs/m0.md Step 8.
 Upstreamable: no
 Axioms: unchanged (opaque Scalar/from_bytes_mod_order_wide, Transcript/challenge_bytes)
 
 diff --git a/Funs.lean b/Funs.lean
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -303,6 +303,21 @@
+@@ -268,6 +268,21 @@
        merlin.transcript.Transcript.append_message self label (Array.to_slice bytes)
      ok (core.result.Result.Ok (), updatedSelf)
 
@@ -38,7 +39,8 @@ diff --git a/Funs.lean b/Funs.lean
  /-- Trait implementation: [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}]
      Source: 'zk-sdk/src/transcript.rs', lines 56:0-130:1 -/
  @[reducible]
-@@ -338,6 +353,7 @@
+@@ -300,7 +315,8 @@
+     merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.percentage_with_cap_proof_domain_separator
    pubkey_proof_domain_separator :=
      merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.pubkey_proof_domain_separator
 -  sorry

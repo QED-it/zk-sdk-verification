@@ -20,15 +20,15 @@ the number applied to the target's Lean (listed in section 5).
 | `Pedersen` | ok | errors | 0 | 50 | 0 | tool-errors |
 | `ElGamal` | ok | ok | 0 | 56 | 0 | clean |
 | `Derivation` | ok | ok | 0 | 29 | 0 | clean |
-| `Transcript` | ok | errors | 0 | 14 | 14 | tool-errors |
+| `Transcript` | ok | errors | 0 | 16 | 5 | tool-errors |
 | `CiphertextCiphertextEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `PubkeyValidity` | ok | errors | 5 | 58 | 0 | sorry |
-| `ZeroCiphertext` | ok | errors | 5 | 54 | 0 | sorry |
+| `PubkeyValidity` | ok | errors | 4 | 59 | 0 | sorry |
+| `ZeroCiphertext` | ok | errors | 4 | 55 | 0 | sorry |
 | `BatchedGroupedValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `GroupedValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `RangeProof` | ok | errors | 4 | 198 | 0 | sorry |
+| `RangeProof` | ok | errors | 2 | 199 | 0 | sorry |
 
 **Hard blockers (no usable model): `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
@@ -214,7 +214,6 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `generic_array.GenericArrayImplOdd` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `merlin.transcript.Transcript` (TypesExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
 - `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
 - `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
@@ -256,6 +255,9 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `subtle.ConditionallySelectable.conditional_assign.default` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `subtle.CtOption` (TypesExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `subtle.CtOption.into_option` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `transcript.append_dom_sep` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `transcript.append_u64_handles` (FunsExternal_Template.lean) - needed by `Transcript`
+- `transcript.append_u64_n` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `typenum.Equal.Insts.TypenumMarker_traitsOrd.to_ordering` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `typenum.Greater.Insts.TypenumMarker_traitsOrd.to_ordering` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `typenum.bit.B0.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -329,7 +331,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 
-**Total: 263 axiom(s).**
+**Total: 265 axiom(s).**
 
 ## 4. Where to look
 
@@ -355,18 +357,10 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - pre `zk-elgamal-proof`: `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - pre `zk-elgamal-proof`: `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
-- post `Transcript`: `batched-grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::batched_grouped_ciphertext_validity_proof_domain_separator`
-- post `Transcript`: `ciphertext-ciphertext-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_ciphertext_equality_proof_domain_separator`
-- post `Transcript`: `ciphertext-commitment-equality-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::ciphertext_commitment_equality_proof_domain_separator`
-- post `Transcript`: `grouped-ciphertext-validity-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::grouped_ciphertext_validity_proof_domain_separator`
-- post `Transcript`: `inner-product-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::inner_product_proof_domain_separator`
-- post `Transcript`: `percentage-with-cap-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::percentage_with_cap_proof_domain_separator`
-- post `Transcript`: `pubkey-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::pubkey_proof_domain_separator`
-- post `Transcript`: `range-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::range_proof_domain_separator`
+- pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes the `*_domain_separator`s - merlin's `&'static [u8]` label: "The input arguments don't have the proper type"
 - post `Transcript`: `stateful-01-new-zk-elgamal-transcript.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
 - post `Transcript`: `stateful-02-append-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
 - post `Transcript`: `stateful-03-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
 - post `Transcript`: `stateful-04-validate-and-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
 - post `Transcript`: `stateful-05-challenge-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
-- post `Transcript`: `zero-ciphertext-proof-domain-separator.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::zero_ciphertext_proof_domain_separator`
 
