@@ -2,7 +2,9 @@
 -- FunsExternal template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
--- Here: the four merlin operations, bound to `ZkSdk.Interface.Transcript`, and `is_identity`.
+-- Here: the four merlin operations, bound to `ZkSdk.Interface.Transcript`; the crate's three
+-- merlin label helpers (`append_dom_sep`, `append_u64_n`, `append_u64_handles`), written over
+-- them; and `is_identity`.
 import ZkSdk.Model.Transcript.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
@@ -33,6 +35,25 @@ def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
     (label dest : Slice Std.U8) : Result (Transcript.State × Slice Std.U8) :=
   let out := ZkSdk.Transcript.squeeze t (bytesOf label.val) dest.val.length
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by simp [dest.property]))
+
+/-! ### The crate's merlin helpers (`patches/pre/zk-elgamal-proof/transcript-dom-sep.patch`):
+    opaque by scope, each written as its one-line Rust body over the merlin bindings above. -/
+
+/-- `transcript.append_message(b"dom-sep", separator)`. -/
+def transcript.append_dom_sep (t : Transcript.State) (separator : Slice Std.U8) :
+    Result Transcript.State :=
+  merlin.transcript.Transcript.append_message t
+    (arrayOf (n := 7#usize) b!"dom-sep" rfl).to_slice separator
+
+/-- `transcript.append_u64(b"n", n)`. -/
+def transcript.append_u64_n (t : Transcript.State) (n : Std.U64) : Result Transcript.State :=
+  merlin.transcript.Transcript.append_u64 t (arrayOf (n := 1#usize) b!"n" rfl).to_slice n
+
+/-- `transcript.append_u64(b"handles", handles)`. -/
+def transcript.append_u64_handles (t : Transcript.State) (handles : Std.U64) :
+    Result Transcript.State :=
+  merlin.transcript.Transcript.append_u64 t
+    (arrayOf (n := 7#usize) b!"handles" rfl).to_slice handles
 
 /-! ### curve25519-dalek: the identity check the `validate_and_append_point` guard rests on. -/
 
