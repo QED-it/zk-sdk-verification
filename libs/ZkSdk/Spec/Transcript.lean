@@ -77,7 +77,7 @@ def challengeProbability (s : Curve.Scalar) : ℚ :=
 -- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
 set_option exponentiation.threshold 512 in
 /-- A1.8, unbiased: the challenge is within statistical distance `2^-260` of uniform. -/
-theorem challengeProbability_unbiased :
+theorem challengeProbability_close_to_uniform :
     (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 260 := by
   -- Each term is at most `1 / N`, with `N = 2^512` kept symbolic.
   have hterm : ∀ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 512 := by
@@ -231,11 +231,12 @@ info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [prop
 #guard_msgs in #print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
 
 /--
-info: 'ZkSdk.Transcript.challengeProbability_unbiased' depends on axioms: [propext,
+info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Curve.ell_prime]
 -/
-#guard_msgs (whitespace := lax) in #print axioms ZkSdk.Transcript.challengeProbability_unbiased
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.challengeProbability_close_to_uniform
 
 end ZkSdk.Transcript
