@@ -5,10 +5,9 @@
 here is a Lean axiom (A1.8's probability assumes uniform squeezed bytes, see
 `challengeProbability`).
 
-A1.7 and A1.8 are the theorems marked below, stated on `validateAndAppendPoint` and
-`challengeScalar`; `Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its
-counterpart here. A1.6 has no theorem yet. The domain separators (A2, DS1-DS3) keep different
-proofs' sequences apart.
+A1.7 and A1.8 are the theorems marked below, stated on the definitions here;
+`Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart. A1.6 has
+no theorem yet. The domain separators (A2, DS1-DS3) keep different proofs' sequences apart.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
