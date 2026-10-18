@@ -160,4 +160,9 @@ def transcript.append_dom_sep (t : Transcript.State) (separator : Slice Std.U8) 
   merlin.transcript.Transcript.append_message t
     (arrayOf (n := 7#usize) b!"dom-sep" rfl).to_slice separator
 
+/-- `transcript.append_message(label, message)` (validity-context-labels.patch). -/
+def aeneas_merlin.append_message (t : Transcript.State) (label message : Slice Std.U8) :
+    Result Transcript.State :=
+  merlin.transcript.Transcript.append_message t label message
+
 end

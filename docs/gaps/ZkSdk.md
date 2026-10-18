@@ -88,7 +88,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `Str.Insts.CoreFmtDebug.fmt` (FunsExternal_Template.lean) - needed by `Pedersen`
 - `U8.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Usize.Insts.CoreIterTraitsAccumSumSharedAUsize.sum` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `aeneas_merlin.append_message` (FunsExternal_Template.lean) - needed by `GroupedValidity`
+- `aeneas_merlin.append_message` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `ZeroCiphertext`
 - `aeneas_merlin.append_point` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `ZeroCiphertext`
 - `aeneas_merlin.append_scalar` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `ZeroCiphertext`
 - `aeneas_merlin.challenge_scalar` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `ZeroCiphertext`
@@ -219,7 +219,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `generic_array.GenericArrayImplEven` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `generic_array.GenericArrayImplOdd` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `merlin.transcript.Transcript` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
 - `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
@@ -367,11 +367,10 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `sigma-to-bytes-ranges.patch` fixes the sigma proofs' `to_bytes` (PubkeyValidity, ZeroCiphertext, GroupedValidity 2 and 3 handles) - `chunks_mut(..).next().unwrap()`: "expected a product type, got Slice U8" in the generated Lean
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes the `*_domain_separator`s - merlin's `&'static [u8]` label: "The input arguments don't have the proper type"
 - pre `zk-elgamal-proof`: `validity-context-labels.patch` fixes `hash_context_into_transcript` (2 and 3 handles) - literal labels passed to merlin's `&'static [u8]`
-- pre `zk-elgamal-proof`: `validity-error-flow.patch` fixes cross-error `?` and `ok_or(..)?` in GroupedValidity `verify_direct` and `from_bytes` - Aeneas substitution/lifetime failures
 - pre `zk-elgamal-proof`: `validity-multiscalar-arrays.patch` fixes GroupedValidity's `vec!` multiscalar inputs and `vartime_multiscalar_mul` - allocation/iterator machinery, references to temporaries, and the vartime trait default emitted as a self-referential `impl_def`
-- pre `zk-elgamal-proof`: `validity-transcript-labels.patch` fixes `new`/`verify` of the grouped, batched and pubkey validity proofs - literal labels passed to `TranscriptProtocol`'s `&'static [u8]`
+- pre `zk-elgamal-proof`: `validity-transcript-labels.patch` fixes `new`/`verify` (grouped, batched, pubkey validity) and `hash_context_into_transcript` (batched, pubkey) - literal labels passed to `TranscriptProtocol`'s and merlin's `&'static [u8]`
 - pre `zk-elgamal-proof`: `zero-ciphertext-multiscalar-arrays.patch` fixes `ZeroCiphertextProof::verify`'s `vec!` multiscalar inputs - Aeneas crash "ty_regions shouldn't be called on erased or body regions"
-- pre `zk-elgamal-proof`: `zero-ciphertext-transcript-labels.patch` fixes `ZeroCiphertextProof::new`/`verify` - literal labels passed to `TranscriptProtocol`'s `&'static [u8]`
+- pre `zk-elgamal-proof`: `zero-ciphertext-transcript-labels.patch` fixes `ZeroCiphertextProof::new`/`verify`/`hash_context_into_transcript` - literal labels passed to `TranscriptProtocol`'s and merlin's `&'static [u8]`
 - post `Transcript`: `stateful-01-new-zk-elgamal-transcript.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
 - post `Transcript`: `stateful-02-append-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
 - post `Transcript`: `stateful-03-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`

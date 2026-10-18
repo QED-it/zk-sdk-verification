@@ -1,13 +1,14 @@
-Gap: `ZeroCiphertextProof::new`/`verify` - literal labels passed to `TranscriptProtocol`'s `&'static [u8]`
+Gap: `ZeroCiphertextProof::new`/`verify`/`hash_context_into_transcript` - literal labels passed to `TranscriptProtocol`'s and merlin's `&'static [u8]`
 Same fix as validity-transcript-labels.patch, whose `aeneas_merlin` wrappers this uses (it sorts
 after it): `b"Y_P"`, `b"Y_D"`, `b"c"`, `b"z"`, `b"w"` go through the opaque wrappers.
-Same labels, same bytes, same order.
+`hash_context_into_transcript` goes through `aeneas_merlin::append_message` (Aeneas rejects its
+literal labels on x86-64 Linux, CI, though not on aarch64 macOS). Same labels, same bytes, same order.
 Needs zero-ciphertext-multiscalar-arrays.patch: once the labels translate, the body reaches the `vec!`
 multiscalar inputs, on which Aeneas crashes (exit 2, no Lean).
 Tests: covered by test_protocol_wrappers_match_direct and the existing zero-ciphertext proof tests.
 
 diff --git a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
-index bde4474..573b56d 100644
+index 1aaafd6..81a2d74 100644
 --- a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
 +++ b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
 @@ -5,6 +5,7 @@
@@ -59,3 +60,17 @@ index bde4474..573b56d 100644
  
          let w_negated = -&w;
  
+@@ -176,8 +177,11 @@ impl ZeroCiphertextProof {
+         ciphertext: &ElGamalCiphertext,
+         transcript: &mut Transcript,
+     ) {
+-        transcript.append_message(b"pubkey", &pubkey.to_bytes());
+-        transcript.append_message(b"ciphertext", &ciphertext.to_bytes());
++        let pubkey_bytes = pubkey.to_bytes();
++        let ciphertext_bytes = ciphertext.to_bytes();
++
++        aeneas_merlin::append_message(transcript, b"pubkey", &pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"ciphertext", &ciphertext_bytes);
+     }
+ 
+     pub fn to_bytes(&self) -> [u8; ZERO_CIPHERTEXT_PROOF_LEN] {
