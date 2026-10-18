@@ -1,0 +1,58 @@
+Gap: solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point
+Error: "The pushed variables and their values do not have the same type" while Aeneas
+  binds the `label: &'static [u8]` parameter (llbc/Contexts.ml:322, Translate.ml:298).
+Class: replay
+Observable change: none
+Ops: Identity(point); true -> Err(ValidationError), State(self); false ->
+  PointAsBytes(point), Append(label, bytes), Ok(()), State(updatedSelf)
+Why not the other side: the `'static` label is in the trait's public signature, and merlin
+  needs it in the body. A Rust rewrite would need to change that signature or reimplement
+  merlin or dalek, both forbidden by extract-pre.
+Tests: no byte literal, so check_post_patches.py has nothing to check. Built: CI's `lake build`
+  compiles both branches and the trait field; no sorryAx. Rust test and refinement lemma:
+  docs/m0.md Step 8.
+Upstreamable: no
+Axioms: unchanged (opaque identity/ct_eq/is_identity, point as_bytes, append_message)
+
+diff --git a/Funs.lean b/Funs.lean
+--- a/Funs.lean
++++ b/Funs.lean
+@@ -246,6 +246,28 @@
+   let bytes ← curve25519_dalek.ristretto.CompressedRistretto.as_bytes point
+   merlin.transcript.Transcript.append_message self label (Array.to_slice bytes)
+
++/-- [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point]:
++    Source: 'zk-sdk/src/transcript.rs', lines 71:4-82:5
++    Visibility: public -/
++def
++  merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point
++  (self : merlin.transcript.Transcript) (label : Slice Std.U8)
++  (point : curve25519_dalek.ristretto.CompressedRistretto) :
++  Result ((core.result.Result Unit errors.TranscriptError) ×
++    merlin.transcript.Transcript) := do
++  let isIdentity ←
++    curve25519_dalek.traits.IsIdentity.Blanket.is_identity
++      curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq
++      curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity
++      point
++  if isIdentity
++  then ok (core.result.Result.Err errors.TranscriptError.ValidationError, self)
++  else
++    let bytes ← curve25519_dalek.ristretto.CompressedRistretto.as_bytes point
++    let updatedSelf ←
++      merlin.transcript.Transcript.append_message self label (Array.to_slice bytes)
++    ok (core.result.Result.Ok (), updatedSelf)
++
+ /-- Trait implementation: [solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}]
+     Source: 'zk-sdk/src/transcript.rs', lines 56:0-130:1 -/
+ @[reducible]
+@@ -258,7 +280,8 @@
+     merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_scalar
+   append_point :=
+     merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_point
+-  sorry
++  validate_and_append_point :=
++    merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point
+   range_proof_domain_separator :=
+     merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.range_proof_domain_separator
+   inner_product_proof_domain_separator :=

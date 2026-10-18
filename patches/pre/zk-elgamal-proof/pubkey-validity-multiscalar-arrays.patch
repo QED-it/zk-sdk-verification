@@ -1,0 +1,42 @@
+Gap: `PubkeyValidityProof::verify`'s `vec!` multiscalar inputs - Aeneas crash "ty_regions shouldn't be called on erased or body regions"
+`vec![&a, ..]` is `<[_]>::into_vec(Box<[&T]>)`: a `Box` over a slice of body-region references,
+on which Aeneas dies (exit 2, no Lean) once the body is reached. Fixed arrays over owned locals and
+one `let h = pedersen_h();`, as validity-multiscalar-arrays.patch does for GroupedValidity. The
+verifier calls constant-time `multiscalar_mul`: same point, slower; its inputs are public.
+Masked before validity-transcript-pubkey.patch: the label error cut the body to `sorry` first.
+Tests: the existing PubkeyValidity tests (correctness, identity inputs, fixed proof strings)
+exercise the verifier's check.
+
+diff --git a/zk-sdk/src/sigma_proofs/pubkey_validity.rs b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
+index 0e7075b..b6130ac 100644
+--- a/zk-sdk/src/sigma_proofs/pubkey_validity.rs
++++ b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
+@@ -19,7 +19,7 @@ use {
+     curve25519_dalek::{
+         ristretto::{CompressedRistretto, RistrettoPoint},
+         scalar::Scalar,
+-        traits::{IsIdentity, VartimeMultiscalarMul},
++        traits::{IsIdentity, MultiscalarMul},
+     },
+     merlin::Transcript,
+     rand::rngs::OsRng,
+@@ -110,10 +110,15 @@ impl PubkeyValidityProof {
+             .decompress()
+             .ok_or(SigmaProofVerificationError::Deserialization)?;
+ 
+-        let check = RistrettoPoint::vartime_multiscalar_mul(
+-            vec![&self.z, &(-&c), &(-&Scalar::ONE)],
+-            vec![&pedersen_h(), P, &Y],
+-        );
++        let h = pedersen_h();
++
++        let c_negated = -&c;
++
++        let one = Scalar::ONE;
++        let one_negated = -&one;
++
++        let check =
++            RistrettoPoint::multiscalar_mul([&self.z, &c_negated, &one_negated], [&h, P, &Y]);
+ 
+         if check.is_identity() {
+             Ok(())

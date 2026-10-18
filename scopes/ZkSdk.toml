@@ -26,12 +26,16 @@ opaque = [
     "crate::encryption::pedersen::into_scalar",
     "crate::encryption::pedersen::pedersen_h",
 
+    # validity-context-labels.patch, validity-transcript-labels.patch: &[u8]-label wrappers over merlin / TranscriptProtocol
     "crate::aeneas_merlin::append_message",
-    "crate::aeneas_merlin::challenge_bytes",
-    "crate::aeneas_merlin::append_u64",
+    "crate::aeneas_merlin::append_scalar",
+    "crate::aeneas_merlin::append_point",
+    "crate::aeneas_merlin::validate_and_append_point",
+    "crate::aeneas_merlin::challenge_scalar",
 
     # merlin calls with a literal label: patches/pre/zk-elgamal-proof/transcript-dom-sep.patch
-    "crate::transcript::append_dom_sep", "crate::transcript::append_u64_n",
+    "crate::transcript::append_dom_sep",
+    "crate::transcript::append_u64_n",
     "crate::transcript::append_u64_handles"
 ]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.

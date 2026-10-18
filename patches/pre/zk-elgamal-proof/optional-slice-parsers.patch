@@ -1,0 +1,174 @@
+Gap: `ristretto_point_from_optional_slice`, `canonical_scalar_from_optional_slice` - `let-else` and combinator chains
+Both rewritten with explicit `match` and length checks; same results, same errors. Shared by every
+sigma verifier's `from_bytes`. The originals stay, `#[cfg(test)]`, as the reference.
+Tests: test_ristretto_optional_slice_rewrite_matches_original,
+test_canonical_scalar_optional_slice_rewrite_matches_original (absent input, every length up to
+twice the size, edge bytes, a 1024-input deterministic corpus).
+
+diff --git a/zk-sdk/src/sigma_proofs/mod.rs b/zk-sdk/src/sigma_proofs/mod.rs
+index 391dd84..be8967c 100644
+--- a/zk-sdk/src/sigma_proofs/mod.rs
++++ b/zk-sdk/src/sigma_proofs/mod.rs
+@@ -24,7 +24,8 @@ use {
+ ///
+ /// This is a helper function for deserializing byte encodings of sigma proofs. It is designed to
+ /// be used with `std::slice::Chunks`.
+-fn ristretto_point_from_optional_slice(
++#[cfg(test)]
++fn ristretto_point_from_optional_slice_original(
+     optional_slice: Option<&[u8]>,
+ ) -> Result<CompressedRistretto, SigmaProofVerificationError> {
+     let Some(slice) = optional_slice else {
+@@ -38,11 +39,30 @@ fn ristretto_point_from_optional_slice(
+     CompressedRistretto::from_slice(slice).map_err(|_| SigmaProofVerificationError::Deserialization)
+ }
+ 
++fn ristretto_point_from_optional_slice(
++    optional_slice: Option<&[u8]>,
++) -> Result<CompressedRistretto, SigmaProofVerificationError> {
++    let slice = match optional_slice {
++        Some(slice) => slice,
++        None => return Err(SigmaProofVerificationError::Deserialization),
++    };
++
++    if slice.len() != RISTRETTO_POINT_LEN {
++        return Err(SigmaProofVerificationError::Deserialization);
++    }
++
++    match CompressedRistretto::from_slice(slice) {
++        Ok(point) => Ok(point),
++        Err(_) => Err(SigmaProofVerificationError::Deserialization),
++    }
++}
++
+ /// Deserializes an optional slice of bytes to a scalar.
+ ///
+ /// This is a helper function for deserializing byte encodings of sigma proofs. It is designed to
+ /// be used with `std::slice::Chunks`.
+-fn canonical_scalar_from_optional_slice(
++#[cfg(test)]
++fn canonical_scalar_from_optional_slice_original(
+     optional_slice: Option<&[u8]>,
+ ) -> Result<Scalar, SigmaProofVerificationError> {
+     optional_slice
+@@ -51,3 +71,120 @@ fn canonical_scalar_from_optional_slice(
+         .and_then(|slice| Scalar::from_canonical_bytes(slice).into_option())
+         .ok_or(SigmaProofVerificationError::Deserialization)
+ }
++
++fn canonical_scalar_from_optional_slice(
++    optional_slice: Option<&[u8]>,
++) -> Result<Scalar, SigmaProofVerificationError> {
++    let slice = match optional_slice {
++        Some(slice) => slice,
++        None => return Err(SigmaProofVerificationError::Deserialization),
++    };
++
++    if slice.len() != SCALAR_LEN {
++        return Err(SigmaProofVerificationError::Deserialization);
++    }
++
++    let mut bytes = [0u8; SCALAR_LEN];
++    bytes.copy_from_slice(slice);
++
++    match Scalar::from_canonical_bytes(bytes).into_option() {
++        Some(scalar) => Ok(scalar),
++        None => Err(SigmaProofVerificationError::Deserialization),
++    }
++}
++
++#[cfg(test)]
++mod aeneas_deserialization_tests {
++    use super::*;
++
++    #[test]
++    fn test_ristretto_optional_slice_rewrite_matches_original() {
++        // None.
++        assert_eq!(
++            ristretto_point_from_optional_slice(None),
++            ristretto_point_from_optional_slice_original(None),
++        );
++
++        // Exercise every relevant slice length around the required size.
++        for len in 0..=(RISTRETTO_POINT_LEN * 2) {
++            let bytes = vec![0x5a; len];
++
++            assert_eq!(
++                ristretto_point_from_optional_slice(Some(&bytes)),
++                ristretto_point_from_optional_slice_original(Some(&bytes)),
++                "different result for slice length {len}",
++            );
++        }
++
++        // Exercise varying contents at the valid length.
++        for value in 0u8..=u8::MAX {
++            let bytes = [value; RISTRETTO_POINT_LEN];
++
++            assert_eq!(
++                ristretto_point_from_optional_slice(Some(&bytes)),
++                ristretto_point_from_optional_slice_original(Some(&bytes)),
++                "different result for repeated byte {value:#04x}",
++            );
++        }
++    }
++
++    #[test]
++    fn test_canonical_scalar_optional_slice_rewrite_matches_original() {
++        // None.
++        assert_eq!(
++            canonical_scalar_from_optional_slice(None),
++            canonical_scalar_from_optional_slice_original(None),
++        );
++
++        // Wrong lengths.
++        for len in 0..=(SCALAR_LEN * 2) {
++            if len == SCALAR_LEN {
++                continue;
++            }
++
++            let bytes = vec![0x5a; len];
++
++            assert_eq!(
++                canonical_scalar_from_optional_slice(Some(&bytes)),
++                canonical_scalar_from_optional_slice_original(Some(&bytes)),
++                "different result for slice length {len}",
++            );
++        }
++
++        // Useful canonical/non-canonical edge cases.
++        let cases = [
++            [0u8; SCALAR_LEN],
++            [1u8; SCALAR_LEN],
++            [0x7f; SCALAR_LEN],
++            [0x80; SCALAR_LEN],
++            [0xfe; SCALAR_LEN],
++            [0xff; SCALAR_LEN],
++        ];
++
++        for bytes in cases {
++            assert_eq!(
++                canonical_scalar_from_optional_slice(Some(&bytes)),
++                canonical_scalar_from_optional_slice_original(Some(&bytes)),
++                "different result for bytes {bytes:?}",
++            );
++        }
++
++        // Broader deterministic corpus of valid-length inputs.
++        for seed in 0u16..1024 {
++            let mut bytes = [0u8; SCALAR_LEN];
++            let mut state = seed as u32;
++
++            for byte in &mut bytes {
++                // Tiny deterministic PRNG; no extra test dependency required.
++                state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
++                *byte = (state >> 24) as u8;
++            }
++
++            assert_eq!(
++                canonical_scalar_from_optional_slice(Some(&bytes)),
++                canonical_scalar_from_optional_slice_original(Some(&bytes)),
++                "different result for seed {seed}",
++            );
++        }
++    }
++}

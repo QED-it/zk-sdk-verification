@@ -1,0 +1,220 @@
+Gap: cross-error `?` and `ok_or(..)?` in GroupedValidity `verify_direct` and `from_bytes` - Aeneas substitution/lifetime failures
+Each becomes an explicit `match` that returns `ValidityProofVerificationError::from(..)`, the
+conversion `?` performed. Same success and error values.
+Tests: the existing GroupedValidity tests (success paths); the error arms are the `From` call `?`
+made implicitly.
+
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+index 943e277..cc09687 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+@@ -174,8 +174,14 @@ impl GroupedCiphertext2HandlesValidityProof {
+         transcript.grouped_ciphertext_validity_proof_domain_separator(2);
+ 
+         // include Y_0, Y_1, Y_2 to transcript and extract challenges
+-        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
+-        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
++        match transcript.validate_and_append_point(b"Y_0", &self.Y_0) {
++            Ok(()) => {}
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        }
++        match transcript.validate_and_append_point(b"Y_1", &self.Y_1) {
++            Ok(()) => {}
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        }
+         // Y_2 can be an all zero point if the second public key is all zero
+         transcript.append_point(b"Y_2", &self.Y_2);
+ 
+@@ -190,18 +196,30 @@ impl GroupedCiphertext2HandlesValidityProof {
+         let ww_negated = -&ww;
+ 
+         // check the required algebraic conditions
+-        let Y_0 = self
+-            .Y_0
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
+-        let Y_1 = self
+-            .Y_1
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
+-        let Y_2 = self
+-            .Y_2
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_0 = match self.Y_0.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
++        let Y_1 = match self.Y_1.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
++        let Y_2 = match self.Y_2.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
+ 
+         let P_first = first_pubkey.get_point();
+         let P_second = second_pubkey.get_point();
+@@ -279,11 +297,26 @@ impl GroupedCiphertext2HandlesValidityProof {
+         }
+ 
+         let mut chunks = bytes.chunks(UNIT_LEN);
+-        let Y_0 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let Y_1 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let Y_2 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let z_r = canonical_scalar_from_optional_slice(chunks.next())?;
+-        let z_x = canonical_scalar_from_optional_slice(chunks.next())?;
++        let Y_0 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let Y_1 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let Y_2 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let z_r = match canonical_scalar_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let z_x = match canonical_scalar_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
+ 
+         Ok(GroupedCiphertext2HandlesValidityProof {
+             Y_0,
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+index ef6eb9f..fd6547c 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+@@ -203,9 +203,18 @@ impl GroupedCiphertext3HandlesValidityProof {
+         transcript.grouped_ciphertext_validity_proof_domain_separator(3);
+ 
+         // include `Y_0`, `Y_1`, `Y_2` to transcript and extract challenges
+-        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
+-        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
+-        transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
++        match transcript.validate_and_append_point(b"Y_0", &self.Y_0) {
++            Ok(()) => {}
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        }
++        match transcript.validate_and_append_point(b"Y_1", &self.Y_1) {
++            Ok(()) => {}
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        }
++        match transcript.validate_and_append_point(b"Y_2", &self.Y_2) {
++            Ok(()) => {}
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        }
+         // the point `Y_3` is defined with respect to the third public key and can be zero if the
+         // third public key is zero
+         transcript.append_point(b"Y_3", &self.Y_3);
+@@ -223,22 +232,38 @@ impl GroupedCiphertext3HandlesValidityProof {
+         let www_negated = -&www;
+ 
+         // check the required algebraic conditions
+-        let Y_0 = self
+-            .Y_0
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
+-        let Y_1 = self
+-            .Y_1
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
+-        let Y_2 = self
+-            .Y_2
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
+-        let Y_3 = self
+-            .Y_3
+-            .decompress()
+-            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_0 = match self.Y_0.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
++        let Y_1 = match self.Y_1.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
++        let Y_2 = match self.Y_2.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
++        let Y_3 = match self.Y_3.decompress() {
++            Some(point) => point,
++            None => {
++                return Err(ValidityProofVerificationError::from(
++                    SigmaProofVerificationError::Deserialization,
++                ));
++            }
++        };
+ 
+         let P_first = first_pubkey.get_point();
+         let P_second = second_pubkey.get_point();
+@@ -329,12 +354,30 @@ impl GroupedCiphertext3HandlesValidityProof {
+         }
+ 
+         let mut chunks = bytes.chunks(UNIT_LEN);
+-        let Y_0 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let Y_1 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let Y_2 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let Y_3 = ristretto_point_from_optional_slice(chunks.next())?;
+-        let z_r = canonical_scalar_from_optional_slice(chunks.next())?;
+-        let z_x = canonical_scalar_from_optional_slice(chunks.next())?;
++        let Y_0 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let Y_1 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let Y_2 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let Y_3 = match ristretto_point_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let z_r = match canonical_scalar_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
++        let z_x = match canonical_scalar_from_optional_slice(chunks.next()) {
++            Ok(value) => value,
++            Err(error) => return Err(ValidityProofVerificationError::from(error)),
++        };
+ 
+         Ok(GroupedCiphertext3HandlesValidityProof {
+             Y_0,

@@ -1,0 +1,145 @@
+Gap: `hash_context_into_transcript` (2 and 3 handles) - literal labels passed to merlin's `&'static [u8]`
+The context messages go through `aeneas_merlin::append_message`, a new module opaque in
+`[defaults]`: it extends the label to `'static` for the merlin call only; merlin 3.0.0 does not
+retain it. Each encoding is bound to a local first. The function itself stays translated:
+A2.4/A2.5's binding obligation is about what it absorbs. Same bytes, same order.
+Tests: test_append_message_matches_direct (the wrapper against direct merlin, with a caller-owned,
+non-`'static` label); the existing proof-string tests verify fixed upstream proofs, so any change
+to the absorbed context fails them.
+
+diff --git a/zk-sdk/src/aeneas_merlin.rs b/zk-sdk/src/aeneas_merlin.rs
+new file mode 100644
+index 0000000..8be898f
+--- /dev/null
++++ b/zk-sdk/src/aeneas_merlin.rs
+@@ -0,0 +1,57 @@
++//! Opaque Aeneas boundary to Merlin's `&'static [u8]` label API.
++//!
++//! Merlin 3.0.0 takes its labels as `&'static [u8]`, and Aeneas cannot translate a literal
++//! passed there. Domain separators have their own literal-label helpers in `crate::transcript`
++//! (transcript-dom-sep.patch); this wrapper carries the grouped-validity context labels, absorbed
++//! in `hash_context_into_transcript`, which must stay translated. It is opaque to Aeneas: that it
++//! is `Transcript::append_message` is a proof obligation, pinned on the Rust side by the test below.
++//!
++//! Not in `crate::transcript`: Lean names an item by its module path, and the callers'
++//! `transcript` parameter would shadow any `transcript.*` name in the generated Lean.
++use merlin::Transcript;
++
++/// `Transcript::append_message`, with a non-`'static` label.
++#[inline]
++pub(crate) fn append_message(transcript: &mut Transcript, label: &[u8], message: &[u8]) {
++    // SAFETY: the pinned Merlin 3.0.0 implementation consumes `label` during
++    // this call and does not retain the reference afterwards.
++    let label: &'static [u8] = unsafe { core::mem::transmute(label) };
++    transcript.append_message(label, message);
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Observe a transcript through Merlin's public challenge interface.
++    ///
++    /// The observation label is genuinely static, so this function itself
++    /// does not exercise any wrapper.
++    fn transcript_observation(transcript: &mut Transcript) -> [u8; 32] {
++        let mut out = [0u8; 32];
++        transcript.challenge_bytes(b"test-observation", &mut out);
++        out
++    }
++
++    #[test]
++    fn test_append_message_matches_direct() {
++        static TRANSCRIPT_LABEL: &[u8] = b"test-transcript";
++        static DIRECT_LABEL: &[u8] = b"test-message";
++        let message = b"hello from the transcript";
++
++        let mut direct = Transcript::new(TRANSCRIPT_LABEL);
++        direct.append_message(DIRECT_LABEL, message);
++
++        let mut through_wrapper = Transcript::new(TRANSCRIPT_LABEL);
++
++        // Deliberately caller-owned rather than a byte-string literal. This
++        // exercises the reason the wrapper exists: its input is only `&[u8]`.
++        let owned_label = Vec::from(DIRECT_LABEL);
++        append_message(&mut through_wrapper, &owned_label, message);
++
++        assert_eq!(
++            transcript_observation(&mut through_wrapper),
++            transcript_observation(&mut direct),
++        );
++    }
++}
+diff --git a/zk-sdk/src/lib.rs b/zk-sdk/src/lib.rs
+index b2d59d9..6cc5321 100644
+--- a/zk-sdk/src/lib.rs
++++ b/zk-sdk/src/lib.rs
+@@ -24,6 +24,7 @@ pub mod errors;
+ #[doc(hidden)]
+ mod range_proof;
+ mod sigma_proofs;
++mod aeneas_merlin;
+ pub mod transcript;
+ pub mod zk_elgamal_proof_program;
+ 
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+index 24a16d7..943e277 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+@@ -10,6 +10,7 @@
+ 
+ use {
+     crate::{
++        aeneas_merlin,
+         encryption::{
+             elgamal::ElGamalPubkey,
+             grouped_elgamal::GroupedElGamalCiphertext,
+@@ -252,9 +253,13 @@ impl GroupedCiphertext2HandlesValidityProof {
+         grouped_ciphertext: &GroupedElGamalCiphertext<2>,
+         transcript: &mut Transcript,
+     ) {
+-        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
+-        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
+-        transcript.append_message(b"grouped-ciphertext", &grouped_ciphertext.to_bytes());
++        let first_pubkey_bytes = first_pubkey.to_bytes();
++        let second_pubkey_bytes = second_pubkey.to_bytes();
++        let grouped_ciphertext_bytes = grouped_ciphertext.to_bytes();
++
++        aeneas_merlin::append_message(transcript, b"first-pubkey", &first_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"second-pubkey", &second_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"grouped-ciphertext", &grouped_ciphertext_bytes);
+     }
+ 
+     pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+index adcbdfe..ef6eb9f 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+@@ -10,6 +10,7 @@
+ 
+ use {
+     crate::{
++        aeneas_merlin,
+         encryption::{
+             elgamal::ElGamalPubkey,
+             grouped_elgamal::GroupedElGamalCiphertext,
+@@ -299,10 +300,15 @@ impl GroupedCiphertext3HandlesValidityProof {
+         grouped_ciphertext: &GroupedElGamalCiphertext<3>,
+         transcript: &mut Transcript,
+     ) {
+-        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
+-        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
+-        transcript.append_message(b"third-pubkey", &third_pubkey.to_bytes());
+-        transcript.append_message(b"grouped-ciphertext", &grouped_ciphertext.to_bytes());
++        let first_pubkey_bytes = first_pubkey.to_bytes();
++        let second_pubkey_bytes = second_pubkey.to_bytes();
++        let third_pubkey_bytes = third_pubkey.to_bytes();
++        let grouped_ciphertext_bytes = grouped_ciphertext.to_bytes();
++
++        aeneas_merlin::append_message(transcript, b"first-pubkey", &first_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"second-pubkey", &second_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"third-pubkey", &third_pubkey_bytes);
++        aeneas_merlin::append_message(transcript, b"grouped-ciphertext", &grouped_ciphertext_bytes);
+     }
+ 
+     pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {

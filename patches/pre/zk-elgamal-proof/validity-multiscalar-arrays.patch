@@ -1,0 +1,235 @@
+Gap: GroupedValidity's `vec!` multiscalar inputs and `vartime_multiscalar_mul` - allocation/iterator machinery, references to temporaries, and the vartime trait default emitted as a self-referential `impl_def`
+Fixed arrays over owned locals; one `let h = pedersen_h();` per function. The verifiers call
+constant-time `multiscalar_mul`: same point, slower; their inputs are public.
+Rewrites lines pedersen-h-callers.patch produces, so that patch no longer reverses on its own over
+the series.
+Tests: the existing GroupedValidity tests (correctness, identity inputs, fixed proof strings)
+exercise the prover's `Y_0` and the verifier's check.
+
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+index cc09687..e3234f0 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+@@ -26,7 +26,7 @@ use {
+     curve25519_dalek::{
+         ristretto::{CompressedRistretto, RistrettoPoint},
+         scalar::Scalar,
+-        traits::{IsIdentity, MultiscalarMul, VartimeMultiscalarMul},
++        traits::{IsIdentity, MultiscalarMul},
+     },
+     merlin::Transcript,
+     rand::rngs::OsRng,
+@@ -87,6 +87,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+         transcript: &mut Transcript,
+     ) -> Self {
+         transcript.grouped_ciphertext_validity_proof_domain_separator(2);
++        let h = pedersen_h();
+ 
+         // extract the relevant scalar and Ristretto points from the inputs
+         let P_first = first_pubkey.get_point();
+@@ -99,7 +100,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+         let mut y_r = Scalar::random(&mut OsRng);
+         let mut y_x = Scalar::random(&mut OsRng);
+ 
+-        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
++        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&h, &G]).compress();
+         let Y_1 = (&y_r * P_first).compress();
+         let Y_2 = (&y_r * P_second).compress();
+ 
+@@ -231,32 +232,49 @@ impl GroupedCiphertext2HandlesValidityProof {
+         let D_first = first_handle.get_point();
+         let D_second = second_handle.get_point();
+ 
+-        let check = RistrettoPoint::vartime_multiscalar_mul(
+-            vec![
+-                &self.z_r,           // z_r
+-                &self.z_x,           // z_x
+-                &(-&c),              // -c
+-                &-(&Scalar::ONE),    // -identity
+-                &(&w * &self.z_r),   // w * z_r
+-                &(&w_negated * &c),  // -w * c
+-                &w_negated,          // -w
+-                &(&ww * &self.z_r),  // ww * z_r
+-                &(&ww_negated * &c), // -ww * c
+-                &ww_negated,         // -ww
+-            ],
+-            vec![
+-                &pedersen_h(),    // H
+-                &G,       // G
+-                C,        // C
+-                &Y_0,     // Y_0
+-                P_first,  // P_first
+-                D_first,  // D_first
+-                &Y_1,     // Y_1
+-                P_second, // P_second
+-                D_second, // D_second
+-                &Y_2,     // Y_2
+-            ],
+-        );
++        let h = pedersen_h();
++
++        let c_negated = -&c;
++
++        let one = Scalar::ONE;
++        let one_negated = -&one;
++
++        let w_z_r = &w * &self.z_r;
++        let w_negated_c = &w_negated * &c;
++
++        let ww_z_r = &ww * &self.z_r;
++        let ww_negated_c = &ww_negated * &c;
++
++        let scalars = [
++            &self.z_r,     // z_r
++            &self.z_x,     // z_x
++            &c_negated,    // -c
++            &one_negated,  // -identity
++            &w_z_r,        // w * z_r
++            &w_negated_c,  // -w * c
++            &w_negated,    // -w
++            &ww_z_r,       // ww * z_r
++            &ww_negated_c, // -ww * c
++            &ww_negated,   // -ww
++        ];
++
++        let points = [
++            &h,       // H
++            &G,       // G
++            C,        // C
++            &Y_0,     // Y_0
++            P_first,  // P_first
++            D_first,  // D_first
++            &Y_1,     // Y_1
++            P_second, // P_second
++            D_second, // D_second
++            &Y_2,     // Y_2
++        ];
++
++        // Aeneas: `multiscalar_mul`, not `vartime_multiscalar_mul` - the vartime trait
++        // default is emitted as a self-referential `impl_def` Lean rejects. Same point;
++        // verify's inputs are all public, so constant time costs nothing here.
++        let check = RistrettoPoint::multiscalar_mul(scalars, points);
+ 
+         if check.is_identity() {
+             Ok(())
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+index fd6547c..6a08239 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+@@ -26,7 +26,7 @@ use {
+     curve25519_dalek::{
+         ristretto::{CompressedRistretto, RistrettoPoint},
+         scalar::Scalar,
+-        traits::{IsIdentity, MultiscalarMul, VartimeMultiscalarMul},
++        traits::{IsIdentity, MultiscalarMul},
+     },
+     merlin::Transcript,
+     rand::rngs::OsRng,
+@@ -99,6 +99,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+         transcript: &mut Transcript,
+     ) -> Self {
+         transcript.grouped_ciphertext_validity_proof_domain_separator(3);
++        let h = pedersen_h();
+ 
+         // extract the relevant scalar and Ristretto points from the inputs
+         let P_first = first_pubkey.get_point();
+@@ -112,7 +113,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+         let mut y_r = Scalar::random(&mut OsRng);
+         let mut y_x = Scalar::random(&mut OsRng);
+ 
+-        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
++        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&h, &G]).compress();
+         let Y_1 = (&y_r * P_first).compress();
+         let Y_2 = (&y_r * P_second).compress();
+         let Y_3 = (&y_r * P_third).compress();
+@@ -278,38 +279,58 @@ impl GroupedCiphertext3HandlesValidityProof {
+         let D_second = second_handle.get_point();
+         let D_third = third_handle.get_point();
+ 
+-        let check = RistrettoPoint::vartime_multiscalar_mul(
+-            vec![
+-                &self.z_r,            // z_r
+-                &self.z_x,            // z_x
+-                &(-&c),               // -c
+-                &-(&Scalar::ONE),     // -identity
+-                &(&w * &self.z_r),    // w * z_r
+-                &(&w_negated * &c),   // -w * c
+-                &w_negated,           // -w
+-                &(&ww * &self.z_r),   // ww * z_r
+-                &(&ww_negated * &c),  // -ww * c
+-                &ww_negated,          // -ww
+-                &(&www * &self.z_r),  // www * z_r
+-                &(&www_negated * &c), // -www * c
+-                &www_negated,         // -www
+-            ],
+-            vec![
+-                &pedersen_h(),    // H
+-                &G,       // G
+-                C,        // C
+-                &Y_0,     // Y_0
+-                P_first,  // P_first
+-                D_first,  // D_first
+-                &Y_1,     // Y_1
+-                P_second, // P_second
+-                D_second, // D_second
+-                &Y_2,     // Y_2
+-                P_third,  // P_third
+-                D_third,  // D_third
+-                &Y_3,     // Y_3
+-            ],
+-        );
++        let h = pedersen_h();
++
++        let c_negated = -&c;
++
++        let one = Scalar::ONE;
++        let one_negated = -&one;
++
++        let w_z_r = &w * &self.z_r;
++        let w_negated_c = &w_negated * &c;
++
++        let ww_z_r = &ww * &self.z_r;
++        let ww_negated_c = &ww_negated * &c;
++
++        let www_z_r = &www * &self.z_r;
++        let www_negated_c = &www_negated * &c;
++
++        let scalars = [
++            &self.z_r,      // z_r
++            &self.z_x,      // z_x
++            &c_negated,     // -c
++            &one_negated,   // -identity
++            &w_z_r,         // w * z_r
++            &w_negated_c,   // -w * c
++            &w_negated,     // -w
++            &ww_z_r,        // ww * z_r
++            &ww_negated_c,  // -ww * c
++            &ww_negated,    // -ww
++            &www_z_r,       // www * z_r
++            &www_negated_c, // -www * c
++            &www_negated,   // -www
++        ];
++
++        let points = [
++            &h,       // H
++            &G,       // G
++            C,        // C
++            &Y_0,     // Y_0
++            P_first,  // P_first
++            D_first,  // D_first
++            &Y_1,     // Y_1
++            P_second, // P_second
++            D_second, // D_second
++            &Y_2,     // Y_2
++            P_third,  // P_third
++            D_third,  // D_third
++            &Y_3,     // Y_3
++        ];
++
++        // Aeneas: `multiscalar_mul`, not `vartime_multiscalar_mul` - the vartime trait
++        // default is emitted as a self-referential `impl_def` Lean rejects. Same point;
++        // verify's inputs are all public, so constant time costs nothing here.
++        let check = RistrettoPoint::multiscalar_mul(scalars, points);
+ 
+         if check.is_identity() {
+             Ok(())

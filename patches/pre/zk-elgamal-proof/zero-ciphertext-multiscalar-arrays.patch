@@ -1,0 +1,66 @@
+Gap: `ZeroCiphertextProof::verify`'s `vec!` multiscalar inputs - Aeneas crash "ty_regions shouldn't be called on erased or body regions"
+Same cause and fix as pubkey-validity-multiscalar-arrays.patch: fixed arrays over owned locals
+instead of `vec![&..]` (a `Box<[&T]>`), one `let h = pedersen_h();`. Same scalars, same points,
+same order. Masked before zero-ciphertext-transcript-labels.patch: the label error cut the body
+to `sorry` first.
+Tests: the existing ZeroCiphertext tests (correctness, edge cases, fixed proof strings) exercise
+the verifier's check.
+
+diff --git a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+index bde4474..1a9ca7a 100644
+--- a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
++++ b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+@@ -134,24 +134,35 @@ impl ZeroCiphertextProof {
+             .ok_or(SigmaProofVerificationError::Deserialization)?;
+ 
+         // check the required algebraic relation
+-        let check = RistrettoPoint::multiscalar_mul(
+-            vec![
+-                &self.z,            // z
+-                &(-&c),             // -c
+-                &(-&Scalar::ONE),   // -identity
+-                &(&w * &self.z),    // w * z
+-                &(&w_negated * &c), // -w * c
+-                &w_negated,         // -w
+-            ],
+-            vec![
+-                P,     // P
+-                &pedersen_h(), // H
+-                &Y_P,  // Y_P
+-                D,     // D
+-                C,     // C
+-                &Y_D,  // Y_D
+-            ],
+-        );
++        let h = pedersen_h();
++
++        let c_negated = -&c;
++
++        let one = Scalar::ONE;
++        let one_negated = -&one;
++
++        let w_z = &w * &self.z;
++        let w_negated_c = &w_negated * &c;
++
++        let scalars = [
++            &self.z,      // z
++            &c_negated,   // -c
++            &one_negated, // -identity
++            &w_z,         // w * z
++            &w_negated_c, // -w * c
++            &w_negated,   // -w
++        ];
++
++        let points = [
++            P,    // P
++            &h,   // H
++            &Y_P, // Y_P
++            D,    // D
++            C,    // C
++            &Y_D, // Y_D
++        ];
++
++        let check = RistrettoPoint::multiscalar_mul(scalars, points);
+ 
+         if check.is_identity() {
+             Ok(())

@@ -1,0 +1,61 @@
+Gap: `ZeroCiphertextProof::new`/`verify` - literal labels passed to `TranscriptProtocol`'s `&'static [u8]`
+Same fix as validity-transcript-labels.patch, whose `aeneas_merlin` wrappers this uses (it sorts
+after it): `b"Y_P"`, `b"Y_D"`, `b"c"`, `b"z"`, `b"w"` go through the opaque wrappers.
+Same labels, same bytes, same order.
+Needs zero-ciphertext-multiscalar-arrays.patch: once the labels translate, the body reaches the `vec!`
+multiscalar inputs, on which Aeneas crashes (exit 2, no Lean).
+Tests: covered by test_protocol_wrappers_match_direct and the existing zero-ciphertext proof tests.
+
+diff --git a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+index bde4474..573b56d 100644
+--- a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
++++ b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+@@ -5,6 +5,7 @@
+ 
+ use {
+     crate::{
++        aeneas_merlin,
+         encryption::{
+             elgamal::{ElGamalCiphertext, ElGamalKeypair, ElGamalPubkey},
+             pedersen::pedersen_h,
+@@ -69,16 +70,16 @@ impl ZeroCiphertextProof {
+         let Y_D = (&y * D).compress();
+ 
+         // record Y in the transcript and receive a challenge scalar
+-        transcript.append_point(b"Y_P", &Y_P);
+-        transcript.append_point(b"Y_D", &Y_D);
++        aeneas_merlin::append_point(transcript, b"Y_P", &Y_P);
++        aeneas_merlin::append_point(transcript, b"Y_D", &Y_D);
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = aeneas_merlin::challenge_scalar(transcript, b"c");
+ 
+         // compute the masked secret key
+         let z = &(&c * s) + &y;
+ 
+-        transcript.append_scalar(b"z", &z);
+-        let _w = transcript.challenge_scalar(b"w");
++        aeneas_merlin::append_scalar(transcript, b"z", &z);
++        let _w = aeneas_merlin::challenge_scalar(transcript, b"w");
+ 
+         // zeroize random scalar
+         y.zeroize();
+@@ -113,13 +114,13 @@ impl ZeroCiphertextProof {
+         let D = ciphertext.handle.get_point();
+ 
+         // record Y in transcript and receive challenge scalars
+-        transcript.validate_and_append_point(b"Y_P", &self.Y_P)?;
+-        transcript.append_point(b"Y_D", &self.Y_D);
++        aeneas_merlin::validate_and_append_point(transcript, b"Y_P", &self.Y_P)?;
++        aeneas_merlin::append_point(transcript, b"Y_D", &self.Y_D);
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = aeneas_merlin::challenge_scalar(transcript, b"c");
+ 
+-        transcript.append_scalar(b"z", &self.z);
+-        let w = transcript.challenge_scalar(b"w"); // w used for batch verification
++        aeneas_merlin::append_scalar(transcript, b"z", &self.z);
++        let w = aeneas_merlin::challenge_scalar(transcript, b"w"); // w used for batch verification
+ 
+         let w_negated = -&w;
+ 
