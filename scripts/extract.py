@@ -479,16 +479,28 @@ GEN_IMPORT = re.compile(
 )
 
 
+# Aeneas silences its own list of linters; `nameCheck` also fires on generated names, e.g.
+# the `__N` defs of serde's anonymous consts.
+LINTER_OFF = "set_option linter.style.longLine false\n"
+EXTRA_LINTER_OFF = "set_option linter.style.nameCheck false\n"
+
+
 def sync_dest(staging: Path, dest: Path, module: str):
     """Copy the generated files into libs/, leaving hand-written ones alone.
 
     NOTE: this edits generated code. Aeneas cannot know the module path its output
-    will live at, so its sibling imports are rewritten to `module` here.
+    will live at, so its sibling imports are rewritten to `module` here; `Types.lean` and
+    `Funs.lean` also get `EXTRA_LINTER_OFF` after Aeneas's own linter options.
     """
     copied = [n for n in gap_report.GENERATED if (staging / n).exists()]
     dest.mkdir(parents=True, exist_ok=True)
     for n in copied:
         txt = GEN_IMPORT.sub(rf"import {module}.\1", (staging / n).read_text())
+        if n in ("Types.lean", "Funs.lean"):
+            if LINTER_OFF not in txt:
+                # Fails loudly if Aeneas stops emitting the `longLine` option.
+                sys.exit(f"{staging / n}: no `{LINTER_OFF.strip()}` to follow")
+            txt = txt.replace(LINTER_OFF, LINTER_OFF + EXTRA_LINTER_OFF, 1)
         (dest / n).write_text(txt)
     return copied
 
