@@ -503,7 +503,7 @@ def sync_dest(staging: Path, dest: Path, module: str):
         txt = GEN_IMPORT.sub(rf"import {module}.\1", (staging / n).read_text())
         if n in ("Types.lean", "Funs.lean"):
             if LINTER_OFF not in txt:
-                # Fails loudly if Aeneas changes its linter block.
+                # Fails loudly if Aeneas stops emitting the `longLine` option.
                 sys.exit(f"{staging / n}: no `{LINTER_OFF.strip()}` to follow")
             txt = txt.replace(LINTER_OFF, LINTER_OFF + EXTRA_LINTER_OFF, 1)
         (dest / n).write_text(txt)

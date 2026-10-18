@@ -220,8 +220,8 @@ scopes cannot be co-imported. Nothing imports `Example` (CI checks); sweeps run 
 **Import rewriting.** Aeneas derives its Lean module prefix from the llbc filename, so it
 emits `import Pedersen.Types` - a single component, with no way to know where its output
 will live. The copy step rewrites those sibling imports to the real module path
-(`ZkSdk.Model.Pedersen.Types`). Apart from the post-extraction patches, this is the only edit
-the pipeline makes to generated code; see `sync_dest` in
+(`ZkSdk.Model.Pedersen.Types`). Apart from the post-extraction patches and one linter option,
+this is the only edit the pipeline makes to generated code; see `sync_dest` in
 [`scripts/extract.py`](scripts/extract.py).
 
 [`scripts/gap_report.py`](scripts/gap_report.py) regenerates the report from a finished
