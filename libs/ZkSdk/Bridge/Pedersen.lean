@@ -1,4 +1,4 @@
--- A1.1 on the extracted code: `Pedersen::with` computes `commit`, and `Add` is point `+`.
+-- A1.1, A1.2 on the extracted code: `Pedersen::with` computes `commit`, and `Add` is point `+`.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Pedersen.Funs
 import ZkSdk.Spec.Pedersen
@@ -46,6 +46,14 @@ theorem ZkSdk.Pedersen.with_add {T : Type}
         Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add
           c₁ c₂) = ok (commit (x₁ + x₂) (r₁ + r₂)) := by
   simp [with_eq_commit, h₁, h₂, commit_add]
+
+/-- A1.2, refinement: distinct openings of one `Pedersen::with` commitment give `log_G H`. -/
+theorem ZkSdk.Pedersen.with_binding_reduction {T : Type}
+    {into : core.convert.Into T curve25519_dalek.scalar.Scalar} {a a' : T} {x x' r r' : Scalar}
+    (hx : into.into a = ok x) (hx' : into.into a' = ok x')
+    (heq : encryption.pedersen.Pedersen.with into a r = encryption.pedersen.Pedersen.with into a' r')
+    (hne : (x, r) ≠ (x', r')) : r ≠ r' ∧ H = ((x' - x) / (r - r')) • G :=
+  pedersen_binding_reduction rfl (by simpa [with_eq_commit, hx, hx', IsCommitment] using heq) hne
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
