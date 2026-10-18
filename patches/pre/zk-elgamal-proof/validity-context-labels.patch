@@ -2,10 +2,12 @@ Gap: `hash_context_into_transcript` (2 and 3 handles) - literal labels passed to
 The context messages go through `aeneas_merlin::append_message`, a new module opaque in
 `[defaults]`: it extends the label to `'static` for the merlin call only; merlin 3.0.0 does not
 retain it. Each encoding is bound to a local first. The function itself stays translated:
-A2.4/A2.5's binding obligation is about what it absorbs. Same bytes, same order.
-Tests: test_append_message_matches_direct (the wrapper against direct merlin, with a caller-owned,
-non-`'static` label); the existing proof-string tests verify fixed upstream proofs, so any change
-to the absorbed context fails them.
+A2.4/A2.5's binding obligation is about what it absorbs. Same bytes, same order. The originals stay,
+`#[cfg(test)]`, as `hash_context_into_transcript_original`.
+Tests: test_hash_context_into_transcript_rewrite_matches_original (2 and 3 handles; four amounts,
+same transcript afterwards); test_append_message_matches_direct (the wrapper against direct merlin,
+with a caller-owned, non-`'static` label); the existing proof-string tests verify fixed upstream
+proofs, so any change to the absorbed context fails them.
 
 diff --git a/zk-sdk/src/aeneas_merlin.rs b/zk-sdk/src/aeneas_merlin.rs
 new file mode 100644
@@ -83,7 +85,7 @@ index b2d59d9..6cc5321 100644
  pub mod zk_elgamal_proof_program;
  
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-index 24a16d7..943e277 100644
+index 5a58d3e..7ea55a9 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 @@ -10,6 +10,7 @@
@@ -94,13 +96,11 @@ index 24a16d7..943e277 100644
          encryption::{
              elgamal::ElGamalPubkey,
              grouped_elgamal::GroupedElGamalCiphertext,
-@@ -252,9 +253,13 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -251,6 +252,23 @@ impl GroupedCiphertext2HandlesValidityProof {
+         second_pubkey: &ElGamalPubkey,
          grouped_ciphertext: &GroupedElGamalCiphertext<2>,
          transcript: &mut Transcript,
-     ) {
--        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
--        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
--        transcript.append_message(b"grouped-ciphertext", &grouped_ciphertext.to_bytes());
++    ) {
 +        let first_pubkey_bytes = first_pubkey.to_bytes();
 +        let second_pubkey_bytes = second_pubkey.to_bytes();
 +        let grouped_ciphertext_bytes = grouped_ciphertext.to_bytes();
@@ -108,11 +108,78 @@ index 24a16d7..943e277 100644
 +        aeneas_merlin::append_message(transcript, b"first-pubkey", &first_pubkey_bytes);
 +        aeneas_merlin::append_message(transcript, b"second-pubkey", &second_pubkey_bytes);
 +        aeneas_merlin::append_message(transcript, b"grouped-ciphertext", &grouped_ciphertext_bytes);
++    }
++
++    /// The upstream `hash_context_into_transcript`, kept only to test the rewrite above against.
++    #[cfg(test)]
++    fn hash_context_into_transcript_original(
++        first_pubkey: &ElGamalPubkey,
++        second_pubkey: &ElGamalPubkey,
++        grouped_ciphertext: &GroupedElGamalCiphertext<2>,
++        transcript: &mut Transcript,
+     ) {
+         transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
+         transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
+@@ -319,6 +337,57 @@ impl TryFrom<PodGroupedCiphertext2HandlesValidityProof> for GroupedCiphertext2Ha
      }
+ }
  
-     pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
++#[cfg(test)]
++mod aeneas_rewrite_tests {
++    //! Each function an Aeneas pre-patch rewrites in place, against its original (kept
++    //! `#[cfg(test)]`, renamed `*_original`): same results, same transcripts afterwards.
++    use {
++        super::*,
++        crate::encryption::{elgamal::ElGamalKeypair, pedersen::Pedersen},
++    };
++
++    /// Observe a transcript through a challenge: equal observations, equal transcripts.
++    fn observe(transcript: &mut Transcript) -> [u8; 32] {
++        let mut out = [0u8; 32];
++        transcript.challenge_bytes(b"test-observation", &mut out);
++        out
++    }
++
++    #[test]
++    fn test_hash_context_into_transcript_rewrite_matches_original() {
++        for amount in [0_u64, 1, 55, u64::MAX] {
++            let keypairs = [ElGamalKeypair::new_rand(), ElGamalKeypair::new_rand()];
++            let pubkeys = keypairs.each_ref().map(|keypair| keypair.pubkey());
++            let (commitment, opening) = Pedersen::new(amount);
++            let handles = pubkeys.map(|pubkey| pubkey.decrypt_handle(&opening));
++            let grouped_ciphertext = GroupedElGamalCiphertext {
++                commitment,
++                handles,
++            };
++
++            let mut rewrite = Transcript::new_zk_elgamal_transcript(b"test");
++            let mut original = Transcript::new_zk_elgamal_transcript(b"test");
++            GroupedCiphertext2HandlesValidityProof::hash_context_into_transcript(
++                pubkeys[0],
++                pubkeys[1],
++                &grouped_ciphertext,
++                &mut rewrite,
++            );
++            GroupedCiphertext2HandlesValidityProof::hash_context_into_transcript_original(
++                pubkeys[0],
++                pubkeys[1],
++                &grouped_ciphertext,
++                &mut original,
++            );
++            assert_eq!(
++                observe(&mut rewrite),
++                observe(&mut original),
++                "amount {amount}"
++            );
++        }
++    }
++}
++
+ #[cfg(test)]
+ mod test {
+     use {
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-index adcbdfe..ef6eb9f 100644
+index 93f7538..b0edf75 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 @@ -10,6 +10,7 @@
@@ -123,14 +190,11 @@ index adcbdfe..ef6eb9f 100644
          encryption::{
              elgamal::ElGamalPubkey,
              grouped_elgamal::GroupedElGamalCiphertext,
-@@ -299,10 +300,15 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -298,6 +299,26 @@ impl GroupedCiphertext3HandlesValidityProof {
+         third_pubkey: &ElGamalPubkey,
          grouped_ciphertext: &GroupedElGamalCiphertext<3>,
          transcript: &mut Transcript,
-     ) {
--        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
--        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
--        transcript.append_message(b"third-pubkey", &third_pubkey.to_bytes());
--        transcript.append_message(b"grouped-ciphertext", &grouped_ciphertext.to_bytes());
++    ) {
 +        let first_pubkey_bytes = first_pubkey.to_bytes();
 +        let second_pubkey_bytes = second_pubkey.to_bytes();
 +        let third_pubkey_bytes = third_pubkey.to_bytes();
@@ -140,6 +204,80 @@ index adcbdfe..ef6eb9f 100644
 +        aeneas_merlin::append_message(transcript, b"second-pubkey", &second_pubkey_bytes);
 +        aeneas_merlin::append_message(transcript, b"third-pubkey", &third_pubkey_bytes);
 +        aeneas_merlin::append_message(transcript, b"grouped-ciphertext", &grouped_ciphertext_bytes);
++    }
++
++    /// The upstream `hash_context_into_transcript`, kept only to test the rewrite above against.
++    #[cfg(test)]
++    fn hash_context_into_transcript_original(
++        first_pubkey: &ElGamalPubkey,
++        second_pubkey: &ElGamalPubkey,
++        third_pubkey: &ElGamalPubkey,
++        grouped_ciphertext: &GroupedElGamalCiphertext<3>,
++        transcript: &mut Transcript,
+     ) {
+         transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
+         transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
+@@ -371,6 +392,63 @@ impl TryFrom<PodGroupedCiphertext3HandlesValidityProof> for GroupedCiphertext3Ha
      }
+ }
  
-     pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {
++#[cfg(test)]
++mod aeneas_rewrite_tests {
++    //! Each function an Aeneas pre-patch rewrites in place, against its original (kept
++    //! `#[cfg(test)]`, renamed `*_original`): same results, same transcripts afterwards.
++    use {
++        super::*,
++        crate::encryption::{elgamal::ElGamalKeypair, pedersen::Pedersen},
++    };
++
++    /// Observe a transcript through a challenge: equal observations, equal transcripts.
++    fn observe(transcript: &mut Transcript) -> [u8; 32] {
++        let mut out = [0u8; 32];
++        transcript.challenge_bytes(b"test-observation", &mut out);
++        out
++    }
++
++    #[test]
++    fn test_hash_context_into_transcript_rewrite_matches_original() {
++        for amount in [0_u64, 1, 55, u64::MAX] {
++            let keypairs = [
++                ElGamalKeypair::new_rand(),
++                ElGamalKeypair::new_rand(),
++                ElGamalKeypair::new_rand(),
++            ];
++            let pubkeys = keypairs.each_ref().map(|keypair| keypair.pubkey());
++            let (commitment, opening) = Pedersen::new(amount);
++            let handles = pubkeys.map(|pubkey| pubkey.decrypt_handle(&opening));
++            let grouped_ciphertext = GroupedElGamalCiphertext {
++                commitment,
++                handles,
++            };
++
++            let mut rewrite = Transcript::new_zk_elgamal_transcript(b"test");
++            let mut original = Transcript::new_zk_elgamal_transcript(b"test");
++            GroupedCiphertext3HandlesValidityProof::hash_context_into_transcript(
++                pubkeys[0],
++                pubkeys[1],
++                pubkeys[2],
++                &grouped_ciphertext,
++                &mut rewrite,
++            );
++            GroupedCiphertext3HandlesValidityProof::hash_context_into_transcript_original(
++                pubkeys[0],
++                pubkeys[1],
++                pubkeys[2],
++                &grouped_ciphertext,
++                &mut original,
++            );
++            assert_eq!(
++                observe(&mut rewrite),
++                observe(&mut original),
++                "amount {amount}"
++            );
++        }
++    }
++}
++
+ #[cfg(test)]
+ mod test {
+     use {

@@ -1,14 +1,17 @@
 Gap: `PubkeyValidityProof::verify`'s `vec!` multiscalar inputs - Aeneas crash "ty_regions shouldn't be called on erased or body regions"
-`vec![&a, ..]` is `<[_]>::into_vec(Box<[&T]>)`: a `Box` over a slice of body-region references,
-on which Aeneas dies (exit 2, no Lean) once the body is reached. Fixed arrays over owned locals and
-one `let h = pedersen_h();`, as validity-multiscalar-arrays.patch does for GroupedValidity. The
-verifier calls constant-time `multiscalar_mul`: same point, slower; its inputs are public.
-Masked before validity-transcript-pubkey.patch: the label error cut the body to `sorry` first.
-Tests: the existing PubkeyValidity tests (correctness, identity inputs, fixed proof strings)
-exercise the verifier's check.
+`vec![&a, ..]` is `<[_]>::into_vec(Box<[&T]>)`: a `Box` over a slice of body-region references, on
+which Aeneas dies (exit 2, no Lean) once the body is reached. Fixed arrays over owned locals and one
+`let h = pedersen_h();`, as validity-multiscalar-arrays.patch does for GroupedValidity. The verifier
+calls constant-time `multiscalar_mul`: same point, slower; its inputs are public. Masked before
+validity-transcript-labels.patch: the label error cut the body to `sorry` first. The original stays,
+`#[cfg(test)]`, as `verify_original` (its `VartimeMultiscalarMul` import too).
+Tests: test_verify_rewrite_matches_original - the rewrite against the original: an honest proof and
+each field tampered (identity, random or undecodable point; zero or random scalar), against its own,
+another and the identity pubkey; same result, same transcript afterwards. The existing
+PubkeyValidity tests (correctness, identity inputs, fixed proof strings) still pass.
 
 diff --git a/zk-sdk/src/sigma_proofs/pubkey_validity.rs b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
-index 0e7075b..b6130ac 100644
+index 0e7075b..7172229 100644
 --- a/zk-sdk/src/sigma_proofs/pubkey_validity.rs
 +++ b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
 @@ -19,7 +19,7 @@ use {
@@ -20,14 +23,26 @@ index 0e7075b..b6130ac 100644
      },
      merlin::Transcript,
      rand::rngs::OsRng,
-@@ -110,10 +110,15 @@ impl PubkeyValidityProof {
-             .decompress()
-             .ok_or(SigmaProofVerificationError::Deserialization)?;
+@@ -27,6 +27,9 @@ use {
+     zeroize::Zeroize,
+ };
  
--        let check = RistrettoPoint::vartime_multiscalar_mul(
--            vec![&self.z, &(-&c), &(-&Scalar::ONE)],
--            vec![&pedersen_h(), P, &Y],
--        );
++#[cfg(test)]
++use curve25519_dalek::traits::VartimeMultiscalarMul;
++
+ /// Byte length of a public key validity proof.
+ const PUBKEY_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 2;
+ 
+@@ -104,6 +107,51 @@ impl PubkeyValidityProof {
+         transcript.validate_and_append_point(b"Y", &self.Y)?;
+         let c = transcript.challenge_scalar(b"c");
+ 
++        // check that the required algebraic condition holds
++        let Y = self
++            .Y
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++
 +        let h = pedersen_h();
 +
 +        let c_negated = -&c;
@@ -37,6 +52,131 @@ index 0e7075b..b6130ac 100644
 +
 +        let check =
 +            RistrettoPoint::multiscalar_mul([&self.z, &c_negated, &one_negated], [&h, P, &Y]);
++
++        if check.is_identity() {
++            Ok(())
++        } else {
++            Err(SigmaProofVerificationError::AlgebraicRelation.into())
++        }
++    }
++
++    /// The upstream `verify`, kept only to test the rewrite above against.
++    /// Its `*H` is already pedersen-h-callers.patch's `pedersen_h()`.
++    #[cfg(test)]
++    fn verify_original(
++        self,
++        elgamal_pubkey: &ElGamalPubkey,
++        transcript: &mut Transcript,
++    ) -> Result<(), PubkeyValidityProofVerificationError> {
++        Self::hash_context_into_transcript(elgamal_pubkey, transcript);
++        transcript.pubkey_proof_domain_separator();
++
++        // extract the relevant scalar and Ristretto points from the input
++        let P = elgamal_pubkey.get_point();
++
++        if P.is_identity() {
++            return Err(SigmaProofVerificationError::IdentityPoint.into());
++        }
++
++        // include Y to transcript and extract challenge
++        transcript.validate_and_append_point(b"Y", &self.Y)?;
++        let c = transcript.challenge_scalar(b"c");
++
+         // check that the required algebraic condition holds
+         let Y = self
+             .Y
+@@ -160,6 +208,94 @@ impl TryFrom<PodPubkeyValidityProof> for PubkeyValidityProof {
+     }
+ }
  
-         if check.is_identity() {
-             Ok(())
++#[cfg(test)]
++mod aeneas_rewrite_tests {
++    //! Each function an Aeneas pre-patch rewrites in place, against its original (kept
++    //! `#[cfg(test)]`, renamed `*_original`): same results, same transcripts afterwards.
++    use super::*;
++
++    /// Observe a transcript through a challenge: equal observations, equal transcripts.
++    fn observe(transcript: &mut Transcript) -> [u8; 32] {
++        let mut out = [0u8; 32];
++        transcript.challenge_bytes(b"test-observation", &mut out);
++        out
++    }
++
++    /// `encoding`, and copies of it with one field replaced: each point by the identity, a random
++    /// point and an undecodable encoding; each scalar by zero and a random scalar.
++    fn tampered(encoding: &[u8], points: usize, scalars: usize) -> Vec<(String, Vec<u8>)> {
++        let unit = solana_zk_sdk_pod::UNIT_LEN;
++        let random_point = ElGamalKeypair::new_rand()
++            .pubkey()
++            .get_point()
++            .compress()
++            .to_bytes();
++        let random_scalar = Scalar::random(&mut rand::rngs::OsRng).to_bytes();
++        let undecodable = [0xff_u8; 32];
++        assert!(
++            curve25519_dalek::ristretto::CompressedRistretto(undecodable)
++                .decompress()
++                .is_none()
++        );
++        let with = |field: usize, value: [u8; 32]| {
++            let mut bytes = encoding.to_vec();
++            bytes[field * unit..(field + 1) * unit].copy_from_slice(&value);
++            bytes
++        };
++        let mut cases = vec![("valid".to_string(), encoding.to_vec())];
++        for field in 0..points {
++            cases.push((format!("point {field} identity"), with(field, [0; 32])));
++            cases.push((format!("point {field} random"), with(field, random_point)));
++            cases.push((
++                format!("point {field} undecodable"),
++                with(field, undecodable),
++            ));
++        }
++        for field in points..points + scalars {
++            cases.push((format!("scalar {field} zero"), with(field, [0; 32])));
++            cases.push((format!("scalar {field} random"), with(field, random_scalar)));
++        }
++        cases
++    }
++
++    #[test]
++    fn test_verify_rewrite_matches_original() {
++        let keypair = ElGamalKeypair::new_rand();
++        let other_keypair = ElGamalKeypair::new_rand();
++        let zero_pubkey = ElGamalPubkey::try_from([0u8; 32].as_slice()).unwrap();
++
++        let mut prover_transcript = Transcript::new_zk_elgamal_transcript(b"test");
++        let proof = PubkeyValidityProof::new(&keypair, &mut prover_transcript);
++
++        let contexts = [
++            ("own pubkey", keypair.pubkey()),
++            ("other pubkey", other_keypair.pubkey()),
++            ("identity pubkey", &zero_pubkey),
++        ];
++        for (case, encoding) in tampered(&proof.to_bytes(), 1, 1) {
++            for (context, pubkey) in contexts {
++                let mut rewrite = Transcript::new_zk_elgamal_transcript(b"test");
++                let mut original = Transcript::new_zk_elgamal_transcript(b"test");
++                let result = PubkeyValidityProof::from_bytes(&encoding)
++                    .unwrap()
++                    .verify(pubkey, &mut rewrite);
++                let expected = PubkeyValidityProof::from_bytes(&encoding)
++                    .unwrap()
++                    .verify_original(pubkey, &mut original);
++                assert_eq!(result, expected, "{case}, {context}");
++                assert_eq!(
++                    observe(&mut rewrite),
++                    observe(&mut original),
++                    "{case}, {context}"
++                );
++                if case == "valid" && context == "own pubkey" {
++                    assert!(result.is_ok(), "an honest proof is rejected");
++                }
++            }
++        }
++    }
++}
++
+ #[cfg(test)]
+ mod test {
+     use {

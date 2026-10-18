@@ -9,7 +9,7 @@ Tests: test_to_bytes_rewrite_matches_original in each file (four seeds, distinct
 mutation: swap two ranges -> it fails.
 
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-index 24a16d7..5c69403 100644
+index 24a16d7..5a58d3e 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 @@ -258,6 +258,21 @@ impl GroupedCiphertext2HandlesValidityProof {
@@ -28,7 +28,7 @@ index 24a16d7..5c69403 100644
 +        buf
 +    }
 +
-+    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    /// The upstream `to_bytes`, kept only to test the rewrite above against.
 +    #[cfg(test)]
 +    fn to_bytes_original(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
          let mut buf = [0_u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN];
@@ -59,7 +59,7 @@ index 24a16d7..5c69403 100644
 +    }
 +}
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-index adcbdfe..35c3975 100644
+index adcbdfe..93f7538 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 @@ -306,6 +306,22 @@ impl GroupedCiphertext3HandlesValidityProof {
@@ -79,7 +79,7 @@ index adcbdfe..35c3975 100644
 +        buf
 +    }
 +
-+    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    /// The upstream `to_bytes`, kept only to test the rewrite above against.
 +    #[cfg(test)]
 +    fn to_bytes_original(&self) -> [u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {
          let mut buf = [0_u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN];
@@ -111,10 +111,10 @@ index adcbdfe..35c3975 100644
 +    }
 +}
 diff --git a/zk-sdk/src/sigma_proofs/pubkey_validity.rs b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
-index b6130ac..bc21350 100644
+index 7172229..b11bd2b 100644
 --- a/zk-sdk/src/sigma_proofs/pubkey_validity.rs
 +++ b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
-@@ -132,6 +132,18 @@ impl PubkeyValidityProof {
+@@ -175,6 +175,18 @@ impl PubkeyValidityProof {
      }
  
      pub fn to_bytes(&self) -> [u8; PUBKEY_VALIDITY_PROOF_LEN] {
@@ -127,13 +127,13 @@ index b6130ac..bc21350 100644
 +        buf
 +    }
 +
-+    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    /// The upstream `to_bytes`, kept only to test the rewrite above against.
 +    #[cfg(test)]
 +    fn to_bytes_original(&self) -> [u8; PUBKEY_VALIDITY_PROOF_LEN] {
          let mut buf = [0_u8; PUBKEY_VALIDITY_PROOF_LEN];
          let mut chunks = buf.chunks_mut(UNIT_LEN);
          chunks.next().unwrap().copy_from_slice(self.Y.as_bytes());
-@@ -250,3 +262,20 @@ mod test {
+@@ -381,3 +393,20 @@ mod test {
          );
      }
  }
@@ -155,7 +155,7 @@ index b6130ac..bc21350 100644
 +    }
 +}
 diff --git a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
-index bde4474..e3eae53 100644
+index bde4474..3406eea 100644
 --- a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
 +++ b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
 @@ -170,6 +170,19 @@ impl ZeroCiphertextProof {
@@ -172,7 +172,7 @@ index bde4474..e3eae53 100644
 +        buf
 +    }
 +
-+    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    /// The upstream `to_bytes`, kept only to test the rewrite above against.
 +    #[cfg(test)]
 +    fn to_bytes_original(&self) -> [u8; ZERO_CIPHERTEXT_PROOF_LEN] {
          let mut buf = [0_u8; ZERO_CIPHERTEXT_PROOF_LEN];
