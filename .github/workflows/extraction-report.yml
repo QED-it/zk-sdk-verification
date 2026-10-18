@@ -1,0 +1,123 @@
+name: Extraction report
+
+# On every PR: extract the PR (merged into its base) and the base itself, side by side,
+# then post one PR comment comparing their gap reports - per-target verdicts and counts,
+# before -> after, and the full report diff. The comment is updated in place on each push.
+# Independent of lean.yml: nothing here gates a merge, and it does not wait for lake build.
+
+on:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    name: extract (${{ matrix.side }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90      # a cold toolchain build is ~25m; the cache is master's, so rare
+    strategy:
+      fail-fast: false       # one side failing still leaves the other's reports to show
+      matrix:
+        side: [base, head]
+    steps:
+      # The PR's merge commit, and its first parent: the master commit it merges into.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      # base: that commit's own scripts, scopes, patches and pins - every step below reads
+      # the checked-out tree, hashFiles included, so the base extracts as master's CI did.
+      - name: Check out the base
+        if: matrix.side == 'base'
+        run: git checkout -q HEAD^1
+
+      - name: Fetch pinned sources
+        run: ./scripts/fetch-repos.sh
+
+      # Same paths and key as lean.yml, so master's saved binaries are reused.
+      - name: Restore the translator binaries
+        id: toolchain
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            vendor/charon/bin/charon
+            vendor/charon/bin/charon-driver
+            vendor/aeneas/bin/aeneas
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
+
+      - name: Build Charon and Aeneas
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y opam
+          opam init --bare --disable-sandboxing -y
+          ./scripts/setup-toolchain.sh
+          rm -rf vendor/charon/charon/target vendor/aeneas/*/_build ~/.opam ~/.cargo/registry
+
+      # A target that fails to extract is what the report is about, not a job failure.
+      - name: Extract every scope
+        run: |
+          for f in scopes/*.toml; do
+            python3 scripts/extract.py --scope "$(basename "$f" .toml)" extractions \
+              || echo "::warning::extract.py exited $? on $f"
+          done
+
+      - name: Collect the gap reports
+        run: |
+          mkdir -p gap-reports
+          cp docs/gaps/*.md gap-reports/
+          git rev-parse HEAD > gap-reports/COMMIT
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gap-reports-${{ matrix.side }}
+          path: gap-reports/
+          retention-days: 14
+
+  report:
+    needs: extract
+    if: always()             # report whatever arrived, even if one side failed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write   # the comment; nothing else here can write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: gap-reports-*
+          path: reports      # reports/gap-reports-base/, reports/gap-reports-head/
+
+      - name: Build the report
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo '<!-- extraction-report -->'
+            python3 scripts/gap_diff.py reports/gap-reports-base reports/gap-reports-head \
+              --run-url "$RUN_URL"
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment per PR, found by its marker and edited on later pushes. A fork PR's
+      # token is read-only, so there the report stays in the run summary only.
+      - name: Post or update the PR comment
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+                 --jq '.[] | select(.body | startswith("<!-- extraction-report -->")) | .id' \
+               | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@report.md > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@report.md > /dev/null
+          fi
