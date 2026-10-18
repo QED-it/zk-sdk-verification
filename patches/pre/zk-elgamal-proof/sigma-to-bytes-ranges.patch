@@ -1,0 +1,202 @@
+Gap: the sigma proofs' `to_bytes` (PubkeyValidity, ZeroCiphertext, GroupedValidity 2 and 3 handles) - `chunks_mut(..).next().unwrap()`: "expected a product type, got Slice U8" in the generated Lean
+The mutable borrow out of `Option::unwrap` is translated with a backward function, which the Aeneas
+library's `core.option.Option.unwrap` does not have, so the generated `Funs.lean` does not compile.
+Each `to_bytes` now writes fixed index ranges of the buffer instead - the form
+`ElGamalCiphertext::to_bytes` already uses, which translates. Same bytes, same order.
+The originals stay, `#[cfg(test)]`, as the reference. Reached from BatchedGroupedValidity too
+(the grouped `to_bytes`), where GroupedValidity's scope keeps them opaque.
+Tests: test_to_bytes_rewrite_matches_original in each file (four seeds, distinct bytes per field);
+mutation: swap two ranges -> it fails.
+
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+index 24a16d7..5c69403 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+@@ -258,6 +258,21 @@ impl GroupedCiphertext2HandlesValidityProof {
+     }
+ 
+     pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
++        let mut buf = [0_u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN];
++        // Aeneas: fixed index ranges, not `chunks_mut(UNIT_LEN).next().unwrap()` - the mutable
++        // borrow out of `Option::unwrap` has no Aeneas library model. Same bytes, same order;
++        // tested against the original in `test_to_bytes_rewrite_matches_original`.
++        buf[..UNIT_LEN].copy_from_slice(self.Y_0.as_bytes());
++        buf[UNIT_LEN..2 * UNIT_LEN].copy_from_slice(self.Y_1.as_bytes());
++        buf[2 * UNIT_LEN..3 * UNIT_LEN].copy_from_slice(self.Y_2.as_bytes());
++        buf[3 * UNIT_LEN..4 * UNIT_LEN].copy_from_slice(self.z_r.as_bytes());
++        buf[4 * UNIT_LEN..].copy_from_slice(self.z_x.as_bytes());
++        buf
++    }
++
++    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    #[cfg(test)]
++    fn to_bytes_original(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
+         let mut buf = [0_u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN];
+         let mut chunks = buf.chunks_mut(UNIT_LEN);
+         chunks.next().unwrap().copy_from_slice(self.Y_0.as_bytes());
+@@ -475,3 +490,23 @@ mod test {
+             .unwrap();
+     }
+ }
++
++#[cfg(test)]
++mod aeneas_to_bytes_tests {
++    use super::*;
++
++    #[test]
++    fn test_to_bytes_rewrite_matches_original() {
++        // Distinct bytes per field, so a swapped or misplaced range fails here.
++        for seed in [0u8, 1, 0x5a, 0xfe] {
++            let proof = GroupedCiphertext2HandlesValidityProof {
++                Y_0: CompressedRistretto([seed; 32]),
++                Y_1: CompressedRistretto([seed.wrapping_add(1); 32]),
++                Y_2: CompressedRistretto([seed.wrapping_add(2); 32]),
++                z_r: Scalar::from(u64::from(seed) * 4 + 7),
++                z_x: Scalar::from(u64::from(seed) * 5 + 7),
++            };
++            assert_eq!(proof.to_bytes(), proof.to_bytes_original(), "seed {seed}");
++        }
++    }
++}
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+index adcbdfe..35c3975 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+@@ -306,6 +306,22 @@ impl GroupedCiphertext3HandlesValidityProof {
+     }
+ 
+     pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {
++        let mut buf = [0_u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN];
++        // Aeneas: fixed index ranges, not `chunks_mut(UNIT_LEN).next().unwrap()` - the mutable
++        // borrow out of `Option::unwrap` has no Aeneas library model. Same bytes, same order;
++        // tested against the original in `test_to_bytes_rewrite_matches_original`.
++        buf[..UNIT_LEN].copy_from_slice(self.Y_0.as_bytes());
++        buf[UNIT_LEN..2 * UNIT_LEN].copy_from_slice(self.Y_1.as_bytes());
++        buf[2 * UNIT_LEN..3 * UNIT_LEN].copy_from_slice(self.Y_2.as_bytes());
++        buf[3 * UNIT_LEN..4 * UNIT_LEN].copy_from_slice(self.Y_3.as_bytes());
++        buf[4 * UNIT_LEN..5 * UNIT_LEN].copy_from_slice(self.z_r.as_bytes());
++        buf[5 * UNIT_LEN..].copy_from_slice(self.z_x.as_bytes());
++        buf
++    }
++
++    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    #[cfg(test)]
++    fn to_bytes_original(&self) -> [u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {
+         let mut buf = [0_u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN];
+         let mut chunks = buf.chunks_mut(UNIT_LEN);
+         chunks.next().unwrap().copy_from_slice(self.Y_0.as_bytes());
+@@ -548,3 +564,24 @@ mod test {
+             .unwrap();
+     }
+ }
++
++#[cfg(test)]
++mod aeneas_to_bytes_tests {
++    use super::*;
++
++    #[test]
++    fn test_to_bytes_rewrite_matches_original() {
++        // Distinct bytes per field, so a swapped or misplaced range fails here.
++        for seed in [0u8, 1, 0x5a, 0xfe] {
++            let proof = GroupedCiphertext3HandlesValidityProof {
++                Y_0: CompressedRistretto([seed; 32]),
++                Y_1: CompressedRistretto([seed.wrapping_add(1); 32]),
++                Y_2: CompressedRistretto([seed.wrapping_add(2); 32]),
++                Y_3: CompressedRistretto([seed.wrapping_add(3); 32]),
++                z_r: Scalar::from(u64::from(seed) * 5 + 7),
++                z_x: Scalar::from(u64::from(seed) * 6 + 7),
++            };
++            assert_eq!(proof.to_bytes(), proof.to_bytes_original(), "seed {seed}");
++        }
++    }
++}
+diff --git a/zk-sdk/src/sigma_proofs/pubkey_validity.rs b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
+index b6130ac..bc21350 100644
+--- a/zk-sdk/src/sigma_proofs/pubkey_validity.rs
++++ b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
+@@ -132,6 +132,18 @@ impl PubkeyValidityProof {
+     }
+ 
+     pub fn to_bytes(&self) -> [u8; PUBKEY_VALIDITY_PROOF_LEN] {
++        let mut buf = [0_u8; PUBKEY_VALIDITY_PROOF_LEN];
++        // Aeneas: fixed index ranges, not `chunks_mut(UNIT_LEN).next().unwrap()` - the mutable
++        // borrow out of `Option::unwrap` has no Aeneas library model. Same bytes, same order;
++        // tested against the original in `test_to_bytes_rewrite_matches_original`.
++        buf[..UNIT_LEN].copy_from_slice(self.Y.as_bytes());
++        buf[UNIT_LEN..].copy_from_slice(self.z.as_bytes());
++        buf
++    }
++
++    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    #[cfg(test)]
++    fn to_bytes_original(&self) -> [u8; PUBKEY_VALIDITY_PROOF_LEN] {
+         let mut buf = [0_u8; PUBKEY_VALIDITY_PROOF_LEN];
+         let mut chunks = buf.chunks_mut(UNIT_LEN);
+         chunks.next().unwrap().copy_from_slice(self.Y.as_bytes());
+@@ -250,3 +262,20 @@ mod test {
+         );
+     }
+ }
++
++#[cfg(test)]
++mod aeneas_to_bytes_tests {
++    use super::*;
++
++    #[test]
++    fn test_to_bytes_rewrite_matches_original() {
++        // Distinct bytes per field, so a swapped or misplaced range fails here.
++        for seed in [0u8, 1, 0x5a, 0xfe] {
++            let proof = PubkeyValidityProof {
++                Y: CompressedRistretto([seed; 32]),
++                z: Scalar::from(u64::from(seed) * 2 + 7),
++            };
++            assert_eq!(proof.to_bytes(), proof.to_bytes_original(), "seed {seed}");
++        }
++    }
++}
+diff --git a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+index bde4474..e3eae53 100644
+--- a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
++++ b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+@@ -170,6 +170,19 @@ impl ZeroCiphertextProof {
+     }
+ 
+     pub fn to_bytes(&self) -> [u8; ZERO_CIPHERTEXT_PROOF_LEN] {
++        let mut buf = [0_u8; ZERO_CIPHERTEXT_PROOF_LEN];
++        // Aeneas: fixed index ranges, not `chunks_mut(UNIT_LEN).next().unwrap()` - the mutable
++        // borrow out of `Option::unwrap` has no Aeneas library model. Same bytes, same order;
++        // tested against the original in `test_to_bytes_rewrite_matches_original`.
++        buf[..UNIT_LEN].copy_from_slice(self.Y_P.as_bytes());
++        buf[UNIT_LEN..2 * UNIT_LEN].copy_from_slice(self.Y_D.as_bytes());
++        buf[2 * UNIT_LEN..].copy_from_slice(self.z.as_bytes());
++        buf
++    }
++
++    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    #[cfg(test)]
++    fn to_bytes_original(&self) -> [u8; ZERO_CIPHERTEXT_PROOF_LEN] {
+         let mut buf = [0_u8; ZERO_CIPHERTEXT_PROOF_LEN];
+         let mut chunks = buf.chunks_mut(UNIT_LEN);
+         chunks.next().unwrap().copy_from_slice(self.Y_P.as_bytes());
+@@ -328,3 +341,21 @@ mod test {
+             .unwrap();
+     }
+ }
++
++#[cfg(test)]
++mod aeneas_to_bytes_tests {
++    use super::*;
++
++    #[test]
++    fn test_to_bytes_rewrite_matches_original() {
++        // Distinct bytes per field, so a swapped or misplaced range fails here.
++        for seed in [0u8, 1, 0x5a, 0xfe] {
++            let proof = ZeroCiphertextProof {
++                Y_P: CompressedRistretto([seed; 32]),
++                Y_D: CompressedRistretto([seed.wrapping_add(1); 32]),
++                z: Scalar::from(u64::from(seed) * 3 + 7),
++            };
++            assert_eq!(proof.to_bytes(), proof.to_bytes_original(), "seed {seed}");
++        }
++    }
++}
