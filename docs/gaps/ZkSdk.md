@@ -24,9 +24,9 @@ the number applied to the target's Lean (listed in section 5).
 | `CiphertextCiphertextEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `PubkeyValidity` | ok | ok | 0 | 55 | 0 | clean |
-| `ZeroCiphertext` | ok | ok | 0 | 54 | 0 | clean |
-| `BatchedGroupedValidity` | ok | ok | 0 | 62 | 0 | clean |
+| `PubkeyValidity` | ok | ok | 0 | 52 | 0 | clean |
+| `ZeroCiphertext` | ok | ok | 0 | 51 | 0 | clean |
+| `BatchedGroupedValidity` | ok | ok | 0 | 59 | 0 | clean |
 | `GroupedValidity` | ok | ok | 0 | 54 | 0 | clean |
 | `RangeProof` | ok | errors | 2 | 199 | 0 | sorry |
 
@@ -140,12 +140,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `core.option.Option.map` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `core.result.Result.map` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`
 - `core.slice.Slice.chunks` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `ZeroCiphertext`
-- `core.slice.Slice.chunks_mut` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `core.slice.Slice.chunks_mut` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.Slice.first` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `core.slice.iter.Chunks` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `ZeroCiphertext`
 - `core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `PubkeyValidity`, `ZeroCiphertext`
-- `core.slice.iter.ChunksMut` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
-- `core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `core.slice.iter.ChunksMut` (TypesExternal_Template.lean) - needed by `RangeProof`
+- `core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.iter.Iter.Insts.CoreIterTraitsDouble_endedDoubleEndedIteratorSharedT.next_back` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.size_hint` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -364,6 +364,7 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - pre `zk-elgamal-proof`: `pubkey-validity-multiscalar-arrays.patch` fixes `PubkeyValidityProof::verify`'s `vec!` multiscalar inputs - Aeneas crash "ty_regions shouldn't be called on erased or body regions"
 - pre `zk-elgamal-proof`: `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
+- pre `zk-elgamal-proof`: `sigma-to-bytes-ranges.patch` fixes the sigma proofs' `to_bytes` (PubkeyValidity, ZeroCiphertext, GroupedValidity 2 and 3 handles) - `chunks_mut(..).next().unwrap()`: "expected a product type, got Slice U8" in the generated Lean
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes the `*_domain_separator`s - merlin's `&'static [u8]` label: "The input arguments don't have the proper type"
 - pre `zk-elgamal-proof`: `validity-context-labels.patch` fixes `hash_context_into_transcript` (2 and 3 handles) - literal labels passed to merlin's `&'static [u8]`
 - pre `zk-elgamal-proof`: `validity-error-flow.patch` fixes cross-error `?` and `ok_or(..)?` in GroupedValidity `verify_direct` and `from_bytes` - Aeneas substitution/lifetime failures
