@@ -3,7 +3,7 @@
 scripts/extract.py: Run the source under verification through
 Charon + Aeneas, and regenerate the translation-gap inventory.
 
-    scripts/extract.py --scope NAME [OUT_ROOT] [options]
+    scripts/extract.py [--scope NAME] [OUT_ROOT] [options]
 
 PIPELINE
 --------
@@ -24,7 +24,7 @@ PIPELINE
           |                                          OUT/<target>/, in sorted order;
           |                                          one that fails aborts the run
           v
-  scripts/gap_report.py  ->  GAPS.md + summary.tsv
+  scripts/gap_report.py  ->  GAPS.md
 
 SCOPES
 ------
@@ -217,9 +217,6 @@ def parse_scope(scope: Path, out: Path, root: Path):
     """One scope file -> per-target argument files, targets.tsv, proves.tsv, scope.tsv."""
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
-    claims = data.get("claims_theorems", True)
-    if not isinstance(claims, bool):
-        sys.exit(f"{scope.name}: `claims_theorems` must be a boolean")
     (out / "args").mkdir(parents=True, exist_ok=True)
     targets, proves, seen = [], [], set()
     pinned = lock_names(root)
@@ -295,8 +292,6 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 "name": scope.stem,
                 "path": rel(scope, root),
                 "description": data.get("description", ""),
-                # False: the scope pins no theorem, so an unset `proves` is not a gap.
-                "claims_theorems": str(claims).lower(),
             }
         ],
     )
@@ -550,9 +545,9 @@ def main() -> int:
     ap.add_argument(
         "--scope",
         metavar="NAME",
-        default=os.environ.get("EXTRACT_SCOPE", ""),
+        default=os.environ.get("EXTRACT_SCOPE", "ZkSdk"),
         help=f"which extraction to run: a file stem in {SCOPE_DIR}/, "
-        f"or a path to a scope file. Required.",
+        f"or a path to a scope file (default: ZkSdk)",
     )
     ap.add_argument(
         "--list-scopes", action="store_true", help="print the available scopes and exit"
@@ -712,7 +707,7 @@ def main() -> int:
     # Records already scanned above; skipped and not-run targets are filled in there.
     gap_report.main(out, records)
     print(f"==> models in {out}/<target>/")
-    print(f"==> report  {out}/GAPS.md   (summary: {out}/summary.tsv)")
+    print(f"==> report  {out}/GAPS.md")
 
     # Only a complete run of this scope, on the pinned source, may overwrite its committed
     # inventory: --local may have extracted vendor/ edits that no patch carries yet.

@@ -12,7 +12,10 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
           # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
-          "crate::encryption::pedersen::pedersen_h"]
+          "crate::encryption::pedersen::pedersen_h",
+          # merlin calls with a literal label: patches/pre/zk-elgamal-proof/transcript-dom-sep.patch
+          "crate::transcript::append_dom_sep", "crate::transcript::append_u64_n",
+          "crate::transcript::append_u64_handles"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
            # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
@@ -69,10 +72,18 @@ crate = "zk-sdk"
 name = "Derivation"
 status = "extracting"
 start_from = ["crate::encryption::derivation"]
-# derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target.
-# It is excluded by scope (unreachable from any verify call graph), so seal it as an
-# opaque boundary - the same treatment discrete_log gets under ElGamal.
-opaque_extra = ["crate::encryption::auth_encryption::_"]
+opaque_extra = [
+  # derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target. It is
+  # out of scope (unreachable from any verify call graph), so seal it as an opaque boundary -
+  # the same treatment discrete_log gets under ElGamal.
+  "crate::encryption::auth_encryption::_",
+  # bound by the fill to Interface/Kdf.lean's `hkdf` (pre-patch derivation-hkdf.patch)
+  "crate::encryption::derivation::hkdf_sha512_expand",
+]
+# The `Signer` adapter: a `&dyn Signer` and `Box<dyn Error>`, which Aeneas cannot translate.
+# A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`,
+# and `confidential_derivation_message`, the message it signs.
+exclude_extra = ["crate::encryption::derivation::derive_confidential_keys"]
 proves = [{ theorem = "A1.5", item = "KDF (deterministic, version-domain-separated)" }]
 
 [[target]]

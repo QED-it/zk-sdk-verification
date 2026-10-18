@@ -26,14 +26,17 @@ If you do not yet have a classified function, follow extract-gap first.
 2. At most three distinct strategies, not three tweaks of one rewrite. `--only` that target, with `--local` so the vendor edit survives the extract ([commands.md](commands.md)).
 3. Every pre-patch ships its own tests: `cargo test --locked` green in the crate (see [commands.md](commands.md)) **and** a test that exercises the rewritten item directly. See [Evidence](#evidence-the-suite-is-not-an-equivalence-proof). Any pre-existing failure must be listed in the heading with a reason; only when there is no other path.
 4. Write `patches/pre/<repo>/<name>.patch` - heading (`Gap:` then prose) then the diff against the copy you took. `Gap:` is one line that completes "`<patch>` fixes ..." in the inventory. Run the `--dry-run` check ([commands.md](commands.md)), then re-extract without `--local` so `fetch-repos.sh` applies it.
-5. Confirm this function has a Lean body and nothing else went `no-lean`: in `<OUT>/<Scope>/GAPS.md` (an `--only` or `--local` run does not publish) it is gone from section 3, `No model` is down, and section 7 lists the patch under pre-extraction. Typecheck via [extract-post/commands.md](../extract-post/commands.md) before reporting.
+5. Confirm this function has a Lean body and nothing else went `no-lean`. In `<OUT>/<Scope>/GAPS.md` (an `--only` or `--local` run does not publish): the verdict is no worse, the `sorry` count is down or the function's template axiom is gone from section 3, and section 5 lists the patch as `pre`. The report has no per-function list: grep the generated Lean for the body. Typecheck via [extract-post/commands.md](../extract-post/commands.md) before reporting.
 
 Stop and return to extract-gap for post when the next change trips "too strong".
 
 ## Too strong - stop, go Lean
 
 Stop immediately (zero strategies) if the function *is* merlin/dalek, or if the
-error is "cannot type this opaque call" and the Rust is already a thin wrapper.
+error is "cannot type this opaque call" and the Rust is already a thin wrapper - except
+when the call fails on a literal argument (e.g. a `b"..."` for merlin's `&'static [u8]`
+label): move that call into an opaque in-crate helper, so no translated body passes the
+literal. Worked case: `transcript-dom-sep.patch`.
 
 Stop after the current try if any of:
 

@@ -20,6 +20,13 @@ same check. After heavy edits, lint with ruff (via `uvx`, so nothing is installe
 scripts/ci-checks.sh lint
 ```
 
+## Extraction
+
+`vendor/` is unversioned and outlives branch switches. `extract.py` resets each repo to its pin
+and re-applies the current `patches/pre/`, but untracked files survive. After switching branches,
+check `git -C vendor/<repo> status --short`: patches are staged; any `??` or unstaged edit is a
+leftover.
+
 ## Documentation
 
 Project documentation lives in the `docs/` folder.
