@@ -196,7 +196,12 @@ def curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsI
 def curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide (b : Array Std.U8 64#usize) :
     Result Scalar := ok (ofBytesWide (bytesOf b.val))
 
-/-! ### merlin -/
+/-! ### merlin
+
+These bindings model the zk-sdk call graph, where appended messages and challenge buffers are
+small. Merlin panics when either length exceeds `u32::MAX`; the total Lean bindings omit that
+unreachable panic. The public protocol models are source refinements only when their caller-provided
+labels fit in `u32`; their internally supplied messages and challenge buffer are fixed and small. -/
 
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::new"]
 def merlin.transcript.Transcript.new (domain : Slice Std.U8) : Result Transcript.State :=
@@ -219,10 +224,11 @@ def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
   let out := ZkSdk.Transcript.squeeze t (bytesOf label.val) dest.val.length
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by simp [dest.property]))
 
-/-! ### `TranscriptProtocol`: the methods with a `&'static [u8]` label parameter, which Aeneas
-    cannot bind. Opaque by scope, each is its Rust body over the merlin bindings above;
-    `validate_and_append_point` returns the target's own `TranscriptError`, so each target
-    fills it. -/
+/-! ### `TranscriptProtocol`: hand-written Lean models
+
+These methods have a `&'static [u8]` label that Aeneas cannot translate. Opaque by scope, each
+model is its Rust body over the merlin bindings above. `validate_and_append_point` returns the
+target's own `TranscriptError`, so each target fills it. -/
 
 /-- `Transcript::new(TRANSCRIPT_DOMAIN)`, then `append_message(b"dom-sep", label)`. -/
 def merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript

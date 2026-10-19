@@ -7,6 +7,9 @@
 # macOS
 .DS_Store
 
+# Claude Code's per-user settings (.claude -> .agent)
+/.agent/settings.local.json
+
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
@@ -22,14 +25,6 @@ __pycache__/
 /libs/*/Model/*/Funs.lean
 /libs/*/Model/*/TypesExternal_Template.lean
 /libs/*/Model/*/FunsExternal_Template.lean
-
-# Example only: this scope's generated half is committed, so CI can diff a fresh extraction
-# against it. Safe here alone: its one target is `clean` and has a committed
-# TypesExternal.lean. Re-run --scope Example after a pin bump; the diff is the review.
-!/libs/Example/Model/*/Types.lean
-!/libs/Example/Model/*/Funs.lean
-!/libs/Example/Model/*/TypesExternal_Template.lean
-!/libs/Example/Model/*/FunsExternal_Template.lean
 
 # Extraction work dirs: llbcs, logs, this run's GAPS.md.
 # docs/gaps/<Scope>.md is committed: it is the M0 artifact frozen with Solana.

@@ -18,7 +18,10 @@ opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar",
           "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point",
           "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point",
-          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar"]
+          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar",
+          # merlin calls with a literal label: patches/pre/zk-elgamal-proof/transcript-dom-sep.patch
+          "crate::transcript::append_dom_sep", "crate::transcript::append_u64_n",
+          "crate::transcript::append_u64_handles"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
            # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it

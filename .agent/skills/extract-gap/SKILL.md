@@ -36,7 +36,7 @@ Side skills (read and follow the one you take):
 5. Follow [extract-pre](../extract-pre/SKILL.md). Prefer a pre-extraction patch.
 6. If extract-pre stops as too-strong, follow [extract-post](../extract-post/SKILL.md).
 7. Write the patch (heading, then the diff), run the no-toolchain checks ([commands.md](commands.md)), re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
-8. Read `<OUT>/<Scope>/GAPS.md` - an `--only` run does not publish. Pre: the function is gone from section 3. Post: it reads `patched by <your file>`, not `dropped`, and section 7 does not list your patch as **not applied**.
+8. Read `<OUT>/<Scope>/GAPS.md` - an `--only` run does not publish. Check the target: verdict no worse, `sorry` count down or the function's axiom gone from section 3, and your patch listed in section 5 (post: not as **not applied**). Step 9 confirms it is this function.
 9. Typecheck ([extract-post/commands.md](../extract-post/commands.md)). Required after either side. The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy ([commands.md](commands.md)). A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Classes
@@ -79,8 +79,7 @@ preferred side, so there is nothing to justify, `patches/pre/` already says the
 side, and the Lean-side fields describe an extraction it has not been through.
 
 Both `Gap:` and `Ops:` are read by the pipeline, not just by reviewers:
-`extract.py` requires a `Gap:` line on every patch, `gap_report` matches a post
-`Gap:` against the Aeneas log to drop the function from the no-model list, and
+`extract.py` requires a `Gap:` line on every patch and `gap_report` prints it, and
 `check_post_patches.py` matches `Ops:` against the Lean literals a `replay` adds
 ([extract-post](../extract-post/SKILL.md#evidence-typechecking-is-not-an-equivalence-proof)).
 
