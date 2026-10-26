@@ -7,10 +7,11 @@ extracted code is proven. In the Aeneas model of that source:
 
   * `PedersenCommitment := RistrettoPoint` (here `ZkSdk.Curve.Point`);
   * `PedersenOpening := Scalar` (here `ZkSdk.Curve.Scalar`);
-  * `Pedersen::with` translates to `multiscalar_mul [x, r] [G, *H]`. The refinement
-    `with x r = commit x r` is `Bridge/Pedersen.lean`'s `with_eq_commit` (and `with_add` for
-    `Add`), over the curve bindings: `G` and `*H` in `Model/CommonFunsExternal.lean`,
-    `multiscalar_mul` in `Model/Pedersen/FunsExternal.lean`.
+  * `Pedersen::with` is `multiscalar_mul [x, r] [G, *H]`, with `G` and `*H` bound in
+    `Model/CommonFunsExternal.lean` and `multiscalar_mul` in `Model/Pedersen/FunsExternal.lean`.
+
+`Bridge/Pedersen.lean` proves the refinements to this spec: `Pedersen::with` and
+`Pedersen::new` are `commit`, and the commitment operations are the point operations.
 
 A1.1's algebraic content - the additive, subtractive and scalar homomorphisms - is proven
 here, no `sorry`.
