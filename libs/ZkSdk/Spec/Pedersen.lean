@@ -36,15 +36,6 @@ theorem commit_add (x₁ r₁ x₂ r₂ : Scalar) :
   simp only [commit, add_smul]
   abel
 
-/-- `commit_add` in predicate form: summing two commitments commits to the summed value
-    and opening. -/
-theorem IsCommitment.add {c₁ c₂ : Point} {x₁ r₁ x₂ r₂ : Scalar}
-    (h₁ : IsCommitment c₁ x₁ r₁) (h₂ : IsCommitment c₂ x₂ r₂) :
-    IsCommitment (c₁ + c₂) (x₁ + x₂) (r₁ + r₂) := by
-  simp only [IsCommitment] at *
-  subst h₁ h₂
-  exact commit_add x₁ r₁ x₂ r₂
-
 /-- A1.2, Pedersen binding reduces to discrete log between `G` and `H`.
     Two distinct openings of one commitment give `log_G H` explicitly. -/
 theorem pedersen_binding_reduction {c : Point} {x r x' r' : Scalar}
