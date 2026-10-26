@@ -67,6 +67,19 @@ theorem pedersen_binding_reduction {c : Point} {x r x' r' : Scalar}
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
+info: 'ZkSdk.Pedersen.commit_add' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Pedersen.commit_add
+
+/--
 info: 'ZkSdk.Pedersen.pedersen_binding_reduction' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
