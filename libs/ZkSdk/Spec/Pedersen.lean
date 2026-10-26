@@ -3,7 +3,7 @@
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/pedersen.rs`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
-extracted code will be proven. In the Aeneas model of that source:
+extracted code is proven. In the Aeneas model of that source:
 
   * `PedersenCommitment := RistrettoPoint` (here `ZkSdk.Curve.Point`);
   * `PedersenOpening := Scalar` (here `ZkSdk.Curve.Scalar`);
@@ -12,7 +12,8 @@ extracted code will be proven. In the Aeneas model of that source:
     `Add`), over the curve bindings: `G` and `*H` in `Model/CommonFunsExternal.lean`,
     `multiscalar_mul` in `Model/Pedersen/FunsExternal.lean`.
 
-The algebraic content - the additive homomorphism, half of A1.1 - is proven here, no `sorry`.
+A1.1's algebraic content - the additive, subtractive and scalar homomorphisms - is proven
+here, no `sorry`.
 A1.2, binding, is proven as a reduction: two openings of one commitment to distinct values
 give `log_G H`.
 -/
