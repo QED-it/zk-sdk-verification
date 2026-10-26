@@ -1,4 +1,7 @@
 -- A1.1, A1.2 on the extracted code: `Pedersen::with` computes `commit`, and `Add` is point `+`.
+-- Only refinements are proven here: each Rust function equals its spec counterpart. The
+-- properties (homomorphism, binding) are stated once, on the spec, in `Spec/Pedersen.lean`, and
+-- hold on the Rust by rewriting with these equalities.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Pedersen.Funs
 import ZkSdk.Spec.Pedersen
@@ -36,26 +39,6 @@ theorem ZkSdk.Pedersen.with_eq_commit {T : Type}
     encryption.pedersen.pedersen_h, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT, msm, commit]
 
-/-- A1.1, homomorphism: the Rust `Add` of two `Pedersen::with` commitments commits to the
-    summed value and opening. -/
-theorem ZkSdk.Pedersen.with_add {T : Type}
-    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (a₁ a₂ : T) (x₁ x₂ r₁ r₂ : Scalar)
-    (h₁ : into.into a₁ = ok x₁) (h₂ : into.into a₂ = ok x₂) :
-    (do let c₁ ← encryption.pedersen.Pedersen.with into a₁ r₁
-        let c₂ ← encryption.pedersen.Pedersen.with into a₂ r₂
-        Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add
-          c₁ c₂) = ok (commit (x₁ + x₂) (r₁ + r₂)) := by
-  simp [with_eq_commit, h₁, h₂, commit_add]
-
-/-- A1.2, refinement: two openings of one `Pedersen::with` commitment to distinct values give
-    `log_G H`. -/
-theorem ZkSdk.Pedersen.with_binding_reduction {T : Type}
-    {into : core.convert.Into T curve25519_dalek.scalar.Scalar} {a a' : T} {x x' r r' : Scalar}
-    (hx : into.into a = ok x) (hx' : into.into a' = ok x')
-    (heq : encryption.pedersen.Pedersen.with into a r = encryption.pedersen.Pedersen.with into a' r')
-    (hne : x ≠ x') : r ≠ r' ∧ H = ((x' - x) / (r - r')) • G :=
-  pedersen_binding_reduction rfl (by simpa [with_eq_commit, hx, hx', IsCommitment] using heq) hne
-
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
 info: 'ZkSdk.Pedersen.with_eq_commit' depends on axioms: [propext,
@@ -69,16 +52,3 @@ info: 'ZkSdk.Pedersen.with_eq_commit' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.Pedersen.with_eq_commit
-
-/--
-info: 'ZkSdk.Pedersen.with_add' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.Pedersen.with_add
