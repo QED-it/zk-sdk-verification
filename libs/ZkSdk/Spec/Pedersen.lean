@@ -13,7 +13,8 @@ extracted code will be proven. In the Aeneas model of that source:
     `multiscalar_mul` in `Model/Pedersen/FunsExternal.lean`.
 
 The algebraic content - the additive homomorphism, half of A1.1 - is proven here, no `sorry`.
-A1.2, binding, is proven as a reduction: two openings of one commitment give `log_G H`.
+A1.2, binding, is proven as a reduction: two openings of one commitment to distinct values
+give `log_G H`.
 -/
 import ZkSdk.Interface.Curve
 import Mathlib.Tactic.Abel
@@ -37,23 +38,22 @@ theorem commit_add (x₁ r₁ x₂ r₂ : Scalar) :
   abel
 
 /-- A1.2, Pedersen binding reduces to discrete log between `G` and `H`.
-    Two distinct openings of one commitment give `log_G H` explicitly. -/
+    Two openings of one commitment to distinct values give `log_G H` explicitly. -/
 theorem pedersen_binding_reduction {c : Point} {x r x' r' : Scalar}
-    (h : IsCommitment c x r) (h' : IsCommitment c x' r') (hne : (x, r) ≠ (x', r')) :
+    (h : IsCommitment c x r) (h' : IsCommitment c x' r') (hne : x ≠ x') :
     r ≠ r' ∧ H = ((x' - x) / (r - r')) • G := by
   -- `h` and `h'` open the same `c`: `x • G + r • H = x' • G + r' • H`.
   have hc : x • G + r • H = x' • G + r' • H := by
     simp only [IsCommitment, commit] at h h'
     rw [← h, ← h']
   -- Part 1, `r ≠ r'`: if `r = r'`, subtracting `r • H` from both sides of `hc` gives
-  -- `x • G = x' • G`, so `x = x'` by `smulG_injective`: equal openings, contradicting `hne`.
+  -- `x • G = x' • G`, so `x = x'` by `smulG_injective`, contradicting `hne`.
   have hr : r ≠ r' := by
     intro hrr
     have hG : x • G = x' • G := by
       rw [hrr] at hc
       exact add_right_cancel hc
-    have hxx : x = x' := smulG_injective hG
-    exact hne (by rw [hxx, hrr])
+    exact hne (smulG_injective hG)
   -- Part 2, `H = ((x' - x) / (r - r')) • G`: rearranging `hc` gives
   -- `(r - r') • H = (x' - x) • G`; apply `(r - r')⁻¹ •` to both sides, as `r - r' ≠ 0`
   -- by part 1.

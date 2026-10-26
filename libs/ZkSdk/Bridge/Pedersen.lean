@@ -47,12 +47,13 @@ theorem ZkSdk.Pedersen.with_add {T : Type}
           c₁ c₂) = ok (commit (x₁ + x₂) (r₁ + r₂)) := by
   simp [with_eq_commit, h₁, h₂, commit_add]
 
-/-- A1.2, refinement: distinct openings of one `Pedersen::with` commitment give `log_G H`. -/
+/-- A1.2, refinement: two openings of one `Pedersen::with` commitment to distinct values give
+    `log_G H`. -/
 theorem ZkSdk.Pedersen.with_binding_reduction {T : Type}
     {into : core.convert.Into T curve25519_dalek.scalar.Scalar} {a a' : T} {x x' r r' : Scalar}
     (hx : into.into a = ok x) (hx' : into.into a' = ok x')
     (heq : encryption.pedersen.Pedersen.with into a r = encryption.pedersen.Pedersen.with into a' r')
-    (hne : (x, r) ≠ (x', r')) : r ≠ r' ∧ H = ((x' - x) / (r - r')) • G :=
+    (hne : x ≠ x') : r ≠ r' ∧ H = ((x' - x) / (r - r')) • G :=
   pedersen_binding_reduction rfl (by simpa [with_eq_commit, hx, hx', IsCommitment] using heq) hne
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
