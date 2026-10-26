@@ -21,13 +21,6 @@ namespace ZkSdk.Bridge
     collect, SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter,
     Shared0T.Insts.CoreBorrowBorrow.borrow]
 
-/-- The commitment `Add` is the interface's point `+`. -/
-@[simp] theorem commitment_add (a b : Point) :
-    Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add
-      a b = ok (a + b) := by
-  simp [Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add,
-    Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add]
-
 end ZkSdk.Bridge
 
 /-- A1.1, refinement: `Pedersen::with` commits to `x` with opening `r`, `x·G + r·H`. -/
@@ -38,6 +31,15 @@ theorem ZkSdk.Pedersen.with_eq_commit {T : Type}
   simp [encryption.pedersen.Pedersen.with, hx, encryption.pedersen.PedersenOpening.get_scalar,
     encryption.pedersen.pedersen_h, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT, msm, commit]
+
+/-- A1.1, refinement: the commitment `Add` is the spec's commitment `+`.
+    In the spec, a `PedersenCommitment` is a `Point`, whose `+` is the group law of
+    `Interface/Curve.lean`. -/
+@[simp] theorem ZkSdk.Pedersen.commitment_add (a b : Point) :
+    Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add
+      a b = ok (a + b) := by
+  simp [Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add,
+    Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -52,3 +54,12 @@ info: 'ZkSdk.Pedersen.with_eq_commit' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.Pedersen.with_eq_commit
+
+/--
+info: 'ZkSdk.Pedersen.commitment_add' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ instAddCommGroupPoint]
+-/
+#guard_msgs (whitespace := lax) in #print axioms ZkSdk.Pedersen.commitment_add
