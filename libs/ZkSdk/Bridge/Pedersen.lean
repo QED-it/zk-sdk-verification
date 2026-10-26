@@ -33,6 +33,16 @@ theorem ZkSdk.Pedersen.with_eq_commit {T : Type}
     encryption.pedersen.pedersen_h, encryption.pedersen.G,
     curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT, msm, commit]
 
+/-- A1.1, refinement: `Pedersen::new` commits to `x` with the opening `r` drawn by
+    `PedersenOpening::new_rand`, and returns both. -/
+theorem ZkSdk.Pedersen.new_eq_commit {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x : Scalar)
+    (hx : into.into amount = ok x) :
+    encryption.pedersen.Pedersen.new into amount =
+      (do let r ← encryption.pedersen.PedersenOpening.new_rand
+          ok (commit x r, r)) := by
+  simp [encryption.pedersen.Pedersen.new, with_eq_commit into amount x _ hx]
+
 /-! ### Commitment operations
 
 Each Rust commitment operation equals its spec operation. A `PedersenCommitment` is a `Point`,
@@ -98,6 +108,19 @@ info: 'ZkSdk.Pedersen.with_eq_commit' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.Pedersen.with_eq_commit
+
+/--
+info: 'ZkSdk.Pedersen.new_eq_commit' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Pedersen.new_eq_commit
 
 /--
 info: 'ZkSdk.Pedersen.commitment_add' depends on axioms: [propext,
