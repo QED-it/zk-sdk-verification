@@ -37,6 +37,18 @@ theorem commit_add (x₁ r₁ x₂ r₂ : Scalar) :
   simp only [commit, add_smul]
   abel
 
+/-- A1.1, subtractive homomorphism: the commitment to a difference, under the subtracted
+    openings, is the difference of the commitments. -/
+theorem commit_sub (x₁ r₁ x₂ r₂ : Scalar) :
+    commit x₁ r₁ - commit x₂ r₂ = commit (x₁ - x₂) (r₁ - r₂) := by
+  simp only [commit, sub_smul]
+  abel
+
+/-- A1.1, scalar homomorphism: `k` times a commitment is the commitment to `k·x` under the
+    opening `k·r`. -/
+theorem commit_smul (k x r : Scalar) : k • commit x r = commit (k * x) (k * r) := by
+  simp only [commit, smul_add, smul_smul]
+
 /-- A1.2, Pedersen binding reduces to discrete log between `G` and `H`.
     Two openings of one commitment to distinct values give `log_G H` explicitly. -/
 theorem pedersen_binding_reduction {c : Point} {x r x' r' : Scalar}
@@ -78,6 +90,32 @@ info: 'ZkSdk.Pedersen.commit_add' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.Pedersen.commit_add
+
+/--
+info: 'ZkSdk.Pedersen.commit_sub' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Pedersen.commit_sub
+
+/--
+info: 'ZkSdk.Pedersen.commit_smul' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Pedersen.commit_smul
 
 /--
 info: 'ZkSdk.Pedersen.pedersen_binding_reduction' depends on axioms: [propext,
