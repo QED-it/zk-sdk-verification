@@ -25,6 +25,11 @@ namespace ZkSdk.Bridge
 
 end ZkSdk.Bridge
 
+/-! ### Commitment constructors
+
+`Pedersen::with` and `Pedersen::new` equal the spec's `commit`. `with` takes the opening as
+input; `new` draws it with `PedersenOpening::new_rand`, opaque in the model. -/
+
 /-- A1.1, refinement: `Pedersen::with` commits to `x` with opening `r`, `x·G + r·H`. -/
 theorem ZkSdk.Pedersen.with_eq_commit {T : Type}
     (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (amount : T) (x r : Scalar)
