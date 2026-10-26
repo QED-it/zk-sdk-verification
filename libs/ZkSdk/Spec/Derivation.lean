@@ -53,11 +53,10 @@ def hmacBlockLen : Nat := 128
     zero-padded to `hmacBlockLen` bytes. -/
 def hmacKey (k : Bytes) : Bytes := k.rightpad hmacBlockLen 0
 
-/-- A1.5, separated versions. HKDF-Extract computes `PRKᵢ = HMAC(saltOf vᵢ, ikm)`, and HMAC
-    only sees the padded key `hmacKey (saltOf vᵢ)`. `v₁` and `v₂` are separated when both salts
-    are at most `hmacBlockLen` bytes, so that `hmacKey` is HMAC's key, and these padded keys
-    differ. That distinct keys give unrelated `PRKᵢ` is HMAC's pseudorandomness, a scope
-    assumption. -/
+/-- A1.5, separated versions: both salts fit in one HMAC block (`hmacBlockLen` bytes), and
+    their padded keys `hmacKey (saltOf vᵢ)` differ. HKDF-Extract computes
+    `HMAC(saltOf vᵢ, ikm)`, and HMAC keys on `hmacKey (saltOf vᵢ)`, so distinct padded keys
+    give unrelated PRKs, by HMAC's pseudorandomness (a scope assumption). -/
 abbrev VersionsSeparated (v₁ v₂ : Bytes) : Prop :=
   (saltOf v₁).length ≤ hmacBlockLen ∧ (saltOf v₂).length ≤ hmacBlockLen ∧
     hmacKey (saltOf v₁) ≠ hmacKey (saltOf v₂)
@@ -78,10 +77,10 @@ theorem not_versionsSeparated_v1_v1_zero : ¬VersionsSeparated b!"v1" (b!"v1" ++
     matters here: the AES key is 16 bytes and the ElGamal secret 64. -/
 def expandMsg (info : Bytes) : Bytes := info ++ [1]
 
-/-- A1.5, separated usages. HKDF-Expand computes `Tᵢ(1) = HMAC(PRK, expandMsg infoᵢ)`, under
-    the same `PRK`. `info₁` and `info₂` are separated when these messages differ; HMAC does not
-    pad its message. That distinct messages give unrelated `Tᵢ(1)` is HMAC's pseudorandomness,
-    a scope assumption. -/
+/-- A1.5, separated usages: the messages `expandMsg infoᵢ` differ. HKDF-Expand computes
+    `Tᵢ(1) = HMAC(PRK, expandMsg infoᵢ)` under the same `PRK`, where HMAC does not pad the
+    message. So distinct messages give unrelated `Tᵢ(1)`, by HMAC's pseudorandomness (a scope
+    assumption). -/
 abbrev UsagesSeparated (info₁ info₂ : Bytes) : Prop := expandMsg info₁ ≠ expandMsg info₂
 
 /-- A1.5, usage separation: the AES key and the ElGamal secret have separated `info`s. -/
