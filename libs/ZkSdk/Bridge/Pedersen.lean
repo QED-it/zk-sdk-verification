@@ -1,5 +1,6 @@
--- A1.1, A1.2 on the extracted code: `Pedersen::with` computes `commit`, and the commitment
--- `Add`, `Sub` and `Mul` are point `+`, `-` and `•`.
+-- A1.1, A1.2 on the extracted code: `Pedersen::with` computes `commit`, `Pedersen::new` is
+-- `commit` under a fresh opening, and the commitment `Add`, `Sub` and `Mul` are point `+`, `-`
+-- and `•`.
 -- Only refinements are proven here: each Rust function equals its spec counterpart. The
 -- properties (homomorphism, binding) are stated once, on the spec, in `Spec/Pedersen.lean`, and
 -- hold on the Rust by rewriting with these equalities.
