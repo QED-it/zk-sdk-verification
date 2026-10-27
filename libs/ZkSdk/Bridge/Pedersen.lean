@@ -70,7 +70,7 @@ so it suffices that the Rust point and scalar operations are the group and modul
     Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub]
 
 /-- A1.1, refinement: the commitment `Mul` by a scalar `k` (`c * k`) is `k • c`. -/
-@[simp] theorem ZkSdk.Pedersen.commitment_smul (c : Point) (k : Scalar) :
+@[simp] theorem ZkSdk.Pedersen.commitment_mul_scalar (c : Point) (k : Scalar) :
     Shared0PedersenCommitment.Insts.CoreOpsArithMulSharedBScalarPedersenCommitment.mul c k =
       ok (k • c) := by
   simp [Shared0PedersenCommitment.Insts.CoreOpsArithMulSharedBScalarPedersenCommitment.mul,
@@ -147,7 +147,7 @@ info: 'ZkSdk.Pedersen.commitment_sub' depends on axioms: [propext,
 #guard_msgs (whitespace := lax) in #print axioms ZkSdk.Pedersen.commitment_sub
 
 /--
-info: 'ZkSdk.Pedersen.commitment_smul' depends on axioms: [propext,
+info: 'ZkSdk.Pedersen.commitment_mul_scalar' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Point,
@@ -155,7 +155,7 @@ info: 'ZkSdk.Pedersen.commitment_smul' depends on axioms: [propext,
  instAddCommGroupPoint,
  instModulePoint]
 -/
-#guard_msgs in #print axioms ZkSdk.Pedersen.commitment_smul
+#guard_msgs in #print axioms ZkSdk.Pedersen.commitment_mul_scalar
 
 /--
 info: 'ZkSdk.Pedersen.scalar_mul_commitment' depends on axioms: [propext,
