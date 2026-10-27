@@ -39,7 +39,7 @@ Correctness of the primitives everything else rests on.
 | A1.3 | ElGamal keypair well-formedness (zero scalar rejected) |
 | A1.4 | ElGamal round-trip and the ciphertext homomorphism used downstream |
 | A1.5 | Key derivation ~~is deterministic~~ **is well-formed** and **usage- and** version-domain-separated |
-| A1.6 | ~~Transcript challenges are injective on the absorbed message sequence~~ **Encoding transcript states as STROBE operation sequences is injective** |
+| A1.6 | ~~Transcript challenges are injective on the absorbed message sequence~~ **The encoding of transcript states into the transcript hash input is injective** |
 | A1.7 | The identity point is rejected before absorption |
 | A1.8 | Challenge reduction is ~~unbiased~~ **near-uniform** (64-byte wide reduction) |
 
