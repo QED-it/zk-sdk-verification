@@ -41,7 +41,7 @@ Correctness of the primitives everything else rests on.
 | A1.5 | Key derivation ~~is deterministic~~ **is well-formed** and **usage- and** version-domain-separated |
 | A1.6 | ~~Transcript challenges are injective on the absorbed message sequence~~ **The encoding of transcript states into the transcript hash input is injective** |
 | A1.7 | The identity point is rejected before absorption |
-| A1.8 | Challenge reduction is ~~unbiased~~ **near-uniform** (64-byte wide reduction) |
+| A1.8 | Challenge reduction is ~~unbiased~~ **near-uniform** (64-byte wide reduction, **statistical distance at most `2^-260`**) |
 
 **Acceptance:** all eight statements closed and axiom-audited, and the executable spec passes the zk-sdk test vectors, including negative cases for identity rejection.
 
