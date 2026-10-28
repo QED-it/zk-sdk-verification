@@ -27,6 +27,8 @@ def elgamalInfo : Bytes := b!"elgamal"
 /-- The AES key length: 16 bytes (AES-128). -/
 def aeKeyLen : Nat := 16
 
+/-! ### A1.5, key derivation -/
+
 /-- Accepted input key material: at least 32 bytes, a secret key's length, and at most 65535. -/
 abbrev IsIkm (ikm : Bytes) : Prop := 32 ≤ ikm.length ∧ ikm.length ≤ 65535
 
@@ -45,12 +47,13 @@ def deriveKeys (ikm : Bytes) : Option (Curve.Scalar × {b : Bytes // b.length = 
 
 /-! ### A1.5, version separation -/
 
-/-- HMAC-SHA512's block length: 128 bytes. To compute `HMAC(key, msg)`, a `key` shorter than
-    128 bytes is zero-padded to 128 bytes. -/
+/-- HMAC-SHA512's block length: 128 bytes.
+    To compute `HMAC(key, msg)`, a `key` shorter than 128 bytes is zero-padded to 128 bytes. -/
 def hmacBlockLen : Nat := 128
 
-/-- The key HMAC uses for `HMAC(k, msg)`, a `k` shorter than `hmacBlockLen` bytes: `k`
-    zero-padded to `hmacBlockLen` bytes. -/
+/-- The key HMAC uses for `HMAC(k, msg)`.
+    For a `k` of at most `hmacBlockLen` bytes: `k` zero-padded to `hmacBlockLen` bytes.
+    A longer `k` is hashed first; not modeled. -/
 def hmacKey (k : Bytes) : Bytes := k.rightpad hmacBlockLen 0
 
 /-- A1.5, separated versions: both salts fit in one HMAC block (`hmacBlockLen` bytes), and
