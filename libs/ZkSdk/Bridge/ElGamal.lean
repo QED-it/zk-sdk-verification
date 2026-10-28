@@ -334,7 +334,7 @@ theorem ZkSdk.ElGamal.ciphertext_decrypt_u32_eq_decrypt (s : Scalar)
     Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub]
 
 /-- A1.4, refinement: the ciphertext `Mul` by a scalar `k` (`c * k`) is the spec's `k • c`. -/
-@[simp] theorem ZkSdk.ElGamal.ciphertext_smul (c : encryption.elgamal.ElGamalCiphertext)
+@[simp] theorem ZkSdk.ElGamal.ciphertext_mul_scalar (c : encryption.elgamal.ElGamalCiphertext)
     (k : Scalar) :
     Shared0ElGamalCiphertext.Insts.CoreOpsArithMulSharedBScalarElGamalCiphertext.mul c k =
       ok (k • c.toSpec).toRust := by
@@ -641,7 +641,7 @@ info: 'ZkSdk.ElGamal.ciphertext_sub' depends on axioms: [propext,
 #guard_msgs (whitespace := lax) in #print axioms ZkSdk.ElGamal.ciphertext_sub
 
 /--
-info: 'ZkSdk.ElGamal.ciphertext_smul' depends on axioms: [propext,
+info: 'ZkSdk.ElGamal.ciphertext_mul_scalar' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Point,
@@ -649,7 +649,7 @@ info: 'ZkSdk.ElGamal.ciphertext_smul' depends on axioms: [propext,
  instAddCommGroupPoint,
  instModulePoint]
 -/
-#guard_msgs in #print axioms ZkSdk.ElGamal.ciphertext_smul
+#guard_msgs in #print axioms ZkSdk.ElGamal.ciphertext_mul_scalar
 
 /--
 info: 'ZkSdk.ElGamal.scalar_mul_ciphertext' depends on axioms: [propext,
