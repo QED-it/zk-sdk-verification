@@ -70,6 +70,28 @@ theorem pedersen_with_eq_commit {T : Type}
     collect, SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter,
     Shared0T.Insts.CoreBorrowBorrow.borrow]
 
+/-! ### Byte slicing
+
+`ElGamalKeypair::try_from` splits its input as `bytes[..32]` and `bytes[32..]`. The model
+indexes with `RangeTo` and `RangeFrom`; in range, that is `take` and `drop`. -/
+
+/-- `s[..n]`; Aeneas's `Slice.drop` is `s[n..]`. -/
+def _root_.Aeneas.Std.Slice.take {α : Type} (s : Slice α) (n : Usize) : Slice α :=
+  .from (s.val.take n.val) (by scalar_tac)
+
+/-- In range, `s[..n]` is `s.take n` (out of range, the Rust panics). -/
+@[simp] theorem index_range_to {α : Type} (s : Slice α) (n : Usize) (h : n.val ≤ s.length) :
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice α) s
+      { «end» := n } = ok (s.take n) := by
+  simp [core.slice.index.Slice.index, core.slice.index.SliceIndexRangeToUsizeSlice.index, h,
+    Slice.take]
+
+/-- In range, `s[n..]` is `s.drop n` (out of range, the Rust panics). -/
+@[simp] theorem index_range_from {α : Type} (s : Slice α) (n : Usize) (h : n.val ≤ s.length) :
+    core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice α) s
+      { start := n } = ok (s.drop n) := by
+  simp [core.slice.index.Slice.index, core.slice.index.SliceIndexRangeFromUsizeSlice.index, h]
+
 end ZkSdk.Bridge
 
 /-! ### Key generation (A1.3)
@@ -124,40 +146,31 @@ theorem ZkSdk.ElGamal.keypair_new_rand_eq_keypair :
           Result.ofOption ((keypair s).map Keypair.toRust) .assertionFailure) := by
   simp [encryption.elgamal.ElGamalKeypair.new_rand, keygen_eq_keypair]
 
-/-- A1.3, refinement: `ElGamalKeypair::try_from` is `keypair` of the decoded secret.
-    Assume the input has 64 bytes.
-    Assume its first half `pb` decodes to a public key `P`.
-    Assume its second half `sb` decodes to a secret `s`.
-    Then `try_from` panics if `s = 0`.
-    It returns `Ok (keypair s)` if `keypair s` has public key `P`.
-    It returns `Err KeypairDeserialization` otherwise. -/
-theorem ZkSdk.ElGamal.keypair_try_from_eq_keypair (bytes pb sb : Slice Std.U8) (P : Point)
-    (s : Scalar) (hlen : bytes.len = 64#usize)
-    -- Slicing `bytes[..32]` does not fail, and gives `pb`.
-    (hpb : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)
-      bytes { «end» := 32#usize } = ok pb)
-    -- Slicing `bytes[32..]` does not fail, and gives `sb`.
-    (hsb : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)
-      bytes { start := 32#usize } = ok sb)
-    -- Decoding `pb` does not fail, and gives the public key `P`.
+/-- A1.3, refinement: on 64 bytes whose halves decode to a public key `P` and a secret `s`,
+    `ElGamalKeypair::try_from` is `keypair s` checked against `P`: it panics on `s = 0`, returns
+    `Ok (keypair s)` when its public key is `P`, and `Err KeypairDeserialization` otherwise. -/
+theorem ZkSdk.ElGamal.keypair_try_from_eq_keypair (bytes : Slice Std.U8) (P : Point) (s : Scalar)
+    (hlen : bytes.len = 64#usize)
+    -- Decoding `bytes[..32]` does not fail, and gives the public key `P`.
     (hP :
       encryption.elgamal.ElGamalPubkey.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
-        pb = ok (.Ok P))
-    -- Decoding `sb` does not fail, and gives the secret `s`.
+        (bytes.take 32#usize) = ok (.Ok P))
+    -- Decoding `bytes[32..]` does not fail, and gives the secret `s`.
     (hs :
       encryption.elgamal.ElGamalSecretKey.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
-        sb = ok (.Ok s)) :
+        (bytes.drop 32#usize) = ok (.Ok s)) :
     encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
         bytes =
       match keypair s with
       | none => fail .assertionFailure
       | some kp => ok (if kp.publicKey = P then .Ok kp.toRust
           else .Err errors.ElGamalError.KeypairDeserialization) := by
+  have h32 : (32#usize).val ≤ bytes.length := by scalar_tac
   simp only [encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from,
     solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN,
     solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN, bind_tc_ok, hlen, bne_self_eq_false,
-    Bool.false_eq_true, if_false, hpb, hsb, hP, hs, core.result.Result.Insts.CoreOpsTry.branch,
-    pubkey_new_eq_keypair]
+    Bool.false_eq_true, if_false, index_range_to bytes _ h32, index_range_from bytes _ h32, hP, hs,
+    core.result.Result.Insts.CoreOpsTry.branch, pubkey_new_eq_keypair]
   by_cases h0 : s = 0
   · simp [keypair, h0, Result.ofOption]
   -- `ElGamalPubkey::new s` is `s⁻¹ • H`, compared with the decoded `P`.
