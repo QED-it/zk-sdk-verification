@@ -36,6 +36,8 @@ open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve ZkSdk.Bridge
 
 namespace ZkSdk.Bridge
 
+/-! ### Conversions between Rust and spec values -/
+
 /-- A Rust `ElGamalCiphertext` as a spec `Ciphertext`: the pair (commitment, handle). -/
 @[simp] def _root_.solana_zk_sdk.encryption.elgamal.ElGamalCiphertext.toSpec
     (c : encryption.elgamal.ElGamalCiphertext) : ZkSdk.ElGamal.Ciphertext :=
@@ -50,6 +52,8 @@ namespace ZkSdk.Bridge
 @[simp] def _root_.ZkSdk.ElGamal.Keypair.toRust (kp : ZkSdk.ElGamal.Keypair) :
     encryption.elgamal.ElGamalKeypair :=
   { «public» := kp.publicKey, secret := kp.privateKey }
+
+/-! ### Pedersen commitments in this target -/
 
 /-- This target's copy of `Pedersen::with` commits to the amount `x`, converted to a scalar,
     with opening `r`, as `Bridge/Pedersen.lean`'s `with_eq_commit` (the two targets' models
@@ -68,9 +72,11 @@ theorem pedersen_with_eq_commit {T : Type}
 
 end ZkSdk.Bridge
 
--- A1.3 theorems (key generation), `pubkey_new_eq_keypair` first. Not in `elgamal.rs` order:
--- the other proofs build on `pubkey_new_eq_keypair`, and `ElGamalPubkey::new` comes late in
--- `elgamal.rs`, so each theorem follows the ones it uses.
+/-! ### Key generation (A1.3)
+
+`pubkey_new_eq_keypair` first. Not in `elgamal.rs` order: the other proofs build on
+`pubkey_new_eq_keypair`, and `ElGamalPubkey::new` comes late in `elgamal.rs`, so each theorem
+follows the ones it uses. -/
 
 /-- A1.3, refinement: `ElGamalPubkey::new` is the public half of `keypair`. -/
 theorem ZkSdk.ElGamal.pubkey_new_eq_keypair (s : Scalar) :
@@ -166,7 +172,9 @@ theorem ZkSdk.ElGamal.keypair_try_from_eq_keypair (bytes pb sb : Slice Std.U8) (
       encryption.elgamal.ElGamalPubkey.Insts.CoreCmpPartialEqElGamalPubkey.eq,
       curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCmpPartialEqRistrettoPoint.eq]
 
--- A1.4 theorems (encryption, decryption, ciphertext operations), in `elgamal.rs` order.
+/-! ### Encryption, decryption and ciphertext operations (A1.4)
+
+In `elgamal.rs` order. -/
 
 /-- A1.4, refinement: `ElGamal::encrypt` is `encrypt P x r`, `r` the opening drawn by
     `PedersenOpening::new_rand` and `x` the amount converted to a scalar. -/
