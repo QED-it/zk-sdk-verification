@@ -1,30 +1,80 @@
 /-
-`Interface/Kdf.lean` - the axiomatized HKDF-SHA512 key-derivation function (RFC 5869).
+`Interface/Kdf.lean` - HKDF-SHA512 interface, over an axiomatized SHA-512.
 
-The HKDF half of the transcript interface of `docs/zk-sdk-scope.md` - not a sponge and not
-sha3, but the same kind of trusted hash. What the sdk derives with
-it is `Spec/Derivation.lean` (A1.5).
+HKDF lives in the `hkdf` crate, HMAC in `hmac`, SHA-512 in `sha2`.
+We expose them here as a trusted interface; every theorem that rests
+on them does so through this file.
+SHA-512 is the one axiom; HMAC and HKDF are definitions on it.
+Their security is a scope assumption, not modeled.
 
-The in-scope sha3 uses at pin `baecd1c` are elsewhere, and neither is modeled here:
-
-* the Pedersen `H` generator (`Sha3_512` hash-to-point), which lives in
-  `Interface/Curve.lean`;
-* the Bulletproofs `GeneratorsChain` (`Shake256`, `range_proof/generators.rs`), reachable
-  from `RangeProof::verify` through `RangeProofGens::new`. The `RangeProof` extraction
-  currently axiomatizes it as raw `sha3`/`digest` externals (`sha3.Shake256Core`,
-  `sha3.Shake256ReaderCore`, the `digest` API). Which trusted interface that chain belongs
-  to is a Step-7 classification, deliberately not settled here.
-
-(`elgamal.rs` also carries a `#[deprecated]` `Sha3_512` KDF, on the owner-side provisioning
-path and unreachable from any `verify`.)
+Useful references:
+* SHA-512: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
+* HMAC: https://www.rfc-editor.org/rfc/rfc2104
+* HKDF: https://www.rfc-editor.org/rfc/rfc5869
 -/
 import ZkSdk.Bytes
+import Mathlib.Algebra.Order.Floor.Div
+
+/- Everything downstream of the `sha512` axiom is noncomputable. -/
+noncomputable section
 
 namespace ZkSdk.Kdf
 
-/-- HKDF-SHA512 as `Extract(salt, ikm)` then `Expand(info, len)`, collapsed into the one
-    deterministic function the sdk calls. Only determinism and the `len`-byte output are
-    modeled; pseudorandomness is a scope assumption, not a Lean axiom. -/
-axiom hkdf : (salt ikm info : Bytes) → (len : Nat) → {b : Bytes // b.length = len}
+/-! ### SHA-512 -/
+
+/-- SHA-512's block length: 128 bytes. -/
+def sha512BlockLen : Nat := 128
+
+/-- SHA-512's output length: 64 bytes. -/
+def sha512OutLen : Nat := 64
+
+/-- SHA-512: a `sha512OutLen`-byte digest. Only determinism and the output length are modeled;
+    pseudorandomness is a scope assumption, not a Lean axiom. -/
+axiom sha512 : Bytes → {b : Bytes // b.length = sha512OutLen}
+
+/-! ### HMAC-SHA512 (RFC 2104) -/
+
+/-- HMAC's inner pad byte, repeated over the key's `sha512BlockLen` bytes. -/
+def ipad : UInt8 := 0x36
+
+/-- HMAC's outer pad byte, repeated over the key's `sha512BlockLen` bytes. -/
+def opad : UInt8 := 0x5c
+
+/-- The key HMAC uses for `HMAC(k, msg)`: `k`, hashed first if longer than `sha512BlockLen`
+    bytes, then zero-padded to `sha512BlockLen` bytes. -/
+def hmacKey (k : Bytes) : Bytes :=
+  (if k.length ≤ sha512BlockLen then k else (sha512 k).1).rightpad sha512BlockLen 0
+
+/-- `HMAC(k, msg) = H((K ⊕ opad) ‖ H((K ⊕ ipad) ‖ msg))`, with `K = hmacKey k`. -/
+def hmac (k msg : Bytes) : {b : Bytes // b.length = sha512OutLen} :=
+  let key := hmacKey k
+  sha512 (key.map (· ^^^ opad) ++ (sha512 (key.map (· ^^^ ipad) ++ msg)).1)
+
+/-! ### HKDF-SHA512 (RFC 5869) -/
+
+/-- Extract: `PRK = HMAC(salt, ikm)`. -/
+def extract (salt ikm : Bytes) : {b : Bytes // b.length = sha512OutLen} := hmac salt ikm
+
+/-- Expand's block `T(i) = HMAC(PRK, T(i-1) ‖ info ‖ i)`, from `T(0) = []`, with `i` one
+    byte: `expand` calls it for `i ≤ 255` only. -/
+def expandBlock (prk info : Bytes) : Nat → Bytes
+  | 0 => []
+  | i + 1 => (hmac prk (expandBlock prk info i ++ info ++ [UInt8.ofNat (i + 1)])).1
+
+/-- Expand: `T(1) ‖ ... ‖ T(⌈len / sha512OutLen⌉)`, truncated to `len` bytes. `none` above
+    255 blocks, `len > 255 * sha512OutLen`, where RFC 5869 fails. -/
+def expand (prk info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len} :=
+  if len ≤ 255 * sha512OutLen then
+    some ⟨((List.range (len ⌈/⌉ sha512OutLen)).flatMap
+        (fun i => expandBlock prk info (i + 1))).take len, by
+      simp only [List.length_take, List.length_flatMap, expandBlock, (hmac _ _).2,
+        List.map_const', List.length_range, List.sum_replicate_nat,
+        Nat.ceilDiv_eq_add_pred_div, sha512OutLen]
+      omega⟩
+  else none
+
+/-- HKDF-SHA512: Extract, then Expand. `none` when Expand fails. -/
+def hkdf (salt ikm info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len} :=
+  expand (extract salt ikm).1 info len
 
 end ZkSdk.Kdf

@@ -107,7 +107,7 @@ info: 'ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys' depends
  ell_prime,
  instAddCommGroupPoint,
  instModulePoint,
- Kdf.hkdf]
+ Kdf.sha512]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys
@@ -122,7 +122,7 @@ info: 'ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm' dep
  ell_prime,
  instAddCommGroupPoint,
  instModulePoint,
- Kdf.hkdf]
+ Kdf.sha512]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm
