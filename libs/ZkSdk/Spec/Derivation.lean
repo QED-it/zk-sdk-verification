@@ -7,8 +7,7 @@ extracted code is proven. An account's two confidential keys, an ElGamal secret 
 are derived from input key material `ikm` by HKDF-SHA512 (`Interface/Kdf.lean`): one Extract
 under a salt naming the protocol and its version, then one Expand per key under its own `info`.
 The separations are stated on what HMAC sees: `Kdf.hmacKey` and `Kdf.expandBlockMsg`.
-`Bridge/Derivation.lean` refines `deriveKeys` to the extracted code. The sdk's bounds on `ikm`'s
-length are an implementation choice, not HKDF's: the bridge states them.
+`Bridge/Derivation.lean` refines `deriveKeys` to the extracted code.
 -/
 import ZkSdk.Interface.Kdf
 import ZkSdk.Interface.Curve
@@ -49,10 +48,10 @@ def deriveKeys (ikm : Bytes) : Curve.Scalar × {b : Bytes // b.length = aeKeyLen
 
 /-! ### A1.5, version separation -/
 
-/-- A1.5, separated versions: the HMAC keys `Kdf.hmacKey (saltOf vᵢ)` of the two salts
-    differ. HKDF-Extract computes `HMAC(saltOf vᵢ, ikm)`, which sees the salt only through
-    `Kdf.hmacKey`. So distinct HMAC keys give unrelated PRKs, by HMAC's pseudorandomness (a
-    scope assumption). -/
+/-- A1.5, separated versions: the HMAC keys `Kdf.hmacKey (saltOf vᵢ)` of the two salts differ.
+    `Kdf.hkdf` sees the salt only through them (`hkdf_eq_of_hmacKey_eq`).
+    Distinct HMAC keys give unrelated derived keys, by HMAC's pseudorandomness (a scope
+    assumption). -/
 abbrev VersionsSeparated (v₁ v₂ : Bytes) : Prop :=
   Kdf.hmacKey (saltOf v₁) ≠ Kdf.hmacKey (saltOf v₂)
 
@@ -77,9 +76,12 @@ theorem not_versionsSeparated_v1_v1_zero : ¬VersionsSeparated b!"v1" (b!"v1" ++
 
 /-! ### A1.5, usage separation -/
 
-/-- A1.5, separated usages: the messages HMAC hashes for Expand's first block `T(1)`,
-    `Kdf.expandBlockMsg [] infoᵢ 1`, differ. Both keys, of 16 and 64 bytes, are within `T(1)`
-    (`hkdf_eq_of_expandBlockMsg_eq`). -/
+/-- A1.5, separated usages: the HMAC messages of the two `info`s differ:
+    `Kdf.expandBlockMsg [] infoᵢ 1`.
+    For at most 64 bytes, `Kdf.hkdf` sees the `info` only through them
+    (`hkdf_eq_of_expandBlockMsg_eq`); both keys, of 16 and 64 bytes, qualify.
+    Distinct HMAC messages give unrelated derived keys, by HMAC's pseudorandomness (a scope
+    assumption). -/
 abbrev UsagesSeparated (info₁ info₂ : Bytes) : Prop :=
   Kdf.expandBlockMsg [] info₁ 1 ≠ Kdf.expandBlockMsg [] info₂ 1
 

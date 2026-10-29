@@ -1,8 +1,8 @@
 -- A1.5 on the extracted code:
 -- `derive_confidential_keys_from_ikm` computes `Spec/Derivation.lean`'s `deriveKeys`, within
 -- the sdk's bounds on `ikm`'s length, and builds the keypair as `Spec/ElGamal.lean`'s `keypair`.
--- `derive_confidential_keys_from_signature` derives from a signature's bytes, the default
--- signature rejected.
+-- `derive_confidential_keys_from_signature` is `derive_confidential_keys_from_ikm` on the
+-- signature's 64 bytes, the all-zero default signature rejected.
 -- `derive_confidential_keys`, which signs through a `Signer`, is not covered: the signature
 -- is external.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
@@ -88,8 +88,9 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys (ikm : 
     ElGamal.keypair]
   congr 1; funext k; split_ifs <;> simp
 
-/-- `derive_confidential_keys_from_signature` rejects the all-zero default signature, and
-    otherwise is `_from_ikm` on the signature's 64 bytes, so computes `deriveKeys` of them. -/
+/-- A1.5, refinement: `derive_confidential_keys_from_signature` is
+    `derive_confidential_keys_from_ikm` on the signature's 64 bytes.
+    It errs on the all-zero default signature. -/
 theorem ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm
     (sig : solana_signature.Signature) :
     encryption.derivation.derive_confidential_keys_from_signature sig =
