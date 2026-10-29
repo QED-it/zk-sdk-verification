@@ -6,7 +6,9 @@ The protocol-math spec, derived from the design rather than the Rust, against wh
 extracted code is proven. An account's two confidential keys, an ElGamal secret and an AES key,
 are derived from input key material `ikm` by HKDF-SHA512 (`Interface/Kdf.lean`): one Extract
 under a salt naming the protocol and its version, then one Expand per key under its own `info`.
-`Bridge/Derivation.lean` refines `deriveKeys` to the extracted code.
+The separations are stated on what HMAC sees: `Kdf.hmacKey` and `Kdf.expandBlockMsg`.
+`Bridge/Derivation.lean` refines `deriveKeys` to the extracted code. The sdk's bounds on `ikm`'s
+length are an implementation choice, not HKDF's: the bridge states them.
 -/
 import ZkSdk.Interface.Kdf
 import ZkSdk.Interface.Curve
