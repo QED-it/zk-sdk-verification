@@ -56,6 +56,15 @@ def deriveKeys (ikm : Bytes) : Curve.Scalar × {b : Bytes // b.length = aeKeyLen
 abbrev VersionsSeparated (v₁ v₂ : Bytes) : Prop :=
   Kdf.hmacKey (saltOf v₁) ≠ Kdf.hmacKey (saltOf v₂)
 
+/-- A1.5, version separation: `Kdf.hkdf` sees the salt only through `Kdf.hmacKey`.
+    Salts with the same HMAC key give the same output.
+    So `VersionsSeparated` is necessary for distinct keys.
+    It is sufficient by HMAC's pseudorandomness, a scope assumption. -/
+theorem hkdf_eq_of_hmacKey_eq {s₁ s₂ : Bytes} (h : Kdf.hmacKey s₁ = Kdf.hmacKey s₂)
+    (ikm info : Bytes) (len : Nat) :
+    Kdf.hkdf s₁ ikm info len = Kdf.hkdf s₂ ikm info len := by
+  simp [Kdf.hkdf, Kdf.extract, Kdf.hmac, h]
+
 /-- A1.5, version separation: versions `v1` and a next `v2` have separated salts. -/
 theorem versionsSeparated_v1_v2 : VersionsSeparated b!"v1" b!"v2" := by
   decide
@@ -80,6 +89,15 @@ theorem usagesSeparated_ae_elgamal : UsagesSeparated aeInfo elgamalInfo := by
   decide
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.Derivation.hkdf_eq_of_hmacKey_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Kdf.sha512]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Derivation.hkdf_eq_of_hmacKey_eq
+
 /-- info: 'ZkSdk.Derivation.versionsSeparated_v1_v2' depends on axioms: [Kdf.sha512] -/
 #guard_msgs in #print axioms ZkSdk.Derivation.versionsSeparated_v1_v2
 
