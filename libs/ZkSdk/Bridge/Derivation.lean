@@ -1,14 +1,20 @@
 -- A1.5 on the extracted code: `derive_confidential_keys_from_ikm` computes `Spec/Derivation.lean`'s
--- `deriveKeys`, so is a function of `ikm` alone (deterministic); `_from_signature` derives from a
--- signature's bytes, the default signature rejected. `derive_confidential_keys`, which signs
--- through a `Signer`, is not covered: the signature is external.
+-- `deriveKeys`; `_from_signature` derives from a signature's bytes, the default signature
+-- rejected. `derive_confidential_keys`, which signs through a `Signer`, is not covered: the
+-- signature is external.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Derivation.Funs
 import ZkSdk.Spec.Derivation
+import ZkSdk.Spec.ElGamal
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge ZkSdk.Derivation
 
 namespace ZkSdk.Bridge
+
+/-- A spec `Keypair` as a Rust `ElGamalKeypair`. -/
+@[simp] def _root_.ZkSdk.ElGamal.Keypair.toRust (kp : ZkSdk.ElGamal.Keypair) :
+    encryption.elgamal.ElGamalKeypair :=
+  { «public» := kp.publicKey, secret := kp.privateKey }
 
 /-- The extracted constants are the spec's byte strings. -/
 theorem derivation_constants :
@@ -21,40 +27,46 @@ theorem derivation_constants :
 
 end ZkSdk.Bridge
 
-/-- `derive_confidential_keys_from_ikm` computes `deriveKeys`. As Rust: an `ikm` that is not
-    accepted is an error, too short or too long; otherwise the AES key is built from the spec's
-    bytes and the keypair from the secret `s`, with public key `s⁻¹·H` (and a panic on `s = 0`,
-    the `assert!` of `ElGamalPubkey::new`).
-
-    A1.5, determinism: the keys are a function of `ikm` alone. A Lean function is pure even when
-    its Rust is not (an opaque external can hide an RNG), so determinism is that the right-hand
-    side reaches no randomness: only HKDF (`Kdf.hkdf`, deterministic), curve arithmetic, and
-    `AeKey::from`, opaque by scope but `Self(bytes)` in Rust. -/
+/-- A1.5, refinement: `derive_confidential_keys_from_ikm` is `deriveKeys`.
+    It errs if `ikm` has fewer than 32 or more than 65535 bytes.
+    Otherwise, it builds the AES key from the spec's bytes.
+    It builds the keypair as `ElGamal.keypair` of the spec's secret, and panics on a zero secret. -/
 theorem ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys (ikm : Slice Std.U8) :
     encryption.derivation.derive_confidential_keys_from_ikm ikm =
-      match deriveKeys (bytesOf ikm.val) with
-      | none => ok (core.result.Result.Err
-          (if ikm.val.length < 32 then errors.ElGamalError.SeedLengthTooShort
-          else errors.ElGamalError.SeedLengthTooLong))
-      | some (s, ae) => (do
-        let k ← encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from
-          (arrayOf (n := 16#usize) ae.1 ae.2)
-        if s = 0 then fail .assertionFailure
-        else ok (core.result.Result.Ok
-          (({ «public» := s⁻¹ • H, secret := s } : encryption.elgamal.ElGamalKeypair), k))) := by
-  unfold encryption.derivation.derive_confidential_keys_from_ikm deriveKeys IsIkm
+      if ikm.val.length < 32 then ok (core.result.Result.Err errors.ElGamalError.SeedLengthTooShort)
+      else if 65535 < ikm.val.length then
+        ok (core.result.Result.Err errors.ElGamalError.SeedLengthTooLong)
+      else (do
+        let (elgamal_secret, ae_bytes) := deriveKeys (bytesOf ikm.val)
+        -- `AeKey::from` converts `ae_bytes` into `ae_key`; opaque by scope.
+        let ae_key ← encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from
+          (arrayOf (n := 16#usize) ae_bytes.1 ae_bytes.2)
+        match ElGamal.keypair elgamal_secret with
+        | none => fail .assertionFailure
+        | some kp => ok (core.result.Result.Ok (kp.toRust, ae_key))) := by
+  unfold encryption.derivation.derive_confidential_keys_from_ikm deriveKeys
   simp only [Slice.len, encryption.derivation.MINIMUM_IKM_LEN,
     encryption.derivation.MAXIMUM_IKM_LEN, UScalar.lt_equiv, gt_iff_lt,
     Usize.ofNatCore_val_eq, show ((32#usize : Usize) : ℕ) = 32 from rfl,
     show ((65535#usize : Usize) : ℕ) = 65535 from rfl]
-  have hlen : (bytesOf ikm.val).length = ikm.val.length := by simp [bytesOf]
-  simp only [hlen]
   by_cases h1 : ikm.val.length < 32
-  · simp [h1, if_neg (show ¬(32 ≤ ikm.val.length ∧ ikm.val.length ≤ 65535) by omega)]
+  · simp [h1]
   by_cases h2 : 65535 < ikm.val.length
-  · simp [h1, h2, if_neg (show ¬(32 ≤ ikm.val.length ∧ ikm.val.length ≤ 65535) by omega)]
-  simp only [h1, h2, if_false, show 32 ≤ ikm.val.length ∧ ikm.val.length ≤ 65535 by omega,
-    and_self, if_true]
+  · simp [h1, h2]
+  simp only [h1, h2, if_false]
+  -- HKDF's outputs: the spec takes them at 16 and 64 bytes, the model at its buffers' lengths.
+  obtain ⟨ae, hae⟩ : ∃ ae, Kdf.hkdf saltV1 (bytesOf ikm.val) aeInfo 16 = some ae := by
+    rw [← Option.isSome_iff_exists]; simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen]
+  obtain ⟨el, hel⟩ : ∃ el, Kdf.hkdf saltV1 (bytesOf ikm.val) elgamalInfo 64 = some el := by
+    rw [← Option.isSome_iff_exists]; simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen]
+  have hae' : ∀ n (h : n = 16), Kdf.hkdf saltV1 (bytesOf ikm.val) aeInfo n =
+      some ⟨ae.1, ae.2.trans h.symm⟩ := by rintro _ rfl; exact hae
+  have hel' : ∀ n (h : n = 64), Kdf.hkdf saltV1 (bytesOf ikm.val) elgamalInfo n =
+      some ⟨el.1, el.2.trans h.symm⟩ := by rintro _ rfl; exact hel
+  have h16 : (Array.repeat 16#usize 0#u8).to_slice.val.length = 16 := by
+    simp [Array.val_to_slice, Array.repeat_val]
+  have h64 : (Array.repeat 64#usize 0#u8).to_slice.val.length = 64 := by
+    simp [Array.val_to_slice, Array.repeat_val]
   simp [zeroize.Zeroizing.new, zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut,
     zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref, Array.to_slice_mut, lift,
     core.result.Result.map_err, core.result.Result.Insts.CoreOpsTry.branch,
@@ -68,11 +80,8 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys (ikm : 
     curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq, liftFun2, massert,
     curve25519_dalek.scalar.Scalar.invert, encryption.pedersen.pedersen_h,
     curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul,
-    aeKey, aeKeyLen, elgamalSecret, Curve.wideLen]
-  -- The 64-byte buffer's length sits in `Kdf.hkdf`'s `len`, which `simp` does not rewrite.
-  have h64 : (Array.repeat 64#usize 0#u8).to_slice.val.length = 64 := by
-    simp [Array.val_to_slice, Array.repeat_val]
-  rw [h64]
+    aeKey, aeKeyLen, elgamalSecret, Curve.wideLen, hae, hel, hae' _ h16, hel' _ h64, ae.2, el.2,
+    ElGamal.keypair]
   congr 1; funext k; split_ifs <;> simp
 
 /-- `derive_confidential_keys_from_signature` rejects the all-zero default signature, and
