@@ -12,7 +12,8 @@ open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge ZkSdk
 
 namespace ZkSdk.Bridge
 
-/-- A spec `Keypair` as a Rust `ElGamalKeypair`. -/
+/-- A spec `Keypair` as a Rust `ElGamalKeypair`: this target's copy of `Bridge/ElGamal.lean`'s
+    (the two targets' models cannot be co-imported). -/
 @[simp] def _root_.ZkSdk.ElGamal.Keypair.toRust (kp : ZkSdk.ElGamal.Keypair) :
     encryption.elgamal.ElGamalKeypair :=
   { «public» := kp.publicKey, secret := kp.privateKey }

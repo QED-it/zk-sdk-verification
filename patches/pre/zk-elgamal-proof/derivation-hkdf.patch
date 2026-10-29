@@ -1,5 +1,5 @@
 Gap: HKDF-SHA512 in `derive_confidential_keys_from_ikm`, through the generic `Hkdf<Sha512>`
-pulls hkdf/hmac/sha2/typenum internals into the translation. Both expands go through
+pulls hkdf/hmac/sha2/typenum internals into the translation. Both HKDF calls go through
 `hkdf_sha512`, opaque and bound to `ZkSdk.Kdf.hkdf`. Same bytes: `new` is
 deterministic and `expand` takes `&self`.
 Tests: the helper against one `Hkdf` expanded twice; overlong output rejected.

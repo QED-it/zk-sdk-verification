@@ -70,17 +70,16 @@ theorem versionsSeparated_v1_v2 : VersionsSeparated b!"v1" b!"v2" := by
   decide
 
 /-- A1.5, version separation. The limit of version separation: HMAC zero-pads its key to a
-    128-byte block, so `v1` and `v1 ‖ 0x00` give the same HMAC key, hence the same `PRK`. -/
+    128-byte block, so `v1` and `v1 ‖ 0x00` give the same HMAC key, hence the same HKDF output
+    (`hkdf_eq_of_hmacKey_eq`). -/
 theorem not_versionsSeparated_v1_v1_zero : ¬VersionsSeparated b!"v1" (b!"v1" ++ [0]) := by
   decide
 
 /-! ### A1.5, usage separation -/
 
 /-- A1.5, separated usages: the messages HMAC hashes for Expand's first block `T(1)`,
-    `Kdf.expandBlockMsg [] infoᵢ 1`, differ. Both keys are within `T(1)`: the AES key is 16
-    bytes and the ElGamal secret 64. HKDF-Expand computes each `Tᵢ(1)` by HMAC under the same
-    `PRK`, where HMAC does not pad the message. So distinct messages give unrelated `Tᵢ(1)`, by
-    HMAC's pseudorandomness (a scope assumption). -/
+    `Kdf.expandBlockMsg [] infoᵢ 1`, differ. Both keys, of 16 and 64 bytes, are within `T(1)`
+    (`hkdf_eq_of_expandBlockMsg_eq`). -/
 abbrev UsagesSeparated (info₁ info₂ : Bytes) : Prop :=
   Kdf.expandBlockMsg [] info₁ 1 ≠ Kdf.expandBlockMsg [] info₂ 1
 
