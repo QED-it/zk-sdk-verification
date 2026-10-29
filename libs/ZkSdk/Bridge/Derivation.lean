@@ -1,8 +1,10 @@
--- A1.5 on the extracted code: `derive_confidential_keys_from_ikm` computes `Spec/Derivation.lean`'s
--- `deriveKeys`, within the sdk's bounds on `ikm`'s length, and builds the keypair as
--- `Spec/ElGamal.lean`'s `keypair`. `_from_signature` derives from a signature's bytes, the
--- default signature rejected. `derive_confidential_keys`, which signs through a `Signer`, is not
--- covered: the signature is external.
+-- A1.5 on the extracted code:
+-- `derive_confidential_keys_from_ikm` computes `Spec/Derivation.lean`'s `deriveKeys`, within
+-- the sdk's bounds on `ikm`'s length, and builds the keypair as `Spec/ElGamal.lean`'s `keypair`.
+-- `derive_confidential_keys_from_signature` derives from a signature's bytes, the default
+-- signature rejected.
+-- `derive_confidential_keys`, which signs through a `Signer`, is not covered: the signature
+-- is external.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Derivation.Funs
 import ZkSdk.Spec.Derivation
