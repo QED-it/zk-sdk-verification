@@ -83,15 +83,12 @@ def zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut {Z : Type} (_ : zeroi
 opaque encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from :
   Array Std.U8 16#usize → Result encryption.auth_encryption.AeKey
 
-/-- HKDF-SHA512 into `okm`: RFC 5869 Expand fails above 255 hash lengths, and hkdf leaves
-    `okm` as it was. -/
+/-- HKDF-SHA512 into `okm`: when `Kdf.hkdf` fails, hkdf errs and leaves `okm` as it was. -/
 def encryption.derivation.hkdf_sha512 (salt ikm info okm : Slice Std.U8) :
     Result (core.result.Result Unit hkdf.errors.InvalidLength × Slice Std.U8) :=
-  let n := okm.val.length
-  if n ≤ 255 * 64 then
-    let out := Kdf.hkdf (bytesOf salt.val) (bytesOf ikm.val) (bytesOf info.val) n
-    ok (.Ok (), Slice.from (out.val.map u8)
+  match Kdf.hkdf (bytesOf salt.val) (bytesOf ikm.val) (bytesOf info.val) okm.val.length with
+  | some out => ok (.Ok (), Slice.from (out.val.map u8)
       (by rw [List.length_map, out.property]; exact okm.property))
-  else ok (.Err (), okm)
+  | none => ok (.Err (), okm)
 
 end
