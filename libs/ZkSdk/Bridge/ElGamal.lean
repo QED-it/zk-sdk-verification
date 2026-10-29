@@ -7,7 +7,7 @@ built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
   `assert!(s != &Scalar::ZERO)` failure. `ElGamal::keygen` and `ElGamalKeypair::new_rand`
   compute it on the secret drawn by `ElGamalSecretKey::new_rand` (opaque randomness).
   `ElGamalKeypair::try_from` is `keypair` of the decoded secret, checked against the decoded
-  public key.
+  public key. Any `Ok` it returns is well-formed (`IsKeypair`).
 - ElGamal encryption (A1.4): the `ElGamal::encrypt*` and `ElGamalPubkey::encrypt*` methods
   compute `encrypt`, the random ones on the opening drawn by `PedersenOpening::new_rand`
   (opaque randomness), and fail as the amount's `into` does.
@@ -171,6 +171,69 @@ theorem ZkSdk.ElGamal.keypair_try_from_eq_keypair (bytes pb sb : Slice Std.U8) (
       core.cmp.PartialEq.ne.default,
       encryption.elgamal.ElGamalPubkey.Insts.CoreCmpPartialEqElGamalPubkey.eq,
       curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCmpPartialEqRistrettoPoint.eq]
+
+/-- A1.3, corollary: any `Ok` out of `ElGamalKeypair::try_from` is a well-formed keypair. -/
+theorem ZkSdk.ElGamal.keypair_try_from_isKeypair (bytes : Slice Std.U8)
+    (kp : encryption.elgamal.ElGamalKeypair)
+    (h :
+      encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
+        bytes = ok (.Ok kp)) :
+    IsKeypair ⟨kp.public, kp.secret⟩ := by
+  -- Each step of `try_from` succeeds, else `h` is contradictory: `try_from` returns `Err` or
+  -- fails.
+  -- `bytes` has 64 bytes.
+  have hlen : bytes.len = 64#usize := by
+    by_contra hne
+    simp [encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from,
+      solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN, UScalar.eq_equiv] at h hne
+    simp [hne] at h
+  -- `h'` unfolds `try_from` to close the failing steps; `h` stays folded for the final `rw`.
+  have h' := h
+  simp only [encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from,
+    solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN,
+    solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN, bind_tc_ok, hlen, bne_self_eq_false,
+    Bool.false_eq_true, if_false] at h'
+  -- `bytes[..32]` gives some `pb`.
+  cases hpb : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)
+      bytes { «end» := 32#usize } with
+  | vis _ _ | div => simp [hpb] at h'
+  | ret pb =>
+  -- `pb` decodes to some public key `P`.
+  cases hP :
+    encryption.elgamal.ElGamalPubkey.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
+      pb with
+  | vis _ _ | div => simp [hpb, hP] at h'
+  | ret rP =>
+  cases rP with
+  | Err _ => simp [hpb, hP, core.result.Result.Insts.CoreOpsTry.branch,
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual] at h'
+  | Ok P =>
+  -- `bytes[32..]` gives some `sb`.
+  cases hsb : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)
+      bytes { start := 32#usize } with
+  | vis _ _ | div => simp [hpb, hP, hsb, core.result.Result.Insts.CoreOpsTry.branch] at h'
+  | ret sb =>
+  -- `sb` decodes to some secret `s`.
+  cases hs :
+    encryption.elgamal.ElGamalSecretKey.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
+      sb with
+  | vis _ _ | div => simp [hpb, hP, hsb, hs, core.result.Result.Insts.CoreOpsTry.branch] at h'
+  | ret rs =>
+  cases rs with
+  | Err _ => simp [hpb, hP, hsb, hs, core.result.Result.Insts.CoreOpsTry.branch,
+      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual] at h'
+  | Ok s =>
+  -- Every step succeeds: `try_from` is `keypair s`, checked against `P`.
+  rw [keypair_try_from_eq_keypair bytes pb sb P s hlen hpb hsb hP hs] at h
+  -- So `kp` is `keypair s`, well-formed by `keypair_isKeypair`.
+  have hwf := keypair_isKeypair s
+  cases hk : keypair s with
+  | none => simp [hk] at h
+  | some k =>
+    simp only [hk] at h hwf
+    split_ifs at h <;> simp at h
+    subst h
+    exact hwf.1
 
 /-! ### Encryption, decryption and ciphertext operations (A1.4)
 
@@ -461,6 +524,20 @@ info: 'ZkSdk.ElGamal.keypair_try_from_eq_keypair' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.ElGamal.keypair_try_from_eq_keypair
+
+/--
+info: 'ZkSdk.ElGamal.keypair_try_from_isKeypair' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ cpFromSlice,
+ decompress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_try_from_isKeypair
 
 /--
 info: 'ZkSdk.ElGamal.encrypt_eq_encrypt' depends on axioms: [propext,
