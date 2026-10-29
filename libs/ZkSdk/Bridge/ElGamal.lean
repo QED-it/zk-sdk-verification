@@ -200,44 +200,35 @@ theorem ZkSdk.ElGamal.keypair_try_from_isKeypair (bytes : Slice Std.U8)
     simp [encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from,
       solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN, UScalar.eq_equiv] at h hne
     simp [hne] at h
+  have h32 : (32#usize).val ≤ bytes.length := by scalar_tac
   -- `h'` unfolds `try_from` to close the failing steps; `h` stays folded for the final `rw`.
   have h' := h
   simp only [encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from,
     solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN,
     solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN, bind_tc_ok, hlen, bne_self_eq_false,
-    Bool.false_eq_true, if_false] at h'
-  -- `bytes[..32]` gives some `pb`.
-  cases hpb : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToUsizeSlice Std.U8)
-      bytes { «end» := 32#usize } with
-  | vis _ _ | div => simp [hpb] at h'
-  | ret pb =>
-  -- `pb` decodes to some public key `P`.
+    Bool.false_eq_true, if_false, index_range_to bytes _ h32, index_range_from bytes _ h32] at h'
+  -- `bytes[..32]` decodes to some public key `P`.
   cases hP :
     encryption.elgamal.ElGamalPubkey.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
-      pb with
-  | vis _ _ | div => simp [hpb, hP] at h'
+      (bytes.take 32#usize) with
+  | vis _ _ | div => simp [hP] at h'
   | ret rP =>
   cases rP with
-  | Err _ => simp [hpb, hP, core.result.Result.Insts.CoreOpsTry.branch,
+  | Err _ => simp [hP, core.result.Result.Insts.CoreOpsTry.branch,
       core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual] at h'
   | Ok P =>
-  -- `bytes[32..]` gives some `sb`.
-  cases hsb : core.slice.index.Slice.index (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)
-      bytes { start := 32#usize } with
-  | vis _ _ | div => simp [hpb, hP, hsb, core.result.Result.Insts.CoreOpsTry.branch] at h'
-  | ret sb =>
-  -- `sb` decodes to some secret `s`.
+  -- `bytes[32..]` decodes to some secret `s`.
   cases hs :
     encryption.elgamal.ElGamalSecretKey.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
-      sb with
-  | vis _ _ | div => simp [hpb, hP, hsb, hs, core.result.Result.Insts.CoreOpsTry.branch] at h'
+      (bytes.drop 32#usize) with
+  | vis _ _ | div => simp [hP, hs, core.result.Result.Insts.CoreOpsTry.branch] at h'
   | ret rs =>
   cases rs with
-  | Err _ => simp [hpb, hP, hsb, hs, core.result.Result.Insts.CoreOpsTry.branch,
+  | Err _ => simp [hP, hs, core.result.Result.Insts.CoreOpsTry.branch,
       core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual] at h'
   | Ok s =>
   -- Every step succeeds: `try_from` is `keypair s`, checked against `P`.
-  rw [keypair_try_from_eq_keypair bytes pb sb P s hlen hpb hsb hP hs] at h
+  rw [keypair_try_from_eq_keypair bytes P s hlen hP hs] at h
   -- So `kp` is `keypair s`, well-formed by `keypair_isKeypair`.
   have hwf := keypair_isKeypair s
   cases hk : keypair s with
