@@ -78,7 +78,7 @@ opaque_extra = [
   # the same treatment discrete_log gets under ElGamal.
   "crate::encryption::auth_encryption::_",
   # bound by the fill to Interface/Kdf.lean's `hkdf` (pre-patch derivation-hkdf.patch)
-  "crate::encryption::derivation::hkdf_sha512_expand",
+  "crate::encryption::derivation::hkdf_sha512",
 ]
 # The `Signer` adapter: a `&dyn Signer` and `Box<dyn Error>`, which Aeneas cannot translate.
 # A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`,

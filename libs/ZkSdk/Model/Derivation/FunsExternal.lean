@@ -85,7 +85,7 @@ opaque encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from :
 
 /-- HKDF-SHA512 into `okm`: RFC 5869 Expand fails above 255 hash lengths, and hkdf leaves
     `okm` as it was. -/
-def encryption.derivation.hkdf_sha512_expand (salt ikm info okm : Slice Std.U8) :
+def encryption.derivation.hkdf_sha512 (salt ikm info okm : Slice Std.U8) :
     Result (core.result.Result Unit hkdf.errors.InvalidLength × Slice Std.U8) :=
   let n := okm.val.length
   if n ≤ 255 * 64 then

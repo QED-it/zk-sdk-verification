@@ -203,7 +203,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `digest.core_api.xof_reader.XofReaderCoreWrapper.Insts.DigestXofReader.read` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `encryption.auth_encryption.AeKey` (TypesExternal_Template.lean) - needed by `Derivation`
 - `encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from` (FunsExternal_Template.lean) - needed by `Derivation`
-- `encryption.derivation.hkdf_sha512_expand` (FunsExternal_Template.lean) - needed by `Derivation`
+- `encryption.derivation.hkdf_sha512` (FunsExternal_Template.lean) - needed by `Derivation`
 - `encryption.discrete_log.DiscreteLog` (TypesExternal_Template.lean) - needed by `ElGamal`
 - `encryption.discrete_log.DiscreteLog.decode_u32` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `encryption.discrete_log.DiscreteLog.new_for_g` (FunsExternal_Template.lean) - needed by `ElGamal`

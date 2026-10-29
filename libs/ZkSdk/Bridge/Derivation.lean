@@ -59,7 +59,7 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys (ikm : 
     zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref, Array.to_slice_mut, lift,
     core.result.Result.map_err, core.result.Result.Insts.CoreOpsTry.branch,
     derivation_constants.1, derivation_constants.2.1, derivation_constants.2.2,
-    encryption.derivation.hkdf_sha512_expand,
+    encryption.derivation.hkdf_sha512,
     from_slice_map_u8, core.cmp.PartialEq.ne.default,
     curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
     encryption.elgamal.ElGamalSecretKey.Insts.CoreConvertFromScalar.from,
