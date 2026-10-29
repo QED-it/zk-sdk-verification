@@ -55,11 +55,15 @@ def hmac (k msg : Bytes) : {b : Bytes // b.length = sha512OutLen} :=
 /-- Extract: `PRK = HMAC(salt, ikm)`. -/
 def extract (salt ikm : Bytes) : {b : Bytes // b.length = sha512OutLen} := hmac salt ikm
 
-/-- Expand's block `T(i) = HMAC(PRK, T(i-1) ‖ info ‖ i)`, from `T(0) = []`, with `i` one
-    byte: `expand` calls it for `i ≤ 255` only. -/
+/-- The message HMAC hashes for Expand's block `T(i)`: `T(i-1) ‖ info ‖ i`, with `i` one
+    byte. -/
+def expandBlockMsg (prev info : Bytes) (i : Nat) : Bytes := prev ++ info ++ [UInt8.ofNat i]
+
+/-- Expand's block `T(i) = HMAC(PRK, T(i-1) ‖ info ‖ i)`, from `T(0) = []`: `expand` calls it
+    for `i ≤ 255` only. -/
 def expandBlock (prk info : Bytes) : Nat → Bytes
   | 0 => []
-  | i + 1 => (hmac prk (expandBlock prk info i ++ info ++ [UInt8.ofNat (i + 1)])).1
+  | i + 1 => (hmac prk (expandBlockMsg (expandBlock prk info i) info (i + 1))).1
 
 /-- Expand: `T(1) ‖ ... ‖ T(⌈len / sha512OutLen⌉)`, truncated to `len` bytes. `none` above
     255 blocks, `len > 255 * sha512OutLen`, where RFC 5869 fails. -/

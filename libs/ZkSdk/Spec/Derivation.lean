@@ -11,7 +11,7 @@ under a salt naming the protocol and its version, then one Expand per key under 
 import ZkSdk.Interface.Kdf
 import ZkSdk.Interface.Curve
 
-/- Everything downstream of the `hkdf` axiom is noncomputable. -/
+/- Everything downstream of the `sha512` axiom is noncomputable. -/
 noncomputable section
 
 namespace ZkSdk.Derivation
@@ -29,40 +29,30 @@ def aeKeyLen : Nat := 16
 
 /-! ### A1.5, key derivation -/
 
-/-- Accepted input key material: at least 32 bytes, a secret key's length, and at most 65535. -/
-abbrev IsIkm (ikm : Bytes) : Prop := 32 ≤ ikm.length ∧ ikm.length ≤ 65535
-
-/-- The ElGamal secret of `ikm`: `wideLen` (64) HKDF bytes, reduced mod `ℓ`. -/
+/-- The ElGamal secret of `ikm`: `wideLen` (64) HKDF bytes, reduced mod `ℓ`.
+    HKDF does not fail: 64 bytes is within Expand's 255 blocks. -/
 def elgamalSecret (ikm : Bytes) : Curve.Scalar :=
-  Curve.ofBytesWide (Kdf.hkdf saltV1 ikm elgamalInfo Curve.wideLen).1
+  Curve.ofBytesWide ((Kdf.hkdf saltV1 ikm elgamalInfo Curve.wideLen).get
+    (by simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen, Curve.wideLen])).1
 
-/-- The AES key of `ikm`: `aeKeyLen` (16) HKDF bytes. -/
+/-- The AES key of `ikm`: `aeKeyLen` (16) HKDF bytes.
+    HKDF does not fail: 16 bytes is within Expand's 255 blocks. -/
 def aeKey (ikm : Bytes) : {b : Bytes // b.length = aeKeyLen} :=
-  Kdf.hkdf saltV1 ikm aeInfo aeKeyLen
+  (Kdf.hkdf saltV1 ikm aeInfo aeKeyLen).get
+    (by simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen, aeKeyLen])
 
-/-- The confidential keys of `ikm`: its ElGamal secret and its AES key, or `none` for an `ikm`
-    that is not accepted. -/
-def deriveKeys (ikm : Bytes) : Option (Curve.Scalar × {b : Bytes // b.length = aeKeyLen}) :=
-  if IsIkm ikm then some (elgamalSecret ikm, aeKey ikm) else none
+/-- The confidential keys of `ikm`: its ElGamal secret and its AES key. -/
+def deriveKeys (ikm : Bytes) : Curve.Scalar × {b : Bytes // b.length = aeKeyLen} :=
+  (elgamalSecret ikm, aeKey ikm)
 
 /-! ### A1.5, version separation -/
 
-/-- HMAC-SHA512's block length: 128 bytes.
-    To compute `HMAC(key, msg)`, a `key` shorter than 128 bytes is zero-padded to 128 bytes. -/
-def hmacBlockLen : Nat := 128
-
-/-- The key HMAC uses for `HMAC(k, msg)`.
-    For a `k` of at most `hmacBlockLen` bytes: `k` zero-padded to `hmacBlockLen` bytes.
-    A longer `k` is hashed first; not modeled. -/
-def hmacKey (k : Bytes) : Bytes := k.rightpad hmacBlockLen 0
-
-/-- A1.5, separated versions: both salts fit in one HMAC block (`hmacBlockLen` bytes), and
-    their padded keys `hmacKey (saltOf vᵢ)` differ. HKDF-Extract computes
-    `HMAC(saltOf vᵢ, ikm)`, and HMAC keys on `hmacKey (saltOf vᵢ)`, so distinct padded keys
-    give unrelated PRKs, by HMAC's pseudorandomness (a scope assumption). -/
+/-- A1.5, separated versions: the HMAC keys `Kdf.hmacKey (saltOf vᵢ)` of the two salts
+    differ. HKDF-Extract computes `HMAC(saltOf vᵢ, ikm)`, which sees the salt only through
+    `Kdf.hmacKey`. So distinct HMAC keys give unrelated PRKs, by HMAC's pseudorandomness (a
+    scope assumption). -/
 abbrev VersionsSeparated (v₁ v₂ : Bytes) : Prop :=
-  (saltOf v₁).length ≤ hmacBlockLen ∧ (saltOf v₂).length ≤ hmacBlockLen ∧
-    hmacKey (saltOf v₁) ≠ hmacKey (saltOf v₂)
+  Kdf.hmacKey (saltOf v₁) ≠ Kdf.hmacKey (saltOf v₂)
 
 /-- A1.5, version separation: versions `v1` and a next `v2` have separated salts. -/
 theorem versionsSeparated_v1_v2 : VersionsSeparated b!"v1" b!"v2" := by
@@ -75,26 +65,25 @@ theorem not_versionsSeparated_v1_v1_zero : ¬VersionsSeparated b!"v1" (b!"v1" ++
 
 /-! ### A1.5, usage separation -/
 
-/-- The message HMAC hashes for HKDF-Expand's first block, `T(1) = HMAC(PRK, info ‖ 0x01)`. An
-    output of at most 64 bytes, SHA-512's output length, is `T(1)` truncated, so only `T(1)`
-    matters here: the AES key is 16 bytes and the ElGamal secret 64. -/
-def expandMsg (info : Bytes) : Bytes := info ++ [1]
-
-/-- A1.5, separated usages: the messages `expandMsg infoᵢ` differ. HKDF-Expand computes
-    `Tᵢ(1) = HMAC(PRK, expandMsg infoᵢ)` under the same `PRK`, where HMAC does not pad the
-    message. So distinct messages give unrelated `Tᵢ(1)`, by HMAC's pseudorandomness (a scope
-    assumption). -/
-abbrev UsagesSeparated (info₁ info₂ : Bytes) : Prop := expandMsg info₁ ≠ expandMsg info₂
+/-- A1.5, separated usages: the messages HMAC hashes for Expand's first block `T(1)`,
+    `Kdf.expandBlockMsg [] infoᵢ 1`, differ. Both keys are within `T(1)`: the AES key is 16
+    bytes and the ElGamal secret 64. HKDF-Expand computes each `Tᵢ(1)` by HMAC under the same
+    `PRK`, where HMAC does not pad the message. So distinct messages give unrelated `Tᵢ(1)`, by
+    HMAC's pseudorandomness (a scope assumption). -/
+abbrev UsagesSeparated (info₁ info₂ : Bytes) : Prop :=
+  Kdf.expandBlockMsg [] info₁ 1 ≠ Kdf.expandBlockMsg [] info₂ 1
 
 /-- A1.5, usage separation: the AES key and the ElGamal secret have separated `info`s. -/
 theorem usagesSeparated_ae_elgamal : UsagesSeparated aeInfo elgamalInfo := by
   decide
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/-- info: 'ZkSdk.Derivation.versionsSeparated_v1_v2' does not depend on any axioms -/
+/-- info: 'ZkSdk.Derivation.versionsSeparated_v1_v2' depends on axioms: [Kdf.sha512] -/
 #guard_msgs in #print axioms ZkSdk.Derivation.versionsSeparated_v1_v2
 
-/-- info: 'ZkSdk.Derivation.not_versionsSeparated_v1_v1_zero' does not depend on any axioms -/
+/--
+info: 'ZkSdk.Derivation.not_versionsSeparated_v1_v1_zero' depends on axioms: [Kdf.sha512]
+-/
 #guard_msgs in #print axioms ZkSdk.Derivation.not_versionsSeparated_v1_v1_zero
 
 /-- info: 'ZkSdk.Derivation.usagesSeparated_ae_elgamal' does not depend on any axioms -/
