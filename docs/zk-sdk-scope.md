@@ -87,7 +87,7 @@ Listed for completeness and available as separately scoped engagements on reques
 
 ## Assumptions - the enumerated trusted base
 
-**Cryptographic assumptions**, carried in `Assumption.lean`: soundness of all sigma protocols and of the Bulletproofs range proof (extractor work is out of the base scope), honest-verifier zero knowledge for all proofs, ElGamal amount-hiding under DDH, hardness of the discrete log of `H` base `G`, and Fiat-Shamir soundness in the random-oracle model.
+**Cryptographic assumptions**, carried in `Assumption.lean`: soundness of all sigma protocols and of the Bulletproofs range proof (extractor work is out of the base scope), honest-verifier zero knowledge for all proofs, ElGamal amount-hiding under DDH, hardness of the discrete log of `H` base `G`, Fiat-Shamir soundness in the random-oracle model, and HMAC-SHA512 pseudorandomness.
 
 **Foundational trusted base:**
 
