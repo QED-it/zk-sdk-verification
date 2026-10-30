@@ -1,9 +1,11 @@
 /-
 `Spec/Transcript.lean` - the sdk's transcript usage (A1.6-A1.8). Target: `Transcript`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
-`solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
-here is a Lean axiom (A1.8's probability assumes uniform squeezed bytes, see
-`challengeProbability`).
+`solana_zk_sdk::TRANSCRIPT_DOMAIN`.
+
+The protocol-math spec, derived from the design rather than the Rust, against which the
+extracted code is proven. merlin itself is `Interface/Transcript.lean`; nothing here is a Lean
+axiom (A1.8's probability assumes uniform squeezed bytes, see `challengeProbability`).
 
 A1.7 and A1.8 are the theorems marked below, stated on the definitions here;
 `Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart. A1.6 has
@@ -17,8 +19,6 @@ import Mathlib.Data.Int.CardIntervalMod
 noncomputable section
 
 namespace ZkSdk.Transcript
-
-/-! ## A1: the transcript core (A1.6-A1.8) -/
 
 /-! ### The sdk's transcript usage (`zk-sdk/src/transcript.rs`, `TranscriptProtocol`)
 
@@ -138,17 +138,28 @@ Not used by A1.6-A1.8: the sigma verifiers (A2) absorb them to keep proof types 
 Each is `Append("dom-sep", name)`, plus `AppendU64("n", n)` or `AppendU64("handles", h)`
 when the method is parameterized. Separators only absorb; they never squeeze. -/
 
+/-- The label of the range and inner-product separators' parameter `n`. -/
 def nLabel : Label := b!"n"
+/-- The label of the validity separators' parameter, the number of handles. -/
 def handlesLabel : Label := b!"handles"
 
+/-- The range proof's separator name. -/
 def rangeProof : Bytes := b!"range-proof"
+/-- The inner-product proof's separator name. -/
 def innerProduct : Bytes := b!"inner-product"
+/-- The ciphertext-ciphertext equality proof's separator name. -/
 def ciphertextCiphertextEquality : Bytes := b!"ciphertext-ciphertext-equality-proof"
+/-- The ciphertext-commitment equality proof's separator name. -/
 def ciphertextCommitmentEquality : Bytes := b!"ciphertext-commitment-equality-proof"
+/-- The zero-ciphertext proof's separator name. -/
 def zeroCiphertext : Bytes := b!"zero-ciphertext-proof"
+/-- The grouped-ciphertext validity proof's separator name. -/
 def validity : Bytes := b!"validity-proof"
+/-- The batched grouped-ciphertext validity proof's separator name. -/
 def batchedValidity : Bytes := b!"batched-validity-proof"
+/-- The percentage-with-cap proof's separator name. -/
 def percentageWithCap : Bytes := b!"percentage-with-cap-proof"
+/-- The pubkey validity proof's separator name. -/
 def pubkey : Bytes := b!"pubkey-proof"
 
 /-- The nine proof-type payloads, in `transcript.rs` declaration order. -/
@@ -156,32 +167,43 @@ def sepNames : List Bytes :=
   [rangeProof, innerProduct, ciphertextCiphertextEquality, ciphertextCommitmentEquality,
     zeroCiphertext, validity, batchedValidity, percentageWithCap, pubkey]
 
+/-- Absorbs the separator name `name` under `b"dom-sep"`. -/
 def appendDomSep (t : State) (name : Bytes) : State := absorb t domSep name
 
+/-- The range proof's separator, for an aggregate bit length `n`. -/
 def rangeProofSep (t : State) (n : Nat) : State :=
   absorbU64 (appendDomSep t rangeProof) nLabel n
 
+/-- The inner-product proof's separator, for vectors of length `n`. -/
 def innerProductSep (t : State) (n : Nat) : State :=
   absorbU64 (appendDomSep t innerProduct) nLabel n
 
+/-- The ciphertext-ciphertext equality proof's separator. -/
 def ciphertextCiphertextEqualitySep (t : State) : State :=
   appendDomSep t ciphertextCiphertextEquality
 
+/-- The ciphertext-commitment equality proof's separator. -/
 def ciphertextCommitmentEqualitySep (t : State) : State :=
   appendDomSep t ciphertextCommitmentEquality
 
+/-- The zero-ciphertext proof's separator. -/
 def zeroCiphertextSep (t : State) : State :=
   appendDomSep t zeroCiphertext
 
+/-- The grouped-ciphertext validity proof's separator, for `handles` decrypt handles. -/
 def validitySep (t : State) (handles : Nat) : State :=
   absorbU64 (appendDomSep t validity) handlesLabel handles
 
+/-- The batched grouped-ciphertext validity proof's separator, for `handles` decrypt
+    handles. -/
 def batchedValiditySep (t : State) (handles : Nat) : State :=
   absorbU64 (appendDomSep t batchedValidity) handlesLabel handles
 
+/-- The percentage-with-cap proof's separator. -/
 def percentageWithCapSep (t : State) : State :=
   appendDomSep t percentageWithCap
 
+/-- The pubkey validity proof's separator. -/
 def pubkeySep (t : State) : State :=
   appendDomSep t pubkey
 
@@ -237,5 +259,23 @@ info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.challengeProbability_close_to_uniform
+
+/-- info: 'ZkSdk.Transcript.absorbU64_eq' does not depend on any axioms -/
+#guard_msgs in #print axioms ZkSdk.Transcript.absorbU64_eq
+
+/-- info: 'ZkSdk.Transcript.appendDomSep_eq' does not depend on any axioms -/
+#guard_msgs in #print axioms ZkSdk.Transcript.appendDomSep_eq
+
+/-- info: 'ZkSdk.Transcript.appendDomSepU64_eq' depends on axioms: [propext] -/
+#guard_msgs in #print axioms ZkSdk.Transcript.appendDomSepU64_eq
+
+/-- info: 'ZkSdk.Transcript.sepNames_pairwise_distinct' does not depend on any axioms -/
+#guard_msgs in #print axioms ZkSdk.Transcript.sepNames_pairwise_distinct
+
+/-- info: 'ZkSdk.Transcript.transcriptDomain_not_sep' depends on axioms: [propext] -/
+#guard_msgs in #print axioms ZkSdk.Transcript.transcriptDomain_not_sep
+
+/-- info: 'ZkSdk.Transcript.nLabel_ne_handlesLabel' does not depend on any axioms -/
+#guard_msgs in #print axioms ZkSdk.Transcript.nLabel_ne_handlesLabel
 
 end ZkSdk.Transcript
