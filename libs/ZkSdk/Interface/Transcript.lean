@@ -3,16 +3,21 @@
 wrappers, separators and A1.6-A1.8 are `Spec/Transcript.lean`; the HKDF half of this
 interface is `Interface/Kdf.lean`.
 
-The state is the event history, `State := List Item`. Absorbing appends; the one axiom
-`challengeOf` maps a history, label and length to the squeezed bytes. This models merlin's STROBE
-state, whose framing is injective on the absorbed sequence. Collision resistance of the
-sponge is a scope assumption (Fiat-Shamir), not a Lean axiom.
+The state is the event history, `State := List Item`. Absorbing appends. `encode` is the
+stream of STROBE operations merlin issues for a history (`merlin/src/transcript.rs`), and the
+one axiom `oracle` maps such a stream to the squeezed bytes: a challenge is `oracle` of the
+stream that draws it. `Spec/Transcript.lean` proves the encoding injective (A1.6). Assumed, not
+Lean axioms: that STROBE's duplex keeps operation boundaries and flags apart, that a challenge
+acts as a hash of its operation stream (the duplex/sponge equivalence), and that this hash is a
+random oracle (the scope's Fiat-Shamir assumption).
 
-Deferred: a byte-level realization of `challengeOf`.
+`encode` follows merlin 3.0.0 operation for operation. merlin's own `equivalence_simple` and
+`equivalence_complex` tests replay a transcript as exactly these operations through `strobe-rs`
+and get the same challenges.
 -/
 import ZkSdk.Bytes
 
-/- Everything downstream of the `challengeOf` axiom is noncomputable. -/
+/- Everything downstream of the `oracle` axiom is noncomputable. -/
 noncomputable section
 
 namespace ZkSdk.Transcript
@@ -50,8 +55,44 @@ def absorb (t : State) (label : Label) (bytes : Bytes) : State := t ++ [.msg lab
 /-- `Transcript::append_u64`: `append_message` of the 8-byte LE encoding. -/
 def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (le8 n)
 
-/-- The one axiom: the `len` bytes merlin squeezes from a history and a label. -/
-axiom challengeOf : State → Label → (len : Nat) → {b : Bytes // b.length = len}
+/-! ### STROBE framing (`merlin::Transcript`, `merlin::strobe::Strobe128`) -/
+
+/-- One STROBE operation, as merlin issues it. A new operation absorbs its flags and where the
+    previous one began; merlin's second `meta_ad` call continues the first (`more = true`), so
+    a label and its length are one operation. -/
+inductive Op
+  /-- meta-AD (flags `M | A`): framing data. -/
+  | metaAD (data : Bytes)
+  /-- AD (flag `A`): a message. -/
+  | ad (data : Bytes)
+  /-- PRF (flags `I | A | C`): squeezes `len` challenge bytes. -/
+  | prf (len : Nat)
+  deriving DecidableEq
+
+/-- The STROBE operations merlin issues for one history item:
+    `Strobe128::new(protocol)` is meta-AD(`protocol`); `append_message(label, m)` is
+    meta-AD(`label ‖ LE32(|m|)`), then AD(`m`); `challenge_bytes(label, dest)` is
+    meta-AD(`label ‖ LE32(len)`), then PRF(`len`). -/
+def encodeItem : Item → List Op
+  | .init p => [.metaAD p]
+  | .msg l m => [.metaAD (l ++ le32 m.length), .ad m]
+  | .challenge l n => [.metaAD (l ++ le32 n), .prf n]
+
+/-- The STROBE operations merlin issues for a history, item by item. -/
+def encodeHistory (h : State) : List Op := h.flatMap encodeItem
+
+/-- The STROBE operations that draw `len` challenge bytes under `l` after history `h`. -/
+def encode (h : State) (l : Label) (len : Nat) : List Op :=
+  encodeHistory (h ++ [.challenge l len])
+
+/-- The one axiom: the `len` bytes squeezed by a STROBE operation stream ending in a PRF of
+    `len` bytes. -/
+axiom oracle : List Op → (len : Nat) → {b : Bytes // b.length = len}
+
+/-- The `len` bytes merlin squeezes from a history and a label: `oracle` of the operations that
+    draw them. -/
+def challengeOf (t : State) (l : Label) (len : Nat) : {b : Bytes // b.length = len} :=
+  oracle (encode t l len) len
 
 /-- `Transcript::challenge_bytes`: the squeezed bytes and the advanced state. -/
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=

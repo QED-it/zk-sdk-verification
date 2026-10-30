@@ -180,7 +180,7 @@ info: 'ZkSdk.Transcript.challenge_scalar_eq_challengeScalar' depends on axioms: 
  Classical.choice,
  Quot.sound,
  Curve.ell_prime,
- challengeOf]
+ oracle]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.challenge_scalar_eq_challengeScalar
