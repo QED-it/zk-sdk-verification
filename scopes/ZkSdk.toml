@@ -13,7 +13,7 @@ opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
           # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
           "crate::encryption::pedersen::pedersen_h",
-          # merlin calls with a `&'static [u8]` label parameter, which Aeneas cannot bind
+          # merlin calls with a `&'static [u8]` label parameter, which Aeneas cannot translate
           "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript",
           "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar",
           "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point",
