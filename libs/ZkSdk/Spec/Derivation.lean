@@ -100,21 +100,40 @@ example : ¬VersionsSeparated b!"v1" (b!"v1" ++ [0]) := by
 
 /-! ### A1.5, usage separation -/
 
-/-- A1.5, usage separation: both keys are HMAC under the one PRK, on distinct messages.
-    HMAC's pseudorandomness (a scope assumption) then makes them independent. -/
+/-- A1.5, keys as HMAC: both keys derive from HMAC under the one PRK, on Expand's first-block
+    message `keyInfo ‖ 0x01`:
+    - `aeKey` is `HMAC(PRK, aeInfo ‖ 0x01)`, truncated to `aeKeyLen` (16) bytes;
+    - `elgamalSecret` is `HMAC(PRK, elgamalInfo ‖ 0x01)`, reduced mod `ℓ`. -/
 theorem deriveKeys_hmac (ikm : Bytes) :
     let prk := (Kdf.extract saltV1 ikm).1
     (aeKey ikm).1 = (Kdf.hmac prk (aeInfo ++ [1])).1.take aeKeyLen ∧
-      elgamalSecret ikm = Curve.ofBytesWide (Kdf.hmac prk (elgamalInfo ++ [1])).1 ∧
-      aeInfo ++ [1] ≠ elgamalInfo ++ [1] := by
+      elgamalSecret ikm = Curve.ofBytesWide (Kdf.hmac prk (elgamalInfo ++ [1])).1 := by
   obtain ⟨ae, hae, hae'⟩ := Option.map_eq_some_iff.mp
     (Kdf.hkdf_eq_hmac saltV1 ikm aeInfo (len := aeKeyLen) (by decide))
   obtain ⟨el, hel, hel'⟩ := Option.map_eq_some_iff.mp
     (Kdf.hkdf_eq_hmac saltV1 ikm elgamalInfo (len := Curve.wideLen) (by decide))
-  refine ⟨?_, ?_, by decide⟩
+  refine ⟨?_, ?_⟩
   · simp [aeKey, hae, hae']
   · simp only [elgamalSecret, hel, Option.get_some, hel']
     rw [List.take_of_length_le (by rw [(Kdf.hmac _ _).2]; rfl)]
+
+/-- A1.5, separated usages: each key is derived from `HMAC(PRK, keyInfo ‖ 0x01)`, under one
+    PRK (`deriveKeys_hmac`). Two usages are thus separated when these HMAC messages differ:
+    `keyInfo₁ ‖ 0x01 ≠ keyInfo₂ ‖ 0x01`. Distinct HMAC messages give unrelated derived keys, by
+    HMAC's pseudorandomness (a scope assumption). -/
+abbrev UsagesSeparated (keyInfo₁ keyInfo₂ : Bytes) : Prop :=
+  keyInfo₁ ++ [1] ≠ keyInfo₂ ++ [1]
+
+/-- A1.5, usage separation: two usages are separated iff their infos differ. Unlike the salt,
+    HMAC's key, the info is a message: HMAC does not pad it. -/
+theorem usagesSeparated_iff {keyInfo₁ keyInfo₂ : Bytes} :
+    UsagesSeparated keyInfo₁ keyInfo₂ ↔ keyInfo₁ ≠ keyInfo₂ := by
+  simp
+
+/-- `ae` and `elgamal` are separated. -/
+example : UsagesSeparated aeInfo elgamalInfo := by
+  rw [usagesSeparated_iff]
+  decide
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -135,5 +154,8 @@ info: 'ZkSdk.Derivation.deriveKeys_hmac' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Derivation.deriveKeys_hmac
+
+/-- info: 'ZkSdk.Derivation.usagesSeparated_iff' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in #print axioms ZkSdk.Derivation.usagesSeparated_iff
 
 end ZkSdk.Derivation
