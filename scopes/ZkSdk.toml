@@ -83,8 +83,7 @@ opaque_extra = [
   "crate::encryption::derivation::hkdf_sha512",
 ]
 # The `Signer` adapter: a `&dyn Signer` and `Box<dyn Error>`, which Aeneas cannot translate.
-# A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`,
-# and `confidential_derivation_message`, the message it signs.
+# A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`.
 exclude_extra = ["crate::encryption::derivation::derive_confidential_keys"]
 proves = [{ theorem = "A1.5", item = "KDF (deterministic, version-domain-separated)" }]
 
