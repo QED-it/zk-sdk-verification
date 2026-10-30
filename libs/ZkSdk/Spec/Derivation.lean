@@ -7,7 +7,7 @@ extracted code is proven. An account's two confidential keys, an ElGamal secret 
 are derived from input key material `ikm` by HKDF-SHA512 (`Interface/Kdf.lean`): one Extract
 under a salt naming the protocol and its version, then one Expand per key under its own `info`.
 The separations are stated on what HMAC sees: its keys `Kdf.hmacKey` and its messages.
-`Bridge/Derivation.lean` refines `deriveKeys` to the extracted code.
+`Bridge/Derivation.lean` refines `deriveKeys` and `elgamalSecret` to the extracted code.
 -/
 import ZkSdk.Interface.Kdf
 import ZkSdk.Interface.Curve

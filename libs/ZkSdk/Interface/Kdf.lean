@@ -5,7 +5,7 @@ HKDF lives in the `hkdf` crate, HMAC in `hmac`, SHA-512 in `sha2`.
 We expose them here as a trusted interface; every theorem that rests
 on them does so through this file.
 SHA-512 is the one axiom; HMAC and HKDF are definitions on it.
-Their security is a scope assumption, not modeled.
+HMAC-SHA512's pseudorandomness is a scope assumption, not modeled.
 
 Useful references:
 * SHA-512: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
