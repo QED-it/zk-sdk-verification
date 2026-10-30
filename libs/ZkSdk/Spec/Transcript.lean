@@ -5,7 +5,7 @@
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code is proven. merlin itself is `Interface/Transcript.lean`; nothing here is a Lean
-axiom (A1.8's probability assumes uniform squeezed bytes, see `challengeProbability`).
+axiom (A1.8's probability is over uniform squeezed bytes, `squeezeProbability`).
 
 A1.7 and A1.8 are the theorems marked below, stated on the definitions here;
 `Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart. A1.6 has
@@ -66,12 +66,9 @@ theorem challengeScalar_wide_reduction (t : State) (l : Label) :
     b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
   ⟨(challengeOf t l 64).2, rfl⟩
 
-/-- `P(challenge = s)`: the number of `n < 2^512` with `n mod ℓ = s`, divided by `2^512`.
-    Here `n` is the 64 squeezed bytes read as a number (`leNat`). Assumes the 64 squeezed
-    bytes are uniform, i.e. merlin's sponge is a random oracle (the scope's Fiat-Shamir
-    assumption); `challengeOf` itself has no distribution. -/
+/-- `P(challenge = s)`, for 64 uniform squeezed bytes. -/
 def challengeProbability (s : Curve.Scalar) : ℚ :=
-  ((Finset.range (2 ^ 512)).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card / 2 ^ 512
+  squeezeProbability 64 (fun b => Curve.ofBytesWide b = s)
 
 -- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
 set_option exponentiation.threshold 512 in
@@ -81,10 +78,16 @@ theorem challengeProbability_close_to_uniform :
   -- Each term is at most `1 / N`, with `N = 2^512` kept symbolic.
   have hterm : ∀ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 512 := by
     intro s
-    unfold challengeProbability
-    rw [← Nat.cast_ofNat (R := ℚ) (n := 2), ← Nat.cast_pow]
-    have hN : 0 < (2 : ℕ) ^ 512 := by positivity
-    generalize (2 : ℕ) ^ 512 = N at hN ⊢
+    have hdec : (Finset.range (256 ^ 64)).filter
+        (fun n => Curve.ofBytesWide (leBytes n 64) = s) =
+        (Finset.range (256 ^ 64)).filter (fun n : ℕ => (n : ZMod Curve.ell) = s) :=
+      Finset.filter_congr fun n hn => by
+        rw [Curve.ofBytesWide, leNat_leBytes, Nat.mod_eq_of_lt (Finset.mem_range.mp hn)]
+    unfold challengeProbability squeezeProbability
+    rw [hdec, ← Nat.cast_ofNat (R := ℚ) (n := 256), ← Nat.cast_pow,
+      show (2 : ℚ) ^ 512 = ((256 ^ 64 : ℕ) : ℚ) by norm_num]
+    have hN : 0 < (256 : ℕ) ^ 64 := by positivity
+    generalize (256 : ℕ) ^ 64 = N at hN ⊢
     have hNq : (0 : ℚ) < N := by exact_mod_cast hN
     have hl : (0 : ℚ) < Curve.ell := by exact_mod_cast Curve.ell_prime.pos
     -- The count is `q` or `q + 1` (`q = ⌊N / ℓ⌋`), so `P(challenge = s)` is `q / N` or
