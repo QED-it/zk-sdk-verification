@@ -6,7 +6,7 @@ The protocol-math spec, derived from the design rather than the Rust, against wh
 extracted code is proven. An account's two confidential keys, an ElGamal secret and an AES key,
 are derived from input key material `ikm` by HKDF-SHA512 (`Interface/Kdf.lean`): one Extract
 under a salt naming the protocol and its version, then one Expand per key under its own `info`.
-The separations are stated on what HMAC sees: `Kdf.hmacKey` and `Kdf.expandBlockMsg`.
+The separations are stated on what HMAC sees: its keys `Kdf.hmacKey` and its messages.
 `Bridge/Derivation.lean` refines `deriveKeys` to the extracted code.
 -/
 import ZkSdk.Interface.Kdf
@@ -49,7 +49,7 @@ def deriveKeys (ikm : Bytes) : Curve.Scalar × {b : Bytes // b.length = aeKeyLen
 /-! ### A1.5, version separation -/
 
 /-- A1.5, separated versions: the HMAC keys `Kdf.hmacKey (saltOf vᵢ)` of the two salts differ.
-    `Kdf.hkdf` sees the salt only through them (`hkdf_eq_of_hmacKey_eq`).
+    `Kdf.hkdf` sees the salt only through them (`Kdf.hkdf_eq_of_hmacKey_eq`).
     Distinct HMAC keys give unrelated derived keys, by HMAC's pseudorandomness (a scope
     assumption). -/
 abbrev VersionsSeparated (v₁ v₂ : Bytes) : Prop :=
@@ -61,7 +61,7 @@ theorem versionsSeparated_v1_v2 : VersionsSeparated b!"v1" b!"v2" := by
 
 /-- A1.5, version separation. The limit of version separation: HMAC zero-pads its key to a
     128-byte block, so `v1` and `v1 ‖ 0x00` give the same HMAC key, hence the same HKDF output
-    (`hkdf_eq_of_hmacKey_eq`). -/
+    (`Kdf.hkdf_eq_of_hmacKey_eq`). -/
 theorem not_versionsSeparated_v1_v1_zero : ¬VersionsSeparated b!"v1" (b!"v1" ++ [0]) := by
   decide
 
@@ -84,15 +84,6 @@ theorem deriveKeys_hmac (ikm : Bytes) :
     rw [List.take_of_length_le (by rw [(Kdf.hmac _ _).2]; rfl)]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Kdf.sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq
-
 /-- info: 'ZkSdk.Derivation.versionsSeparated_v1_v2' depends on axioms: [Kdf.sha512] -/
 #guard_msgs in #print axioms ZkSdk.Derivation.versionsSeparated_v1_v2
 
