@@ -81,4 +81,17 @@ def expand (prk info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len}
 def hkdf (salt ikm info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len} :=
   expand (extract salt ikm).1 info len
 
+/-- Within one block, HKDF is one HMAC under the PRK: `T(1) = HMAC(PRK, info ‖ 0x01)`,
+    truncated to `len` bytes. -/
+theorem hkdf_eq_hmac (salt ikm info : Bytes) {len : Nat} (h : len ≤ Kdf.sha512OutLen) :
+    (Kdf.hkdf salt ikm info len).map (·.1) =
+      some ((Kdf.hmac (Kdf.extract salt ikm).1 (info ++ [1])).1.take len) := by
+  unfold Kdf.hkdf Kdf.expand
+  rw [if_pos (by simp only [Kdf.sha512OutLen] at *; omega)]
+  rcases Nat.eq_zero_or_pos len with rfl | hpos
+  · simp
+  · have h1 : len ⌈/⌉ Kdf.sha512OutLen = 1 := by
+      simp only [Nat.ceilDiv_eq_add_pred_div, Kdf.sha512OutLen] at *; omega
+    simp [h1, Kdf.expandBlock, Kdf.expandBlockMsg]
+
 end ZkSdk.Kdf

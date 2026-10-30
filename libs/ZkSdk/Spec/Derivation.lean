@@ -76,36 +76,21 @@ theorem not_versionsSeparated_v1_v1_zero : ¬VersionsSeparated b!"v1" (b!"v1" ++
 
 /-! ### A1.5, usage separation -/
 
-/-- A1.5, separated usages: the HMAC messages of the two `info`s differ:
-    `Kdf.expandBlockMsg [] infoᵢ 1`.
-    For at most 64 bytes, `Kdf.hkdf` sees the `info` only through them
-    (`hkdf_eq_of_expandBlockMsg_eq`); both keys, of 16 and 64 bytes, qualify.
-    Distinct HMAC messages give unrelated derived keys, by HMAC's pseudorandomness (a scope
-    assumption). -/
-abbrev UsagesSeparated (info₁ info₂ : Bytes) : Prop :=
-  Kdf.expandBlockMsg [] info₁ 1 ≠ Kdf.expandBlockMsg [] info₂ 1
-
-/-- A1.5, usage separation: for an output of at most `sha512OutLen` bytes, one Expand block,
-    `Kdf.hkdf` sees the `info` only through `Kdf.expandBlockMsg [] info 1`.
-    `info`s with the same message give the same output.
-    So `UsagesSeparated` is necessary for distinct keys.
-    It is sufficient by HMAC's pseudorandomness, a scope assumption. -/
-theorem hkdf_eq_of_expandBlockMsg_eq {info₁ info₂ : Bytes}
-    (h : Kdf.expandBlockMsg [] info₁ 1 = Kdf.expandBlockMsg [] info₂ 1)
-    (salt ikm : Bytes) {len : Nat} (hlen : len ≤ Kdf.sha512OutLen) :
-    Kdf.hkdf salt ikm info₁ len = Kdf.hkdf salt ikm info₂ len := by
-  -- One block at most: `T(1)` only.
-  have hn : len ⌈/⌉ Kdf.sha512OutLen = 0 ∨ len ⌈/⌉ Kdf.sha512OutLen = 1 := by
-    simp only [Nat.ceilDiv_eq_add_pred_div, Kdf.sha512OutLen] at *; omega
-  unfold Kdf.hkdf Kdf.expand
-  split_ifs
-  · congr 1; apply Subtype.ext
-    rcases hn with hn | hn <;> simp [hn, Kdf.expandBlock, h]
-  · rfl
-
-/-- A1.5, usage separation: the AES key and the ElGamal secret have separated `info`s. -/
-theorem usagesSeparated_ae_elgamal : UsagesSeparated aeInfo elgamalInfo := by
-  decide
+/-- A1.5, usage separation: both keys are HMAC under the one PRK, on distinct messages.
+    HMAC's pseudorandomness (a scope assumption) then makes them independent. -/
+theorem deriveKeys_hmac (ikm : Bytes) :
+    let prk := (Kdf.extract saltV1 ikm).1
+    (aeKey ikm).1 = (Kdf.hmac prk (aeInfo ++ [1])).1.take aeKeyLen ∧
+      elgamalSecret ikm = Curve.ofBytesWide (Kdf.hmac prk (elgamalInfo ++ [1])).1 ∧
+      aeInfo ++ [1] ≠ elgamalInfo ++ [1] := by
+  obtain ⟨ae, hae, hae'⟩ := Option.map_eq_some_iff.mp
+    (hkdf_eq_hmac saltV1 ikm aeInfo (len := aeKeyLen) (by decide))
+  obtain ⟨el, hel, hel'⟩ := Option.map_eq_some_iff.mp
+    (hkdf_eq_hmac saltV1 ikm elgamalInfo (len := Curve.wideLen) (by decide))
+  refine ⟨?_, ?_, by decide⟩
+  · simp [aeKey, hae, hae']
+  · simp only [elgamalSecret, hel, Option.get_some, hel']
+    rw [List.take_of_length_le (by rw [(Kdf.hmac _ _).2]; rfl)]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
