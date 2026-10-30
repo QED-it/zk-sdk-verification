@@ -1,0 +1,556 @@
+Gap: GroupedValidity's `vec!` multiscalar inputs and `vartime_multiscalar_mul` - allocation/iterator machinery, references to temporaries, and the vartime trait default emitted as a self-referential `impl_def`
+Fixed arrays over owned locals; one `let h = pedersen_h();` per function. The verifiers call
+constant-time `multiscalar_mul`: same point, slower; their inputs are public. Rewrites lines
+pedersen-h-callers.patch produces, so that patch no longer reverses on its own over the series. The
+original `verify_direct`s stay, `#[cfg(test)]`, as `verify_direct_original` (their
+`VartimeMultiscalarMul` import too). `new_direct` is randomised, so it keeps no original.
+Tests: test_verify_direct_rewrite_matches_original (2 and 3 handles) - the rewrite against the
+original: an honest proof and each field tampered (identity, random or undecodable point; zero or
+random scalar), against its own and another ciphertext, with the last pubkey random and the
+identity; same result, same transcript afterwards. The honest proofs come from the rewritten
+`new_direct`, so the original verifier accepting them covers it. The existing GroupedValidity tests
+(correctness, identity inputs, fixed proof strings) still pass.
+
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+index 7ea55a9..9585f61 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+@@ -26,7 +26,7 @@ use {
+     curve25519_dalek::{
+         ristretto::{CompressedRistretto, RistrettoPoint},
+         scalar::Scalar,
+-        traits::{IsIdentity, MultiscalarMul, VartimeMultiscalarMul},
++        traits::{IsIdentity, MultiscalarMul},
+     },
+     merlin::Transcript,
+     rand::rngs::OsRng,
+@@ -34,6 +34,9 @@ use {
+     zeroize::Zeroize,
+ };
+ 
++#[cfg(test)]
++use curve25519_dalek::traits::VartimeMultiscalarMul;
++
+ /// Byte length of a grouped ciphertext validity proof for 2 handles
+ const GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 5;
+ 
+@@ -87,6 +90,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+         transcript: &mut Transcript,
+     ) -> Self {
+         transcript.grouped_ciphertext_validity_proof_domain_separator(2);
++        let h = pedersen_h();
+ 
+         // extract the relevant scalar and Ristretto points from the inputs
+         let P_first = first_pubkey.get_point();
+@@ -99,7 +103,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+         let mut y_r = Scalar::random(&mut OsRng);
+         let mut y_x = Scalar::random(&mut OsRng);
+ 
+-        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
++        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&h, &G]).compress();
+         let Y_1 = (&y_r * P_first).compress();
+         let Y_2 = (&y_r * P_second).compress();
+ 
+@@ -213,6 +217,109 @@ impl GroupedCiphertext2HandlesValidityProof {
+         let D_first = first_handle.get_point();
+         let D_second = second_handle.get_point();
+ 
++        let h = pedersen_h();
++
++        let c_negated = -&c;
++
++        let one = Scalar::ONE;
++        let one_negated = -&one;
++
++        let w_z_r = &w * &self.z_r;
++        let w_negated_c = &w_negated * &c;
++
++        let ww_z_r = &ww * &self.z_r;
++        let ww_negated_c = &ww_negated * &c;
++
++        let scalars = [
++            &self.z_r,     // z_r
++            &self.z_x,     // z_x
++            &c_negated,    // -c
++            &one_negated,  // -identity
++            &w_z_r,        // w * z_r
++            &w_negated_c,  // -w * c
++            &w_negated,    // -w
++            &ww_z_r,       // ww * z_r
++            &ww_negated_c, // -ww * c
++            &ww_negated,   // -ww
++        ];
++
++        let points = [
++            &h,       // H
++            &G,       // G
++            C,        // C
++            &Y_0,     // Y_0
++            P_first,  // P_first
++            D_first,  // D_first
++            &Y_1,     // Y_1
++            P_second, // P_second
++            D_second, // D_second
++            &Y_2,     // Y_2
++        ];
++
++        // Aeneas: `multiscalar_mul`, not `vartime_multiscalar_mul` - the vartime trait
++        // default is emitted as a self-referential `impl_def` Lean rejects. Same point;
++        // verify's inputs are all public, so constant time costs nothing here.
++        let check = RistrettoPoint::multiscalar_mul(scalars, points);
++
++        if check.is_identity() {
++            Ok(())
++        } else {
++            Err(SigmaProofVerificationError::AlgebraicRelation.into())
++        }
++    }
++
++    /// The upstream `verify_direct`, kept only to test the rewrite above against.
++    /// Its `*H` is already pedersen-h-callers.patch's `pedersen_h()`.
++    #[cfg(test)]
++    fn verify_direct_original(
++        self,
++        first_pubkey: &ElGamalPubkey,
++        second_pubkey: &ElGamalPubkey,
++        grouped_ciphertext: &GroupedElGamalCiphertext<2>,
++        transcript: &mut Transcript,
++    ) -> Result<(), ValidityProofVerificationError> {
++        transcript.grouped_ciphertext_validity_proof_domain_separator(2);
++
++        // include Y_0, Y_1, Y_2 to transcript and extract challenges
++        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
++        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
++        // Y_2 can be an all zero point if the second public key is all zero
++        transcript.append_point(b"Y_2", &self.Y_2);
++
++        let c = transcript.challenge_scalar(b"c");
++
++        transcript.append_scalar(b"z_r", &self.z_r);
++        transcript.append_scalar(b"z_x", &self.z_x);
++        let w = transcript.challenge_scalar(b"w");
++        let ww = &w * &w;
++
++        let w_negated = -&w;
++        let ww_negated = -&ww;
++
++        // check the required algebraic conditions
++        let Y_0 = self
++            .Y_0
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_1 = self
++            .Y_1
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_2 = self
++            .Y_2
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++
++        let P_first = first_pubkey.get_point();
++        let P_second = second_pubkey.get_point();
++
++        let first_handle = grouped_ciphertext.handles.first().unwrap();
++        let second_handle = grouped_ciphertext.handles.get(1).unwrap();
++
++        let C = grouped_ciphertext.commitment.get_point();
++        let D_first = first_handle.get_point();
++        let D_second = second_handle.get_point();
++
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+             vec![
+                 &self.z_r,           // z_r
+@@ -386,6 +493,101 @@ mod aeneas_rewrite_tests {
+             );
+         }
+     }
++
++    /// `encoding`, and copies of it with one field replaced: each point by the identity, a random
++    /// point and an undecodable encoding; each scalar by zero and a random scalar.
++    fn tampered(encoding: &[u8], points: usize, scalars: usize) -> Vec<(String, Vec<u8>)> {
++        let unit = solana_zk_sdk_pod::UNIT_LEN;
++        let random_point = ElGamalKeypair::new_rand()
++            .pubkey()
++            .get_point()
++            .compress()
++            .to_bytes();
++        let random_scalar = Scalar::random(&mut rand::rngs::OsRng).to_bytes();
++        let undecodable = [0xff_u8; 32];
++        assert!(
++            curve25519_dalek::ristretto::CompressedRistretto(undecodable)
++                .decompress()
++                .is_none()
++        );
++        let with = |field: usize, value: [u8; 32]| {
++            let mut bytes = encoding.to_vec();
++            bytes[field * unit..(field + 1) * unit].copy_from_slice(&value);
++            bytes
++        };
++        let mut cases = vec![("valid".to_string(), encoding.to_vec())];
++        for field in 0..points {
++            cases.push((format!("point {field} identity"), with(field, [0; 32])));
++            cases.push((format!("point {field} random"), with(field, random_point)));
++            cases.push((
++                format!("point {field} undecodable"),
++                with(field, undecodable),
++            ));
++        }
++        for field in points..points + scalars {
++            cases.push((format!("scalar {field} zero"), with(field, [0; 32])));
++            cases.push((format!("scalar {field} random"), with(field, random_scalar)));
++        }
++        cases
++    }
++
++    #[test]
++    fn test_verify_direct_rewrite_matches_original() {
++        // The last key may be the identity (an auditor key): run both.
++        let zero_pubkey = ElGamalPubkey::try_from([0u8; 32].as_slice()).unwrap();
++        let keypairs = [ElGamalKeypair::new_rand(), ElGamalKeypair::new_rand()];
++        for last_pubkey in [keypairs[1].pubkey(), &zero_pubkey] {
++            let pubkeys = [keypairs[0].pubkey(), last_pubkey];
++            let encrypt = |amount: u64| {
++                let (commitment, opening) = Pedersen::new(amount);
++                let handles = pubkeys.map(|pubkey| pubkey.decrypt_handle(&opening));
++                (
++                    GroupedElGamalCiphertext {
++                        commitment,
++                        handles,
++                    },
++                    opening,
++                )
++            };
++            let (grouped_ciphertext, opening) = encrypt(55);
++            let (other_ciphertext, _) = encrypt(56);
++
++            let mut prover_transcript = Transcript::new_zk_elgamal_transcript(b"test");
++            let proof = GroupedCiphertext2HandlesValidityProof::new_direct(
++                pubkeys[0],
++                pubkeys[1],
++                55_u64,
++                &opening,
++                &mut prover_transcript,
++            );
++
++            let contexts = [
++                ("own ciphertext", &grouped_ciphertext),
++                ("other ciphertext", &other_ciphertext),
++            ];
++            for (case, encoding) in tampered(&proof.to_bytes(), 3, 2) {
++                for (context, ciphertext) in contexts {
++                    let mut rewrite = Transcript::new_zk_elgamal_transcript(b"test");
++                    let mut original = Transcript::new_zk_elgamal_transcript(b"test");
++                    let result = GroupedCiphertext2HandlesValidityProof::from_bytes(&encoding)
++                        .unwrap()
++                        .verify_direct(pubkeys[0], pubkeys[1], ciphertext, &mut rewrite);
++                    let expected = GroupedCiphertext2HandlesValidityProof::from_bytes(&encoding)
++                        .unwrap()
++                        .verify_direct_original(pubkeys[0], pubkeys[1], ciphertext, &mut original);
++                    assert_eq!(result, expected, "{case}, {context}");
++                    assert_eq!(
++                        observe(&mut rewrite),
++                        observe(&mut original),
++                        "{case}, {context}"
++                    );
++                    if case == "valid" && context == "own ciphertext" {
++                        assert!(result.is_ok(), "an honest proof is rejected");
++                    }
++                }
++            }
++        }
++    }
+ }
+ 
+ #[cfg(test)]
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+index b0edf75..309211e 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+@@ -26,7 +26,7 @@ use {
+     curve25519_dalek::{
+         ristretto::{CompressedRistretto, RistrettoPoint},
+         scalar::Scalar,
+-        traits::{IsIdentity, MultiscalarMul, VartimeMultiscalarMul},
++        traits::{IsIdentity, MultiscalarMul},
+     },
+     merlin::Transcript,
+     rand::rngs::OsRng,
+@@ -34,6 +34,9 @@ use {
+     zeroize::Zeroize,
+ };
+ 
++#[cfg(test)]
++use curve25519_dalek::traits::VartimeMultiscalarMul;
++
+ /// Byte length of a grouped ciphertext validity proof for 3 handles
+ const GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 6;
+ 
+@@ -99,6 +102,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+         transcript: &mut Transcript,
+     ) -> Self {
+         transcript.grouped_ciphertext_validity_proof_domain_separator(3);
++        let h = pedersen_h();
+ 
+         // extract the relevant scalar and Ristretto points from the inputs
+         let P_first = first_pubkey.get_point();
+@@ -112,7 +116,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+         let mut y_r = Scalar::random(&mut OsRng);
+         let mut y_x = Scalar::random(&mut OsRng);
+ 
+-        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
++        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&h, &G]).compress();
+         let Y_1 = (&y_r * P_first).compress();
+         let Y_2 = (&y_r * P_second).compress();
+         let Y_3 = (&y_r * P_third).compress();
+@@ -253,6 +257,131 @@ impl GroupedCiphertext3HandlesValidityProof {
+         let D_second = second_handle.get_point();
+         let D_third = third_handle.get_point();
+ 
++        let h = pedersen_h();
++
++        let c_negated = -&c;
++
++        let one = Scalar::ONE;
++        let one_negated = -&one;
++
++        let w_z_r = &w * &self.z_r;
++        let w_negated_c = &w_negated * &c;
++
++        let ww_z_r = &ww * &self.z_r;
++        let ww_negated_c = &ww_negated * &c;
++
++        let www_z_r = &www * &self.z_r;
++        let www_negated_c = &www_negated * &c;
++
++        let scalars = [
++            &self.z_r,      // z_r
++            &self.z_x,      // z_x
++            &c_negated,     // -c
++            &one_negated,   // -identity
++            &w_z_r,         // w * z_r
++            &w_negated_c,   // -w * c
++            &w_negated,     // -w
++            &ww_z_r,        // ww * z_r
++            &ww_negated_c,  // -ww * c
++            &ww_negated,    // -ww
++            &www_z_r,       // www * z_r
++            &www_negated_c, // -www * c
++            &www_negated,   // -www
++        ];
++
++        let points = [
++            &h,       // H
++            &G,       // G
++            C,        // C
++            &Y_0,     // Y_0
++            P_first,  // P_first
++            D_first,  // D_first
++            &Y_1,     // Y_1
++            P_second, // P_second
++            D_second, // D_second
++            &Y_2,     // Y_2
++            P_third,  // P_third
++            D_third,  // D_third
++            &Y_3,     // Y_3
++        ];
++
++        // Aeneas: `multiscalar_mul`, not `vartime_multiscalar_mul` - the vartime trait
++        // default is emitted as a self-referential `impl_def` Lean rejects. Same point;
++        // verify's inputs are all public, so constant time costs nothing here.
++        let check = RistrettoPoint::multiscalar_mul(scalars, points);
++
++        if check.is_identity() {
++            Ok(())
++        } else {
++            Err(SigmaProofVerificationError::AlgebraicRelation.into())
++        }
++    }
++
++    /// The upstream `verify_direct`, kept only to test the rewrite above against.
++    /// Its `*H` is already pedersen-h-callers.patch's `pedersen_h()`.
++    #[cfg(test)]
++    #[allow(clippy::too_many_arguments)]
++    fn verify_direct_original(
++        self,
++        first_pubkey: &ElGamalPubkey,
++        second_pubkey: &ElGamalPubkey,
++        third_pubkey: &ElGamalPubkey,
++        grouped_ciphertext: &GroupedElGamalCiphertext<3>,
++        transcript: &mut Transcript,
++    ) -> Result<(), ValidityProofVerificationError> {
++        transcript.grouped_ciphertext_validity_proof_domain_separator(3);
++
++        // include `Y_0`, `Y_1`, `Y_2` to transcript and extract challenges
++        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
++        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
++        transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
++        // the point `Y_3` is defined with respect to the third public key and can be zero if the
++        // third public key is zero
++        transcript.append_point(b"Y_3", &self.Y_3);
++
++        let c = transcript.challenge_scalar(b"c");
++
++        transcript.append_scalar(b"z_r", &self.z_r);
++        transcript.append_scalar(b"z_x", &self.z_x);
++        let w = transcript.challenge_scalar(b"w");
++        let ww = &w * &w;
++        let www = &w * &ww;
++
++        let w_negated = -&w;
++        let ww_negated = -&ww;
++        let www_negated = -&www;
++
++        // check the required algebraic conditions
++        let Y_0 = self
++            .Y_0
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_1 = self
++            .Y_1
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_2 = self
++            .Y_2
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_3 = self
++            .Y_3
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++
++        let P_first = first_pubkey.get_point();
++        let P_second = second_pubkey.get_point();
++        let P_third = third_pubkey.get_point();
++
++        let first_handle = grouped_ciphertext.handles.first().unwrap();
++        let second_handle = grouped_ciphertext.handles.get(1).unwrap();
++        let third_handle = grouped_ciphertext.handles.get(2).unwrap();
++
++        let C = grouped_ciphertext.commitment.get_point();
++        let D_first = first_handle.get_point();
++        let D_second = second_handle.get_point();
++        let D_third = third_handle.get_point();
++
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+             vec![
+                 &self.z_r,            // z_r
+@@ -447,6 +576,118 @@ mod aeneas_rewrite_tests {
+             );
+         }
+     }
++
++    /// `encoding`, and copies of it with one field replaced: each point by the identity, a random
++    /// point and an undecodable encoding; each scalar by zero and a random scalar.
++    fn tampered(encoding: &[u8], points: usize, scalars: usize) -> Vec<(String, Vec<u8>)> {
++        let unit = solana_zk_sdk_pod::UNIT_LEN;
++        let random_point = ElGamalKeypair::new_rand()
++            .pubkey()
++            .get_point()
++            .compress()
++            .to_bytes();
++        let random_scalar = Scalar::random(&mut rand::rngs::OsRng).to_bytes();
++        let undecodable = [0xff_u8; 32];
++        assert!(
++            curve25519_dalek::ristretto::CompressedRistretto(undecodable)
++                .decompress()
++                .is_none()
++        );
++        let with = |field: usize, value: [u8; 32]| {
++            let mut bytes = encoding.to_vec();
++            bytes[field * unit..(field + 1) * unit].copy_from_slice(&value);
++            bytes
++        };
++        let mut cases = vec![("valid".to_string(), encoding.to_vec())];
++        for field in 0..points {
++            cases.push((format!("point {field} identity"), with(field, [0; 32])));
++            cases.push((format!("point {field} random"), with(field, random_point)));
++            cases.push((
++                format!("point {field} undecodable"),
++                with(field, undecodable),
++            ));
++        }
++        for field in points..points + scalars {
++            cases.push((format!("scalar {field} zero"), with(field, [0; 32])));
++            cases.push((format!("scalar {field} random"), with(field, random_scalar)));
++        }
++        cases
++    }
++
++    #[test]
++    fn test_verify_direct_rewrite_matches_original() {
++        // The last key may be the identity (an auditor key): run both.
++        let zero_pubkey = ElGamalPubkey::try_from([0u8; 32].as_slice()).unwrap();
++        let keypairs = [
++            ElGamalKeypair::new_rand(),
++            ElGamalKeypair::new_rand(),
++            ElGamalKeypair::new_rand(),
++        ];
++        for last_pubkey in [keypairs[2].pubkey(), &zero_pubkey] {
++            let pubkeys = [keypairs[0].pubkey(), keypairs[1].pubkey(), last_pubkey];
++            let encrypt = |amount: u64| {
++                let (commitment, opening) = Pedersen::new(amount);
++                let handles = pubkeys.map(|pubkey| pubkey.decrypt_handle(&opening));
++                (
++                    GroupedElGamalCiphertext {
++                        commitment,
++                        handles,
++                    },
++                    opening,
++                )
++            };
++            let (grouped_ciphertext, opening) = encrypt(55);
++            let (other_ciphertext, _) = encrypt(56);
++
++            let mut prover_transcript = Transcript::new_zk_elgamal_transcript(b"test");
++            let proof = GroupedCiphertext3HandlesValidityProof::new_direct(
++                pubkeys[0],
++                pubkeys[1],
++                pubkeys[2],
++                55_u64,
++                &opening,
++                &mut prover_transcript,
++            );
++
++            let contexts = [
++                ("own ciphertext", &grouped_ciphertext),
++                ("other ciphertext", &other_ciphertext),
++            ];
++            for (case, encoding) in tampered(&proof.to_bytes(), 4, 2) {
++                for (context, ciphertext) in contexts {
++                    let mut rewrite = Transcript::new_zk_elgamal_transcript(b"test");
++                    let mut original = Transcript::new_zk_elgamal_transcript(b"test");
++                    let result = GroupedCiphertext3HandlesValidityProof::from_bytes(&encoding)
++                        .unwrap()
++                        .verify_direct(
++                            pubkeys[0],
++                            pubkeys[1],
++                            pubkeys[2],
++                            ciphertext,
++                            &mut rewrite,
++                        );
++                    let expected = GroupedCiphertext3HandlesValidityProof::from_bytes(&encoding)
++                        .unwrap()
++                        .verify_direct_original(
++                            pubkeys[0],
++                            pubkeys[1],
++                            pubkeys[2],
++                            ciphertext,
++                            &mut original,
++                        );
++                    assert_eq!(result, expected, "{case}, {context}");
++                    assert_eq!(
++                        observe(&mut rewrite),
++                        observe(&mut original),
++                        "{case}, {context}"
++                    );
++                    if case == "valid" && context == "own ciphertext" {
++                        assert!(result.is_ok(), "an honest proof is rejected");
++                    }
++                }
++            }
++        }
++    }
+ }
+ 
+ #[cfg(test)]

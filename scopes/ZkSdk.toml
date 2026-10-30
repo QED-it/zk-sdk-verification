@@ -9,18 +9,43 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 
 [defaults]
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
-opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
-          "zeroize::_", "core::_", "alloc::_",
-          # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
-          "crate::encryption::pedersen::pedersen_h",
-          # merlin calls with a literal label: patches/pre/zk-elgamal-proof/transcript-dom-sep.patch
-          "crate::transcript::append_dom_sep", "crate::transcript::append_u64_n",
-          "crate::transcript::append_u64_handles"]
+# The pre-patch helpers are opaque on purpose, and in every target since pre-patches apply
+# repo-wide: `pedersen_h` (patches/pre/.../00-shared-helpers.patch, for every caller of H)
+# and `into_scalar` (pedersen-with-helpers.patch) are the boundary that lets
+# Pedersen::with translate at all. `pedersen_h` must be H and `into_scalar` the Into
+# conversion - both are proof obligations, not free facts.
+opaque = [
+    "curve25519_dalek::_",
+    "merlin::_",
+    "sha3::_",
+    "subtle::_",
+    "zeroize::_",
+    "core::_",
+    "alloc::_",
+
+    "crate::encryption::pedersen::into_scalar",
+    "crate::encryption::pedersen::pedersen_h",
+
+    # validity-context-labels.patch, validity-transcript-labels.patch: &[u8]-label wrappers over merlin / TranscriptProtocol
+    "crate::aeneas_merlin::append_message",
+    "crate::aeneas_merlin::append_scalar",
+    "crate::aeneas_merlin::append_point",
+    "crate::aeneas_merlin::validate_and_append_point",
+    "crate::aeneas_merlin::challenge_scalar",
+
+    # merlin calls with a literal label: patches/pre/zk-elgamal-proof/transcript-dom-sep.patch
+    "crate::transcript::append_dom_sep",
+    "crate::transcript::append_u64_n",
+    "crate::transcript::append_u64_handles"
+]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
            # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
            "crate::encryption::pedersen::H"]
-# ADTs our code constructs or matches on (`?` reads ControlFlow); else Aeneas aborts or drops.
+# Aeneas dies when code constructs a value of an opaque ADT (docs/m0.md, range-proof
+# deep-dive 2). The pre-patches make `Ok(..)`/`Err(..)`/`Some(..)` explicit in code every
+# target reaches (transcript.rs), so every target needs these. Fields are plain data:
+# the trusted surface does not grow.
 include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
            "core::marker::PhantomData", "core::ops::control_flow::ControlFlow",
            "core::convert::Infallible"]
@@ -151,12 +176,21 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "GroupedValidity"
 status = "extracting"
-start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
+start_from = [
+    "crate::sigma_proofs::grouped_ciphertext_validity",
+]
 # grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
 # arrives through this call graph, so A2.4/A2.5 carry it.
 proves = [
   { theorem = "A2.4", item = "GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
   { theorem = "A2.5", item = "GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
+]
+# The proof's own serialisation: off the verify path, in no theorem. Its
+# `chunks_mut().next().unwrap()` emits a `&mut` unwrap that Aeneas's Lean library
+# lacks (`core.option.Option.unwrap` returns no write-back).
+opaque_extra = [
+  "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
+  "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
 ]
 
 [[target]]

@@ -1,0 +1,205 @@
+Gap: `ZeroCiphertextProof::verify`'s `vec!` multiscalar inputs - Aeneas crash "ty_regions shouldn't be called on erased or body regions"
+Same cause and fix as pubkey-validity-multiscalar-arrays.patch: fixed arrays over owned locals
+instead of `vec![&..]` (a `Box<[&T]>`), one `let h = pedersen_h();`. Same scalars, same points, same
+order. Masked before zero-ciphertext-transcript-labels.patch: the label error cut the body to
+`sorry` first. The original stays, `#[cfg(test)]`, as `verify_original`.
+Tests: test_verify_rewrite_matches_original - the rewrite against the original: an honest proof and
+each field tampered (identity, random or undecodable point; zero or random scalar), against its own
+context, a nonzero ciphertext, another pubkey and the identity pubkey; same result, same transcript
+afterwards. The existing ZeroCiphertext tests (correctness, edge cases, fixed proof strings) still
+pass.
+
+diff --git a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+index 3406eea..53a4a38 100644
+--- a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
++++ b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+@@ -123,6 +123,89 @@ impl ZeroCiphertextProof {
+ 
+         let w_negated = -&w;
+ 
++        // decompress Y or return verification error
++        let Y_P = self
++            .Y_P
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++        let Y_D = self
++            .Y_D
++            .decompress()
++            .ok_or(SigmaProofVerificationError::Deserialization)?;
++
++        // check the required algebraic relation
++        let h = pedersen_h();
++
++        let c_negated = -&c;
++
++        let one = Scalar::ONE;
++        let one_negated = -&one;
++
++        let w_z = &w * &self.z;
++        let w_negated_c = &w_negated * &c;
++
++        let scalars = [
++            &self.z,      // z
++            &c_negated,   // -c
++            &one_negated, // -identity
++            &w_z,         // w * z
++            &w_negated_c, // -w * c
++            &w_negated,   // -w
++        ];
++
++        let points = [
++            P,    // P
++            &h,   // H
++            &Y_P, // Y_P
++            D,    // D
++            C,    // C
++            &Y_D, // Y_D
++        ];
++
++        let check = RistrettoPoint::multiscalar_mul(scalars, points);
++
++        if check.is_identity() {
++            Ok(())
++        } else {
++            Err(SigmaProofVerificationError::AlgebraicRelation.into())
++        }
++    }
++
++    /// The upstream `verify`, kept only to test the rewrite above against.
++    /// Its `*H` is already pedersen-h-callers.patch's `pedersen_h()`.
++    #[cfg(test)]
++    fn verify_original(
++        self,
++        elgamal_pubkey: &ElGamalPubkey,
++        ciphertext: &ElGamalCiphertext,
++        transcript: &mut Transcript,
++    ) -> Result<(), ZeroCiphertextProofVerificationError> {
++        if elgamal_pubkey.get_point().is_identity()
++            || ciphertext.commitment.get_point().is_identity()
++            || ciphertext.handle.get_point().is_identity()
++        {
++            return Err(SigmaProofVerificationError::IdentityPoint.into());
++        }
++
++        Self::hash_context_into_transcript(elgamal_pubkey, ciphertext, transcript);
++        transcript.zero_ciphertext_proof_domain_separator();
++
++        // extract the relevant scalar and Ristretto points from the input
++        let P = elgamal_pubkey.get_point();
++        let C = ciphertext.commitment.get_point();
++        let D = ciphertext.handle.get_point();
++
++        // record Y in transcript and receive challenge scalars
++        transcript.validate_and_append_point(b"Y_P", &self.Y_P)?;
++        transcript.append_point(b"Y_D", &self.Y_D);
++
++        let c = transcript.challenge_scalar(b"c");
++
++        transcript.append_scalar(b"z", &self.z);
++        let w = transcript.challenge_scalar(b"w"); // w used for batch verification
++
++        let w_negated = -&w;
++
+         // decompress Y or return verification error
+         let Y_P = self
+             .Y_P
+@@ -218,6 +301,99 @@ impl TryFrom<PodZeroCiphertextProof> for ZeroCiphertextProof {
+     }
+ }
+ 
++#[cfg(test)]
++mod aeneas_rewrite_tests {
++    //! Each function an Aeneas pre-patch rewrites in place, against its original (kept
++    //! `#[cfg(test)]`, renamed `*_original`): same results, same transcripts afterwards.
++    use super::*;
++
++    /// Observe a transcript through a challenge: equal observations, equal transcripts.
++    fn observe(transcript: &mut Transcript) -> [u8; 32] {
++        let mut out = [0u8; 32];
++        transcript.challenge_bytes(b"test-observation", &mut out);
++        out
++    }
++
++    /// `encoding`, and copies of it with one field replaced: each point by the identity, a random
++    /// point and an undecodable encoding; each scalar by zero and a random scalar.
++    fn tampered(encoding: &[u8], points: usize, scalars: usize) -> Vec<(String, Vec<u8>)> {
++        let unit = solana_zk_sdk_pod::UNIT_LEN;
++        let random_point = ElGamalKeypair::new_rand()
++            .pubkey()
++            .get_point()
++            .compress()
++            .to_bytes();
++        let random_scalar = Scalar::random(&mut rand::rngs::OsRng).to_bytes();
++        let undecodable = [0xff_u8; 32];
++        assert!(
++            curve25519_dalek::ristretto::CompressedRistretto(undecodable)
++                .decompress()
++                .is_none()
++        );
++        let with = |field: usize, value: [u8; 32]| {
++            let mut bytes = encoding.to_vec();
++            bytes[field * unit..(field + 1) * unit].copy_from_slice(&value);
++            bytes
++        };
++        let mut cases = vec![("valid".to_string(), encoding.to_vec())];
++        for field in 0..points {
++            cases.push((format!("point {field} identity"), with(field, [0; 32])));
++            cases.push((format!("point {field} random"), with(field, random_point)));
++            cases.push((
++                format!("point {field} undecodable"),
++                with(field, undecodable),
++            ));
++        }
++        for field in points..points + scalars {
++            cases.push((format!("scalar {field} zero"), with(field, [0; 32])));
++            cases.push((format!("scalar {field} random"), with(field, random_scalar)));
++        }
++        cases
++    }
++
++    #[test]
++    fn test_verify_rewrite_matches_original() {
++        let keypair = ElGamalKeypair::new_rand();
++        let other_keypair = ElGamalKeypair::new_rand();
++        let zero_pubkey = ElGamalPubkey::try_from([0u8; 32].as_slice()).unwrap();
++        let ciphertext = keypair.pubkey().encrypt(0_u64);
++        let nonzero_ciphertext = keypair.pubkey().encrypt(1_u64);
++
++        let mut prover_transcript = Transcript::new_zk_elgamal_transcript(b"test");
++        let proof = ZeroCiphertextProof::new(&keypair, &ciphertext, &mut prover_transcript);
++
++        let contexts = [
++            ("own context", keypair.pubkey(), &ciphertext),
++            ("nonzero ciphertext", keypair.pubkey(), &nonzero_ciphertext),
++            ("other pubkey", other_keypair.pubkey(), &ciphertext),
++            ("identity pubkey", &zero_pubkey, &ciphertext),
++        ];
++        for (case, encoding) in tampered(&proof.to_bytes(), 2, 1) {
++            for (context, pubkey, ciphertext) in contexts {
++                let mut rewrite = Transcript::new_zk_elgamal_transcript(b"test");
++                let mut original = Transcript::new_zk_elgamal_transcript(b"test");
++                let result = ZeroCiphertextProof::from_bytes(&encoding).unwrap().verify(
++                    pubkey,
++                    ciphertext,
++                    &mut rewrite,
++                );
++                let expected = ZeroCiphertextProof::from_bytes(&encoding)
++                    .unwrap()
++                    .verify_original(pubkey, ciphertext, &mut original);
++                assert_eq!(result, expected, "{case}, {context}");
++                assert_eq!(
++                    observe(&mut rewrite),
++                    observe(&mut original),
++                    "{case}, {context}"
++                );
++                if case == "valid" && context == "own context" {
++                    assert!(result.is_ok(), "an honest proof is rejected");
++                }
++            }
++        }
++    }
++}
++
+ #[cfg(test)]
+ mod test {
+     use {
