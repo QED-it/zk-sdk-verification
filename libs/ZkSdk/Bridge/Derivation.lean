@@ -47,9 +47,9 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys (ikm : 
         -- `AeKey::from` converts `ae_bytes` into `ae_key`; opaque by scope.
         let ae_key ← encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from
           (arrayOf (n := 16#usize) ae_bytes.1 ae_bytes.2)
-        match ElGamal.keypair elgamal_secret with
-        | none => fail .assertionFailure
-        | some kp => ok (core.result.Result.Ok (kp.toRust, ae_key))) := by
+        let kp ← Result.ofOption ((ElGamal.keypair elgamal_secret).map ElGamal.Keypair.toRust)
+          .assertionFailure
+        ok (core.result.Result.Ok (kp, ae_key))) := by
   unfold encryption.derivation.derive_confidential_keys_from_ikm deriveKeys
   simp only [Slice.len, encryption.derivation.MINIMUM_IKM_LEN,
     encryption.derivation.MAXIMUM_IKM_LEN, UScalar.lt_equiv, gt_iff_lt,
@@ -87,7 +87,7 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys (ikm : 
     curve25519_dalek.scalar.Scalar.invert, encryption.pedersen.pedersen_h,
     curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul,
     aeKey, aeKeyLen, elgamalSecret, Curve.wideLen, hae, hel, hae' _ h16, hel' _ h64, ae.2, el.2,
-    ElGamal.keypair]
+    ElGamal.keypair, Result.ofOption]
   congr 1; funext k; split_ifs <;> simp
 
 /-- A1.5, refinement: `derive_confidential_keys_from_signature` is
