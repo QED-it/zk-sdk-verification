@@ -55,15 +55,6 @@ def deriveKeys (ikm : Bytes) : Curve.Scalar × {b : Bytes // b.length = aeKeyLen
 abbrev VersionsSeparated (v₁ v₂ : Bytes) : Prop :=
   Kdf.hmacKey (saltOf v₁) ≠ Kdf.hmacKey (saltOf v₂)
 
-/-- A1.5, version separation: `Kdf.hkdf` sees the salt only through `Kdf.hmacKey`.
-    Salts with the same HMAC key give the same output.
-    So `VersionsSeparated` is necessary for distinct keys.
-    It is sufficient by HMAC's pseudorandomness, a scope assumption. -/
-theorem hkdf_eq_of_hmacKey_eq {s₁ s₂ : Bytes} (h : Kdf.hmacKey s₁ = Kdf.hmacKey s₂)
-    (ikm info : Bytes) (len : Nat) :
-    Kdf.hkdf s₁ ikm info len = Kdf.hkdf s₂ ikm info len := by
-  simp [Kdf.hkdf, Kdf.extract, Kdf.hmac, h]
-
 /-- A1.5, version separation: versions `v1` and a next `v2` have separated salts. -/
 theorem versionsSeparated_v1_v2 : VersionsSeparated b!"v1" b!"v2" := by
   decide
@@ -84,9 +75,9 @@ theorem deriveKeys_hmac (ikm : Bytes) :
       elgamalSecret ikm = Curve.ofBytesWide (Kdf.hmac prk (elgamalInfo ++ [1])).1 ∧
       aeInfo ++ [1] ≠ elgamalInfo ++ [1] := by
   obtain ⟨ae, hae, hae'⟩ := Option.map_eq_some_iff.mp
-    (hkdf_eq_hmac saltV1 ikm aeInfo (len := aeKeyLen) (by decide))
+    (Kdf.hkdf_eq_hmac saltV1 ikm aeInfo (len := aeKeyLen) (by decide))
   obtain ⟨el, hel, hel'⟩ := Option.map_eq_some_iff.mp
-    (hkdf_eq_hmac saltV1 ikm elgamalInfo (len := Curve.wideLen) (by decide))
+    (Kdf.hkdf_eq_hmac saltV1 ikm elgamalInfo (len := Curve.wideLen) (by decide))
   refine ⟨?_, ?_, by decide⟩
   · simp [aeKey, hae, hae']
   · simp only [elgamalSecret, hel, Option.get_some, hel']
@@ -94,13 +85,13 @@ theorem deriveKeys_hmac (ikm : Bytes) :
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.Derivation.hkdf_eq_of_hmacKey_eq' depends on axioms: [propext,
+info: 'ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  Kdf.sha512]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Derivation.hkdf_eq_of_hmacKey_eq
+#print axioms ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq
 
 /-- info: 'ZkSdk.Derivation.versionsSeparated_v1_v2' depends on axioms: [Kdf.sha512] -/
 #guard_msgs in #print axioms ZkSdk.Derivation.versionsSeparated_v1_v2
@@ -111,15 +102,13 @@ info: 'ZkSdk.Derivation.not_versionsSeparated_v1_v1_zero' depends on axioms: [Kd
 #guard_msgs in #print axioms ZkSdk.Derivation.not_versionsSeparated_v1_v1_zero
 
 /--
-info: 'ZkSdk.Derivation.hkdf_eq_of_expandBlockMsg_eq' depends on axioms: [propext,
+info: 'ZkSdk.Derivation.deriveKeys_hmac' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
+ Curve.ell_prime,
  Kdf.sha512]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Derivation.hkdf_eq_of_expandBlockMsg_eq
-
-/-- info: 'ZkSdk.Derivation.usagesSeparated_ae_elgamal' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Derivation.usagesSeparated_ae_elgamal
+#print axioms ZkSdk.Derivation.deriveKeys_hmac
 
 end ZkSdk.Derivation

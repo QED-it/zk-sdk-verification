@@ -81,6 +81,17 @@ def expand (prk info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len}
 def hkdf (salt ikm info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len} :=
   expand (extract salt ikm).1 info len
 
+/-- `Kdf.hkdf` depends on the salt only through its HMAC key `Kdf.hmacKey`.
+    Two salts with the same HMAC key (e.g. differing only by trailing zero bytes)
+    therefore derive the same output for every `ikm`, `info` and `len`.
+    Distinct HMAC keys are thus necessary for distinct versions to derive distinct
+    keys; that they are also sufficient follows from HMAC's pseudorandomness, which
+    is a scope assumption. -/
+theorem hkdf_eq_of_hmacKey_eq {s₁ s₂ : Bytes} (h : Kdf.hmacKey s₁ = Kdf.hmacKey s₂)
+    (ikm info : Bytes) (len : Nat) :
+    Kdf.hkdf s₁ ikm info len = Kdf.hkdf s₂ ikm info len := by
+  simp [Kdf.hkdf, Kdf.extract, Kdf.hmac, h]
+
 /-- Within one block, HKDF is one HMAC under the PRK: `T(1) = HMAC(PRK, info ‖ 0x01)`,
     truncated to `len` bytes. -/
 theorem hkdf_eq_hmac (salt ikm info : Bytes) {len : Nat} (h : len ≤ Kdf.sha512OutLen) :
