@@ -3,8 +3,10 @@
 -- the sdk's bounds on `ikm`'s length, and builds the keypair as `Spec/ElGamal.lean`'s `keypair`.
 -- `derive_confidential_keys_from_signature` is `derive_confidential_keys_from_ikm` on the
 -- signature's 64 bytes, the all-zero default signature rejected.
--- `derive_confidential_keys`, which signs through a `Signer`, is not covered: the signature
--- is external.
+-- `ElGamalSecretKey::from_seed` computes `elgamalSecret`, within the same bounds.
+-- Not covered: `derive_confidential_keys`, which signs through a `Signer` (the signature is
+-- external); the `SeedDerivable` wrappers around `from_seed` (`Box<dyn Error>`); `AeKey`'s
+-- `from_seed` (`auth_encryption.rs`, out of scope).
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Derivation.Funs
 import ZkSdk.Spec.Derivation
@@ -110,6 +112,40 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm
   simp only [hs, hr, ← hlen, ne_eq, not_true_eq_false, if_false, bind_tc_ok, List.all_map,
     Function.id_comp, zip_all_eq_iff _ _ hlen]
 
+/-- A1.5, refinement: `ElGamalSecretKey::from_seed` is `elgamalSecret`.
+    It errs if `seed` has fewer than 32 or more than 65535 bytes. -/
+theorem ZkSdk.Derivation.from_seed_eq_elgamalSecret (seed : Slice Std.U8) :
+    encryption.elgamal.ElGamalSecretKey.from_seed seed =
+      if seed.val.length < 32 then
+        ok (core.result.Result.Err errors.ElGamalError.SeedLengthTooShort)
+      else if 65535 < seed.val.length then
+        ok (core.result.Result.Err errors.ElGamalError.SeedLengthTooLong)
+      else ok (core.result.Result.Ok (elgamalSecret (bytesOf seed.val))) := by
+  unfold encryption.elgamal.ElGamalSecretKey.from_seed
+  simp only [Slice.len, encryption.elgamal.ElGamalSecretKey.from_seed.MINIMUM_SEED_LEN,
+    solana_zk_sdk_pod.encryption.ELGAMAL_SECRET_KEY_LEN,
+    encryption.elgamal.ElGamalSecretKey.from_seed.MAXIMUM_SEED_LEN, UScalar.lt_equiv, gt_iff_lt,
+    Usize.ofNatCore_val_eq, bind_tc_ok, show ((32#usize : Usize) : ℕ) = 32 from rfl,
+    show ((65535#usize : Usize) : ℕ) = 65535 from rfl]
+  by_cases h1 : seed.val.length < 32
+  · simp [h1]
+  by_cases h2 : 65535 < seed.val.length
+  · simp [h1, h2]
+  simp only [h1, h2, if_false]
+  -- HKDF's output: the spec takes it at 64 bytes, the model at its buffer's length.
+  obtain ⟨el, hel⟩ : ∃ el, Kdf.hkdf saltV1 (bytesOf seed.val) elgamalInfo 64 = some el := by
+    rw [← Option.isSome_iff_exists]; simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen]
+  have hel' : ∀ n (h : n = 64), Kdf.hkdf saltV1 (bytesOf seed.val) elgamalInfo n =
+      some ⟨el.1, el.2.trans h.symm⟩ := by rintro _ rfl; exact hel
+  have h64 : (Array.repeat 64#usize 0#u8).to_slice.val.length = 64 := by
+    simp [Array.val_to_slice, Array.repeat_val]
+  simp [zeroize.Zeroizing.new, zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut,
+    zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref, Array.to_slice_mut, lift,
+    core.result.Result.Insts.CoreOpsTry.branch, derivation_constants.1,
+    derivation_constants.2.2, encryption.derivation.hkdf_sha512,
+    curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide, elgamalSecret, Curve.wideLen, hel,
+    hel' _ h64]
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
 info: 'ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys' depends on axioms:
@@ -140,3 +176,13 @@ info: 'ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm' dep
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm
+
+/--
+info: 'ZkSdk.Derivation.from_seed_eq_elgamalSecret' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ ell_prime,
+ Kdf.sha512]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Derivation.from_seed_eq_elgamalSecret
