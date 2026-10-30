@@ -71,7 +71,9 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "Derivation"
 status = "extracting"
-start_from = ["crate::encryption::derivation"]
+# `ElGamalSecretKey::from_seed`, for its bridge to `deriveKeys`. `--start-from` does not support
+# inherent impls, so `_` stands for its impl block; `from_seed` is the only match.
+start_from = ["crate::encryption::derivation", "crate::encryption::elgamal::_::from_seed"]
 opaque_extra = [
   # derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target. It is
   # out of scope (unreachable from any verify call graph), so seal it as an opaque boundary -
