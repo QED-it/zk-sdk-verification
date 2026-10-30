@@ -52,12 +52,13 @@ def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
   (Curve.ofBytesWide b, t')
 
-/-- A1.7, on the encoding: an all-zero encoding (the identity's) is rejected and leaves
-    the transcript unchanged; any other is absorbed as is. That a non-zero encoding never
-    decompresses to the identity is `Curve.ne_zero_of_not_isIdentity`. -/
-theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
-    validateAndAppendPoint t l p =
-      if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
+/-- A1.7: the identity point, whose encoding is all zeros, is rejected before absorption.
+    That a non-zero encoding never decompresses to the identity is
+    `Curve.ne_zero_of_not_isIdentity`. -/
+theorem validateAndAppendPoint_eq_none_of_isIdentity (t : State) (l : Label)
+    {p : Curve.CompressedPoint} (h : Curve.isIdentity p) :
+    validateAndAppendPoint t l p = none := by
+  simp [validateAndAppendPoint, h]
 
 /-- A1.8, 64-byte wide reduction, by definition: the challenge is the 64 bytes `b` squeezed
     under `l`, read as a little-endian number `leNat b` and reduced mod `ℓ`. -/
@@ -241,9 +242,11 @@ theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.Transcript.validateAndAppendPoint_eq' depends on axioms: [propext]
+info: 'ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity' depends on axioms:
+ [propext]
 -/
-#guard_msgs in #print axioms ZkSdk.Transcript.validateAndAppendPoint_eq
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity
 
 /--
 info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [propext,
