@@ -86,28 +86,56 @@ theorem hkdf_isSome (salt ikm info : Bytes) {len : Nat} (h : len ≤ 255 * sha51
     (hkdf salt ikm info len).isSome := by
   simp [hkdf, expand, h]
 
-/-- `Kdf.hkdf` depends on the salt only through its HMAC key `Kdf.hmacKey`.
+/-- `hkdf` depends on the salt only through its HMAC key `hmacKey`.
     Two salts with the same HMAC key (e.g. differing only by trailing zero bytes)
     therefore derive the same output for every `ikm`, `info` and `len`.
     Distinct HMAC keys are thus necessary for distinct versions to derive distinct
     keys; that they are also sufficient follows from HMAC's pseudorandomness, which
     is a scope assumption. -/
-theorem hkdf_eq_of_hmacKey_eq {s₁ s₂ : Bytes} (h : Kdf.hmacKey s₁ = Kdf.hmacKey s₂)
+theorem hkdf_eq_of_hmacKey_eq {s₁ s₂ : Bytes} (h : hmacKey s₁ = hmacKey s₂)
     (ikm info : Bytes) (len : Nat) :
-    Kdf.hkdf s₁ ikm info len = Kdf.hkdf s₂ ikm info len := by
-  simp [Kdf.hkdf, Kdf.extract, Kdf.hmac, h]
+    hkdf s₁ ikm info len = hkdf s₂ ikm info len := by
+  simp [hkdf, extract, hmac, h]
 
 /-- Within one block, HKDF is one HMAC under the PRK: `T(1) = HMAC(PRK, info ‖ 0x01)`,
     truncated to `len` bytes. -/
-theorem hkdf_eq_hmac (salt ikm info : Bytes) {len : Nat} (h : len ≤ Kdf.sha512OutLen) :
-    (Kdf.hkdf salt ikm info len).map (·.1) =
-      some ((Kdf.hmac (Kdf.extract salt ikm).1 (info ++ [1])).1.take len) := by
-  unfold Kdf.hkdf Kdf.expand
-  rw [if_pos (by simp only [Kdf.sha512OutLen] at *; omega)]
+theorem hkdf_eq_hmac (salt ikm info : Bytes) {len : Nat} (h : len ≤ sha512OutLen) :
+    (hkdf salt ikm info len).map (·.1) =
+      some ((hmac (extract salt ikm).1 (info ++ [1])).1.take len) := by
+  unfold hkdf expand
+  rw [if_pos (by simp only [sha512OutLen] at *; omega)]
   rcases Nat.eq_zero_or_pos len with rfl | hpos
   · simp
-  · have h1 : len ⌈/⌉ Kdf.sha512OutLen = 1 := by
-      simp only [Nat.ceilDiv_eq_add_pred_div, Kdf.sha512OutLen] at *; omega
-    simp [h1, Kdf.expandBlock, Kdf.expandBlockMsg]
+  · have h1 : len ⌈/⌉ sha512OutLen = 1 := by
+      simp only [Nat.ceilDiv_eq_add_pred_div, sha512OutLen] at *; omega
+    simp [h1, expandBlock, expandBlockMsg]
+
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.Kdf.hkdf_isSome' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ sha512]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Kdf.hkdf_isSome
+
+/--
+info: 'ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ sha512]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq
+
+/--
+info: 'ZkSdk.Kdf.hkdf_eq_hmac' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ sha512]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Kdf.hkdf_eq_hmac
 
 end ZkSdk.Kdf
