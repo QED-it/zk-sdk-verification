@@ -81,6 +81,11 @@ def expand (prk info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len}
 def hkdf (salt ikm info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len} :=
   expand (extract salt ikm).1 info len
 
+/-- HKDF does not fail within Expand's 255 blocks. -/
+theorem hkdf_isSome (salt ikm info : Bytes) {len : Nat} (h : len ≤ 255 * sha512OutLen) :
+    (hkdf salt ikm info len).isSome := by
+  simp [hkdf, expand, h]
+
 /-- `Kdf.hkdf` depends on the salt only through its HMAC key `Kdf.hmacKey`.
     Two salts with the same HMAC key (e.g. differing only by trailing zero bytes)
     therefore derive the same output for every `ikm`, `info` and `len`.

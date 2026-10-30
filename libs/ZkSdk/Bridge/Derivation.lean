@@ -61,10 +61,10 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys (ikm : 
   · simp [h1, h2]
   simp only [h1, h2, if_false]
   -- HKDF's outputs: the spec takes them at 16 and 64 bytes, the model at its buffers' lengths.
-  obtain ⟨ae, hae⟩ : ∃ ae, Kdf.hkdf saltV1 (bytesOf ikm.val) aeInfo 16 = some ae := by
-    rw [← Option.isSome_iff_exists]; simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen]
-  obtain ⟨el, hel⟩ : ∃ el, Kdf.hkdf saltV1 (bytesOf ikm.val) elgamalInfo 64 = some el := by
-    rw [← Option.isSome_iff_exists]; simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen]
+  obtain ⟨ae, hae⟩ : ∃ ae, Kdf.hkdf saltV1 (bytesOf ikm.val) aeInfo 16 = some ae :=
+    Option.isSome_iff_exists.mp (Kdf.hkdf_isSome _ _ _ (by decide))
+  obtain ⟨el, hel⟩ : ∃ el, Kdf.hkdf saltV1 (bytesOf ikm.val) elgamalInfo 64 = some el :=
+    Option.isSome_iff_exists.mp (Kdf.hkdf_isSome _ _ _ (by decide))
   have hae' : ∀ n (h : n = 16), Kdf.hkdf saltV1 (bytesOf ikm.val) aeInfo n =
       some ⟨ae.1, ae.2.trans h.symm⟩ := by rintro _ rfl; exact hae
   have hel' : ∀ n (h : n = 64), Kdf.hkdf saltV1 (bytesOf ikm.val) elgamalInfo n =
@@ -133,8 +133,8 @@ theorem ZkSdk.Derivation.from_seed_eq_elgamalSecret (seed : Slice Std.U8) :
   · simp [h1, h2]
   simp only [h1, h2, if_false]
   -- HKDF's output: the spec takes it at 64 bytes, the model at its buffer's length.
-  obtain ⟨el, hel⟩ : ∃ el, Kdf.hkdf saltV1 (bytesOf seed.val) elgamalInfo 64 = some el := by
-    rw [← Option.isSome_iff_exists]; simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen]
+  obtain ⟨el, hel⟩ : ∃ el, Kdf.hkdf saltV1 (bytesOf seed.val) elgamalInfo 64 = some el :=
+    Option.isSome_iff_exists.mp (Kdf.hkdf_isSome _ _ _ (by decide))
   have hel' : ∀ n (h : n = 64), Kdf.hkdf saltV1 (bytesOf seed.val) elgamalInfo n =
       some ⟨el.1, el.2.trans h.symm⟩ := by rintro _ rfl; exact hel
   have h64 : (Array.repeat 64#usize 0#u8).to_slice.val.length = 64 := by

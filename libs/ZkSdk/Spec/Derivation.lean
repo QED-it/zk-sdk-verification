@@ -34,13 +34,13 @@ def aeKeyLen : Nat := 16
     HKDF does not fail: 64 bytes is within Expand's 255 blocks. -/
 def elgamalSecret (ikm : Bytes) : Curve.Scalar :=
   Curve.ofBytesWide ((Kdf.hkdf saltV1 ikm elgamalInfo Curve.wideLen).get
-    (by simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen, Curve.wideLen])).1
+    (Kdf.hkdf_isSome _ _ _ (by decide))).1
 
 /-- The AES key of `ikm`: `aeKeyLen` (16) HKDF bytes.
     HKDF does not fail: 16 bytes is within Expand's 255 blocks. -/
 def aeKey (ikm : Bytes) : {b : Bytes // b.length = aeKeyLen} :=
   (Kdf.hkdf saltV1 ikm aeInfo aeKeyLen).get
-    (by simp [Kdf.hkdf, Kdf.expand, Kdf.sha512OutLen, aeKeyLen])
+    (Kdf.hkdf_isSome _ _ _ (by decide))
 
 /-- The confidential keys of `ikm`: its ElGamal secret and its AES key. -/
 def deriveKeys (ikm : Bytes) : Curve.Scalar × {b : Bytes // b.length = aeKeyLen} :=
