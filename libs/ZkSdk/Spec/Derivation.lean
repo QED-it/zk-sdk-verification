@@ -11,6 +11,7 @@ The separations are stated on what HMAC sees: its keys `Kdf.hmacKey` and its mes
 -/
 import ZkSdk.Interface.Kdf
 import ZkSdk.Interface.Curve
+import Mathlib.Data.List.DropRight
 
 /- Everything downstream of the `sha512` axiom is noncomputable. -/
 noncomputable section
@@ -55,14 +56,46 @@ def deriveKeys (ikm : Bytes) : Curve.Scalar × {b : Bytes // b.length = aeKeyLen
 abbrev VersionsSeparated (v₁ v₂ : Bytes) : Prop :=
   Kdf.hmacKey (saltOf v₁) ≠ Kdf.hmacKey (saltOf v₂)
 
-/-- A1.5, version separation: versions `v1` and a next `v2` have separated salts. -/
-theorem versionsSeparated_v1_v2 : VersionsSeparated b!"v1" b!"v2" := by
+/-- A1.5, version separation: two versions of at most 112 bytes (versions are not expected
+    to exceed 112 bytes) are separated iff they differ once trailing `0x00` bytes are dropped.
+    With the 16-byte prefix, their salts fit in one 128-byte block. -/
+theorem versionsSeparated_iff {v₁ v₂ : Bytes} (h₁ : v₁.length ≤ 112) (h₂ : v₂.length ≤ 112) :
+    VersionsSeparated v₁ v₂ ↔ v₁.rdropWhile (· == 0) ≠ v₂.rdropWhile (· == 0) := by
+  have trim (v : Bytes) : (saltOf v).rdropWhile (· == 0) = saltOf (v.rdropWhile (· == 0)) := by
+    simp [saltOf, List.rdropWhile, List.dropWhile_append]
+  have key (v : Bytes) (h : v.length ≤ 112) :
+      Kdf.hmacKey (saltOf v) = (saltOf (v.rdropWhile (· == 0))).rightpad 128 0 := by
+    have hz : v.rtakeWhile (· == 0) = List.replicate (v.rtakeWhile (· == 0)).length 0 :=
+      List.eq_replicate_iff.mpr ⟨rfl, fun _ hb => by simpa using List.mem_rtakeWhile_imp hb⟩
+    have hv := @List.rdropWhile_append_rtakeWhile _ (· == 0) v
+    rw [hz] at hv
+    generalize v.rdropWhile (· == 0) = r at hv ⊢
+    generalize (v.rtakeWhile (· == 0)).length = t at hv
+    subst hv
+    simp only [List.length_append, List.length_replicate] at h
+    rw [Kdf.hmacKey, if_pos (by simp [saltOf, Kdf.sha512BlockLen]; omega)]
+    simp [saltOf, List.rightpad, Kdf.sha512BlockLen]
+    omega
+  have zeros (l : Bytes) (m : Nat) :
+      (l ++ List.replicate m 0).rdropWhile (· == 0) = l.rdropWhile (· == 0) := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [List.replicate_succ', ← List.append_assoc, List.rdropWhile_concat_pos _ _ _ rfl, ih]
+  rw [VersionsSeparated, key _ h₁, key _ h₂, not_iff_not]
+  refine ⟨fun h => ?_, fun h => by rw [h]⟩
+  have := congrArg (List.rdropWhile (· == 0)) h
+  simp only [List.rightpad, zeros, trim, List.rdropWhile_idempotent] at this
+  exact List.append_cancel_left this
+
+/-- `v1` and `v2` are separated. -/
+example : VersionsSeparated b!"v1" b!"v2" := by
+  simp (disch := decide) only [versionsSeparated_iff]
   decide
 
-/-- A1.5, version separation. The limit of version separation: HMAC zero-pads its key to a
-    128-byte block, so `v1` and `v1 ‖ 0x00` give the same HMAC key, hence the same HKDF output
-    (`Kdf.hkdf_eq_of_hmacKey_eq`). -/
-theorem not_versionsSeparated_v1_v1_zero : ¬VersionsSeparated b!"v1" (b!"v1" ++ [0]) := by
+/-- `v1` and `v1 ‖ 0x00` are not separated. -/
+example : ¬VersionsSeparated b!"v1" (b!"v1" ++ [0]) := by
+  simp (disch := decide) only [versionsSeparated_iff]
   decide
 
 /-! ### A1.5, usage separation -/
@@ -84,13 +117,14 @@ theorem deriveKeys_hmac (ikm : Bytes) :
     rw [List.take_of_length_le (by rw [(Kdf.hmac _ _).2]; rfl)]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/-- info: 'ZkSdk.Derivation.versionsSeparated_v1_v2' depends on axioms: [Kdf.sha512] -/
-#guard_msgs in #print axioms ZkSdk.Derivation.versionsSeparated_v1_v2
-
 /--
-info: 'ZkSdk.Derivation.not_versionsSeparated_v1_v1_zero' depends on axioms: [Kdf.sha512]
+info: 'ZkSdk.Derivation.versionsSeparated_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Kdf.sha512]
 -/
-#guard_msgs in #print axioms ZkSdk.Derivation.not_versionsSeparated_v1_v1_zero
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Derivation.versionsSeparated_iff
 
 /--
 info: 'ZkSdk.Derivation.deriveKeys_hmac' depends on axioms: [propext,
