@@ -185,19 +185,20 @@ theorem decodeHistory_encodeHistory (h : State) : decodeHistory (encodeHistory h
 theorem encodeHistory_injective : Function.Injective encodeHistory := fun h₁ h₂ h =>
   Option.some.inj (by rw [← decodeHistory_encodeHistory h₁, h, decodeHistory_encodeHistory h₂])
 
-/-- A1.6: the STROBE operations that draw a challenge determine its history, label and
-    length. -/
+/-- A1.6, injectivity: the STROBE operations that draw a challenge determine its history,
+    label and length. -/
 theorem encode_injective {h₁ h₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Nat}
     (h : encode h₁ l₁ n₁ = encode h₂ l₂ n₂) : h₁ = h₂ ∧ l₁ = l₂ ∧ n₁ = n₂ := by
   obtain ⟨hh, hc⟩ := List.append_inj' (encodeHistory_injective h) rfl
   simp only [List.cons.injEq, Item.challenge.injEq, and_true] at hc
   exact ⟨hh, hc⟩
 
-/-- A1.6: a challenge is `oracle` of the STROBE operations that draw it. -/
+/-- A1.6, the oracle: a challenge is `oracle` of the STROBE operations that draw it. -/
 theorem challengeOf_eq_oracle (t : State) (l : Label) (n : Nat) :
     challengeOf t l n = oracle (encode t l n) n := rfl
 
-/-- A1.6: distinct (history, label, length) triples query the oracle at distinct points. -/
+/-- A1.6, distinct queries: distinct (history, label, length) triples query the oracle at
+    distinct points. -/
 theorem encode_ne_of_ne {h₁ h₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Nat}
     (h : (h₁, l₁, n₁) ≠ (h₂, l₂, n₂)) : encode h₁ l₁ n₁ ≠ encode h₂ l₂ n₂ := by
   intro e
