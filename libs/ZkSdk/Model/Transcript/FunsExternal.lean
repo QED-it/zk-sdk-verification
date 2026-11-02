@@ -3,8 +3,8 @@
 --
 -- Shared bindings (curve, merlin, four `TranscriptProtocol` methods): see
 -- `Model/CommonFunsExternal.lean`.
--- Here: the crate's three merlin label helpers and
--- `validate_and_append_point`, whose result type is this target's `TranscriptError`.
+-- Here: the crate's three merlin label helpers, and `validate_and_append_point` (it returns this
+-- target's `TranscriptError`).
 import ZkSdk.Model.Transcript.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result

@@ -1,8 +1,7 @@
--- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so theorems
--- stated on the spec hold on the Rust by rewriting.
--- The five methods with a `&'static [u8]` label, which Aeneas cannot translate, are hand-written
--- models (`Model/*FunsExternal.lean`) pending a differential test against the Rust; the nine
--- separators are extracted.
+-- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so spec
+-- theorems hold on the Rust by rewriting. The nine separators are extracted; the five
+-- `&'static [u8]`-label methods are hand-written (`Model/*FunsExternal.lean`), pending a
+-- differential test against the Rust.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Transcript.Funs
 import ZkSdk.Spec.Transcript
@@ -12,8 +11,7 @@ open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtoco
 
 /-! ### Hand-written models: each is its spec counterpart. -/
 
-/-- The extracted `TRANSCRIPT_DOMAIN` is `transcriptDomain`, the domain the
-    `new_zk_elgamal_transcript` model absorbs. -/
+/-- The extracted `TRANSCRIPT_DOMAIN` is the domain `new_zk_elgamal_transcript` absorbs. -/
 theorem ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain :
     bytesOf TRANSCRIPT_DOMAIN.val = transcriptDomain := by
   unfold TRANSCRIPT_DOMAIN
@@ -41,8 +39,8 @@ theorem ZkSdk.Transcript.append_point_eq_appendPoint (t : State) (label : Slice 
     cpArray, arrayOf, Array.to_slice, merlin.transcript.Transcript.append_message, appendPoint,
     Curve.cpBytes]
 
-/-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`, with `none` as
-    `Err(ValidationError)` and the unchanged transcript, and `some t'` as `Ok(())` and `t'`. -/
+/-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`; `none` is
+    `Err(ValidationError)` with `t` unchanged, `some t'` is `Ok(())` with `t'`. -/
 theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t : State)
     (label : Slice Std.U8) (p : Curve.CompressedPoint) :
     validate_and_append_point t label p =

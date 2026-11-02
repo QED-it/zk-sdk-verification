@@ -201,8 +201,7 @@ def curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide (b : Array Std.U8 6
 
 /-! ### merlin
 
-Total: merlin panics on a message or challenge buffer over `u32::MAX` bytes, which no sdk call
-site reaches. -/
+Total: merlin's panic on a buffer over `u32::MAX` bytes is unreachable from the sdk. -/
 
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::new"]
 def merlin.transcript.Transcript.new (domain : Slice Std.U8) : Result Transcript.State :=
@@ -225,11 +224,10 @@ def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
   let out := ZkSdk.Transcript.squeeze t (bytesOf label.val) dest.val.length
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by simp [dest.property]))
 
-/-! ### `TranscriptProtocol`: hand-written Lean models
+/-! ### `TranscriptProtocol`: hand-written models
 
-These methods have a `&'static [u8]` label that Aeneas cannot translate. Opaque by scope, each
-model is its Rust body over the merlin bindings above. `validate_and_append_point` returns the
-target's own `TranscriptError`, so each target fills it. -/
+Opaque by scope (`&'static [u8]` label), each is its Rust body over the merlin bindings above.
+`validate_and_append_point` returns a per-target `TranscriptError`, so is filled per target. -/
 
 /-- `Transcript::new(TRANSCRIPT_DOMAIN)`, then `append_message(b"dom-sep", label)`. -/
 def merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript

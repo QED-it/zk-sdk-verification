@@ -1,7 +1,7 @@
 Gap: the `*_domain_separator`s - merlin's `&'static [u8]` label: "The input arguments don't have the proper type"
 The separators call `append_dom_sep`, `append_u64_n` or `append_u64_handles` (opaque in
-`[defaults]`), so no translated body passes a literal label to merlin's `&'static [u8]`
-parameter, which Aeneas cannot translate. Same bytes, same order.
+`[defaults]`), so no translated body passes a literal to merlin's `&'static [u8]` label.
+Same bytes, same order.
 Tests: test_rewritten_methods_match_upstream (each rewritten method against its upstream merlin
 calls); mutations: `b"n"` -> `b"m"` in `append_u64_n`, `b"range-proof"` -> `b"range-prof"` in
 its separator -> each fails.
