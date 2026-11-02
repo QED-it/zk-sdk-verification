@@ -9,7 +9,6 @@ import ZkSdk.Spec.Transcript
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Bridge ZkSdk.Transcript
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
-open solana_zk_sdk.merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
 /-! ### Hand-written models: each is its spec counterpart. -/
 
@@ -20,13 +19,13 @@ theorem ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain :
   unfold TRANSCRIPT_DOMAIN
   decide
 
-/-- A1.6, refinement: `new_zk_elgamal_transcript` is `newZkElgamal`. -/
+/-- Refinement: `new_zk_elgamal_transcript` is `newZkElgamal`. -/
 theorem ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal (label : Slice Std.U8) :
     new_zk_elgamal_transcript label = ok (newZkElgamal (bytesOf label.val)) := by
   simp [new_zk_elgamal_transcript, merlin.transcript.Transcript.new,
     merlin.transcript.Transcript.append_message, newZkElgamal, transcriptDomain, domSep]
 
-/-- A1.6, refinement: `append_scalar` is `appendScalar`. -/
+/-- Refinement: `append_scalar` is `appendScalar`. -/
 theorem ZkSdk.Transcript.append_scalar_eq_appendScalar (t : State) (label : Slice Std.U8)
     (s : Curve.Scalar) :
     append_scalar t label s = ok (appendScalar t (bytesOf label.val) s) := by
@@ -34,7 +33,7 @@ theorem ZkSdk.Transcript.append_scalar_eq_appendScalar (t : State) (label : Slic
     curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice,
     merlin.transcript.Transcript.append_message, appendScalar]
 
-/-- A1.6, refinement: `append_point` is `appendPoint`. -/
+/-- Refinement: `append_point` is `appendPoint`. -/
 theorem ZkSdk.Transcript.append_point_eq_appendPoint (t : State) (label : Slice Std.U8)
     (p : Curve.CompressedPoint) :
     append_point t label p = ok (appendPoint t (bytesOf label.val) p) := by
@@ -42,7 +41,7 @@ theorem ZkSdk.Transcript.append_point_eq_appendPoint (t : State) (label : Slice 
     cpArray, arrayOf, Array.to_slice, merlin.transcript.Transcript.append_message, appendPoint,
     Curve.cpBytes]
 
-/-- A1.7, refinement: `validate_and_append_point` is `validateAndAppendPoint`, with `none` as
+/-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`, with `none` as
     `Err(ValidationError)` and the unchanged transcript, and `some t'` as `Ok(())` and `t'`. -/
 theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t : State)
     (label : Slice Std.U8) (p : Curve.CompressedPoint) :
@@ -57,7 +56,7 @@ theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t 
     simp [h, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1, cpArray, arrayOf,
       Array.to_slice, merlin.transcript.Transcript.append_message, appendPoint, Curve.cpBytes]
 
-/-- A1.8, refinement: `challenge_scalar` is `challengeScalar`. -/
+/-- Refinement: `challenge_scalar` is `challengeScalar`. -/
 theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label : Slice Std.U8) :
     challenge_scalar t label =
       ok (challengeScalar t (bytesOf label.val)) := by
