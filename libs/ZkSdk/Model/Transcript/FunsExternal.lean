@@ -11,7 +11,7 @@ open Aeneas Aeneas.Std Result
 open solana_zk_sdk ZkSdk ZkSdk.Bridge
 
 /-! ### The crate's merlin helpers (`patches/pre/zk-elgamal-proof/transcript-dom-sep.patch`):
-    opaque by scope, each written as its one-line Rust body over the merlin bindings above. -/
+    opaque by scope, each written as its one-line Rust body over the shared merlin bindings. -/
 
 /-- `transcript.append_message(b"dom-sep", separator)`. -/
 def transcript.append_dom_sep (t : Transcript.State) (separator : Slice Std.U8) :
