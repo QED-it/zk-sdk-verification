@@ -24,6 +24,40 @@ def u8 (b : UInt8) : Std.U8 := ⟨ BitVec.ofNat _ b.toNat ⟩
 def arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) : Array Std.U8 n :=
   Array.from (b.map u8) (by simpa using h)
 
+/-- `u8` then `bytesOf` is the identity: a spec byte string survives the round trip. -/
+@[simp] theorem bytesOf_map_u8 (b : ZkSdk.Bytes) : bytesOf (b.map u8) = b := by
+  rw [bytesOf, List.map_map]
+  conv_rhs => rw [← List.map_id b]
+  congr 1
+  funext x
+  simp only [Function.comp_apply, u8, id]
+  apply UInt8.toNat_inj.mp
+  simp [UScalar.val]
+
+/-- An `arrayOf` literal reads back as the spec bytes it was built from. -/
+@[simp] theorem bytesOf_arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) :
+    bytesOf (arrayOf b h).val = b := by
+  simp [arrayOf]
+
+/-- A buffer overwritten with `b` reads back as `arrayOf b`. -/
+theorem from_slice_map_u8 {n : Usize} (a : Array Std.U8 n) (b : ZkSdk.Bytes)
+    (h₁ : (b.map u8).length ≤ Usize.max) (h₂ : b.length = n.val) :
+    a.from_slice (Slice.from (b.map u8) h₁) = arrayOf b h₂ := by
+  simp [Array.from_slice, arrayOf, h₂]
+
+/-- Two equal-length byte lists are equal exactly when they agree pointwise, as a
+    constant-time comparison checks them. -/
+theorem zip_all_eq_iff (a b : List Std.U8) (h : a.length = b.length) :
+    ((a.zip b).all fun x => decide (x.1 = x.2)) = true ↔ a = b := by
+  induction a generalizing b with
+  | nil => cases b <;> simp_all
+  | cons x a ih =>
+    cases b with
+    | nil => simp at h
+    | cons y b =>
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at h
+      simp [ih b h]
+
 /-- Scalar -> its canonical encoding as an Aeneas array (`Scalar::as_bytes`). -/
 def scalarArray (s : ZkSdk.Curve.Scalar) : Array Std.U8 32#usize :=
   arrayOf (ZkSdk.Curve.scalarBytes s) (by simp [ZkSdk.Curve.scalarBytes_length])
@@ -39,6 +73,13 @@ def cpArray (c : ZkSdk.Curve.CompressedPoint) : Array Std.U8 32#usize :=
   induction l with
   | nil => rfl
   | cons x xs ih => simp [List.mapM_cons, ih, Functor.map]
+
+/-- A pure `mapM` is a `map`. -/
+theorem mapM_ok_map {T U : Type} (f : T → U) (l : List T) :
+    l.mapM (fun x => (ok (f x) : Result U)) = ok (l.map f) := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => simp only [List.mapM_cons, ih, bind_tc_ok, List.map_cons]; rfl
 
 /-- Drains an iterator. `fuel` makes the recursion structural; `Usize.max + 1` outlasts any
     slice iterator. -/

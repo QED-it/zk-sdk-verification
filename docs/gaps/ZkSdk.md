@@ -19,7 +19,7 @@ the number applied to the target's Lean (listed in section 5).
 | --- | --- | --- | ---: | ---: | ---: | --- |
 | `Pedersen` | ok | errors | 0 | 50 | 0 | tool-errors |
 | `ElGamal` | ok | ok | 0 | 56 | 0 | clean |
-| `Derivation` | ok | ok | 0 | 29 | 0 | clean |
+| `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | errors | 0 | 16 | 5 | tool-errors |
 | `CiphertextCiphertextEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
@@ -203,7 +203,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `digest.core_api.xof_reader.XofReaderCoreWrapper.Insts.DigestXofReader.read` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `encryption.auth_encryption.AeKey` (TypesExternal_Template.lean) - needed by `Derivation`
 - `encryption.auth_encryption.AeKey.Insts.CoreConvertFromArrayU816.from` (FunsExternal_Template.lean) - needed by `Derivation`
-- `encryption.derivation.hkdf_sha512_expand` (FunsExternal_Template.lean) - needed by `Derivation`
+- `encryption.derivation.hkdf_sha512` (FunsExternal_Template.lean) - needed by `Derivation`
 - `encryption.discrete_log.DiscreteLog` (TypesExternal_Template.lean) - needed by `ElGamal`
 - `encryption.discrete_log.DiscreteLog.decode_u32` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `encryption.discrete_log.DiscreteLog.new_for_g` (FunsExternal_Template.lean) - needed by `ElGamal`
@@ -241,6 +241,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `solana_zk_sdk_pod.encryption.ELGAMAL_CIPHERTEXT_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`
+- `solana_zk_sdk_pod.encryption.ELGAMAL_SECRET_KEY_LEN` (FunsExternal_Template.lean) - needed by `Derivation`
 - `solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `ZeroCiphertext`
 - `solana_zk_sdk_pod.range_proof.INNER_PRODUCT_PROOF_U128_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `solana_zk_sdk_pod.range_proof.INNER_PRODUCT_PROOF_U256_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -331,7 +332,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 
-**Total: 265 axiom(s).**
+**Total: 266 axiom(s).**
 
 ## 4. Where to look
 
@@ -352,7 +353,7 @@ Pre-patches change the source before Charon. Post-patches change the generated
 Lean before it is scanned.
 
 - pre `zk-elgamal-proof`: `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
-- pre `zk-elgamal-proof`: `derivation-hkdf.patch` fixes HKDF-SHA512 in `derive_confidential_keys_from_ikm`, through the generic `Hkdf<Sha512>`
+- pre `zk-elgamal-proof`: `derivation-hkdf.patch` fixes HKDF-SHA512 in `derive_confidential_keys_from_ikm` and `ElGamalSecretKey::from_seed`, through the generic `Hkdf<Sha512>`
 - pre `zk-elgamal-proof`: `elgamal-secret-key-derive-eq.patch` fixes `impl Eq for ElGamalSecretKey` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - pre `zk-elgamal-proof`: `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`

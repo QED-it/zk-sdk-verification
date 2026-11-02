@@ -44,8 +44,8 @@ status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
 # Off every verify call graph and not named by A1.3/A1.4: key files and JSON, seed phrases,
-# the signer-derived `*_legacy` keys (`dyn Signer`, `Box<dyn Error>`). `from_seed` is the
-# HKDF derivation, A1.5's subject, and would pull hkdf/hmac/sha2/typenum into this target.
+# the signer-derived `*_legacy` keys (`dyn Signer`, `Box<dyn Error>`). `from_seed` is extracted
+# by the Derivation target (A1.5).
 # Globs: Charon never matches an inherent-impl element by its type; each name is unique here.
 exclude_extra = ["crate::encryption::elgamal::_::from_seed",
                  "crate::encryption::elgamal::_::seed_from_signer_legacy",
@@ -71,18 +71,19 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "Derivation"
 status = "extracting"
-start_from = ["crate::encryption::derivation"]
+# `ElGamalSecretKey::from_seed`, for its bridge to `deriveKeys`. `--start-from` does not support
+# inherent impls, so `_` stands for its impl block; `from_seed` is the only match.
+start_from = ["crate::encryption::derivation", "crate::encryption::elgamal::_::from_seed"]
 opaque_extra = [
   # derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target. It is
   # out of scope (unreachable from any verify call graph), so seal it as an opaque boundary -
   # the same treatment discrete_log gets under ElGamal.
   "crate::encryption::auth_encryption::_",
   # bound by the fill to Interface/Kdf.lean's `hkdf` (pre-patch derivation-hkdf.patch)
-  "crate::encryption::derivation::hkdf_sha512_expand",
+  "crate::encryption::derivation::hkdf_sha512",
 ]
 # The `Signer` adapter: a `&dyn Signer` and `Box<dyn Error>`, which Aeneas cannot translate.
-# A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`,
-# and `confidential_derivation_message`, the message it signs.
+# A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`.
 exclude_extra = ["crate::encryption::derivation::derive_confidential_keys"]
 proves = [{ theorem = "A1.5", item = "KDF (deterministic, version-domain-separated)" }]
 
