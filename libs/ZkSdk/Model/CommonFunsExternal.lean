@@ -201,10 +201,8 @@ def curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide (b : Array Std.U8 6
 
 /-! ### merlin
 
-These bindings model the zk-sdk call graph, where appended messages and challenge buffers are
-small. Merlin panics when either length exceeds `u32::MAX`; the total Lean bindings omit that
-unreachable panic. The public protocol models are source refinements only when their caller-provided
-labels fit in `u32`; their internally supplied messages and challenge buffer are fixed and small. -/
+Total: merlin panics on a message or challenge buffer over `u32::MAX` bytes, which no sdk call
+site reaches. -/
 
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::new"]
 def merlin.transcript.Transcript.new (domain : Slice Std.U8) : Result Transcript.State :=
