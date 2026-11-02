@@ -18,6 +18,13 @@ open solana_zk_sdk.merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTra
 
 The five methods with a `&'static [u8]` label, as hand-written models. -/
 
+/-- The extracted `TRANSCRIPT_DOMAIN` is `transcriptDomain`, the domain the
+    `new_zk_elgamal_transcript` model absorbs. -/
+theorem ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain :
+    bytesOf TRANSCRIPT_DOMAIN.val = transcriptDomain := by
+  unfold TRANSCRIPT_DOMAIN
+  decide
+
 /-- A1.6, refinement: `new_zk_elgamal_transcript` is `newZkElgamal`. -/
 theorem ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal (label : Slice Std.U8) :
     new_zk_elgamal_transcript label = ok (newZkElgamal (bytesOf label.val)) := by
@@ -141,6 +148,14 @@ theorem ZkSdk.Transcript.pubkey_proof_domain_separator_eq_pubkeySep (t : State) 
   simp [pubkey_proof_domain_separator, Array.to_slice, lift]; rfl
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+
+/--
+info: 'ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain
 
 /--
 info: 'ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal' depends on axioms: [propext,
