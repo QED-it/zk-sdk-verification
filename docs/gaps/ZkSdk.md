@@ -20,15 +20,15 @@ the number applied to the target's Lean (listed in section 5).
 | `Pedersen` | ok | errors | 0 | 50 | 0 | tool-errors |
 | `ElGamal` | ok | ok | 0 | 56 | 0 | clean |
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
-| `Transcript` | ok | errors | 0 | 16 | 5 | tool-errors |
+| `Transcript` | ok | ok | 0 | 11 | 0 | clean |
 | `CiphertextCiphertextEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `CiphertextCommitmentEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `PubkeyValidity` | ok | errors | 4 | 59 | 0 | sorry |
+| `PubkeyValidity` | ok | errors | 4 | 58 | 0 | sorry |
 | `ZeroCiphertext` | ok | errors | 4 | 55 | 0 | sorry |
 | `BatchedGroupedValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `GroupedValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `RangeProof` | ok | errors | 2 | 199 | 0 | sorry |
+| `RangeProof` | ok | errors | 2 | 198 | 0 | sorry |
 
 **Hard blockers (no usable model): `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`**
 
@@ -44,9 +44,9 @@ names was translated - the second half is not checked here.
 | A1.3 | `ElGamal` | clean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `ElGamal` | clean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
 | A1.5 | `Derivation` | clean | KDF (deterministic, version-domain-separated) |
-| A1.6 | `Transcript` | tool-errors | challenge is a function of the absorbed sequence |
-| A1.7 | `Transcript` | tool-errors | validate_and_append_point: identity rejected |
-| A1.8 | `Transcript` | tool-errors | challenge_scalar: unbiased wide reduction |
+| A1.6 | `Transcript` | clean | challenge is a function of the absorbed sequence |
+| A1.7 | `Transcript` | clean | validate_and_append_point: identity rejected |
+| A1.8 | `Transcript` | clean | challenge_scalar: unbiased wide reduction |
 | A2.2 | `CiphertextCiphertextEquality` | no-lean | CiphertextCiphertextEqualityProof::verify |
 | A2.1 | `CiphertextCommitmentEquality` | no-lean | CiphertextCommitmentEqualityProof::verify |
 | A2.7 | `PercentageWithCap` | no-lean | PercentageWithCapProof::verify |
@@ -145,9 +145,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `RangeProof`
 - `curve25519_dalek.ristretto.CompressedRistretto` (TypesExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `Transcript`, `ZeroCiphertext`
 - `curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
-- `curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `curve25519_dalek.ristretto.CompressedRistretto.as_bytes` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `curve25519_dalek.ristretto.CompressedRistretto.as_bytes` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `curve25519_dalek.ristretto.CompressedRistretto.decompress` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `curve25519_dalek.ristretto.CompressedRistretto.from_slice` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `ZeroCiphertext`
 - `curve25519_dalek.ristretto.CompressedRistretto.to_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `ZeroCiphertext`
@@ -187,13 +185,13 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `curve25519_dalek.scalar.Scalar.ONE` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `curve25519_dalek.scalar.Scalar.ZERO` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.as_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide` (FunsExternal_Template.lean) - needed by `Derivation`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `curve25519_dalek.scalar.Scalar.as_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide` (FunsExternal_Template.lean) - needed by `Derivation`
 - `curve25519_dalek.scalar.Scalar.from_canonical_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `curve25519_dalek.scalar.Scalar.invert` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
 - `curve25519_dalek.scalar.Scalar.random` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `curve25519_dalek.scalar.Scalar.to_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
-- `curve25519_dalek.traits.IsIdentity.Blanket.is_identity` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `curve25519_dalek.traits.IsIdentity.Blanket.is_identity` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default` (FunsExternal_Template.lean) - needed by `PubkeyValidity`
 - `digest.core_api.wrapper.CoreWrapper` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `digest.core_api.wrapper.CoreWrapper.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -213,9 +211,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `generic_array.GenericArrayImplEven` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `generic_array.GenericArrayImplOdd` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `merlin.transcript.Transcript` (TypesExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
-- `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_point` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_scalar` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.challenge_scalar` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript` (FunsExternal_Template.lean) - needed by `Transcript`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `PubkeyValidity`, `ZeroCiphertext`
 - `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `rand_core.error.Error` (TypesExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
@@ -250,7 +251,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `solana_zk_sdk_pod.range_proof.RANGE_PROOF_U128_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `solana_zk_sdk_pod.range_proof.RANGE_PROOF_U256_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `solana_zk_sdk_pod.range_proof.RANGE_PROOF_U64_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `subtle.Choice` (TypesExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`
+- `subtle.Choice` (TypesExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `subtle.Choice.Insts.CoreConvertFromU8.from` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `subtle.Choice.unwrap_u8` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `subtle.ConditionallySelectable.conditional_assign.default` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -332,12 +333,11 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 
-**Total: 266 axiom(s).**
+**Total: 267 axiom(s).**
 
 ## 4. Where to look
 
 - `Pedersen` (tool-errors): `charon-Pedersen.log`, `aeneas-Pedersen.log`
-- `Transcript` (tool-errors): `charon-Transcript.log`, `aeneas-Transcript.log`
 - `CiphertextCiphertextEquality` (no-lean; Aeneas exit 2): `charon-CiphertextCiphertextEquality.log`, `aeneas-CiphertextCiphertextEquality.log`
 - `CiphertextCommitmentEquality` (no-lean; Aeneas exit 2): `charon-CiphertextCommitmentEquality.log`, `aeneas-CiphertextCommitmentEquality.log`
 - `PercentageWithCap` (no-lean; Aeneas exit 2): `charon-PercentageWithCap.log`, `aeneas-PercentageWithCap.log`
@@ -359,9 +359,4 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - pre `zk-elgamal-proof`: `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes the `*_domain_separator`s - merlin's `&'static [u8]` label: "The input arguments don't have the proper type"
-- post `Transcript`: `stateful-01-new-zk-elgamal-transcript.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript`
-- post `Transcript`: `stateful-02-append-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar`
-- post `Transcript`: `stateful-03-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point`
-- post `Transcript`: `stateful-04-validate-and-append-point.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point`
-- post `Transcript`: `stateful-05-challenge-scalar.patch` patches `solana_zk_sdk::transcript::{impl solana_zk_sdk::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar`
 

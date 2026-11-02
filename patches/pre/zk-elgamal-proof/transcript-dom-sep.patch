@@ -1,24 +1,13 @@
 Gap: the `*_domain_separator`s - merlin's `&'static [u8]` label: "The input arguments don't have the proper type"
-The separators and `new_zk_elgamal_transcript` call `append_dom_sep`, `append_u64_n` or
-`append_u64_handles` (opaque in `[defaults]`), so no translated body passes a literal label to
-merlin's `&'static [u8]` parameter, which Aeneas rejects. Same bytes, same order.
-`new_zk_elgamal_transcript` is post-patched anyway (its `'static` parameter); it goes through
-`append_dom_sep` so its post-patch calls the helper instead of re-encoding `b"dom-sep"` in Lean.
+The separators call `append_dom_sep`, `append_u64_n` or `append_u64_handles` (opaque in
+`[defaults]`), so no translated body passes a literal to merlin's `&'static [u8]` label.
+Same bytes, same order.
 Tests: test_rewritten_methods_match_upstream (each rewritten method against its upstream merlin
 calls); mutations: `b"n"` -> `b"m"` in `append_u64_n`, `b"range-proof"` -> `b"range-prof"` in
 its separator -> each fails.
 
 --- a/zk-sdk/src/transcript.rs
 +++ b/zk-sdk/src/transcript.rs
-@@ -56,7 +56,7 @@
- impl TranscriptProtocol for Transcript {
-     fn new_zk_elgamal_transcript(label: &'static [u8]) -> Transcript {
-         let mut transcript = Transcript::new(TRANSCRIPT_DOMAIN);
--        transcript.append_message(b"dom-sep", label);
-+        append_dom_sep(&mut transcript, label);
-         transcript
-     }
- 
 @@ -82,43 +82,43 @@
      }
  
@@ -76,7 +65,7 @@ its separator -> each fails.
      }
  
      fn challenge_scalar(&mut self, label: &'static [u8]) -> Scalar {
-@@ -128,3 +128,98 @@
+@@ -128,3 +128,93 @@
          Scalar::from_bytes_mod_order_wide(&buf)
      }
  }
@@ -168,10 +157,5 @@ its separator -> each fails.
 +            |t| t.pubkey_proof_domain_separator(),
 +            |t| t.append_message(b"dom-sep", b"pubkey-proof"),
 +        );
-+
-+        let mut got = Transcript::new_zk_elgamal_transcript(b"label");
-+        let mut expected = Transcript::new(TRANSCRIPT_DOMAIN);
-+        expected.append_message(b"dom-sep", b"label");
-+        assert_eq!(challenge(&mut got), challenge(&mut expected));
 +    }
 +}

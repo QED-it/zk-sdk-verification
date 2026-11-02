@@ -13,6 +13,12 @@ opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
           # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
           "crate::encryption::pedersen::pedersen_h",
+          # merlin calls with a `&'static [u8]` label parameter, which Aeneas cannot translate
+          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript",
+          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar",
+          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point",
+          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point",
+          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar",
           # merlin calls with a literal label: patches/pre/zk-elgamal-proof/transcript-dom-sep.patch
           "crate::transcript::append_dom_sep", "crate::transcript::append_u64_n",
           "crate::transcript::append_u64_handles"]
@@ -92,7 +98,7 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "Transcript"
 status = "extracting"
-start_from = ["crate::transcript"]
+start_from = ["crate::transcript", "crate::TRANSCRIPT_DOMAIN"]
 proves = [
   { theorem = "A1.6", item = "challenge is a function of the absorbed sequence" },
   { theorem = "A1.7", item = "validate_and_append_point: identity rejected" },

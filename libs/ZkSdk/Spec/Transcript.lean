@@ -4,10 +4,10 @@
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
 here is assumed.
 
-A1.7 is the theorem marked below. A1.6 ("the challenge is a function of the
-absorbed sequence") is definitional in the interface, where `State` is the history, so its
-content is per-verifier: which sequence each absorbs, kept apart by the separators below
-(DS1-DS3). Instruction-level domain strings live in the program crate (DS2), not here.
+A1.6 ("the challenge is a function of the absorbed sequence") is definitional in the interface,
+where `State` is the history, so its content is per-verifier: which sequence each absorbs, kept
+apart by the separators below (DS1-DS3). Instruction-level domain strings live in the program
+crate (DS2), not here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
@@ -40,9 +40,9 @@ def validateAndAppendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) :
   if Curve.isIdentity p then none else some (appendPoint t l p)
 
 /-- `challenge_scalar` (A1.8): squeeze 64 bytes, reduce wide. -/
-def challengeScalar (t : State) (l : Label) : State × Curve.Scalar :=
+def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
-  (t', Curve.ofBytesWide b)
+  (Curve.ofBytesWide b, t')
 
 /-! ### Domain separators (`TranscriptProtocol` `*_domain_separator`)
 
