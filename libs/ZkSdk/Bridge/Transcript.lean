@@ -1,8 +1,8 @@
 -- A1.6-A1.8 on the extracted code: each `TranscriptProtocol` method computes its
 -- `Spec/Transcript.lean` counterpart over the merlin interface.
--- Only refinements are proven here: each Rust function equals its spec counterpart. A1.7 and
--- A1.8 are stated once, on the spec, and hold on the Rust by rewriting with these equalities;
--- A1.6 has no theorem yet.
+-- Only refinements are proven here: each Rust function equals its spec counterpart. A1.7 is
+-- stated once, on the spec, and holds on the Rust by rewriting with these equalities;
+-- A1.6 and A1.8 have no theorem yet.
 -- The five core methods are not extracted: Aeneas cannot translate their `&'static [u8]`
 -- labels, so `Model/*FunsExternal.lean` supplies hand-written Lean models, to be differentially
 -- tested against the Rust. The domain-separator methods are extracted after the source pre-patch.

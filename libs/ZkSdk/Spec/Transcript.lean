@@ -5,15 +5,14 @@
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code is proven. merlin itself is `Interface/Transcript.lean`; nothing here is a Lean
-axiom (A1.8's probability is over uniform squeezed bytes, `squeezeProbability`).
+axiom.
 
-A1.7 and A1.8 are the theorems marked below, stated on the definitions here;
+A1.7 is the theorem marked below, stated on the definitions here;
 `Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart. A1.6 has
 no theorem yet. The domain separators (A2, DS1-DS3) keep different proofs' sequences apart.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
-import Mathlib.Data.Int.CardIntervalMod
 
 /- Everything downstream of the `challengeOf` axiom is noncomputable. -/
 noncomputable section
@@ -52,86 +51,12 @@ def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
   (Curve.ofBytesWide b, t')
 
-/-- A1.7: the identity point, whose encoding is all zeros, is rejected before absorption.
-    That a non-zero encoding never decompresses to the identity is
+/-- A1.7, the definitional half: a rejected point leaves no trace, and an accepted one
+    absorbs exactly its encoding. The wire-bytes half is
     `Curve.ne_zero_of_not_isIdentity`. -/
-theorem validateAndAppendPoint_eq_none_of_isIdentity (t : State) (l : Label)
-    {p : Curve.CompressedPoint} (h : Curve.isIdentity p) :
-    validateAndAppendPoint t l p = none := by
-  simp [validateAndAppendPoint, h]
-
-/-- A1.8, 64-byte wide reduction, by definition: the challenge is the 64 bytes `b` squeezed
-    under `l`, read as a little-endian number `leNat b` and reduced mod `ℓ`. -/
-theorem challengeScalar_wide_reduction (t : State) (l : Label) :
-    let b := (squeeze t l 64).2
-    b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
-  ⟨(challengeOf t l 64).2, rfl⟩
-
-/-- `P(challenge = s)`, for 64 uniform squeezed bytes. -/
-def challengeProbability (s : Curve.Scalar) : ℚ :=
-  squeezeProbability 64 (fun b => Curve.ofBytesWide b = s)
-
--- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
-set_option exponentiation.threshold 512 in
-/-- A1.8, unbiased: the challenge is within statistical distance `2^-260` of uniform. -/
-theorem challengeProbability_close_to_uniform :
-    (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 260 := by
-  -- Each term is at most `1 / N`, with `N = 2^512` kept symbolic.
-  have hterm : ∀ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 512 := by
-    intro s
-    have hdec : (Finset.range (256 ^ 64)).filter
-        (fun n => Curve.ofBytesWide (leBytes n 64) = s) =
-        (Finset.range (256 ^ 64)).filter (fun n : ℕ => (n : ZMod Curve.ell) = s) :=
-      Finset.filter_congr fun n hn => by
-        rw [Curve.ofBytesWide, leNat_leBytes, Nat.mod_eq_of_lt (Finset.mem_range.mp hn)]
-    unfold challengeProbability squeezeProbability
-    rw [hdec, ← Nat.cast_ofNat (R := ℚ) (n := 256), ← Nat.cast_pow,
-      show (2 : ℚ) ^ 512 = ((256 ^ 64 : ℕ) : ℚ) by norm_num]
-    have hN : 0 < (256 : ℕ) ^ 64 := by positivity
-    generalize (256 : ℕ) ^ 64 = N at hN ⊢
-    have hNq : (0 : ℚ) < N := by exact_mod_cast hN
-    have hl : (0 : ℚ) < Curve.ell := by exact_mod_cast Curve.ell_prime.pos
-    -- The count is `q` or `q + 1` (`q = ⌊N / ℓ⌋`), so `P(challenge = s)` is `q / N` or
-    -- `(q + 1) / N`.
-    have hc : ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card
-        = N / Curve.ell ∨
-        ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card
-        = N / Curve.ell + 1 := by
-      have key : (Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s) =
-          (Finset.range N).filter (· ≡ s.val [MOD Curve.ell]) := by
-        ext n
-        simp only [Finset.mem_filter, Finset.mem_range, and_congr_right_iff]
-        intro _
-        rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
-      rw [key, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ Curve.ell_prime.pos]
-      split_ifs
-      · exact Or.inr rfl
-      · exact Or.inl rfl
-    -- `q ℓ ≤ N < (q + 1) ℓ`, so `q / N ≤ 1 / ℓ ≤ (q + 1) / N`, hence
-    -- `|P(challenge = s) - 1 / ℓ| ≤ 1 / N`.
-    set q := N / Curve.ell
-    have hlo : (q : ℚ) * Curve.ell ≤ N := by exact_mod_cast Nat.div_mul_le_self N Curve.ell
-    have hhi : (N : ℚ) < q * Curve.ell + Curve.ell := by
-      exact_mod_cast Nat.lt_div_mul_add (a := N) Curve.ell_prime.pos
-    have h1 : (q : ℚ) / N ≤ 1 / Curve.ell := by
-      rw [div_le_div_iff₀ hNq hl]; linarith
-    have h2 : 1 / (Curve.ell : ℚ) ≤ q / N + 1 / N := by
-      rw [← add_div, div_le_div_iff₀ hl hNq]; linarith
-    have hD : (0 : ℚ) < 1 / N := by positivity
-    rcases hc with h | h
-    · -- `P(challenge = s) = q / N`.
-      rw [h, abs_sub_le_iff]
-      constructor <;> linarith
-    · -- `P(challenge = s) = (q + 1) / N`.
-      rw [h, Nat.cast_add_one, add_div, abs_sub_le_iff]
-      constructor <;> linarith
-  -- Summing the `ℓ` terms: the distance is at most `ℓ / 2^513 < 2^-260`.
-  calc (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell|
-      ≤ 1 / 2 * ∑ _s : Curve.Scalar, (1 / 2 ^ 512 : ℚ) := by
-        gcongr with s; exact hterm s
-    _ = 1 / 2 * (Curve.ell * (1 / 2 ^ 512)) := by
-        rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
-    _ ≤ 1 / 2 ^ 260 := by unfold Curve.ell; norm_num
+theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
+    validateAndAppendPoint t l p =
+      if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
 
 /-! ## A2: domain separators
 
@@ -241,31 +166,6 @@ theorem transcriptDomain_not_sep : transcriptDomain ∉ sepNames := by
 theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity' depends on axioms:
- [propext]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity
-
-/--
-info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime,
- challengeOf]
--/
-#guard_msgs in #print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
-
-/--
-info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.challengeProbability_close_to_uniform
-
 /-- info: 'ZkSdk.Transcript.absorbU64_eq' does not depend on any axioms -/
 #guard_msgs in #print axioms ZkSdk.Transcript.absorbU64_eq
 

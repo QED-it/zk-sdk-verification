@@ -11,8 +11,6 @@ sponge is a scope assumption (Fiat-Shamir), not a Lean axiom.
 Deferred: a byte-level realization of `challengeOf`.
 -/
 import ZkSdk.Bytes
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Rat.Defs
 
 /- Everything downstream of the `challengeOf` axiom is noncomputable. -/
 noncomputable section
@@ -58,11 +56,5 @@ axiom challengeOf : State → Label → (len : Nat) → {b : Bytes // b.length =
 /-- `Transcript::challenge_bytes`: the squeezed bytes and the advanced state. -/
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
   (t ++ [.challenge label len], (challengeOf t label len).1)
-
-/-- The probability that `len` squeezed bytes satisfy `E`, if they are uniform.
-    `challengeOf` is deterministic. Uniformity is the scope's Fiat-Shamir assumption
-    (random oracle). The `len`-byte strings are counted as `leBytes n len`, `n < 256^len`. -/
-def squeezeProbability (len : Nat) (E : Bytes → Prop) [DecidablePred E] : ℚ :=
-  ((Finset.range (256 ^ len)).filter (fun n => E (leBytes n len))).card / 256 ^ len
 
 end ZkSdk.Transcript
