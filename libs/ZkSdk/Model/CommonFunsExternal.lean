@@ -148,6 +148,9 @@ def solana_zk_sdk_pod.encryption.ELGAMAL_CIPHERTEXT_LEN : Result Std.Usize := ok
 @[rust_const "solana_zk_sdk_pod::encryption::ELGAMAL_PUBKEY_LEN"]
 def solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN : Result Std.Usize := ok 32#usize
 
+@[rust_const "solana_zk_sdk_pod::encryption::ELGAMAL_SECRET_KEY_LEN"]
+def solana_zk_sdk_pod.encryption.ELGAMAL_SECRET_KEY_LEN : Result Std.Usize := ok 32#usize
+
 @[rust_const "solana_zk_sdk_pod::encryption::ELGAMAL_KEYPAIR_LEN"]
 def solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN : Result Std.Usize := ok 64#usize
 
