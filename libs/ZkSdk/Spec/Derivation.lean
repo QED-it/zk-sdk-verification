@@ -131,9 +131,8 @@ theorem usagesSeparated_iff {keyInfo₁ keyInfo₂ : Bytes} :
   simp
 
 /-- `ae` and `elgamal` are separated. -/
-example : UsagesSeparated aeInfo elgamalInfo := by
-  rw [usagesSeparated_iff]
-  decide
+theorem usagesSeparated_ae_elgamal : UsagesSeparated aeInfo elgamalInfo :=
+  usagesSeparated_iff.mpr (by decide)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -157,5 +156,10 @@ info: 'ZkSdk.Derivation.deriveKeys_hmac' depends on axioms: [propext,
 
 /-- info: 'ZkSdk.Derivation.usagesSeparated_iff' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in #print axioms ZkSdk.Derivation.usagesSeparated_iff
+
+/--
+info: 'ZkSdk.Derivation.usagesSeparated_ae_elgamal' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs in #print axioms ZkSdk.Derivation.usagesSeparated_ae_elgamal
 
 end ZkSdk.Derivation
