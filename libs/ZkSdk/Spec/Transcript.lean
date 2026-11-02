@@ -3,13 +3,9 @@
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`.
 
-The protocol-math spec, derived from the design rather than the Rust, against which the
-extracted code is proven. merlin itself is `Interface/Transcript.lean`; nothing here is a Lean
-axiom.
-
-A1.7 is the theorem marked below, stated on the definitions here;
-`Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart. A1.6 has
-no theorem yet. The domain separators (A2, DS1-DS3) keep different proofs' sequences apart.
+The protocol-math spec, derived from the design rather than the Rust; `Bridge/Transcript.lean`
+proves each `TranscriptProtocol` method against it. merlin is `Interface/Transcript.lean`; no
+axioms here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve

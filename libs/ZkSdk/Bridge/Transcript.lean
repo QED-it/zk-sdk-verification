@@ -1,11 +1,8 @@
--- A1.6-A1.8 on the extracted code: each `TranscriptProtocol` method computes its
--- `Spec/Transcript.lean` counterpart over the merlin interface.
--- Only refinements are proven here: each Rust function equals its spec counterpart. A1.7 is
--- stated once, on the spec, and holds on the Rust by rewriting with these equalities;
--- A1.6 and A1.8 have no theorem yet.
--- The five core methods are not extracted: Aeneas cannot translate their `&'static [u8]`
--- labels, so `Model/*FunsExternal.lean` supplies hand-written Lean models, to be differentially
--- tested against the Rust. The domain-separator methods are extracted after the source pre-patch.
+-- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so theorems
+-- stated on the spec hold on the Rust by rewriting.
+-- The five methods with a `&'static [u8]` label, which Aeneas cannot translate, are hand-written
+-- models (`Model/*FunsExternal.lean`) pending a differential test against the Rust; the nine
+-- separators are extracted.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Transcript.Funs
 import ZkSdk.Spec.Transcript
@@ -14,9 +11,7 @@ open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Bridge ZkSdk.Transcript
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 open solana_zk_sdk.merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
-/-! ### `TranscriptProtocol` methods (A1.6-A1.8)
-
-The five methods with a `&'static [u8]` label, as hand-written models. -/
+/-! ### Hand-written models: each is its spec counterpart. -/
 
 /-- The extracted `TRANSCRIPT_DOMAIN` is `transcriptDomain`, the domain the
     `new_zk_elgamal_transcript` model absorbs. -/
