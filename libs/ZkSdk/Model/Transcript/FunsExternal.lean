@@ -31,12 +31,17 @@ def transcript.append_u64_handles (t : Transcript.State) (handles : Std.U64) :
 
 /-! ### `TranscriptProtocol::validate_and_append_point` -/
 
-/-- `Err(ValidationError)` on the identity, else `append_point(label, point)`. -/
+/-- `Err(ValidationError)` if `point.is_identity()`, else `append_message(label, point.as_bytes())`.
+    `is_identity` is dalek's blanket `ct_eq(&identity())`. -/
 def merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point
     (t : Transcript.State) (label : Slice Std.U8)
     (point : curve25519_dalek.ristretto.CompressedRistretto) :
     Result (core.result.Result Unit errors.TranscriptError × Transcript.State) := do
-  if Curve.isIdentity point then ok (.Err .ValidationError, t)
+  let identity ←
+    curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity
+  let isIdentity ←
+    curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq point identity
+  if isIdentity then ok (.Err .ValidationError, t)
   else do
     let bytes ← curve25519_dalek.ristretto.CompressedRistretto.as_bytes point
     let t' ← merlin.transcript.Transcript.append_message t label bytes.to_slice

@@ -50,7 +50,9 @@ theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t 
       ok (match validateAndAppendPoint t (bytesOf label.val) p with
         | none => (.Err .ValidationError, t)
         | some t' => (.Ok (), t')) := by
-  simp only [validate_and_append_point, validateAndAppendPoint, Curve.isIdentity]
+  simp only [validate_and_append_point, validateAndAppendPoint, Curve.isIdentity,
+    curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity,
+    curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq, liftFun2]
   by_cases h : p = Curve.compressedZero <;>
     simp [h, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1, cpArray, arrayOf,
       Array.to_slice, merlin.transcript.Transcript.append_message, appendPoint, Curve.cpBytes]
