@@ -51,8 +51,8 @@ def deriveKeys (ikm : Bytes) : Curve.Scalar × {b : Bytes // b.length = aeKeyLen
 
 /-- A1.5, separated versions: the HMAC keys `Kdf.hmacKey (saltOf vᵢ)` of the two salts differ.
     `Kdf.hkdf` sees the salt only through them (`Kdf.hkdf_eq_of_hmacKey_eq`).
-    Distinct HMAC keys give unrelated derived keys, by HMAC's pseudorandomness (a scope
-    assumption). -/
+    Distinct HMAC keys give unrelated derived keys, with HMAC-SHA512 as a random oracle (a
+    scope assumption). -/
 abbrev VersionsSeparated (v₁ v₂ : Bytes) : Prop :=
   Kdf.hmacKey (saltOf v₁) ≠ Kdf.hmacKey (saltOf v₂)
 
@@ -119,8 +119,8 @@ theorem deriveKeys_hmac (ikm : Bytes) :
 
 /-- A1.5, separated usages: each key is derived from `HMAC(PRK, keyInfo ‖ 0x01)`, under one
     PRK (`deriveKeys_hmac`). Two usages are thus separated when these HMAC messages differ:
-    `keyInfo₁ ‖ 0x01 ≠ keyInfo₂ ‖ 0x01`. Distinct HMAC messages give unrelated derived keys, by
-    HMAC's pseudorandomness (a scope assumption). -/
+    `keyInfo₁ ‖ 0x01 ≠ keyInfo₂ ‖ 0x01`. Distinct HMAC messages give unrelated derived keys, with
+    HMAC-SHA512 as a random oracle (a scope assumption). -/
 abbrev UsagesSeparated (keyInfo₁ keyInfo₂ : Bytes) : Prop :=
   keyInfo₁ ++ [1] ≠ keyInfo₂ ++ [1]
 

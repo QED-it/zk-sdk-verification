@@ -5,7 +5,7 @@ HKDF lives in the `hkdf` crate, HMAC in `hmac`, SHA-512 in `sha2`.
 We expose them here as a trusted interface; every theorem that rests
 on them does so through this file.
 SHA-512 is the one axiom; HMAC and HKDF are definitions on it.
-HMAC-SHA512's pseudorandomness is a scope assumption, not modeled.
+HMAC-SHA512 as a random oracle is a scope assumption, not modeled.
 
 Useful references:
 * SHA-512: https://csrc.nist.gov/pubs/fips/180-4/upd1/final
@@ -29,7 +29,7 @@ def sha512BlockLen : Nat := 128
 def sha512OutLen : Nat := 64
 
 /-- SHA-512: a `sha512OutLen`-byte digest. Only determinism and the output length are modeled;
-    pseudorandomness is a scope assumption, not a Lean axiom. -/
+    HMAC-SHA512 as a random oracle is a scope assumption, not a Lean axiom. -/
 axiom sha512 : Bytes → {b : Bytes // b.length = sha512OutLen}
 
 /-! ### HMAC-SHA512 (RFC 2104) -/
@@ -90,8 +90,8 @@ theorem hkdf_isSome (salt ikm info : Bytes) {len : Nat} (h : len ≤ 255 * sha51
     Two salts with the same HMAC key (e.g. differing only by trailing zero bytes)
     therefore derive the same output for every `ikm`, `info` and `len`.
     Distinct HMAC keys are thus necessary for distinct versions to derive distinct
-    keys; that they are also sufficient follows from HMAC's pseudorandomness, which
-    is a scope assumption. -/
+    keys; that they are also sufficient follows from HMAC-SHA512 as a random oracle, a
+    scope assumption. -/
 theorem hkdf_eq_of_hmacKey_eq {s₁ s₂ : Bytes} (h : hmacKey s₁ = hmacKey s₂)
     (ikm info : Bytes) (len : Nat) :
     hkdf s₁ ikm info len = hkdf s₂ ikm info len := by
