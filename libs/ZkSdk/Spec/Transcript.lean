@@ -126,27 +126,14 @@ theorem challengeProbability_close_to_uniform :
 
 /-! ### A1.6: merlin's transcript framing is injective
 
-A challenge is `oracle` of the STROBE operations that draw it (`Interface/Transcript.lean`).
-Those operations determine the history, label and length that produced them
-(`decodeHistory_encodeHistory`). Distinct (history, label, length) triples therefore query the
-oracle at distinct points.
+A challenge is `oracle` of the STROBE operations that draw it, and those operations determine
+the history, label and length that produced them (`encode_injective`,
+`Interface/Transcript.lean`).
 
 What carries this is STROBE marking each operation with its flags, a scope assumption. The
 `LE32` length merlin frames each label with is not needed to decode the operations, and the
 decoder ignores it: a message of `2^32` bytes has the same `LE32` as the empty one, yet the two
 streams still differ. -/
-
-/-- A1.6: the STROBE operations that draw a challenge determine its history, label and
-    length, so distinct (history, label, length) triples query `oracle` at distinct points.
-    No side condition: every history, not only those merlin can build, is recovered. -/
-theorem encode_injective {h₁ h₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Nat}
-    (h : encode h₁ l₁ n₁ = encode h₂ l₂ n₂) : h₁ = h₂ ∧ l₁ = l₂ ∧ n₁ = n₂ := by
-  have he : h₁ ++ [.challenge l₁ n₁] = h₂ ++ [.challenge l₂ n₂] := Option.some.inj (by
-    rw [← decodeHistory_encodeHistory, ← decodeHistory_encodeHistory (h₂ ++ _)]
-    exact congrArg decodeHistory h)
-  obtain ⟨hh, hc⟩ := List.append_inj' he rfl
-  simp only [List.cons.injEq, Item.challenge.injEq, and_true] at hc
-  exact ⟨hh, hc⟩
 
 /-! ### Domain separators (`TranscriptProtocol` `*_domain_separator`)
 
@@ -253,10 +240,6 @@ info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.challengeProbability_close_to_uniform
-
-/-- info: 'ZkSdk.Transcript.encode_injective' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.encode_injective
 
 /-- info: 'ZkSdk.Transcript.absorbU64_eq' does not depend on any axioms -/
 #guard_msgs in #print axioms ZkSdk.Transcript.absorbU64_eq
