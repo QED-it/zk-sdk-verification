@@ -1,5 +1,5 @@
 /-
-`Spec/Transcript.lean` - the sdk's transcript usage (A1.6-A1.8). Target: `Transcript`
+`Spec/Transcript.lean` - the sdk's transcript usage (A1.7, A1.8). Target: `Transcript`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`.
 
@@ -7,9 +7,10 @@ The protocol-math spec, derived from the design rather than the Rust, against wh
 extracted code is proven. merlin itself is `Interface/Transcript.lean`; nothing here is a Lean
 axiom (A1.8's probability assumes uniform squeezed bytes, see `challengeProbability`).
 
-A1.6, A1.7 and A1.8 are the theorems marked below, stated on the definitions here;
-`Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart. The domain
-separators (A2, DS1-DS3) keep different proofs' sequences apart.
+A1.7 and A1.8 are the theorems marked below, stated on the definitions here. A1.6 is
+`encode_injective` (`Interface/Transcript.lean`), discussed below. `Bridge/Transcript.lean`
+refines each `TranscriptProtocol` method to its counterpart. The domain separators (A2,
+DS1-DS3) keep different proofs' sequences apart.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
@@ -133,7 +134,11 @@ the history, label and length that produced them (`encode_injective`,
 What carries this is STROBE marking each operation with its flags, a scope assumption. The
 `LE32` length merlin frames each label with is not needed to decode the operations, and the
 decoder ignores it: a message of `2^32` bytes has the same `LE32` as the empty one, yet the two
-streams still differ. -/
+streams still differ.
+
+merlin does not record whether it absorbs a scalar or a point: a transcript binds its values
+only given the protocol's fixed call sequence, and the domain separators (DS1) keep protocols
+apart. -/
 
 /-! ### Domain separators (`TranscriptProtocol` `*_domain_separator`)
 

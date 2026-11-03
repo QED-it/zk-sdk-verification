@@ -1,6 +1,6 @@
 /-
-`Interface/Transcript.lean` - the axiomatized merlin transcript (STROBE sponge). The sdk
-wrappers, separators and A1.6-A1.8 are `Spec/Transcript.lean`; the HKDF half of this
+`Interface/Transcript.lean` - the axiomatized merlin transcript (STROBE sponge), and A1.6.
+The sdk wrappers, separators, A1.7 and A1.8 are `Spec/Transcript.lean`; the HKDF half of this
 interface is `Interface/Kdf.lean`.
 
 The state is the event history, `State := List Item`. Absorbing appends. `encode` is the
@@ -112,9 +112,11 @@ theorem decodeHistory_encodeHistory (h : State) : decodeHistory (encodeHistory h
     | msg l m => simp_all [encodeHistory, encodeItem, decodeHistory, frameLabel]
     | challenge l n => simp_all [encodeHistory, encodeItem, decodeHistory, frameLabel]
 
-/-- The STROBE operations that draw a challenge determine its history, label and length, so
-    distinct (history, label, length) triples query `oracle` at distinct points. No side
-    condition: every history, not only those merlin can build, is recovered. -/
+/-- A1.6, the encoding of a (state, label, length) triple into the transcript hash input is
+    injective.
+    Distinct (state, label, length) triples give distinct STROBE operations.
+    STROBE keeps operations apart (each absorbs its start position and flags), so distinct triples
+    are distinct sponge inputs, and a random oracle gives them independent uniform challenges. -/
 theorem encode_injective {h₁ h₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Nat}
     (h : encode h₁ l₁ n₁ = encode h₂ l₂ n₂) : h₁ = h₂ ∧ l₁ = l₂ ∧ n₁ = n₂ := by
   have he : h₁ ++ [.challenge l₁ n₁] = h₂ ++ [.challenge l₂ n₂] := Option.some.inj (by
@@ -123,6 +125,8 @@ theorem encode_injective {h₁ h₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Na
   obtain ⟨hh, hc⟩ := List.append_inj' he rfl
   simp only [List.cons.injEq, Item.challenge.injEq, and_true] at hc
   exact ⟨hh, hc⟩
+
+/-! ### Challenges (`Transcript::challenge_bytes`) -/
 
 /-- The one axiom: the `len` bytes squeezed by a STROBE operation stream ending in a PRF of
     `len` bytes. -/
