@@ -128,7 +128,7 @@ theorem challengeProbability_close_to_uniform :
 /-! ### A1.6: merlin's transcript framing is injective
 
 A challenge is `oracle` of the STROBE operations that draw it, and those operations determine
-the history, label and length that produced them (`encode_injective`,
+the state, label and length that produced them (`encode_injective`,
 `Interface/Transcript.lean`).
 
 What carries this is STROBE marking each operation with its flags, a scope assumption. The
