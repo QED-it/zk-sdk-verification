@@ -119,7 +119,8 @@ theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t
 /-! ### Challenges (`Transcript::challenge_bytes`) -/
 
 /-- The one axiom: the `len` bytes squeezed by a STROBE operation stream ending in a PRF of
-    `len` bytes. -/
+    `len` bytes. Assumed, not stated in Lean: `oracle` is a random oracle, so distinct
+    operation streams give independent uniform bytes (the scope's Fiat-Shamir assumption). -/
 axiom oracle : List Op → (len : Nat) → {b : Bytes // b.length = len}
 
 /-- The `len` bytes merlin squeezes under label `l` after state `t`: `oracle` of the operations
