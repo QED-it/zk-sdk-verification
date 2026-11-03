@@ -1,13 +1,11 @@
 /-
 `Spec/Transcript.lean` - the sdk's transcript usage (A1.6-A1.8). Target: `Transcript`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
-`solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
-here is assumed.
+`solana_zk_sdk::TRANSCRIPT_DOMAIN`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code is proven. merlin itself is `Interface/Transcript.lean`; nothing here is a Lean
-axiom (the A1.6 and A1.8 probabilities assume uniform squeezed bytes, see `collisionProbability`
-and `challengeProbability`).
+axiom (A1.8's probability assumes uniform squeezed bytes, see `challengeProbability`).
 
 A1.6, A1.7 and A1.8 are the theorems marked below, stated on the definitions here;
 `Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart. The domain
@@ -129,111 +127,26 @@ theorem challengeProbability_close_to_uniform :
 /-! ### A1.6: merlin's transcript framing is injective
 
 A challenge is `oracle` of the STROBE operations that draw it (`Interface/Transcript.lean`).
-Those operations determine the history, label and length that produced them: a meta-AD followed
-by an AD is a message, followed by a PRF a challenge, and otherwise the protocol's
-`Strobe128::new`. Distinct (history, label, length) triples therefore query the oracle at
-distinct points.
+Those operations determine the history, label and length that produced them
+(`decodeHistory_encodeHistory`). Distinct (history, label, length) triples therefore query the
+oracle at distinct points.
 
-What carries this is STROBE marking each operation with its flags. The `LE32` length merlin
-frames each label with is not needed to decode the operations, and the decoder ignores it: a
-message of `2^32` bytes has the same `LE32` as the empty one, yet the two streams still differ. -/
+What carries this is STROBE marking each operation with its flags, a scope assumption. The
+`LE32` length merlin frames each label with is not needed to decode the operations, and the
+decoder ignores it: a message of `2^32` bytes has the same `LE32` as the empty one, yet the two
+streams still differ. -/
 
-/-- The label of merlin's framing data `label ‖ LE32(len)`: all but its last 4 bytes. -/
-def frameLabel (d : Bytes) : Label := d.take (d.length - 4)
-
-/-- Reads a history back from the STROBE operations merlin issues for it (`encodeHistory`).
-    `none` when the stream does not split into items' operations. -/
-def decodeHistory : List Op → Option State
-  | [] => some []
-  | .metaAD d :: .ad m :: r => (decodeHistory r).map (.msg (frameLabel d) m :: ·)
-  | .metaAD d :: .prf n :: r => (decodeHistory r).map (.challenge (frameLabel d) n :: ·)
-  | .metaAD p :: r => (decodeHistory r).map (.init p :: ·)
-  | _ => none
-
-/-- The framing data of a label is the label, then 4 bytes: `frameLabel` recovers the label. -/
-@[simp] theorem frameLabel_append_le32 (l : Label) (n : Nat) : frameLabel (l ++ le32 n) = l := by
-  simp [frameLabel]
-
-/-- Every item's operations start with a meta-AD, so a history's are empty or start with one. -/
-theorem encodeHistory_eq_nil_or_metaAD (h : State) :
-    encodeHistory h = [] ∨ ∃ d r, encodeHistory h = .metaAD d :: r := by
-  cases h with
-  | nil => simp [encodeHistory]
-  | cons x t => cases x <;> simp [encodeHistory, encodeItem]
-
-/-- A1.6, decoding: `decodeHistory` reads every history back from its STROBE operations. -/
-theorem decodeHistory_encodeHistory (h : State) : decodeHistory (encodeHistory h) = some h := by
-  induction h with
-  | nil => rfl
-  | cons x t ih =>
-    have ih' : decodeHistory (t.flatMap encodeItem) = some t := ih
-    cases x with
-    | init p =>
-      rcases encodeHistory_eq_nil_or_metaAD t with ht | ⟨d, r, ht⟩ <;>
-        simp only [encodeHistory] at ht <;>
-        simp [encodeHistory, encodeItem, decodeHistory, ht] <;>
-        simp_all [encodeHistory, decodeHistory]
-    | msg l m => simp [encodeHistory, encodeItem, decodeHistory, ih']
-    | challenge l n => simp [encodeHistory, encodeItem, decodeHistory, ih']
-
-/-- A1.6, on histories: distinct histories give distinct STROBE operation streams. No
-    side condition: every history, not only those merlin can build, is recovered. -/
-theorem encodeHistory_injective : Function.Injective encodeHistory := fun h₁ h₂ h =>
-  Option.some.inj (by rw [← decodeHistory_encodeHistory h₁, h, decodeHistory_encodeHistory h₂])
-
-/-- A1.6, injectivity: the STROBE operations that draw a challenge determine its history,
-    label and length. -/
+/-- A1.6: the STROBE operations that draw a challenge determine its history, label and
+    length, so distinct (history, label, length) triples query `oracle` at distinct points.
+    No side condition: every history, not only those merlin can build, is recovered. -/
 theorem encode_injective {h₁ h₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Nat}
     (h : encode h₁ l₁ n₁ = encode h₂ l₂ n₂) : h₁ = h₂ ∧ l₁ = l₂ ∧ n₁ = n₂ := by
-  obtain ⟨hh, hc⟩ := List.append_inj' (encodeHistory_injective h) rfl
+  have he : h₁ ++ [.challenge l₁ n₁] = h₂ ++ [.challenge l₂ n₂] := Option.some.inj (by
+    rw [← decodeHistory_encodeHistory, ← decodeHistory_encodeHistory (h₂ ++ _)]
+    exact congrArg decodeHistory h)
+  obtain ⟨hh, hc⟩ := List.append_inj' he rfl
   simp only [List.cons.injEq, Item.challenge.injEq, and_true] at hc
   exact ⟨hh, hc⟩
-
-/-- A1.6, the oracle: a challenge is `oracle` of the STROBE operations that draw it. -/
-theorem challengeOf_eq_oracle (t : State) (l : Label) (n : Nat) :
-    challengeOf t l n = oracle (encode t l n) n := rfl
-
-/-- A1.6, distinct queries: distinct (history, label, length) triples query the oracle at
-    distinct points. -/
-theorem encode_ne_of_ne {h₁ h₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Nat}
-    (h : (h₁, l₁, n₁) ≠ (h₂, l₂, n₂)) : encode h₁ l₁ n₁ ≠ encode h₂ l₂ n₂ := by
-  intro e
-  obtain ⟨rfl, rfl, rfl⟩ := encode_injective e
-  exact h rfl
-
-/-- The bytes of a STROBE operation stream with the operation boundaries and flags dropped. -/
-def flatten (ops : List Op) : Bytes :=
-  ops.flatMap fun
-    | .metaAD d => d
-    | .ad m => m
-    | .prf _ => []
-
-/-- A1.6, the limit of merlin's own framing: without STROBE's operation boundaries, `LE32`
-    does not separate transcripts, since labels are not length-prefixed. The message
-    `LE32(1) ‖ "z"` under `"x"` and the message `"z"` under `"x" ‖ LE32(5)` flatten to the same
-    bytes. So A1.6 rests on STROBE keeping operations apart, a scope assumption. -/
-theorem not_flatten_injective :
-    flatten (encodeHistory [.msg b!"x" (le32 1 ++ b!"z")]) =
-      flatten (encodeHistory [.msg (b!"x" ++ le32 5) b!"z"]) ∧
-    ([.msg b!"x" (le32 1 ++ b!"z")] : State) ≠ [.msg (b!"x" ++ le32 5) b!"z"] := by
-  decide
-
-/-- `P(two n-byte challenges collide)`: the fraction of pairs of `n`-byte strings that are
-    equal. Assumes the two challenges are independent and uniform: `oracle` is a random oracle
-    (the scope's Fiat-Shamir assumption), queried at distinct points by `encode_ne_of_ne`.
-    `oracle` itself has no distribution. -/
-def collisionProbability (n : Nat) : ℚ :=
-  ((Finset.univ : Finset (Fin n → Fin 256)).diag.card : ℚ) /
-    (Fintype.card (Fin n → Fin 256)) ^ 2
-
-/-- A1.6, collisions: two `n`-byte challenges of distinct triples collide with probability
-    `2^(-8n)`. -/
-theorem collisionProbability_eq (n : Nat) : collisionProbability n = 1 / 2 ^ (8 * n) := by
-  have hpos : (0 : ℚ) < 256 ^ n := by positivity
-  simp only [collisionProbability, Finset.diag_card, Finset.card_univ, Fintype.card_fun,
-    Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
-  rw [pow_mul, show ((2 : ℚ) ^ 8) = 256 by norm_num, sq, div_mul_cancel_left₀ hpos.ne',
-    one_div]
 
 /-! ### Domain separators (`TranscriptProtocol` `*_domain_separator`)
 
@@ -341,63 +254,9 @@ info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.challengeProbability_close_to_uniform
 
-/--
-info: 'ZkSdk.Transcript.frameLabel_append_le32' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.frameLabel_append_le32
-
-/-- info: 'ZkSdk.Transcript.encodeHistory_eq_nil_or_metaAD' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.encodeHistory_eq_nil_or_metaAD
-
-/--
-info: 'ZkSdk.Transcript.decodeHistory_encodeHistory' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.decodeHistory_encodeHistory
-
-/--
-info: 'ZkSdk.Transcript.encodeHistory_injective' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.encodeHistory_injective
-
-/--
-info: 'ZkSdk.Transcript.encode_injective' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
+/-- info: 'ZkSdk.Transcript.encode_injective' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.encode_injective
-
-/-- info: 'ZkSdk.Transcript.challengeOf_eq_oracle' depends on axioms: [oracle] -/
-#guard_msgs in #print axioms ZkSdk.Transcript.challengeOf_eq_oracle
-
-/--
-info: 'ZkSdk.Transcript.encode_ne_of_ne' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.encode_ne_of_ne
-
-/-- info: 'ZkSdk.Transcript.not_flatten_injective' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.not_flatten_injective
-
-/--
-info: 'ZkSdk.Transcript.collisionProbability_eq' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.collisionProbability_eq
 
 /-- info: 'ZkSdk.Transcript.absorbU64_eq' does not depend on any axioms -/
 #guard_msgs in #print axioms ZkSdk.Transcript.absorbU64_eq

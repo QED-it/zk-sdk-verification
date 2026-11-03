@@ -85,6 +85,33 @@ def encodeHistory (h : State) : List Op := h.flatMap encodeItem
 def encode (h : State) (l : Label) (len : Nat) : List Op :=
   encodeHistory (h ++ [.challenge l len])
 
+/-- The label of merlin's framing data `label ‖ LE32(len)`: all but its last 4 bytes. -/
+def frameLabel (d : Bytes) : Label := d.take (d.length - 4)
+
+/-- Reads a history back from the STROBE operations merlin issues for it (`encodeHistory`): a
+    meta-AD followed by an AD is a message, followed by a PRF a challenge, and otherwise the
+    protocol's `Strobe128::new`. `none` when the stream does not split into items'
+    operations. -/
+def decodeHistory : List Op → Option State
+  | [] => some []
+  | .metaAD d :: .ad m :: r => (decodeHistory r).map (.msg (frameLabel d) m :: ·)
+  | .metaAD d :: .prf n :: r => (decodeHistory r).map (.challenge (frameLabel d) n :: ·)
+  | .metaAD p :: r => (decodeHistory r).map (.init p :: ·)
+  | _ => none
+
+/-- `decodeHistory` reads every history back from its STROBE operations. -/
+theorem decodeHistory_encodeHistory (h : State) : decodeHistory (encodeHistory h) = some h := by
+  induction h with
+  | nil => rfl
+  | cons x t ih =>
+    cases x with
+    | init p =>
+      cases t with
+      | nil => rfl
+      | cons y t => cases y <;> simp_all [encodeHistory, encodeItem, decodeHistory, frameLabel]
+    | msg l m => simp_all [encodeHistory, encodeItem, decodeHistory, frameLabel]
+    | challenge l n => simp_all [encodeHistory, encodeItem, decodeHistory, frameLabel]
+
 /-- The one axiom: the `len` bytes squeezed by a STROBE operation stream ending in a PRF of
     `len` bytes. -/
 axiom oracle : List Op → (len : Nat) → {b : Bytes // b.length = len}
@@ -97,5 +124,12 @@ def challengeOf (t : State) (l : Label) (len : Nat) : {b : Bytes // b.length = l
 /-- `Transcript::challenge_bytes`: the squeezed bytes and the advanced state. -/
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
   (t ++ [.challenge label len], (challengeOf t label len).1)
+
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.Transcript.decodeHistory_encodeHistory' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.decodeHistory_encodeHistory
 
 end ZkSdk.Transcript
