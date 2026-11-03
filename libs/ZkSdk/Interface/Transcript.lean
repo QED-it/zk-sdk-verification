@@ -3,10 +3,11 @@
 The sdk wrappers, separators, A1.7 and A1.8 are `Spec/Transcript.lean`; the HKDF half of this
 interface is `Interface/Kdf.lean`.
 
-The state is the list of transcript events, `State := List Item`. Absorbing appends. `encode`
-is the stream of STROBE operations merlin issues for a state (`merlin/src/transcript.rs`), and the
-one axiom `oracle` maps such a stream to the squeezed bytes: a challenge is `oracle` of the
-stream that draws it. The encoding is injective (`encode_injective`, A1.6). Assumed, not
+The state is the list of transcript events, `State := List Item`. Absorbing appends.
+`encode` is the stream of STROBE operations merlin issues for a state
+(`merlin/src/transcript.rs`), and is injective (`encode_injective`, A1.6). The one axiom
+`oracle` maps such a stream to the squeezed bytes: a challenge is `oracle` of the stream that
+draws it. Assumed, not
 Lean axioms: that STROBE's duplex keeps operation boundaries and flags apart, that a challenge
 acts as a hash of its operation stream (the duplex/sponge equivalence), and that this hash is a
 random oracle (the scope's Fiat-Shamir assumption).
@@ -79,28 +80,24 @@ def encodeItem : Item → List Op
   | .challenge l n => [.metaAD (l ++ le32 n), .prf n]
 
 /-- The STROBE operations merlin issues for a state, event by event. -/
-def encodeState (t : State) : List Op := t.flatMap encodeItem
-
-/-- The STROBE operations that draw `len` challenge bytes under `l` after state `t`. -/
-def encode (t : State) (l : Label) (len : Nat) : List Op :=
-  encodeState (t ++ [.challenge l len])
+def encode (t : State) : List Op := t.flatMap encodeItem
 
 /-- The label of merlin's framing data `label ‖ LE32(len)`: all but its last 4 bytes. -/
 def frameLabel (d : Bytes) : Label := d.take (d.length - 4)
 
-/-- Reads a state back from the STROBE operations merlin issues for it (`encodeState`): a
+/-- Reads a state back from the STROBE operations merlin issues for it (`encode`): a
     meta-AD followed by an AD is a message, followed by a PRF a challenge, and otherwise the
     protocol's `Strobe128::new`. `none` when the stream does not split into events'
     operations. -/
-def decodeState : List Op → Option State
+def decode : List Op → Option State
   | [] => some []
-  | .metaAD d :: .ad m :: r => (decodeState r).map (.msg (frameLabel d) m :: ·)
-  | .metaAD d :: .prf n :: r => (decodeState r).map (.challenge (frameLabel d) n :: ·)
-  | .metaAD p :: r => (decodeState r).map (.init p :: ·)
+  | .metaAD d :: .ad m :: r => (decode r).map (.msg (frameLabel d) m :: ·)
+  | .metaAD d :: .prf n :: r => (decode r).map (.challenge (frameLabel d) n :: ·)
+  | .metaAD p :: r => (decode r).map (.init p :: ·)
   | _ => none
 
-/-- `decodeState` reads every state back from its STROBE operations. -/
-theorem decodeState_encodeState (t : State) : decodeState (encodeState t) = some t := by
+/-- `decode` reads every state back from its STROBE operations. -/
+theorem decode_encode (t : State) : decode (encode t) = some t := by
   induction t with
   | nil => rfl
   | cons x r ih =>
@@ -108,23 +105,16 @@ theorem decodeState_encodeState (t : State) : decodeState (encodeState t) = some
     | init p =>
       cases r with
       | nil => rfl
-      | cons y r => cases y <;> simp_all [encodeState, encodeItem, decodeState, frameLabel]
-    | msg l m => simp_all [encodeState, encodeItem, decodeState, frameLabel]
-    | challenge l n => simp_all [encodeState, encodeItem, decodeState, frameLabel]
+      | cons y r => cases y <;> simp_all [encode, encodeItem, decode, frameLabel]
+    | msg l m => simp_all [encode, encodeItem, decode, frameLabel]
+    | challenge l n => simp_all [encode, encodeItem, decode, frameLabel]
 
-/-- A1.6, the encoding of a (state, label, length) triple into the transcript hash input is
-    injective.
-    Distinct (state, label, length) triples give distinct STROBE operations.
-    STROBE keeps operations apart (each absorbs its start position and flags), so distinct triples
-    are distinct sponge inputs, and a random oracle gives them independent uniform challenges. -/
-theorem encode_injective {t₁ t₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Nat}
-    (h : encode t₁ l₁ n₁ = encode t₂ l₂ n₂) : t₁ = t₂ ∧ l₁ = l₂ ∧ n₁ = n₂ := by
-  have he : t₁ ++ [.challenge l₁ n₁] = t₂ ++ [.challenge l₂ n₂] := Option.some.inj (by
-    rw [← decodeState_encodeState, ← decodeState_encodeState (t₂ ++ _)]
-    exact congrArg decodeState h)
-  obtain ⟨ht, hc⟩ := List.append_inj' he rfl
-  simp only [List.cons.injEq, Item.challenge.injEq, and_true] at hc
-  exact ⟨ht, hc⟩
+/-- A1.6, the encoding of a state into the transcript hash input is injective. STROBE keeps
+    operations apart (each absorbs its start position and flags), so distinct states are
+    distinct sponge inputs, and a random oracle gives them independent uniform challenges
+    (`challengeOf`). -/
+theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t₁ = t₂ :=
+  Option.some.inj (by rw [← decode_encode, ← decode_encode t₂, h])
 
 /-! ### Challenges (`Transcript::challenge_bytes`) -/
 
@@ -132,10 +122,10 @@ theorem encode_injective {t₁ t₂ : State} {l₁ l₂ : Label} {n₁ n₂ : Na
     `len` bytes. -/
 axiom oracle : List Op → (len : Nat) → {b : Bytes // b.length = len}
 
-/-- The `len` bytes merlin squeezes from a state and a label: `oracle` of the operations that
-    draw them. -/
+/-- The `len` bytes merlin squeezes under label `l` after state `t`: `oracle` of the operations
+    that draw them, those of `t` then meta-AD(`l ‖ LE32(len)`) and PRF(`len`). -/
 def challengeOf (t : State) (l : Label) (len : Nat) : {b : Bytes // b.length = len} :=
-  oracle (encode t l len) len
+  oracle (encode (t ++ [.challenge l len])) len
 
 /-- `Transcript::challenge_bytes`: the squeezed bytes and the advanced state. -/
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
@@ -143,10 +133,10 @@ def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.Transcript.decodeState_encodeState' depends on axioms: [propext, Quot.sound]
+info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.decodeState_encodeState
+#print axioms ZkSdk.Transcript.decode_encode
 
 /-- info: 'ZkSdk.Transcript.encode_injective' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in

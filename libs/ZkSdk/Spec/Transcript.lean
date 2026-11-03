@@ -127,9 +127,8 @@ theorem challengeProbability_close_to_uniform :
 
 /-! ### A1.6: merlin's transcript framing is injective
 
-A challenge is `oracle` of the STROBE operations that draw it, and those operations determine
-the state, label and length that produced them (`encode_injective`,
-`Interface/Transcript.lean`).
+A challenge is `oracle` of the STROBE operations of its state, and those operations determine
+the state (`encode_injective`, `Interface/Transcript.lean`).
 
 What carries this is STROBE marking each operation with its flags, a scope assumption. The
 `LE32` length merlin frames each label with is not needed to decode the operations, and the
