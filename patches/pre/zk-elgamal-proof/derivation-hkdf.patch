@@ -1,8 +1,9 @@
-Gap: HKDF-SHA512 in `derive_confidential_keys_from_ikm`, through the generic `Hkdf<Sha512>`
-pulls hkdf/hmac/sha2/typenum internals into the translation. Both expands go through
-`hkdf_sha512_expand`, opaque and bound to `ZkSdk.Kdf.hkdf`. Same bytes: `new` is
-deterministic and `expand` takes `&self`.
-Tests: the helper against one `Hkdf` expanded twice; overlong output rejected.
+Gap: HKDF-SHA512 in `derive_confidential_keys_from_ikm` and `ElGamalSecretKey::from_seed`, through the generic `Hkdf<Sha512>`
+pulls hkdf/hmac/sha2/typenum internals into the translation. Their HKDF calls go through
+`hkdf_sha512`, opaque and bound to `ZkSdk.Kdf.hkdf`. Same bytes: `new` is deterministic and
+`expand` takes `&self`.
+Tests: the helper against one `Hkdf` expanded twice; overlong output rejected. `from_seed` calls
+the helper with its former arguments, so the first test covers it.
 
 --- a/zk-sdk/src/encryption/derivation.rs
 +++ b/zk-sdk/src/encryption/derivation.rs
@@ -10,7 +11,7 @@ Tests: the helper against one `Hkdf` expanded twice; overlong output rejected.
      derive_confidential_keys_from_ikm(signature.as_ref())
  }
 
-+fn hkdf_sha512_expand(
++pub(crate) fn hkdf_sha512(
 +    salt: &[u8],
 +    ikm: &[u8],
 +    info: &[u8],
@@ -30,13 +31,13 @@ Tests: the helper against one `Hkdf` expanded twice; overlong output rejected.
 -
      let mut ae_bytes = Zeroizing::new([0u8; AE_KEY_LEN]);
 -    hkdf.expand(AE_HKDF_INFO, ae_bytes.as_mut_slice())
-+    hkdf_sha512_expand(HKDF_SALT, ikm, AE_HKDF_INFO, ae_bytes.as_mut_slice())
++    hkdf_sha512(HKDF_SALT, ikm, AE_HKDF_INFO, ae_bytes.as_mut_slice())
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
      let ae_key = AeKey::from(*ae_bytes);
  
      let mut elgamal_wide = Zeroizing::new([0u8; 64]);
 -    hkdf.expand(ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
-+    hkdf_sha512_expand(HKDF_SALT, ikm, ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
++    hkdf_sha512(HKDF_SALT, ikm, ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
      let elgamal_secret = ElGamalSecretKey::from(Scalar::from_bytes_mod_order_wide(&elgamal_wide));
  
@@ -46,7 +47,7 @@ Tests: the helper against one `Hkdf` expanded twice; overlong output rejected.
      }
 +
 +    #[test]
-+    fn test_hkdf_sha512_expand_matches_successive_expands() {
++    fn test_hkdf_sha512_matches_successive_expands() {
 +        let ikm = [0x22u8; 32];
 +        // The unpatched code: one `Hkdf`, expanded twice in a row.
 +        let hkdf = Hkdf::<Sha512>::new(Some(HKDF_SALT), &ikm);
@@ -56,16 +57,47 @@ Tests: the helper against one `Hkdf` expanded twice; overlong output rejected.
 +        hkdf.expand(ELGAMAL_HKDF_INFO, &mut elgamal_expected).unwrap();
 +
 +        let mut ae = [0u8; AE_KEY_LEN];
-+        hkdf_sha512_expand(HKDF_SALT, &ikm, AE_HKDF_INFO, &mut ae).unwrap();
++        hkdf_sha512(HKDF_SALT, &ikm, AE_HKDF_INFO, &mut ae).unwrap();
 +        let mut elgamal = [0u8; 64];
-+        hkdf_sha512_expand(HKDF_SALT, &ikm, ELGAMAL_HKDF_INFO, &mut elgamal).unwrap();
++        hkdf_sha512(HKDF_SALT, &ikm, ELGAMAL_HKDF_INFO, &mut elgamal).unwrap();
 +        assert_eq!(ae, ae_expected);
 +        assert_eq!(elgamal, elgamal_expected);
 +    }
 +
 +    #[test]
-+    fn test_hkdf_sha512_expand_rejects_overlong_output() {
++    fn test_hkdf_sha512_rejects_overlong_output() {
 +        let mut okm = vec![0u8; 255 * 64 + 1];
-+        assert!(hkdf_sha512_expand(HKDF_SALT, &[0x22u8; 32], AE_HKDF_INFO, &mut okm).is_err());
++        assert!(hkdf_sha512(HKDF_SALT, &[0x22u8; 32], AE_HKDF_INFO, &mut okm).is_err());
 +    }
  }
+--- a/zk-sdk/src/encryption/elgamal.rs
++++ b/zk-sdk/src/encryption/elgamal.rs
+@@ -31,10 +31,8 @@
+         ristretto::{CompressedRistretto, RistrettoPoint},
+         scalar::Scalar,
+     },
+-    hkdf::Hkdf,
+     rand::rngs::OsRng,
+     serde::{Deserialize, Serialize},
+-    sha2::Sha512,
+     sha3::{Digest, Sha3_512},
+     solana_derivation_path::DerivationPath,
+     solana_seed_derivable::SeedDerivable,
+@@ -542,10 +540,14 @@
+             return Err(ElGamalError::SeedLengthTooLong);
+         }
+ 
+-        let hkdf = Hkdf::<Sha512>::new(Some(HKDF_SALT), seed);
+         let mut wide = Zeroizing::new([0u8; 64]);
+-        hkdf.expand(ELGAMAL_HKDF_INFO, wide.as_mut_slice())
+-            .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
++        crate::encryption::derivation::hkdf_sha512(
++            HKDF_SALT,
++            seed,
++            ELGAMAL_HKDF_INFO,
++            wide.as_mut_slice(),
++        )
++        .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
+ 
+         Ok(ElGamalSecretKey(Scalar::from_bytes_mod_order_wide(&wide)))
+     }
