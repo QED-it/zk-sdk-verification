@@ -60,12 +60,12 @@ theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedP
 theorem challengeScalar_wide_reduction (t : State) (l : Label) :
     let b := (squeeze t l 64).2
     b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
-  ⟨(challengeOf t l 64).2, rfl⟩
+  ⟨(oracle (encode (t ++ [Item.challenge l 64])) 64).2, rfl⟩
 
 /-- `P(challenge = s)`: the number of `n < 2^512` with `n mod ℓ = s`, divided by `2^512`.
     Here `n` is the 64 squeezed bytes read as a number (`leNat`). Assumes the 64 squeezed
     bytes are uniform, i.e. merlin's sponge is a random oracle (the scope's Fiat-Shamir
-    assumption); `challengeOf` itself has no distribution. -/
+    assumption); `oracle` itself has no distribution. -/
 def challengeProbability (s : Curve.Scalar) : ℚ :=
   ((Finset.range (2 ^ 512)).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card / 2 ^ 512
 

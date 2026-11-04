@@ -112,7 +112,7 @@ theorem decode_encode (t : State) : decode (encode t) = some t := by
 /-- A1.6, the encoding of a state into the transcript hash input is injective. STROBE keeps
     operations apart (each absorbs its start position and flags), so distinct states are
     distinct sponge inputs, and a random oracle gives them independent uniform challenges
-    (`challengeOf`). -/
+    (`squeeze`). -/
 theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t₁ = t₂ :=
   Option.some.inj (by rw [← decode_encode, ← decode_encode t₂, h])
 
@@ -123,14 +123,11 @@ theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t
     operation streams give independent uniform bytes (the scope's Fiat-Shamir assumption). -/
 axiom oracle : List Op → (len : Nat) → {b : Bytes // b.length = len}
 
-/-- The `len` bytes merlin squeezes under label `l` after state `t`: `oracle` of the operations
-    that draw them, those of `t` then meta-AD(`l ‖ LE32(len)`) and PRF(`len`). -/
-def challengeOf (t : State) (l : Label) (len : Nat) : {b : Bytes // b.length = len} :=
-  oracle (encode (t ++ [.challenge l len])) len
-
-/-- `Transcript::challenge_bytes`: the squeezed bytes and the advanced state. -/
+/-- `Transcript::challenge_bytes`: the advanced state `t'`, and the `len` bytes `oracle` draws
+    from its operations, those of `t` then meta-AD(`label ‖ LE32(len)`) and PRF(`len`). -/
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
-  (t ++ [.challenge label len], (challengeOf t label len).1)
+  let t' := t ++ [.challenge label len]
+  (t', (oracle (encode t') len).1)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
