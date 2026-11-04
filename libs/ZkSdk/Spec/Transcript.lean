@@ -4,13 +4,14 @@
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
-extracted code is proven. merlin itself is `Interface/Transcript.lean`; nothing here is a Lean
-axiom (A1.8's probability assumes uniform squeezed bytes, see `challengeProbability`).
+extracted code is proven. The sdk wraps merlin (`Interface/Transcript.lean`): a transcript
+starts under a global domain, absorbs scalars and points under labels, rejects the identity
+point, and draws scalar challenges by 64-byte wide reduction. Domain separators keep proof
+types apart (DS1-DS3).
+`Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart here.
 
-A1.7 and A1.8 are the theorems marked below, stated on the definitions here. A1.6 is
-`encode_injective` (`Interface/Transcript.lean`), discussed below. `Bridge/Transcript.lean`
-refines each `TranscriptProtocol` method to its counterpart. The domain separators (A2,
-DS1-DS3) keep different proofs' sequences apart.
+A1.7, identity rejection, and A1.8, near-uniform challenges, are proven here. A1.6 is
+`encode_injective`, in `Interface/Transcript.lean`.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
@@ -71,7 +72,7 @@ def challengeProbability (s : Curve.Scalar) : ℚ :=
 
 -- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
 set_option exponentiation.threshold 512 in
-/-- A1.8, unbiased: the challenge is within statistical distance `2^-260` of uniform. -/
+/-- A1.8, near-uniform: the challenge is within statistical distance `2^-260` of uniform. -/
 theorem challengeProbability_close_to_uniform :
     (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 260 := by
   -- Each term is at most `1 / N`, with `N = 2^512` kept symbolic.
