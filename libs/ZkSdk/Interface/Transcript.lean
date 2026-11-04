@@ -1,20 +1,16 @@
 /-
-`Interface/Transcript.lean` - the axiomatized merlin transcript (STROBE sponge), and A1.6.
-The sdk wrappers, separators, A1.7 and A1.8 are `Spec/Transcript.lean`; the HKDF half of this
-interface is `Interface/Kdf.lean`.
+`Interface/Transcript.lean` - merlin transcript interface, over an axiomatized STROBE sponge.
 
-The state is the list of transcript events, `State := List Item`. Absorbing appends.
-`encode` is the stream of STROBE operations merlin issues for a state
-(`merlin/src/transcript.rs`), and is injective (`encode_injective`, A1.6). The one axiom
-`oracle` maps such a stream to the squeezed bytes: a challenge is `oracle` of the stream that
-draws it. Assumed, not
-Lean axioms: that STROBE's duplex keeps operation boundaries and flags apart, that a challenge
-acts as a hash of its operation stream (the duplex/sponge equivalence), and that this hash is a
-random oracle (the scope's Fiat-Shamir assumption).
+The transcript lives in the `merlin` crate (3.0.0), STROBE in its `strobe.rs`.
+The state is the list of transcript events; `encode` maps it to merlin's STROBE operations.
+The `oracle` axiom maps a STROBE operation stream to the squeezed bytes.
+A challenge is `oracle` of the new state's operations (`squeeze`).
+STROBE keeping operations apart and the sponge as a random oracle are scope assumptions,
+not modeled.
 
-`encode` follows merlin 3.0.0 operation for operation. merlin's own `equivalence_simple` and
-`equivalence_complex` tests replay a transcript as exactly these operations through `strobe-rs`
-and get the same challenges.
+Useful references:
+* merlin: https://merlin.cool
+* STROBE: https://eprint.iacr.org/2017/003
 -/
 import ZkSdk.Bytes
 
@@ -26,13 +22,13 @@ namespace ZkSdk.Transcript
 /-- A transcript label, the `&'static [u8]` first argument of every merlin operation. -/
 abbrev Label := Bytes
 
-/-- One transcript event. `init` is merlin's `Strobe128` protocol string. `challenge` is
-    recorded because `challenge_bytes` mutates the state, so later absorptions depend on
-    earlier squeezes (the range proof squeezes `y, z, x, w, u`); merlin absorbs its length
-    too. `append_u64` is `msg` of the 8-byte LE encoding, not a constructor. -/
+/-- One transcript event. -/
 inductive Item
+  /-- `Strobe128::new(protocol)`. -/
   | init (protocol : Bytes)
+  /-- `append_message(label, bytes)`. `append_u64` is one too, on the 8-byte LE encoding. -/
   | msg (label : Label) (bytes : Bytes)
+  /-- `challenge_bytes(label, dest)`, `len` bytes. Recorded: later challenges depend on it. -/
   | challenge (label : Label) (len : Nat)
   deriving DecidableEq
 
@@ -58,9 +54,9 @@ def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (l
 
 /-! ### STROBE framing (`merlin::Transcript`, `merlin::strobe::Strobe128`) -/
 
-/-- One STROBE operation, as merlin issues it. A new operation absorbs its flags and where the
-    previous one began; merlin's second `meta_ad` call continues the first (`more = true`), so
-    a label and its length are one operation. -/
+/-- One STROBE operation, as merlin issues it. A call with `more = false` starts a new
+    operation: it first absorbs its flags and where the previous one began. A call with
+    `more = true` continues the current operation and absorbs only its data. -/
 inductive Op
   /-- meta-AD (flags `M | A`): framing data. -/
   | metaAD (data : Bytes)
@@ -71,9 +67,11 @@ inductive Op
   deriving DecidableEq
 
 /-- The STROBE operations merlin issues for one transcript event:
-    `Strobe128::new(protocol)` is meta-AD(`protocol`); `append_message(label, m)` is
-    meta-AD(`label ‖ LE32(|m|)`), then AD(`m`); `challenge_bytes(label, dest)` is
-    meta-AD(`label ‖ LE32(len)`), then PRF(`len`). -/
+    - `Strobe128::new(protocol)` is meta-AD(`protocol`),
+    - `append_message(label, m)` is meta-AD(`label ‖ LE32(|m|)`), then AD(`m`),
+    - `challenge_bytes(label, dest)` is meta-AD(`label ‖ LE32(len)`), then PRF(`len`).
+    merlin absorbs the label and the length in two `meta_ad` calls, the second with `more = true`,
+    so they form one meta-AD. -/
 def encodeItem : Item → List Op
   | .init p => [.metaAD p]
   | .msg l m => [.metaAD (l ++ le32 m.length), .ad m]
@@ -82,7 +80,7 @@ def encodeItem : Item → List Op
 /-- The STROBE operations merlin issues for a state, event by event. -/
 def encode (t : State) : List Op := t.flatMap encodeItem
 
-/-- The label of merlin's framing data `label ‖ LE32(len)`: all but its last 4 bytes. -/
+/-- The label `l` of a meta-AD's data `l ++ le32 len`: all but its last 4 bytes. -/
 def frameLabel (d : Bytes) : Label := d.take (d.length - 4)
 
 /-- Reads a state back from the STROBE operations merlin issues for it (`encode`): a
