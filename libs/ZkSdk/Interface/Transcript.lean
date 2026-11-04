@@ -28,7 +28,8 @@ inductive Item
   | init (protocol : Bytes)
   /-- `append_message(label, bytes)`. `append_u64` is one too, on the 8-byte LE encoding. -/
   | msg (label : Label) (bytes : Bytes)
-  /-- `challenge_bytes(label, dest)`, `len` bytes. Recorded: later challenges depend on it. -/
+  /-- `challenge_bytes(label, dest)`, with `len = |dest|`. Recorded: later operations depend on
+      it. -/
   | challenge (label : Label) (len : Nat)
   deriving DecidableEq
 
@@ -55,7 +56,7 @@ def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (l
 /-! ### STROBE framing (`merlin::Transcript`, `merlin::strobe::Strobe128`) -/
 
 /-- One STROBE operation, as merlin issues it. A call with `more = false` starts a new
-    operation: it first absorbs its flags and where the previous one began. A call with
+    operation: it first absorbs where the previous one began, then its flags. A call with
     `more = true` continues the current operation and absorbs only its data. -/
 inductive Op
   /-- meta-AD (flags `M | A`): framing data. -/
@@ -68,8 +69,8 @@ inductive Op
 
 /-- The STROBE operations merlin issues for one transcript event:
     - `Strobe128::new(protocol)` is meta-AD(`protocol`),
-    - `append_message(label, m)` is meta-AD(`label ‖ LE32(|m|)`), then AD(`m`),
-    - `challenge_bytes(label, dest)` is meta-AD(`label ‖ LE32(len)`), then PRF(`len`).
+    - `append_message(label, m)` is meta-AD(`label ++ le32 |m|`), then AD(`m`),
+    - `challenge_bytes(label, dest)` is meta-AD(`label ++ le32 |dest|`), then PRF(`|dest|`).
     merlin absorbs the label and the length in two `meta_ad` calls, the second with `more = true`,
     so they form one meta-AD. -/
 def encodeItem : Item → List Op
@@ -81,20 +82,21 @@ def encodeItem : Item → List Op
 def encode (t : State) : List Op := t.flatMap encodeItem
 
 /-- The label `l` of a meta-AD's data `l ++ le32 len`: all but its last 4 bytes. -/
-def frameLabel (d : Bytes) : Label := d.take (d.length - 4)
+def metaLabel (d : Bytes) : Label := d.take (d.length - 4)
 
-/-- Reads a state back from the STROBE operations merlin issues for it (`encode`): a
-    meta-AD followed by an AD is a message, followed by a PRF a challenge, and otherwise the
-    protocol's `Strobe128::new`. `none` when the stream does not split into events'
-    operations. -/
+/-- A left inverse of `encode`. It reads a state back from its STROBE operations. -/
 def decode : List Op → Option State
   | [] => some []
-  | .metaAD d :: .ad m :: r => (decode r).map (.msg (frameLabel d) m :: ·)
-  | .metaAD d :: .prf n :: r => (decode r).map (.challenge (frameLabel d) n :: ·)
+  -- A meta-AD then an AD: a message.
+  | .metaAD d :: .ad m :: r => (decode r).map (.msg (metaLabel d) m :: ·)
+  -- A meta-AD then a PRF: a challenge.
+  | .metaAD d :: .prf n :: r => (decode r).map (.challenge (metaLabel d) n :: ·)
+  -- Any other meta-AD: the protocol's `Strobe128::new`.
   | .metaAD p :: r => (decode r).map (.init p :: ·)
+  -- Not the operations of any state.
   | _ => none
 
-/-- `decode` reads every state back from its STROBE operations. -/
+/-- `decode` inverts `encode`. -/
 theorem decode_encode (t : State) : decode (encode t) = some t := by
   induction t with
   | nil => rfl
@@ -103,34 +105,33 @@ theorem decode_encode (t : State) : decode (encode t) = some t := by
     | init p =>
       cases r with
       | nil => rfl
-      | cons y r => cases y <;> simp_all [encode, encodeItem, decode, frameLabel]
-    | msg l m => simp_all [encode, encodeItem, decode, frameLabel]
-    | challenge l n => simp_all [encode, encodeItem, decode, frameLabel]
+      | cons y r => cases y <;> simp_all [encode, encodeItem, decode, metaLabel]
+    | msg l m => simp_all [encode, encodeItem, decode, metaLabel]
+    | challenge l n => simp_all [encode, encodeItem, decode, metaLabel]
 
-/-- A1.6, the encoding of a state into the transcript hash input is injective. STROBE keeps
-    operations apart (each absorbs its start position and flags), so distinct states are
-    distinct sponge inputs, and a random oracle gives them independent uniform challenges
-    (`squeeze`). -/
+/-- A1.6, `encode` is injective: distinct states give distinct STROBE operations. Assumed:
+    STROBE keeps operations apart (each absorbs where the previous one began, then its flags),
+    so they are distinct sponge inputs, and a random oracle gives them independent uniform
+    challenges (`squeeze`).
+    Proven on this interface: merlin is not under verification, only modeled here (scope's
+    trusted base). -/
 theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t₁ = t₂ :=
   Option.some.inj (by rw [← decode_encode, ← decode_encode t₂, h])
 
 /-! ### Challenges (`Transcript::challenge_bytes`) -/
 
-/-- The one axiom: the `len` bytes squeezed by a STROBE operation stream ending in a PRF of
-    `len` bytes. Assumed, not stated in Lean: `oracle` is a random oracle, so distinct
-    operation streams give independent uniform bytes (the scope's Fiat-Shamir assumption). -/
+/-- Maps a STROBE operation stream to the `len` squeezed bytes. Assumed: a random oracle, so
+    distinct streams give independent uniform bytes. -/
 axiom oracle : List Op → (len : Nat) → {b : Bytes // b.length = len}
 
-/-- `Transcript::challenge_bytes`: the advanced state `t'`, and the `len` bytes `oracle` draws
-    from its operations, those of `t` then meta-AD(`label ‖ LE32(len)`) and PRF(`len`). -/
+/-- `Transcript::challenge_bytes`: the advanced state `t'`, and the `len` bytes `oracle` gives
+    for its operations, those of `t` then meta-AD(`label ++ le32 len`) and PRF(`len`). -/
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
   let t' := t ++ [.challenge label len]
   (t', (oracle (encode t') len).1)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound]
--/
+/-- info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.decode_encode
 
