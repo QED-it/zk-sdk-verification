@@ -12,7 +12,7 @@ crate (DS2), not here.
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
 
-/- Everything downstream of the `challengeOf` axiom is noncomputable. -/
+/- Everything downstream of the `oracle` axiom is noncomputable. -/
 noncomputable section
 
 namespace ZkSdk.Transcript
