@@ -59,11 +59,11 @@ theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label 
     challenge_scalar t label =
       ok (challengeScalar t (bytesOf label.val)) := by
   have key : ∀ n, n = 64 → Curve.ofBytesWide (bytesOf (List.take 64
-      (List.map u8 (oracle (encode (t ++ [Item.challenge (bytesOf label.val) n])) n).1))) =
-      Curve.ofBytesWide (oracle (encode (t ++ [Item.challenge (bytesOf label.val) 64])) 64).1 := by
+      (List.map u8 (oracle (encode (appendChallenge t (bytesOf label.val) n)) n).1))) =
+      Curve.ofBytesWide (oracle (encode (appendChallenge t (bytesOf label.val) 64)) 64).1 := by
     rintro n rfl
     rw [List.take_of_length_le
-      (by simp [(oracle (encode (t ++ [Item.challenge (bytesOf label.val) 64])) 64).2]),
+      (by simp [(oracle (encode (appendChallenge t (bytesOf label.val) 64)) 64).2]),
       bytesOf_map_u8]
   simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, squeeze, lift,
     Array.to_slice_mut, Array.from_slice, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,

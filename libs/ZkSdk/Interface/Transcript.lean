@@ -119,14 +119,18 @@ theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t
 
 /-! ### Challenges (`Transcript::challenge_bytes`) -/
 
-/-- Maps a STROBE operation stream to the `len` squeezed bytes. Assumed: a random oracle, so
-    distinct streams give independent uniform bytes. -/
+/-- Maps a STROBE operation stream to the `len` squeezed bytes.
+    Assumed: a random oracle, so distinct streams give independent uniform bytes. -/
 axiom oracle : List Op → (len : Nat) → {b : Bytes // b.length = len}
 
-/-- `Transcript::challenge_bytes`: the advanced state `t'`, and the `len` bytes `oracle` gives
-    for its operations, those of `t` then meta-AD(`label ++ le32 len`) and PRF(`len`). -/
+/-- Appends the challenge event to `t`. -/
+def appendChallenge (t : State) (label : Label) (len : Nat) : State :=
+  t ++ [.challenge label len]
+
+/-- `Transcript::challenge_bytes`: appends the challenge event, and `oracle` of the new state's
+    operations. -/
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
-  let t' := t ++ [.challenge label len]
+  let t' := appendChallenge t label len
   (t', (oracle (encode t') len).1)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
