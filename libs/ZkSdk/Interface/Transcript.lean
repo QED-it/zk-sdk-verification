@@ -1,16 +1,12 @@
 /-
-`Interface/Transcript.lean` - merlin transcript interface, over an axiomatized STROBE sponge.
+`Interface/Transcript.lean` - merlin (3.0.0) transcript interface over an axiomatized STROBE
+sponge. The state is the list of transcript events; `encode` maps it to merlin's STROBE
+operations; the `oracle` axiom maps an operation stream to squeezed bytes.
+Trusted, not proven: distinct operation streams give distinct sponge inputs (STROBE frames each
+operation with its flags and the previous one's start; byte-level proof deferred). The sponge
+as a random oracle is a scope assumption (Fiat-Shamir).
 
-The transcript lives in the `merlin` crate (3.0.0), STROBE in its `strobe.rs`.
-The state is the list of transcript events; `encode` maps it to merlin's STROBE operations.
-The `oracle` axiom maps a STROBE operation stream to the squeezed bytes.
-`squeeze` appends the challenge event, then queries `oracle` on the new state's operations.
-Scope assumptions, not modeled: distinct STROBE operations give distinct hash inputs, and the
-sponge is a random oracle.
-
-Useful references:
-* merlin: https://merlin.cool
-* STROBE: https://eprint.iacr.org/2017/003
+References: merlin https://merlin.cool, STROBE https://eprint.iacr.org/2017/003.
 -/
 import ZkSdk.Bytes
 
@@ -107,18 +103,14 @@ theorem decode_encode (t : State) : decode (encode t) = some t := by
     | msg l m => simp_all [encode, encodeItem, decode, metaLabel]
     | challenge l n => simp_all [encode, encodeItem, decode, metaLabel]
 
-/-- A1.6, `encode` is injective: distinct states give distinct STROBE operations. Assumed:
-    distinct STROBE operations give distinct hash inputs, and a random oracle gives them
-    independent uniform challenges (`squeeze`).
-    Proven on this interface: merlin is not under verification, only modeled here (scope's
-    trusted base). -/
+/-- A1.6, `encode` is injective: distinct states give distinct operation streams, so distinct
+    `oracle` queries. Proven on this interface; merlin itself is trusted base (header). -/
 theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t₁ = t₂ :=
   Option.some.inj (by rw [← decode_encode, ← decode_encode t₂, h])
 
 /-! ### Challenges (`Transcript::challenge_bytes`) -/
 
-/-- Maps a STROBE operation stream to the `len` squeezed bytes.
-    Assumed: a random oracle, so distinct streams give independent uniform bytes. -/
+/-- Maps a STROBE operation stream to the `len` squeezed bytes; the random oracle (header). -/
 axiom oracle : List StrobeOp → (len : Nat) → {b : Bytes // b.length = len}
 
 /-- Appends the challenge event to `t`. -/
@@ -130,6 +122,10 @@ def appendChallenge (t : State) (label : Label) (len : Nat) : State :=
 def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
   let t' := appendChallenge t label len
   (t', (oracle (encode t') len).1)
+
+/-- `squeeze` returns `len` bytes. -/
+@[simp] theorem squeeze_length (t : State) (label : Label) (len : Nat) :
+    (squeeze t label len).2.length = len := (oracle _ _).2
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /-- info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound] -/
