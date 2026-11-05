@@ -1,14 +1,29 @@
-Gap: the `*_domain_separator`s - merlin's `&'static [u8]` label: "The input arguments don't have the proper type"
-The separators call `append_dom_sep`, `append_u64_n` or `append_u64_handles` (opaque in
-`[defaults]`), so no translated body passes a literal to merlin's `&'static [u8]` label.
-Same bytes, same order.
+Gap: `new_zk_elgamal_transcript` and the `*_domain_separator`s - a literal passed to merlin's
+`&'static [u8]` label: "Can't end abstraction ... as it owns the static region"
+They call `append_dom_sep`, `append_u64_n` or `append_u64_handles` (opaque in `[defaults]`),
+so no translated body passes a literal to merlin's `&'static [u8]` label.
+Same bytes, same order. `new_zk_elgamal_transcript`'s local is `t`: Aeneas reads
+`transcript.append_dom_sep transcript` as a field of the local `transcript`.
 Tests: test_rewritten_methods_match_upstream (each rewritten method against its upstream merlin
 calls); mutations: `b"n"` -> `b"m"` in `append_u64_n`, `b"range-proof"` -> `b"range-prof"` in
 its separator -> each fails.
 
 --- a/zk-sdk/src/transcript.rs
 +++ b/zk-sdk/src/transcript.rs
-@@ -82,43 +82,43 @@
+@@ -55,9 +55,9 @@ pub trait TranscriptProtocol {
+ 
+ impl TranscriptProtocol for Transcript {
+     fn new_zk_elgamal_transcript(label: &'static [u8]) -> Transcript {
+-        let mut transcript = Transcript::new(TRANSCRIPT_DOMAIN);
+-        transcript.append_message(b"dom-sep", label);
+-        transcript
++        let mut t = Transcript::new(TRANSCRIPT_DOMAIN);
++        append_dom_sep(&mut t, label);
++        t
+     }
+ 
+     fn append_scalar(&mut self, label: &'static [u8], scalar: &Scalar) {
+@@ -82,43 +82,43 @@ impl TranscriptProtocol for Transcript {
      }
  
      fn range_proof_domain_separator(&mut self, n: u64) {
@@ -65,7 +80,7 @@ its separator -> each fails.
      }
  
      fn challenge_scalar(&mut self, label: &'static [u8]) -> Scalar {
-@@ -128,3 +128,93 @@
+@@ -128,3 +128,100 @@ impl TranscriptProtocol for Transcript {
          Scalar::from_bytes_mod_order_wide(&buf)
      }
  }
@@ -109,6 +124,13 @@ its separator -> each fails.
 +    /// Each rewritten method against the merlin calls it had upstream.
 +    #[test]
 +    fn test_rewritten_methods_match_upstream() {
++        assert_same(
++            |t| *t = Transcript::new_zk_elgamal_transcript(b"label"),
++            |t| {
++                *t = Transcript::new(TRANSCRIPT_DOMAIN);
++                t.append_message(b"dom-sep", b"label");
++            },
++        );
 +        assert_same(
 +            |t| t.range_proof_domain_separator(64),
 +            |t| {

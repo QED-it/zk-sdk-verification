@@ -1,0 +1,26 @@
+Gap: rand_core::CryptoRngCore
+Error: Lean 4.35 elaborating the generated trait: "Failed to infer universe levels in type of
+  binder `_dyn`" on `as_rngcore : Self -> Result (Dyn (fun _dyn => rand_core.RngCore _dyn) x ...)`,
+  in `Types.lean` (Aeneas c2d2343 emits the binder unannotated).
+Class: equiv-rewrite
+Observable change: none
+Ops: n/a
+Why not the other side: the failure is in Lean elaboration of the trait declaration, not in
+  the Rust; no source rewrite changes how Aeneas prints the `dyn RngCore` binder.
+Tests: `lake build` compiles the patched `Types.lean` (the target syncs).
+Upstreamable: yes
+Axioms: unchanged
+
+--- a/Types.lean
++++ b/Types.lean
+@@ -74,8 +74,8 @@
+ structure rand_core.CryptoRngCore (Self : Type _) where
+   CryptoRngInst : rand_core.CryptoRng Self
+   RngCoreInst : rand_core.RngCore Self
+-  as_rngcore : Self → Result ((Dyn (fun _dyn => rand_core.RngCore _dyn)) ×
+-    (Dyn (fun _dyn => rand_core.RngCore _dyn) → Self))
++  as_rngcore : Self → Result ((Dyn (fun (_dyn : Type) => rand_core.RngCore _dyn)) ×
++    (Dyn (fun (_dyn : Type) => rand_core.RngCore _dyn) → Self))
+ 
+ /-- [rand_core::os::OsRng]
+     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.6.4/src/os.rs', lines 48:0-48:16

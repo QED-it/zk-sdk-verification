@@ -103,7 +103,7 @@ theorem hkdf_eq_hmac (salt ikm info : Bytes) {len : Nat} (h : len ≤ sha512OutL
     (hkdf salt ikm info len).map (·.1) =
       some ((hmac (extract salt ikm).1 (info ++ [1])).1.take len) := by
   unfold hkdf expand
-  rw [if_pos (by simp only [sha512OutLen] at *; omega)]
+  rw [ite_eq_left (by simp only [sha512OutLen] at *; omega)]
   rcases Nat.eq_zero_or_pos len with rfl | hpos
   · simp
   · have h1 : len ⌈/⌉ sha512OutLen = 1 := by

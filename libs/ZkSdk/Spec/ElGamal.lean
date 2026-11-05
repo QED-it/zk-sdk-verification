@@ -43,7 +43,7 @@ theorem keypair_isKeypair (s : Scalar) :
   -- case 1: s = 0
   · simp [keypair, hs]
   -- case 2: s ≠ 0
-  · simp only [keypair, hs, if_false]
+  · simp only [keypair, hs, ite_false]
     refine ⟨⟨hs, ?_⟩, trivial⟩
     -- `s • (s⁻¹ • H) = (s * s⁻¹) • H = 1 • H = H`.
     rw [smul_smul, mul_inv_cancel₀ hs, one_smul]

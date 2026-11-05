@@ -20,15 +20,17 @@ theorem ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain :
 /-- Refinement: `new_zk_elgamal_transcript` is `newZkElgamal`. -/
 theorem ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal (label : Slice Std.U8) :
     new_zk_elgamal_transcript label = ok (newZkElgamal (bytesOf label.val)) := by
-  simp [new_zk_elgamal_transcript, merlin.transcript.Transcript.new,
-    merlin.transcript.Transcript.append_message, newZkElgamal, transcriptDomain, domSep]
+  simp [new_zk_elgamal_transcript, merlin.transcript.Transcript.new, transcript.append_dom_sep,
+    merlin.transcript.Transcript.append_message, arrayOf, newZkElgamal, domSep,
+    TRANSCRIPT_DOMAIN_eq_transcriptDomain]
+  rfl
 
 /-- Refinement: `append_scalar` is `appendScalar`. -/
 theorem ZkSdk.Transcript.append_scalar_eq_appendScalar (t : State) (label : Slice Std.U8)
     (s : Curve.Scalar) :
     append_scalar t label s = ok (appendScalar t (bytesOf label.val) s) := by
   simp [append_scalar, curve25519_dalek.scalar.Scalar.as_bytes,
-    curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice,
+    curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice, lift,
     merlin.transcript.Transcript.append_message, appendScalar]
 
 /-- Refinement: `append_point` is `appendPoint`. -/
@@ -36,8 +38,8 @@ theorem ZkSdk.Transcript.append_point_eq_appendPoint (t : State) (label : Slice 
     (p : Curve.CompressedPoint) :
     append_point t label p = ok (appendPoint t (bytesOf label.val) p) := by
   simp [append_point, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1,
-    cpArray, arrayOf, Array.to_slice, merlin.transcript.Transcript.append_message, appendPoint,
-    Curve.cpBytes]
+    cpArray, arrayOf, Array.to_slice, lift, merlin.transcript.Transcript.append_message,
+    appendPoint, Curve.cpBytes]
 
 /-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`; `none` is
     `Err(ValidationError)` with `t` unchanged, `some t'` is `Ok(())` with `t'`. -/
@@ -49,15 +51,22 @@ theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t 
         | some t' => (.Ok (), t')) := by
   simp only [validate_and_append_point, validateAndAppendPoint, Curve.isIdentity,
     curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity,
-    curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq, liftFun2]
+    curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq, liftFun2,
+    curve25519_dalek.traits.IsIdentity.Blanket.is_identity]
   by_cases h : p = Curve.compressedZero <;>
     simp [h, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1, cpArray, arrayOf,
-      Array.to_slice, merlin.transcript.Transcript.append_message, appendPoint, Curve.cpBytes]
+      Array.to_slice, lift, merlin.transcript.Transcript.append_message, appendPoint,
+      Curve.cpBytes]
 
 /-- Refinement: `challenge_scalar` is `challengeScalar`. -/
 theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label : Slice Std.U8) :
     challenge_scalar t label =
       ok (challengeScalar t (bytesOf label.val)) := by
+  simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, squeeze, lift,
+    Array.to_slice_mut, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
+    challengeScalar, Curve.wideLen]
+  rw [Array.from_slice_val _ _ (by simp [(challengeOf t (bytesOf label.val) _).2]),
+    Slice.from_val]
   -- `challengeOf`'s result type depends on the length, so generalize it before rewriting.
   have key : ∀ n, n = 64 → Curve.ofBytesWide (bytesOf (List.take 64
       (List.map u8 (challengeOf t (bytesOf label.val) n).1))) =
@@ -65,10 +74,7 @@ theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label 
     rintro n rfl
     rw [List.take_of_length_le (by simp [(challengeOf t (bytesOf label.val) 64).2]),
       bytesOf_map_u8]
-  simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, squeeze, lift,
-    Array.to_slice_mut, Array.from_slice, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
-    challengeScalar, Curve.wideLen]
-  exact key _ (by simp [Array.to_slice])
+  exact key _ (by simp)
 
 /-! ### Extracted domain separators: each is its `*Sep`. -/
 

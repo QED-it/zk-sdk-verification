@@ -1,10 +1,8 @@
 -- External-function bridge for the `Transcript` target (hand-written; fills Aeneas's
 -- FunsExternal template).
 --
--- Shared bindings (curve, merlin, four `TranscriptProtocol` methods): see
--- `Model/CommonFunsExternal.lean`.
--- Here: the crate's three merlin label helpers, and `validate_and_append_point` (it returns this
--- target's `TranscriptError`).
+-- Shared bindings (curve, merlin): see `Model/CommonFunsExternal.lean`.
+-- Here: the crate's three merlin label helpers.
 import ZkSdk.Model.Transcript.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
@@ -29,20 +27,12 @@ def transcript.append_u64_handles (t : Transcript.State) (handles : Std.U64) :
   merlin.transcript.Transcript.append_u64 t
     (arrayOf (n := 7#usize) b!"handles" rfl).to_slice handles
 
-/-! ### `TranscriptProtocol::validate_and_append_point` -/
+/-! ### dalek's blanket `IsIdentity` -/
 
-/-- `Err(ValidationError)` if `point.is_identity()`, else `append_message(label, point.as_bytes())`.
-    `is_identity` is dalek's blanket `ct_eq(&identity())`. -/
-def merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point
-    (t : Transcript.State) (label : Slice Std.U8)
-    (point : curve25519_dalek.ristretto.CompressedRistretto) :
-    Result (core.result.Result Unit errors.TranscriptError × Transcript.State) := do
-  let identity ←
-    curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity
-  let isIdentity ←
-    curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq point identity
-  if isIdentity then ok (.Err .ValidationError, t)
-  else do
-    let bytes ← curve25519_dalek.ristretto.CompressedRistretto.as_bytes point
-    let t' ← merlin.transcript.Transcript.append_message t label bytes.to_slice
-    ok (.Ok (), t')
+/-- `IsIdentity::is_identity`: `self.ct_eq(&T::identity())`. -/
+@[rust_fun "curve25519_dalek::traits::{curve25519_dalek::traits::IsIdentity<@T>}::is_identity"]
+def curve25519_dalek.traits.IsIdentity.Blanket.is_identity {T : Type}
+    (ctEqInst : subtle.ConstantTimeEq T) (identityInst : curve25519_dalek.traits.Identity T)
+    (x : T) : Result Bool := do
+  let identity ← identityInst.identity
+  ctEqInst.ct_eq x identity
