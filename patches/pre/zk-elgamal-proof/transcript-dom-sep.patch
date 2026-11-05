@@ -1,12 +1,12 @@
 Gap: `new_zk_elgamal_transcript` and the `*_domain_separator`s - a literal passed to merlin's
 `&'static [u8]` label: "Can't end abstraction ... as it owns the static region"
-They call `append_dom_sep`, `append_u64_n` or `append_u64_handles` (opaque in `[defaults]`),
-so no translated body passes a literal to merlin's `&'static [u8]` label.
-Same bytes, same order. `new_zk_elgamal_transcript`'s local is `t`: Aeneas reads
-`transcript.append_dom_sep transcript` as a field of the local `transcript`.
+Each literal label or separator name becomes a named `const` of the same bytes, which Aeneas
+translates (as it does `TRANSCRIPT_DOMAIN`): the bodies keep their direct merlin calls, in the
+same order. `new_zk_elgamal_transcript`'s local is renamed `t`: Aeneas would read
+`transcript.DOM_SEP` as a field of the local `transcript`.
 Tests: test_rewritten_methods_match_upstream (each rewritten method against its upstream merlin
-calls); mutations: `b"n"` -> `b"m"` in `append_u64_n`, `b"range-proof"` -> `b"range-prof"` in
-its separator -> each fails.
+calls); mutations: `b"n"` -> `b"m"` in `N`, `b"range-proof"` -> `b"range-prof"` in
+`RANGE_PROOF` -> each fails.
 
 --- a/zk-sdk/src/transcript.rs
 +++ b/zk-sdk/src/transcript.rs
@@ -18,7 +18,7 @@ its separator -> each fails.
 -        transcript.append_message(b"dom-sep", label);
 -        transcript
 +        let mut t = Transcript::new(TRANSCRIPT_DOMAIN);
-+        append_dom_sep(&mut t, label);
++        t.append_message(DOM_SEP, label);
 +        t
      }
  
@@ -29,76 +29,77 @@ its separator -> each fails.
      fn range_proof_domain_separator(&mut self, n: u64) {
 -        self.append_message(b"dom-sep", b"range-proof");
 -        self.append_u64(b"n", n);
-+        append_dom_sep(self, b"range-proof");
-+        append_u64_n(self, n);
++        self.append_message(DOM_SEP, RANGE_PROOF);
++        self.append_u64(N, n);
      }
  
      fn inner_product_proof_domain_separator(&mut self, n: u64) {
 -        self.append_message(b"dom-sep", b"inner-product");
 -        self.append_u64(b"n", n);
-+        append_dom_sep(self, b"inner-product");
-+        append_u64_n(self, n);
++        self.append_message(DOM_SEP, INNER_PRODUCT);
++        self.append_u64(N, n);
      }
  
      fn ciphertext_ciphertext_equality_proof_domain_separator(&mut self) {
 -        self.append_message(b"dom-sep", b"ciphertext-ciphertext-equality-proof")
-+        append_dom_sep(self, b"ciphertext-ciphertext-equality-proof")
++        self.append_message(DOM_SEP, CIPHERTEXT_CIPHERTEXT_EQUALITY_PROOF)
      }
  
      fn ciphertext_commitment_equality_proof_domain_separator(&mut self) {
 -        self.append_message(b"dom-sep", b"ciphertext-commitment-equality-proof")
-+        append_dom_sep(self, b"ciphertext-commitment-equality-proof")
++        self.append_message(DOM_SEP, CIPHERTEXT_COMMITMENT_EQUALITY_PROOF)
      }
  
      fn zero_ciphertext_proof_domain_separator(&mut self) {
 -        self.append_message(b"dom-sep", b"zero-ciphertext-proof")
-+        append_dom_sep(self, b"zero-ciphertext-proof")
++        self.append_message(DOM_SEP, ZERO_CIPHERTEXT_PROOF)
      }
  
      fn grouped_ciphertext_validity_proof_domain_separator(&mut self, handles: u64) {
 -        self.append_message(b"dom-sep", b"validity-proof");
 -        self.append_u64(b"handles", handles);
-+        append_dom_sep(self, b"validity-proof");
-+        append_u64_handles(self, handles);
++        self.append_message(DOM_SEP, VALIDITY_PROOF);
++        self.append_u64(HANDLES, handles);
      }
  
      fn batched_grouped_ciphertext_validity_proof_domain_separator(&mut self, handles: u64) {
 -        self.append_message(b"dom-sep", b"batched-validity-proof");
 -        self.append_u64(b"handles", handles);
-+        append_dom_sep(self, b"batched-validity-proof");
-+        append_u64_handles(self, handles);
++        self.append_message(DOM_SEP, BATCHED_VALIDITY_PROOF);
++        self.append_u64(HANDLES, handles);
      }
  
      fn percentage_with_cap_proof_domain_separator(&mut self) {
 -        self.append_message(b"dom-sep", b"percentage-with-cap-proof")
-+        append_dom_sep(self, b"percentage-with-cap-proof")
++        self.append_message(DOM_SEP, PERCENTAGE_WITH_CAP_PROOF)
      }
  
      fn pubkey_proof_domain_separator(&mut self) {
 -        self.append_message(b"dom-sep", b"pubkey-proof")
-+        append_dom_sep(self, b"pubkey-proof")
++        self.append_message(DOM_SEP, PUBKEY_PROOF)
      }
  
      fn challenge_scalar(&mut self, label: &'static [u8]) -> Scalar {
-@@ -128,3 +128,100 @@ impl TranscriptProtocol for Transcript {
+@@ -128,3 +128,101 @@ impl TranscriptProtocol for Transcript {
          Scalar::from_bytes_mod_order_wide(&buf)
      }
  }
 +
-+// Merlin calls with a literal label, kept out of the callers' bodies: Aeneas cannot translate a
-+// literal passed to merlin's `&'static [u8]` label, so these are opaque to it.
++// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
++// merlin's `&'static [u8]` label, but translates a `const`, as it does `TRANSCRIPT_DOMAIN`.
 +
-+fn append_dom_sep(transcript: &mut Transcript, separator: &[u8]) {
-+    transcript.append_message(b"dom-sep", separator)
-+}
-+
-+fn append_u64_n(transcript: &mut Transcript, n: u64) {
-+    transcript.append_u64(b"n", n)
-+}
-+
-+fn append_u64_handles(transcript: &mut Transcript, handles: u64) {
-+    transcript.append_u64(b"handles", handles)
-+}
++const DOM_SEP: &[u8] = b"dom-sep";
++const N: &[u8] = b"n";
++const HANDLES: &[u8] = b"handles";
++const RANGE_PROOF: &[u8] = b"range-proof";
++const INNER_PRODUCT: &[u8] = b"inner-product";
++const CIPHERTEXT_CIPHERTEXT_EQUALITY_PROOF: &[u8] = b"ciphertext-ciphertext-equality-proof";
++const CIPHERTEXT_COMMITMENT_EQUALITY_PROOF: &[u8] = b"ciphertext-commitment-equality-proof";
++const ZERO_CIPHERTEXT_PROOF: &[u8] = b"zero-ciphertext-proof";
++const VALIDITY_PROOF: &[u8] = b"validity-proof";
++const BATCHED_VALIDITY_PROOF: &[u8] = b"batched-validity-proof";
++const PERCENTAGE_WITH_CAP_PROOF: &[u8] = b"percentage-with-cap-proof";
++const PUBKEY_PROOF: &[u8] = b"pubkey-proof";
 +
 +#[cfg(test)]
 +mod tests {

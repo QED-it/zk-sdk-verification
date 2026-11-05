@@ -35,8 +35,8 @@ Stop and return to extract-gap for post when the next change trips "too strong".
 Stop immediately (zero strategies) if the function *is* merlin/dalek, or if the
 error is "cannot type this opaque call" and the Rust is already a thin wrapper - except
 when the call fails on a literal argument (e.g. a `b"..."` for merlin's `&'static [u8]`
-label): move that call into an opaque in-crate helper, so no translated body passes the
-literal. Worked case: `transcript-dom-sep.patch`.
+label): name the literal as a `const` of the same bytes, which Aeneas translates. Worked
+case: `transcript-dom-sep.patch`.
 
 Stop after the current try if any of:
 
