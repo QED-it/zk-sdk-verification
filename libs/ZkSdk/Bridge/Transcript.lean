@@ -61,11 +61,6 @@ theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t 
 theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label : Slice Std.U8) :
     challenge_scalar t label =
       ok (challengeScalar t (bytesOf label.val)) := by
-  simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, squeeze, lift,
-    Array.to_slice_mut, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
-    challengeScalar, Curve.wideLen]
-  rw [Array.from_slice_val _ _ (by simp [(challengeOf t (bytesOf label.val) _).2]),
-    Slice.from_val]
   -- `challengeOf`'s result type depends on the length, so generalize it before rewriting.
   have key : ∀ n, n = 64 → Curve.ofBytesWide (bytesOf (List.take 64
       (List.map u8 (challengeOf t (bytesOf label.val) n).1))) =
@@ -73,6 +68,11 @@ theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label 
     rintro n rfl
     rw [List.take_of_length_le (by simp [(challengeOf t (bytesOf label.val) 64).2]),
       bytesOf_map_u8]
+  simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, squeeze, lift,
+    Array.to_slice_mut, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
+    challengeScalar, Curve.wideLen]
+  rw [Array.from_slice_val _ _ (by simp [(challengeOf t (bytesOf label.val) _).2]),
+    Slice.from_val]
   exact key _ (by simp)
 
 /-! ### Extracted domain separators: each is its `*Sep`. -/
