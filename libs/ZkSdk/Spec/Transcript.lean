@@ -50,9 +50,7 @@ def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
   (Curve.ofBytesWide b, t')
 
-/-- A1.7: the identity point, whose encoding is all zeros, is rejected before absorption.
-    That a non-zero encoding never decompresses to the identity is
-    `Curve.ne_zero_of_not_isIdentity`. -/
+/-- A1.7: the identity point, whose encoding is all zeros, is rejected before absorption. -/
 theorem validateAndAppendPoint_eq_none_of_isIdentity (t : State) (l : Label)
     {p : Curve.CompressedPoint} (h : Curve.isIdentity p) :
     validateAndAppendPoint t l p = none := by

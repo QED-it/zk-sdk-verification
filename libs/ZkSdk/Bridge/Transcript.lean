@@ -1,8 +1,11 @@
--- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so spec
--- theorems (A1.7, A1.8) hold on the Rust by rewriting. A1.6 is `encode_injective`, on the merlin
--- interface. The nine separators are extracted; the five `&'static [u8]`-label methods are
--- hand-written (`Model/*FunsExternal.lean`), pending a differential test against the Rust.
--- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
+/-
+`Bridge/Transcript.lean` - the extracted transcript code against `Spec/Transcript.lean`. Per
+target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
+
+Each `TranscriptProtocol` method equals its spec counterpart, so A1.7 and A1.8 hold on the
+Rust by rewriting. The five `&'static [u8]`-label methods are hand-written models
+(`Model/*FunsExternal.lean`), pending a differential test.
+-/
 import ZkSdk.Model.Transcript.Funs
 import ZkSdk.Spec.Transcript
 

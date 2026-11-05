@@ -133,6 +133,11 @@ def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
   let t' := appendChallenge t label len
   (t', (oracle (encode t') len).1)
 
+/-- The probability that the `len` bytes of `squeeze` satisfy `E`.
+    Assumed: the bytes are uniform (`oracle`). -/
+def squeezeProbability (len : Nat) (E : Bytes → Prop) [DecidablePred E] : ℚ :=
+  ((Finset.range (256 ^ len)).filter (fun n => E (leBytes n len))).card / 256 ^ len
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /-- info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -141,11 +146,5 @@ def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
 /-- info: 'ZkSdk.Transcript.encode_injective' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.encode_injective
-
-/-- The probability that `len` squeezed bytes satisfy `E`, if they are uniform.
-    `oracle` is deterministic. Uniformity is the scope's Fiat-Shamir assumption
-    (random oracle). The `len`-byte strings are counted as `leBytes n len`, `n < 256^len`. -/
-def squeezeProbability (len : Nat) (E : Bytes → Prop) [DecidablePred E] : ℚ :=
-  ((Finset.range (256 ^ len)).filter (fun n => E (leBytes n len))).card / 256 ^ len
 
 end ZkSdk.Transcript
