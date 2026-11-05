@@ -68,7 +68,7 @@ theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label 
   simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, squeeze, lift,
     Array.to_slice_mut, Array.from_slice, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
     challengeScalar, Curve.wideLen]
-  exact key _ (by simp [Array.to_slice])
+  exact key _ (by simp)
 
 /-! ### Extracted domain separators: each is its `*Sep`. -/
 
