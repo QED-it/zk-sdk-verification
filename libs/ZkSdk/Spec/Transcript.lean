@@ -1,8 +1,7 @@
 /-
-`Spec/Transcript.lean` - the sdk's transcript usage (A1.6-A1.8). Target: `Transcript`
+`Spec/Transcript.lean` - the sdk's transcript usage. Target: `Transcript`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
-`solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
-here is assumed.
+`solana_zk_sdk::TRANSCRIPT_DOMAIN`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code is proven. The sdk wraps merlin (`Interface/Transcript.lean`): a transcript
@@ -50,7 +49,7 @@ def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
   (Curve.ofBytesWide b, t')
 
-/-- A1.7: the identity point, whose encoding is all zeros, is rejected before absorption. -/
+/-- A1.7: the identity point is rejected before absorption. -/
 theorem validateAndAppendPoint_eq_none_of_isIdentity (t : State) (l : Label)
     {p : Curve.CompressedPoint} (h : Curve.isIdentity p) :
     validateAndAppendPoint t l p = none := by
@@ -63,13 +62,15 @@ theorem challengeScalar_wide_reduction (t : State) (l : Label) :
     b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
   ⟨(oracle (encode (appendChallenge t l 64)) 64).2, rfl⟩
 
-/-- `P(challenge = s)`, for 64 uniform squeezed bytes. -/
+/-- The probability that the challenge of `challengeScalar` is `s`.
+    Assumed: its 64 squeezed bytes are uniform (`oracle`). -/
 def challengeProbability (s : Curve.Scalar) : ℚ :=
   squeezeProbability 64 (fun b => Curve.ofBytesWide b = s)
 
 -- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
 set_option exponentiation.threshold 512 in
-/-- A1.8, near-uniform: the challenge is within statistical distance `2^-260` of uniform. -/
+/-- A1.8, near-uniform: the challenge distribution (`challengeProbability`) is within
+    statistical distance `2^-260` of uniform. -/
 theorem challengeProbability_close_to_uniform :
     (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 260 := by
   -- Each term is at most `1 / N`, with `N = 2^512` kept symbolic.
@@ -129,12 +130,9 @@ theorem challengeProbability_close_to_uniform :
         rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
     _ ≤ 1 / 2 ^ 260 := by unfold Curve.ell; norm_num
 
-/-! ## A2: domain separators
+/-! ## A2: domain separators (`TranscriptProtocol` `*_domain_separator`)
 
-Not used by A1.6-A1.8: the sigma verifiers (A2) absorb them to keep proof types apart. -/
-
-/-! ### Domain separators (`TranscriptProtocol` `*_domain_separator`)
-
+Not used by A1.6-A1.8: the sigma verifiers (A2) absorb them to keep proof types apart.
 Each is `Append("dom-sep", name)`, plus `AppendU64("n", n)` or `AppendU64("handles", h)`
 when the method is parameterized. Separators only absorb; they never squeeze. -/
 
@@ -229,7 +227,8 @@ info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [prop
  Curve.ell_prime,
  oracle]
 -/
-#guard_msgs in #print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
 
 /--
 info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms: [propext,
