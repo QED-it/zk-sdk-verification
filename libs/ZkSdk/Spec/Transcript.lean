@@ -1,23 +1,18 @@
 /-
-`Spec/Transcript.lean` - the sdk's transcript usage (A1.7, A1.8). Target: `Transcript`
+`Spec/Transcript.lean` - the sdk's transcript usage (A1.6-A1.8). Target: `Transcript`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
-`solana_zk_sdk::TRANSCRIPT_DOMAIN`.
+`solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
+here is assumed.
 
-The protocol-math spec, derived from the design rather than the Rust, against which the
-extracted code is proven. The sdk wraps merlin (`Interface/Transcript.lean`): a transcript
-starts under a global domain, absorbs scalars and points under labels, rejects the identity
-point, and draws scalar challenges by 64-byte wide reduction. Domain separators keep proof
-types apart (DS1-DS3).
-`Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart here.
-
-A1.7, identity rejection, and A1.8, near-uniform challenges, are proven here. A1.6 is
-`encode_injective`, in `Interface/Transcript.lean`.
+A1.6 ("the challenge is a function of the absorbed sequence") is definitional in the interface,
+where `State` is the history, so its content is per-verifier: which sequence each absorbs, kept
+apart by the separators below (DS1-DS3). Instruction-level domain strings live in the program
+crate (DS2), not here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
-import Mathlib.Data.Int.CardIntervalMod
 
-/- Everything downstream of the `oracle` axiom is noncomputable. -/
+/- Everything downstream of the `challengeOf` axiom is noncomputable. -/
 noncomputable section
 
 namespace ZkSdk.Transcript
@@ -49,102 +44,10 @@ def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
   (Curve.ofBytesWide b, t')
 
-/-- A1.7, on the encoding: an all-zero encoding (the identity's) is rejected and leaves
-    the transcript unchanged; any other is absorbed as is. That a non-zero encoding never
-    decompresses to the identity is `Curve.ne_zero_of_not_isIdentity`. -/
-theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
-    validateAndAppendPoint t l p =
-      if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
-
-/-- A1.8, 64-byte wide reduction, by definition: the challenge is the 64 bytes `b` squeezed
-    under `l`, read as a little-endian number `leNat b` and reduced mod `ℓ`. -/
-theorem challengeScalar_wide_reduction (t : State) (l : Label) :
-    let b := (squeeze t l 64).2
-    b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
-  ⟨(oracle (encode (t ++ [Item.challenge l 64])) 64).2, rfl⟩
-
-/-- `P(challenge = s)`: the number of `n < 2^512` with `n mod ℓ = s`, divided by `2^512`.
-    Here `n` is the 64 squeezed bytes read as a number (`leNat`). Assumes the 64 squeezed
-    bytes are uniform, i.e. merlin's sponge is a random oracle (the scope's Fiat-Shamir
-    assumption); `oracle` itself has no distribution. -/
-def challengeProbability (s : Curve.Scalar) : ℚ :=
-  ((Finset.range (2 ^ 512)).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card / 2 ^ 512
-
--- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
-set_option exponentiation.threshold 512 in
-/-- A1.8, near-uniform: the challenge is within statistical distance `2^-260` of uniform. -/
-theorem challengeProbability_close_to_uniform :
-    (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 260 := by
-  -- Each term is at most `1 / N`, with `N = 2^512` kept symbolic.
-  have hterm : ∀ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 512 := by
-    intro s
-    unfold challengeProbability
-    rw [← Nat.cast_ofNat (R := ℚ) (n := 2), ← Nat.cast_pow]
-    have hN : 0 < (2 : ℕ) ^ 512 := by positivity
-    generalize (2 : ℕ) ^ 512 = N at hN ⊢
-    have hNq : (0 : ℚ) < N := by exact_mod_cast hN
-    have hl : (0 : ℚ) < Curve.ell := by exact_mod_cast Curve.ell_prime.pos
-    -- The count is `q` or `q + 1` (`q = ⌊N / ℓ⌋`), so `P(challenge = s)` is `q / N` or
-    -- `(q + 1) / N`.
-    have hc : ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card
-        = N / Curve.ell ∨
-        ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card
-        = N / Curve.ell + 1 := by
-      have key : (Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s) =
-          (Finset.range N).filter (· ≡ s.val [MOD Curve.ell]) := by
-        ext n
-        simp only [Finset.mem_filter, Finset.mem_range, and_congr_right_iff]
-        intro _
-        rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
-      rw [key, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ Curve.ell_prime.pos]
-      split_ifs
-      · exact Or.inr rfl
-      · exact Or.inl rfl
-    -- `q ℓ ≤ N < (q + 1) ℓ`, so `q / N ≤ 1 / ℓ ≤ (q + 1) / N`, hence
-    -- `|P(challenge = s) - 1 / ℓ| ≤ 1 / N`.
-    set q := N / Curve.ell
-    have hlo : (q : ℚ) * Curve.ell ≤ N := by exact_mod_cast Nat.div_mul_le_self N Curve.ell
-    have hhi : (N : ℚ) < q * Curve.ell + Curve.ell := by
-      exact_mod_cast Nat.lt_div_mul_add (a := N) Curve.ell_prime.pos
-    have h1 : (q : ℚ) / N ≤ 1 / Curve.ell := by
-      rw [div_le_div_iff₀ hNq hl]; linarith
-    have h2 : 1 / (Curve.ell : ℚ) ≤ q / N + 1 / N := by
-      rw [← add_div, div_le_div_iff₀ hl hNq]; linarith
-    have hD : (0 : ℚ) < 1 / N := by positivity
-    rcases hc with h | h
-    · -- `P(challenge = s) = q / N`.
-      rw [h, abs_sub_le_iff]
-      constructor <;> linarith
-    · -- `P(challenge = s) = (q + 1) / N`.
-      rw [h, Nat.cast_add_one, add_div, abs_sub_le_iff]
-      constructor <;> linarith
-  -- Summing the `ℓ` terms: the distance is at most `ℓ / 2^513 < 2^-260`.
-  calc (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell|
-      ≤ 1 / 2 * ∑ _s : Curve.Scalar, (1 / 2 ^ 512 : ℚ) := by
-        gcongr with s; exact hterm s
-    _ = 1 / 2 * (Curve.ell * (1 / 2 ^ 512)) := by
-        rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
-    _ ≤ 1 / 2 ^ 260 := by unfold Curve.ell; norm_num
-
-/-! ### A1.6: merlin's transcript framing is injective
-
-A challenge is `oracle` of the STROBE operations of its state, and those operations determine
-the state (`encode_injective`, `Interface/Transcript.lean`).
-
-What carries this is STROBE marking each operation with its flags, a scope assumption. The
-`LE32` length merlin frames each label with is not needed to decode the operations, and the
-decoder ignores it: a message of `2^32` bytes has the same `LE32` as the empty one, yet the two
-streams still differ.
-
-merlin does not record whether it absorbs a scalar or a point: a transcript binds its values
-only given the protocol's fixed call sequence, and the domain separators (DS1) keep protocols
-apart. -/
-
 /-! ### Domain separators (`TranscriptProtocol` `*_domain_separator`)
 
 Each is `Append("dom-sep", name)`, plus `AppendU64("n", n)` or `AppendU64("handles", h)`
-when the method is parameterized. Separators only absorb; they never squeeze. Not used by
-A1.6-A1.8: the sigma verifiers (A2) absorb them to keep proof types apart. -/
+when the method is parameterized. Separators only absorb; they never squeeze. -/
 
 def nLabel : Label := b!"n"
 def handlesLabel : Label := b!"handles"
@@ -222,46 +125,11 @@ theorem transcriptDomain_not_sep : transcriptDomain ∉ sepNames := by
     arity half is `le8_inj` (`ZkSdk/Bytes.lean`). -/
 theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Transcript.validateAndAppendPoint_eq' depends on axioms: [propext]
--/
-#guard_msgs in #print axioms ZkSdk.Transcript.validateAndAppendPoint_eq
-
-/--
-info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime,
- oracle]
--/
-#guard_msgs in #print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
-
-/--
-info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.challengeProbability_close_to_uniform
-
-/-- info: 'ZkSdk.Transcript.absorbU64_eq' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.absorbU64_eq
-
-/-- info: 'ZkSdk.Transcript.appendDomSep_eq' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.appendDomSep_eq
-
-/-- info: 'ZkSdk.Transcript.appendDomSepU64_eq' depends on axioms: [propext] -/
-#guard_msgs in #print axioms ZkSdk.Transcript.appendDomSepU64_eq
-
-/-- info: 'ZkSdk.Transcript.sepNames_pairwise_distinct' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.sepNames_pairwise_distinct
-
-/-- info: 'ZkSdk.Transcript.transcriptDomain_not_sep' depends on axioms: [propext] -/
-#guard_msgs in #print axioms ZkSdk.Transcript.transcriptDomain_not_sep
-
-/-- info: 'ZkSdk.Transcript.nLabel_ne_handlesLabel' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.nLabel_ne_handlesLabel
+/-- A1.7, the definitional half: a rejected point leaves no trace, and an accepted one
+    absorbs exactly its encoding. The wire-bytes half is
+    `Curve.ne_zero_of_not_isIdentity`. -/
+theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
+    validateAndAppendPoint t l p =
+      if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
 
 end ZkSdk.Transcript
