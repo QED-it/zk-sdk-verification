@@ -55,9 +55,7 @@ def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (l
 
 /-! ### STROBE framing (`merlin::Transcript`, `merlin::strobe::Strobe128`) -/
 
-/-- One STROBE operation, as merlin issues it. A call with `more = false` starts a new
-    operation: it first absorbs where the previous one began, then its flags. A call with
-    `more = true` continues the current operation and absorbs only its data. -/
+/-- One STROBE operation, as merlin issues it. -/
 inductive StrobeOp
   /-- meta-AD (flags `M | A`): framing data. -/
   | metaAD (data : Bytes)
@@ -71,8 +69,8 @@ inductive StrobeOp
     - `Strobe128::new(protocol)` is meta-AD(`protocol`),
     - `append_message(label, m)` is meta-AD(`label ++ le32 |m|`), then AD(`m`),
     - `challenge_bytes(label, dest)` is meta-AD(`label ++ le32 |dest|`), then PRF(`|dest|`).
-    merlin absorbs the label and the length in two `meta_ad` calls, the second with `more = true`,
-    so they form one meta-AD. -/
+    merlin absorbs the label and the length in two `meta_ad` calls, the second continuing the
+    first (`more = true`), so they form one meta-AD. -/
 def encodeItem : Item → List StrobeOp
   | .init p => [.metaAD p]
   | .msg l m => [.metaAD (l ++ le32 m.length), .ad m]
