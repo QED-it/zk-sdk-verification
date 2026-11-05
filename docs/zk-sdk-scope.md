@@ -39,7 +39,7 @@ Correctness of the primitives everything else rests on.
 | A1.3 | ElGamal keypair well-formedness (zero scalar rejected) |
 | A1.4 | ElGamal round-trip and the ciphertext homomorphism used downstream |
 | A1.5 | Key derivation is deterministic and version-domain-separated |
-| A1.6 | The transcript state determines the challenge's oracle query, and each transcript method builds the state it documents |
+| A1.6 | Transcript challenges are injective on the absorbed message sequence |
 | A1.7 | The identity point is rejected before absorption |
 | A1.8 | Challenge reduction is unbiased (64-byte wide reduction) |
 
@@ -87,11 +87,11 @@ Listed for completeness and available as separately scoped engagements on reques
 
 ## Assumptions - the enumerated trusted base
 
-**Cryptographic assumptions**, carried in `Assumption.lean`: soundness of all sigma protocols and of the Bulletproofs range proof (extractor work is out of the base scope), honest-verifier zero knowledge for all proofs, ElGamal amount-hiding under DDH, hardness of the discrete log of `H` base `G`, Fiat-Shamir soundness in the random-oracle model with merlin's STROBE sponge as the oracle, and HMAC-SHA512 as a random oracle.
+**Cryptographic assumptions**, carried in `Assumption.lean`: soundness of all sigma protocols and of the Bulletproofs range proof (extractor work is out of the base scope), honest-verifier zero knowledge for all proofs, ElGamal amount-hiding under DDH, hardness of the discrete log of `H` base `G`, Fiat-Shamir soundness in the random-oracle model, and HMAC-SHA512 as a random oracle.
 
 **Foundational trusted base:**
 
-- **Two small axiomatized interfaces**, differentially tested against independent implementations, not proven from source: `Interface/Curve.lean` (Ristretto group, scalar field, `G` and `H` nonzero, multiscalar multiplication; tested against Fiat-Crypto and HACL* vectors) and `Interface/{Transcript,Kdf}.lean` (merlin's STROBE operations over a deterministic oracle on operation streams, and the HKDF-SHA512 key derivation; STROBE's byte framing is trusted, not proven). Transcript theorems are proven relative to these models; their content is that the sdk absorbs the right data in the right order, and that the operation stream determines it.
+- **Two small axiomatized interfaces**, differentially tested against independent implementations, not proven from source: `Interface/Curve.lean` (Ristretto group, scalar field, `G` and `H` nonzero, multiscalar multiplication; tested against Fiat-Crypto and HACL* vectors) and `Interface/{Transcript,Kdf}.lean` (the sponge underlying merlin, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). Transcript theorems are proven relative to these models; their content is that the sdk absorbs the right data in the right order, and that distinct absorbed sequences give distinct sponge inputs (A1.6's injectivity).
 - **The Charon+Aeneas translation**, pinned to exact tool versions and upstream commits, differentially tested - including the enumerated bindings that link each external call in the translated code to its axiomatized interface.
 - **Hand-modeled code** for source outside the supported Rust subset: a proven refinement where a translation exists, a differentially tested modeling claim where it does not, recorded per item in the M0 translation-gap inventory.
 - **The Lean kernel** and its three standard built-in axioms, the base of the axiom whitelist.

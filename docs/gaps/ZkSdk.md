@@ -44,7 +44,7 @@ names was translated - the second half is not checked here.
 | A1.3 | `ElGamal` | clean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `ElGamal` | clean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
 | A1.5 | `Derivation` | clean | KDF (deterministic, version-domain-separated) |
-| A1.6 | `Transcript` | clean | transcript state determines the challenge query |
+| A1.6 | `Transcript` | clean | challenge is a function of the absorbed sequence |
 | A1.7 | `Transcript` | clean | validate_and_append_point: identity rejected |
 | A1.8 | `Transcript` | clean | challenge_scalar: unbiased wide reduction |
 | A2.2 | `CiphertextCiphertextEquality` | no-lean | CiphertextCiphertextEqualityProof::verify |
