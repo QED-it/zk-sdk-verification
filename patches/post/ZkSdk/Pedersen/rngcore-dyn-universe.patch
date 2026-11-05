@@ -11,6 +11,7 @@ Tests: `lake build` compiles the patched `Types.lean` (the target syncs).
 Upstreamable: yes
 Axioms: unchanged
 
+diff --git a/Types.lean b/Types.lean
 --- a/Types.lean
 +++ b/Types.lean
 @@ -74,8 +74,8 @@
