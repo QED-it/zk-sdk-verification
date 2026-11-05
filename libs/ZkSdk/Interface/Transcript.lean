@@ -110,9 +110,8 @@ theorem decode_encode (t : State) : decode (encode t) = some t := by
     | challenge l n => simp_all [encode, encodeItem, decode, metaLabel]
 
 /-- A1.6, `encode` is injective: distinct states give distinct STROBE operations. Assumed:
-    STROBE keeps operations apart (each absorbs where the previous one began, then its flags),
-    so they are distinct sponge inputs, and a random oracle gives them independent uniform
-    challenges (`squeeze`).
+    distinct STROBE operations give distinct hash inputs, and a random oracle gives them
+    independent uniform challenges (`squeeze`).
     Proven on this interface: merlin is not under verification, only modeled here (scope's
     trusted base). -/
 theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t₁ = t₂ :=
