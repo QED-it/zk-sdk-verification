@@ -123,6 +123,10 @@ def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
   let t' := appendChallenge t label len
   (t', (oracle (encode t') len).1)
 
+/-- `squeeze` returns `len` bytes. -/
+@[simp] theorem squeeze_length (t : State) (label : Label) (len : Nat) :
+    (squeeze t label len).2.length = len := (oracle _ _).2
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /-- info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
