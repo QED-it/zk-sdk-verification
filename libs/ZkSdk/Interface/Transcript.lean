@@ -4,9 +4,9 @@
 The transcript lives in the `merlin` crate (3.0.0), STROBE in its `strobe.rs`.
 The state is the list of transcript events; `encode` maps it to merlin's STROBE operations.
 The `oracle` axiom maps a STROBE operation stream to the squeezed bytes.
-A challenge is `oracle` of the new state's operations (`squeeze`).
-STROBE keeping operations apart and the sponge as a random oracle are scope assumptions,
-not modeled.
+`squeeze` appends the challenge event, then queries `oracle` on the new state's operations.
+Scope assumptions, not modeled: distinct STROBE operations give distinct hash inputs, and the
+sponge is a random oracle.
 
 Useful references:
 * merlin: https://merlin.cool
