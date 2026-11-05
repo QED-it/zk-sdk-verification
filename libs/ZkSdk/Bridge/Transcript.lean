@@ -1,30 +1,29 @@
--- A1.6-A1.8 on the extracted code: each `TranscriptProtocol` method computes its
--- `Spec/Transcript.lean` counterpart over the merlin interface.
--- Only refinements are proven here: each Rust function equals its spec counterpart. A1.7 and
--- A1.8 are stated once, on the spec, and hold on the Rust by rewriting with these equalities;
--- A1.6 has no theorem yet.
--- The five core methods are not extracted: Aeneas cannot translate their `&'static [u8]`
--- labels, so `Model/*FunsExternal.lean` supplies hand-written Lean models, to be differentially
--- tested against the Rust. The domain-separator methods are extracted after the source pre-patch.
+-- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so spec
+-- theorems (A1.7, A1.8) hold on the Rust by rewriting. A1.6 is `encode_injective`, on the merlin
+-- interface. The nine separators are extracted; the five `&'static [u8]`-label methods are
+-- hand-written (`Model/*FunsExternal.lean`), pending a differential test against the Rust.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Transcript.Funs
 import ZkSdk.Spec.Transcript
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Bridge ZkSdk.Transcript
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
-open solana_zk_sdk.merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
-/-! ### `TranscriptProtocol` methods (A1.6-A1.8)
+/-! ### Hand-written models: each is its spec counterpart. -/
 
-The five methods with a `&'static [u8]` label, as hand-written models. -/
+/-- The extracted `TRANSCRIPT_DOMAIN` is the domain `new_zk_elgamal_transcript` absorbs. -/
+theorem ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain :
+    bytesOf TRANSCRIPT_DOMAIN.val = transcriptDomain := by
+  unfold TRANSCRIPT_DOMAIN
+  decide
 
-/-- A1.6, refinement: `new_zk_elgamal_transcript` is `newZkElgamal`. -/
+/-- Refinement: `new_zk_elgamal_transcript` is `newZkElgamal`. -/
 theorem ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal (label : Slice Std.U8) :
     new_zk_elgamal_transcript label = ok (newZkElgamal (bytesOf label.val)) := by
   simp [new_zk_elgamal_transcript, merlin.transcript.Transcript.new,
     merlin.transcript.Transcript.append_message, newZkElgamal, transcriptDomain, domSep]
 
-/-- A1.6, refinement: `append_scalar` is `appendScalar`. -/
+/-- Refinement: `append_scalar` is `appendScalar`. -/
 theorem ZkSdk.Transcript.append_scalar_eq_appendScalar (t : State) (label : Slice Std.U8)
     (s : Curve.Scalar) :
     append_scalar t label s = ok (appendScalar t (bytesOf label.val) s) := by
@@ -32,7 +31,7 @@ theorem ZkSdk.Transcript.append_scalar_eq_appendScalar (t : State) (label : Slic
     curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice,
     merlin.transcript.Transcript.append_message, appendScalar]
 
-/-- A1.6, refinement: `append_point` is `appendPoint`. -/
+/-- Refinement: `append_point` is `appendPoint`. -/
 theorem ZkSdk.Transcript.append_point_eq_appendPoint (t : State) (label : Slice Std.U8)
     (p : Curve.CompressedPoint) :
     append_point t label p = ok (appendPoint t (bytesOf label.val) p) := by
@@ -40,34 +39,36 @@ theorem ZkSdk.Transcript.append_point_eq_appendPoint (t : State) (label : Slice 
     cpArray, arrayOf, Array.to_slice, merlin.transcript.Transcript.append_message, appendPoint,
     Curve.cpBytes]
 
-/-- A1.7, refinement: `validate_and_append_point` is `validateAndAppendPoint`, with `none` as
-    `Err(ValidationError)` and the unchanged transcript, and `some t'` as `Ok(())` and `t'`. -/
+/-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`; `none` is
+    `Err(ValidationError)` with `t` unchanged, `some t'` is `Ok(())` with `t'`. -/
 theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t : State)
     (label : Slice Std.U8) (p : Curve.CompressedPoint) :
     validate_and_append_point t label p =
       ok (match validateAndAppendPoint t (bytesOf label.val) p with
         | none => (.Err .ValidationError, t)
         | some t' => (.Ok (), t')) := by
-  simp only [validate_and_append_point, validateAndAppendPoint, Curve.isIdentity]
+  simp only [validate_and_append_point, validateAndAppendPoint, Curve.isIdentity,
+    curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity,
+    curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq, liftFun2]
   by_cases h : p = Curve.compressedZero <;>
     simp [h, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1, cpArray, arrayOf,
       Array.to_slice, merlin.transcript.Transcript.append_message, appendPoint, Curve.cpBytes]
 
-/-- A1.8, refinement: `challenge_scalar` is `challengeScalar`. -/
+/-- Refinement: `challenge_scalar` is `challengeScalar`. -/
 theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label : Slice Std.U8) :
     challenge_scalar t label =
       ok (challengeScalar t (bytesOf label.val)) := by
-  -- `challengeOf`'s result type depends on the length, so generalize it before rewriting.
   have key : ∀ n, n = 64 → Curve.ofBytesWide (bytesOf (List.take 64
-      (List.map u8 (challengeOf t (bytesOf label.val) n).1))) =
-      Curve.ofBytesWide (challengeOf t (bytesOf label.val) 64).1 := by
+      (List.map u8 (oracle (encode (appendChallenge t (bytesOf label.val) n)) n).1))) =
+      Curve.ofBytesWide (oracle (encode (appendChallenge t (bytesOf label.val) 64)) 64).1 := by
     rintro n rfl
-    rw [List.take_of_length_le (by simp [(challengeOf t (bytesOf label.val) 64).2]),
+    rw [List.take_of_length_le
+      (by simp [(oracle (encode (appendChallenge t (bytesOf label.val) 64)) 64).2]),
       bytesOf_map_u8]
   simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, squeeze, lift,
     Array.to_slice_mut, Array.from_slice, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
     challengeScalar, Curve.wideLen]
-  exact key _ (by simp [Array.to_slice])
+  exact key _ (by simp)
 
 /-! ### Extracted domain separators: each is its `*Sep`. -/
 
@@ -143,6 +144,14 @@ theorem ZkSdk.Transcript.pubkey_proof_domain_separator_eq_pubkeySep (t : State) 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 
 /--
+info: 'ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain
+
+/--
 info: 'ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
@@ -180,7 +189,7 @@ info: 'ZkSdk.Transcript.challenge_scalar_eq_challengeScalar' depends on axioms: 
  Classical.choice,
  Quot.sound,
  Curve.ell_prime,
- challengeOf]
+ oracle]
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.challenge_scalar_eq_challengeScalar
