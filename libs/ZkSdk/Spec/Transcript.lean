@@ -4,9 +4,9 @@
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
 here is assumed.
 
-A1.6 is `encode_injective`, in `Interface/Transcript.lean`. Here: which sequence each verifier
-absorbs, kept apart by the separators below (DS1-DS3). Instruction-level domain strings live in
-the program crate (DS2), not here.
+A1.6: `challengeScalar_query_injective` below, the sdk half; the merlin half is
+`encode_injective`. Also here: the sequence each verifier absorbs, kept apart by the separators
+(DS1-DS3). Instruction-level domain strings live in the program crate (DS2), not here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
@@ -130,5 +130,20 @@ theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 theorem validateAndAppendPoint_eq (t : State) (l : Label) (p : Curve.CompressedPoint) :
     validateAndAppendPoint t l p =
       if Curve.isIdentity p then none else some (t ++ [.msg l (Curve.cpBytes p)]) := rfl
+
+/-- A1.6, sdk half: `challengeScalar`'s operation stream determines its state and label. -/
+theorem challengeScalar_query_injective {t₁ t₂ : State} {l₁ l₂ : Label}
+    (h : encode (appendChallenge t₁ l₁ Curve.wideLen) =
+      encode (appendChallenge t₂ l₂ Curve.wideLen)) :
+    t₁ = t₂ ∧ l₁ = l₂ := by
+  obtain ⟨ht, hl⟩ := List.append_inj' (encode_injective h) rfl
+  exact ⟨ht, by simpa using hl⟩
+
+-- Axiom pin.
+/--
+info: 'ZkSdk.Transcript.challengeScalar_query_injective' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.challengeScalar_query_injective
 
 end ZkSdk.Transcript

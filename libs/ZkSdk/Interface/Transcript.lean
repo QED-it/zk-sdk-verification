@@ -2,9 +2,10 @@
 `Interface/Transcript.lean` - merlin (3.0.0) transcript interface over an axiomatized STROBE
 sponge. The state is the list of transcript events; `encode` maps it to merlin's STROBE
 operations; the `oracle` axiom maps an operation stream to squeezed bytes.
-Trusted, not proven: distinct operation streams give distinct sponge inputs (STROBE frames each
-operation with its flags and the previous one's start; byte-level proof deferred). The sponge
-as a random oracle is a scope assumption (Fiat-Shamir).
+A1.6, merlin half: `encode_injective`, at operation granularity; the LE32 length prefix is
+merlin's, kept for fidelity, not used by the proof. Trusted: distinct operation streams give
+distinct sponge inputs (STROBE's framing), and the sponge is a random oracle (Fiat-Shamir).
+The sdk half is `Spec/Transcript.lean`.
 
 References: merlin https://merlin.cool, STROBE https://eprint.iacr.org/2017/003.
 -/
@@ -78,7 +79,7 @@ def encode (t : State) : List StrobeOp := t.flatMap encodeItem
 /-- The label `l` of a meta-AD's data `l ++ le32 len`: all but its last 4 bytes. -/
 def metaLabel (d : Bytes) : Label := d.take (d.length - 4)
 
-/-- A left inverse of `encode`. It reads a state back from its STROBE operations. -/
+/-- Left inverse of `encode`. Lengths come from `ad` and `prf`, not the LE32 suffix. -/
 def decode : List StrobeOp → Option State
   | [] => some []
   -- A meta-AD then an AD: a message.
@@ -103,8 +104,8 @@ theorem decode_encode (t : State) : decode (encode t) = some t := by
     | msg l m => simp_all [encode, encodeItem, decode, metaLabel]
     | challenge l n => simp_all [encode, encodeItem, decode, metaLabel]
 
-/-- A1.6, `encode` is injective: distinct states give distinct operation streams, so distinct
-    `oracle` queries. Proven on this interface; merlin itself is trusted base (header). -/
+/-- A1.6, merlin half: distinct states give distinct operation streams, so distinct `oracle`
+    queries. -/
 theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t₁ = t₂ :=
   Option.some.inj (by rw [← decode_encode, ← decode_encode t₂, h])
 

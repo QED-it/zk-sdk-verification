@@ -100,7 +100,7 @@ name = "Transcript"
 status = "extracting"
 start_from = ["crate::transcript", "crate::TRANSCRIPT_DOMAIN"]
 proves = [
-  { theorem = "A1.6", item = "challenge is a function of the absorbed sequence" },
+  { theorem = "A1.6", item = "transcript state determines the challenge query" },
   { theorem = "A1.7", item = "validate_and_append_point: identity rejected" },
   { theorem = "A1.8", item = "challenge_scalar: unbiased wide reduction" },
 ]
