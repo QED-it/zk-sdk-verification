@@ -1,0 +1,10 @@
+# A1.6 differential test, Rust half (scripts/a1_6_diff.py); Cargo.lock pins the sdk's versions.
+[package]
+name = "a1_6"
+edition = "2021"
+
+[dependencies]
+curve25519-dalek = "4"
+merlin = { version = "3", features = ["debug-transcript"] }
+
+[workspace]

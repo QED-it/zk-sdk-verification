@@ -152,6 +152,10 @@ jobs:
       - name: Check native_decide guardrail
         run: ./scripts/ci-checks.sh native-decide
 
+      # A1.6: the transcript model against the sdk's merlin trace. Needs `lake build`.
+      - name: Differential-test the transcript model
+        run: ./scripts/ci-checks.sh difftest
+
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
       # and the gap reports. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
       - name: Upload extraction diagnostics

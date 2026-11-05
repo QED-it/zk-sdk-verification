@@ -1,7 +1,7 @@
 -- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so spec
 -- theorems hold on the Rust by rewriting. The nine separators are extracted; the five
--- `&'static [u8]`-label methods are hand-written (`Model/*FunsExternal.lean`), pending a
--- differential test against the Rust.
+-- `&'static [u8]`-label methods are hand-written (`Model/*FunsExternal.lean`), diffed against
+-- the Rust by `scripts/a1_6_diff.py`.
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Transcript.Funs
 import ZkSdk.Spec.Transcript
