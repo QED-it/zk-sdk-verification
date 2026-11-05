@@ -58,7 +58,7 @@ def absorbU64 (t : State) (label : Label) (n : Nat) : State := absorb t label (l
 /-- One STROBE operation, as merlin issues it. A call with `more = false` starts a new
     operation: it first absorbs where the previous one began, then its flags. A call with
     `more = true` continues the current operation and absorbs only its data. -/
-inductive Op
+inductive StrobeOp
   /-- meta-AD (flags `M | A`): framing data. -/
   | metaAD (data : Bytes)
   /-- AD (flag `A`): a message. -/
@@ -73,19 +73,19 @@ inductive Op
     - `challenge_bytes(label, dest)` is meta-AD(`label ++ le32 |dest|`), then PRF(`|dest|`).
     merlin absorbs the label and the length in two `meta_ad` calls, the second with `more = true`,
     so they form one meta-AD. -/
-def encodeItem : Item → List Op
+def encodeItem : Item → List StrobeOp
   | .init p => [.metaAD p]
   | .msg l m => [.metaAD (l ++ le32 m.length), .ad m]
   | .challenge l n => [.metaAD (l ++ le32 n), .prf n]
 
 /-- The STROBE operations merlin issues for a state, event by event. -/
-def encode (t : State) : List Op := t.flatMap encodeItem
+def encode (t : State) : List StrobeOp := t.flatMap encodeItem
 
 /-- The label `l` of a meta-AD's data `l ++ le32 len`: all but its last 4 bytes. -/
 def metaLabel (d : Bytes) : Label := d.take (d.length - 4)
 
 /-- A left inverse of `encode`. It reads a state back from its STROBE operations. -/
-def decode : List Op → Option State
+def decode : List StrobeOp → Option State
   | [] => some []
   -- A meta-AD then an AD: a message.
   | .metaAD d :: .ad m :: r => (decode r).map (.msg (metaLabel d) m :: ·)
@@ -121,7 +121,7 @@ theorem encode_injective {t₁ t₂ : State} (h : encode t₁ = encode t₂) : t
 
 /-- Maps a STROBE operation stream to the `len` squeezed bytes.
     Assumed: a random oracle, so distinct streams give independent uniform bytes. -/
-axiom oracle : List Op → (len : Nat) → {b : Bytes // b.length = len}
+axiom oracle : List StrobeOp → (len : Nat) → {b : Bytes // b.length = len}
 
 /-- Appends the challenge event to `t`. -/
 def appendChallenge (t : State) (label : Label) (len : Nat) : State :=
