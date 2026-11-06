@@ -1,13 +1,11 @@
 Gap: rand_core::CryptoRngCore
-Error: Lean 4.35 elaborating the generated trait: "Failed to infer universe levels in type of
-  binder `_dyn`" on `as_rngcore : Self -> Result (Dyn (fun _dyn => rand_core.RngCore _dyn) x ...)`,
-  in `Types.lean` (Aeneas c2d2343 emits the binder unannotated).
+Error: "Failed to infer universe levels in type of binder `_dyn`": Aeneas c2d2343 prints traits
+  over `Type _`, so nothing fixes `_dyn`'s universe.
 Class: equiv-rewrite
 Observable change: none
 Ops: n/a
-Why not the other side: the failure is in Lean elaboration of the trait declaration, not in
-  the Rust; no source rewrite changes how Aeneas prints the `dyn RngCore` binder.
-Tests: `lake build` compiles the patched `Types.lean` (the target syncs).
+Why not the other side: no Rust rewrite changes how Aeneas prints the binder.
+Tests: lake build
 Upstreamable: yes
 Axioms: unchanged
 
