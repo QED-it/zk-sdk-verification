@@ -4,7 +4,9 @@
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`.
 
 A1.6 is `encode_injective`, in `Interface/Transcript.lean`. A1.7 is
-`validateAndAppendPoint_eq_none_of_isIdentity`; A1.8 is `challengeScalar_wide_reduction` and
+`validateAndAppendPoint_eq_none_of_isIdentity`, and over wire bytes
+`Curve.ne_zero_of_not_isIdentity` (`Interface/Curve.lean`): a point that passes the guard
+decompresses to a non-identity point. A1.8 is `challengeScalar_wide_reduction` and
 `challengeProbability_close_to_uniform`. Here also: which sequence each verifier
 absorbs, kept apart by the separators below (DS1-DS3). Instruction-level domain strings live in
 the program crate (DS2), not here.
@@ -44,6 +46,8 @@ def validateAndAppendPoint (t : State) (l : Label) (p : Curve.CompressedPoint) :
 def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
   (Curve.ofBytesWide b, t')
+
+/-! ### A1.7-A1.8 -/
 
 /-- A1.7: the identity point is rejected before absorption. -/
 theorem validateAndAppendPoint_eq_none_of_isIdentity (t : State) (l : Label)
@@ -126,7 +130,7 @@ theorem challengeProbability_close_to_uniform :
         rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
     _ ≤ 1 / 2 ^ 260 := by unfold Curve.ell; norm_num
 
-/-! ## A2: domain separators (`TranscriptProtocol` `*_domain_separator`)
+/-! ### A2: domain separators (`TranscriptProtocol` `*_domain_separator`)
 
 Not used by A1.6-A1.8: the sigma verifiers (A2) absorb them to keep proof types apart.
 Each is `Append("dom-sep", name)`, plus `AppendU64("n", n)` or `AppendU64("handles", h)`
