@@ -1,15 +1,15 @@
 /-
 `Spec/Transcript.lean` - the sdk's transcript usage. Target: `Transcript`
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
-`solana_zk_sdk::TRANSCRIPT_DOMAIN`.
+`solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`; nothing
+here is assumed.
 
-A1.6 is `encode_injective`, in `Interface/Transcript.lean`. A1.7 is
-`validateAndAppendPoint_eq_none_of_isIdentity`, and over wire bytes
-`Curve.ne_zero_of_not_isIdentity` (`Interface/Curve.lean`): a point that passes the guard
-decompresses to a non-identity point. A1.8 is `challengeScalar_wide_reduction` and
-`challengeProbability_close_to_uniform`. Here also: which sequence each verifier
-absorbs, kept apart by the separators below (DS1-DS3). Instruction-level domain strings live in
-the program crate (DS2), not here.
+A1.6 is `encode_injective`, in `Interface/Transcript.lean`.
+A1.7 is `validateAndAppendPoint_eq_none_of_isIdentity`, plus `Curve.ne_zero_of_not_isIdentity`
+for wire bytes.
+A1.8 is `challengeScalar_wide_reduction` and `challengeProbability_close_to_uniform`.
+Here also: which sequence each verifier absorbs, kept apart by the separators below (DS1-DS3).
+Instruction-level domain strings live in the program crate (DS2), not here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
@@ -132,7 +132,6 @@ theorem challengeProbability_close_to_uniform :
 
 /-! ### A2: domain separators (`TranscriptProtocol` `*_domain_separator`)
 
-Not used by A1.6-A1.8: the sigma verifiers (A2) absorb them to keep proof types apart.
 Each is `Append("dom-sep", name)`, plus `AppendU64("n", n)` or `AppendU64("handles", h)`
 when the method is parameterized. Separators only absorb; they never squeeze. -/
 
