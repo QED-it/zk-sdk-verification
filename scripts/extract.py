@@ -432,8 +432,6 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
             str(aeneas),
             "-backend", "lean",
             "-split-files",
-            # Plain Lean files: the hand-written fills are not modules, and a module cannot
-            # import them.
             "-use-lean-modules", "false",
             "-no-progress-bar",
             "-print-error-emitters",
