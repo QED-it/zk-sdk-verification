@@ -16,13 +16,13 @@ noncomputable section
 
 @[rust_fun "core::option::{core::ops::try_trait::Try<core::option::Option<@T>>}::branch"]
 def core.option.Option.Insts.CoreOpsTry_traitTry.branch {T : Type} :
-    Option T → Result (core.ops.control_flow.ControlFlow (Option core.convert.Infallible) T)
+    Option T → Result (core.ops.control_flow.ControlFlow (Option Never) T)
   | none => ok (.Break none)
   | some x => ok (.Continue x)
 
-@[rust_fun "core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<core::convert::Infallible>>}::from_residual"]
-def core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionInfallible.from_residual
-    (T : Type) : Option core.convert.Infallible → Result (Option T) := fun _ => ok none
+@[rust_fun "core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<!>>}::from_residual"]
+def core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+    (T : Type) : Option Never → Result (Option T) := fun _ => ok none
 
 /-! ### `multiscalar_mul` -/
 

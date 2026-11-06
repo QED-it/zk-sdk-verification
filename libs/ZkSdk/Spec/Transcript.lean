@@ -3,15 +3,11 @@
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`.
 
-The protocol-math spec, derived from the design rather than the Rust, against which the
-extracted code is proven. The sdk wraps merlin (`Interface/Transcript.lean`): a transcript
-starts under a global domain, absorbs scalars and points under labels, rejects the identity
-point, and draws scalar challenges by 64-byte wide reduction. Domain separators keep proof
-types apart (DS1-DS3).
-`Bridge/Transcript.lean` refines each `TranscriptProtocol` method to its counterpart here.
-
-A1.7, identity rejection, and A1.8, near-uniform challenges, are proven here. A1.6 is
-`encode_injective`, in `Interface/Transcript.lean`.
+A1.6 is `encode_injective`, in `Interface/Transcript.lean`. A1.7 is
+`validateAndAppendPoint_eq_none_of_isIdentity`; A1.8 is `challengeScalar_wide_reduction` and
+`challengeProbability_close_to_uniform`. Here also: which sequence each verifier
+absorbs, kept apart by the separators below (DS1-DS3). Instruction-level domain strings live in
+the program crate (DS2), not here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve

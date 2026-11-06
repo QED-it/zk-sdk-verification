@@ -5,7 +5,7 @@
 #                                 each checkout is at its pinned commit and applies patches/pre/)
 #   - crate graphs .............. upstream Cargo.locks (+ the patch delta), enforced by the
 #                                 extract scripts passing --locked to cargo
-#   - Lean version .............. lean-toolchain (== Aeneas backends/lean, v4.31.0)
+#   - Lean version .............. lean-toolchain (== Aeneas backends/lean, v4.35.0)
 #   - Charon's Rust nightly ..... vendor/charon/rust-toolchain (no .toml; it is the name
 #                                 Charon itself reads, auto-installed by rustup)
 #   - Aeneas's OCaml deps ....... exact versions below, resolved against the OPAM_REPO_SHA
@@ -18,7 +18,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VENDOR="$ROOT/vendor"
 OPAM_SWITCH=zk-sdk-verification
 OPAM_REPO=git+https://github.com/ocaml/opam-repository
-OPAM_REPO_SHA=7334a13f06e99ed3ec553d6bb4a39a7d7d58133a   # master, 2026-07-21
+OPAM_REPO_SHA=a96ccebff2155819efe18265917ffa160567d44a   # master, 2026-11-05
 
 OS="$(uname -s)"
 
@@ -61,9 +61,9 @@ eval "$(opam env --switch="$OPAM_SWITCH" --set-switch)"
 # resolution is fixed too.
 opam install --confirm-level=unsafe-yes \
   calendar.3.0.0 core_unix.v0.17.1 domainslib.0.5.2 dune.3.24.0 easy_logging.0.8.2 \
-  menhir.20260209 ocamlformat.0.27.0 ocamlgraph.2.2.0 odoc.3.2.1 ppx_deriving.6.1.2 \
-  ppx_deriving_yojson.3.10.0 progress.0.5.0 unionFind.20250818 visitors.20260520 \
-  yojson.3.0.0 zarith.1.14
+  menhir.20260209 ocamlformat.0.27.0 ocamlgraph.2.2.0 odoc.3.2.1 ppx_deriving.6.1.3 \
+  ppx_deriving_hash.0.1.5 ppx_deriving_yojson.3.10.0 progress.0.5.0 unionFind.20250818 \
+  visitors.20260520 yojson.3.0.0 zarith.1.14
 
 echo "==> 3/5 build Charon (Rust; pulls its pinned nightly on first run)"
 # Charon's Makefile runs `cargo fmt`; cargo auto-installs the nightly, minus rustfmt.

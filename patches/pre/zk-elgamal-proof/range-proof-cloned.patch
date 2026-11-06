@@ -1,10 +1,9 @@
-Gap: `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
+Gap: `Iterator::cloned` reachable from range_proof - Aeneas dies on the `Iterator` trait
 Drop `Iterator::cloned` from range_proof's reachable call graph.
 
-Charon bug (docs/issues/charon-cloned-mismatched-trait-clause.md): a reachable `cloned`
-gives every translated `impl Iterator` an unsatisfiable `Item = &'a T` clause. The
-`RangeProof` target has 4 value-item impls, so Charon errors 4x and Aeneas then dies with
-`CFailure`, emitting no Lean.
+Aeneas bug (docs/issues/aeneas-cloned-iterator-crash.md): a reachable `cloned` gives every
+translated `impl Iterator` an unsatisfiable `Item = &'a T` clause, and Aeneas dies on it with
+`CFailure` in `translate_fun_sigs`, emitting no Lean.
 
 `.map(|x| *x)` is the same function (`Copy` items; `clone` on `Copy` is a move). `.copied()`
 carries the same clause, so it is not an alternative. Only the 4 non-test call sites need it:

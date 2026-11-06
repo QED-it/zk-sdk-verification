@@ -94,7 +94,7 @@ standard built-in axioms.
 Works on macOS and Linux. Prerequisites, installed once:
 
 - `rustup` - provides Charon's pinned Rust nightly automatically.
-- `elan` - Lean toolchain manager (installs Lean v4.31.0, pinned by `lean-toolchain`).
+- `elan` - Lean toolchain manager (installs Lean v4.35.0, pinned by `lean-toolchain`).
 - `opam` (2.5+) - OCaml package manager for Aeneas; setup creates a dedicated
   `zk-sdk-verification` switch (OCaml 5.3.0) whose only repository is a pinned
   opam-repository commit, so the resolved package set cannot drift.

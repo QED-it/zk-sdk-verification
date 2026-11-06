@@ -73,7 +73,7 @@ theorem versionsSeparated_iff {v₁ v₂ : Bytes} (h₁ : v₁.length ≤ 112) (
     generalize (v.rtakeWhile (· == 0)).length = t at hv
     subst hv
     simp only [List.length_append, List.length_replicate] at h
-    rw [Kdf.hmacKey, if_pos (by simp [saltOf, Kdf.sha512BlockLen]; omega)]
+    rw [Kdf.hmacKey, ite_eq_left (by simp [saltOf, Kdf.sha512BlockLen]; omega)]
     simp [saltOf, List.rightpad, Kdf.sha512BlockLen]
     omega
   have zeros (l : Bytes) (m : Nat) :
