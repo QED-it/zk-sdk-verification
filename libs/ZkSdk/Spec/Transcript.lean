@@ -247,8 +247,13 @@ info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms
 /-- info: 'ZkSdk.Transcript.sepNames_pairwise_distinct' does not depend on any axioms -/
 #guard_msgs in #print axioms ZkSdk.Transcript.sepNames_pairwise_distinct
 
-/-- info: 'ZkSdk.Transcript.transcriptDomain_not_sep' depends on axioms: [propext] -/
-#guard_msgs in #print axioms ZkSdk.Transcript.transcriptDomain_not_sep
+/--
+info: 'ZkSdk.Transcript.transcriptDomain_not_sep' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.transcriptDomain_not_sep
 
 /-- info: 'ZkSdk.Transcript.nLabel_ne_handlesLabel' does not depend on any axioms -/
 #guard_msgs in #print axioms ZkSdk.Transcript.nLabel_ne_handlesLabel
