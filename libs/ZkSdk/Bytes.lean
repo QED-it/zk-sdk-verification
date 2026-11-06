@@ -29,10 +29,16 @@ def leBytes : Nat → Nat → Bytes
 /-- `u64::to_le_bytes`, the encoding merlin's `append_u64` absorbs. -/
 def le8 (n : Nat) : Bytes := leBytes n 8
 
+/-- merlin's `encode_usize_as_u32`: the 4-byte LE length it frames each message and challenge
+    with. -/
+def le32 (n : Nat) : Bytes := leBytes n 4
+
 @[simp] theorem leBytes_length (n len : Nat) : (leBytes n len).length = len := by
   induction len generalizing n <;> simp [leBytes, *]
 
 @[simp] theorem le8_length (n : Nat) : (le8 n).length = 8 := leBytes_length n 8
+
+@[simp] theorem le32_length (n : Nat) : (le32 n).length = 4 := leBytes_length n 4
 
 /-- Decoding inverts encoding modulo `256^len`. -/
 theorem leNat_leBytes (n len : Nat) : leNat (leBytes n len) = n % 256 ^ len := by
