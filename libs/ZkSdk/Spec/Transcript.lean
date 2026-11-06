@@ -219,6 +219,18 @@ info: 'ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity' depends on
 #print axioms ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity
 
 /--
+info: 'ZkSdk.Curve.ne_zero_of_not_isIdentity' depends on axioms: [propext,
+ Curve.Point,
+ Curve.compress,
+ Curve.compress_decompress,
+ Curve.compress_zero,
+ Curve.decompress,
+ Curve.instAddCommGroupPoint]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Curve.ne_zero_of_not_isIdentity
+
+/--
 info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
