@@ -336,9 +336,7 @@ Lean before it is scanned.
 
 - pre `zk-elgamal-proof`: `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
 - pre `zk-elgamal-proof`: `derivation-hkdf.patch` fixes HKDF-SHA512 in `derive_confidential_keys_from_ikm` and `ElGamalSecretKey::from_seed`, through the generic `Hkdf<Sha512>`
-- pre `zk-elgamal-proof`: `elgamal-secret-key-derive-eq.patch` fixes `impl Eq for ElGamalSecretKey` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
-- pre `zk-elgamal-proof`: `pedersen-opening-derive-eq.patch` fixes `impl Eq for PedersenOpening` - the empty impl makes Aeneas emit a self-referencing `assert_fields_are_eq`
 - pre `zk-elgamal-proof`: `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Charon's mismatched-trait-clause bug
 - pre `zk-elgamal-proof`: `range-proof-move-closures.patch` fixes `RangeProof::verify` - Aeneas does not terminate
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
