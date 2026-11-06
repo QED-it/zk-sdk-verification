@@ -1,12 +1,9 @@
-Gap: `new_zk_elgamal_transcript` and the `*_domain_separator`s - a literal passed to merlin's
-`&'static [u8]` label: "Can't end abstraction ... as it owns the static region"
-Each literal label or separator name becomes a named `const` of the same bytes, which Aeneas
-translates (as it does `TRANSCRIPT_DOMAIN`): the bodies keep their direct merlin calls, in the
-same order. `new_zk_elgamal_transcript`'s local is renamed `t`: Aeneas would read
-`transcript.DOM_SEP` as a field of the local `transcript`.
-Tests: test_rewritten_methods_match_upstream (each rewritten method against its upstream merlin
-calls); mutations: `b"n"` -> `b"m"` in `N`, `b"range-proof"` -> `b"range-prof"` in
-`RANGE_PROOF` -> each fails.
+Gap: a literal merlin label - "Can't end abstraction ... as it owns the static region"
+Each literal label becomes a `const` of the same bytes, which Aeneas translates. The local
+`transcript` in `new_zk_elgamal_transcript` is renamed `t`, so `transcript.DOM_SEP` is not read
+as a field.
+Tests: test_rewritten_methods_match_upstream. Mutations: `b"n"` -> `b"m"` in `N`,
+`b"range-proof"` -> `b"range-prof"` in `RANGE_PROOF` -> each fails.
 
 --- a/zk-sdk/src/transcript.rs
 +++ b/zk-sdk/src/transcript.rs

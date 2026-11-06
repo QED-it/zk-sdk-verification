@@ -1,17 +1,9 @@
-Gap: `RangeProof::verify` - Aeneas does not terminate on the multiscalar-mul arguments
-`verify` passes two 10-deep `Chain` iterators to `optional_multiscalar_mul`. Three of their
-closures (`gs`, `hs`, `value_commitment_scalars`) capture `Scalar`s by reference, and
-Aeneas's symbolic execution of `verify` then blows up with the chain depth: 7 s at 8
-chained items, 108 s at 9, no end at 10 (killed after 25 min).
-
-The three closures become `move`. They capture only `Scalar`s, which are `Copy`, so each
-closure computes the same values from copies instead of references; no order or value
-changes. With this patch Aeneas finishes in seconds. `verify` still has no Lean body
-(the labels are literals: "owns the static region"), so the target stays `sorry`.
-
-Tests: the existing `range_proof` tests run `verify` on honest proofs; the closures have no
-branches. Mutations: `minus_z - a * s_i` -> `+`, `- b * s_i_inv` -> `+`, `d * zz * z_exp`
--> `d * z * z_exp` -> each fails the 5 `range_proof::range` tests.
+Gap: `RangeProof::verify` - Aeneas does not terminate
+Three closures in the multiscalar-mul arguments (`gs`, `hs`, `value_commitment_scalars`)
+capture `Scalar`s by reference, and Aeneas's time grows with the chain depth. They become
+`move`: `Scalar` is `Copy`, so the values are the same.
+Tests: the `range_proof` tests (no branches). Mutations: `minus_z - a * s_i` -> `+`,
+`- b * s_i_inv` -> `+`, `d * zz * z_exp` -> `d * z * z_exp` -> each fails.
 
 --- a/zk-sdk/src/range_proof/range.rs
 +++ b/zk-sdk/src/range_proof/range.rs
