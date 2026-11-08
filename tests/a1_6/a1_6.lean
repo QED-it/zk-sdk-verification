@@ -10,21 +10,13 @@ def sl (b : Bytes) (h : b.length ≤ Usize.max := by scalar_tac) : Slice Std.U8 
 
 def cp (b : Bytes) (h : b.length = 32 := by rfl) : Curve.CompressedPoint := ⟨b, h⟩
 
-def seps (t : State) (n : Std.U64) : Result State := do
-  let t ← range_proof_domain_separator t n
-  let t ← inner_product_proof_domain_separator t n
-  let t ← grouped_ciphertext_validity_proof_domain_separator t n
-  batched_grouped_ciphertext_validity_proof_domain_separator t n
-
-def points (acc : State × List Bool) (p : Curve.CompressedPoint) :
-    Result (State × List Bool) := do
-  let t ← append_point acc.1 (sl b!"P") p
-  let (r, t) ← validate_and_append_point t (sl b!"V") p
-  ok (t, acc.2 ++ [r matches .Ok _])
-
 def chain (label : Slice Std.U8) : Result (State × List Bool) := do
   let t ← new_zk_elgamal_transcript label
-  let t ← [0#u64, 1#u64, core.num.U64.MAX].foldlM seps t
+  let t ← [0#u64, 1#u64, core.num.U64.MAX].foldlM (fun t n => do
+    let t ← range_proof_domain_separator t n
+    let t ← inner_product_proof_domain_separator t n
+    let t ← grouped_ciphertext_validity_proof_domain_separator t n
+    batched_grouped_ciphertext_validity_proof_domain_separator t n) t
   let t ← ciphertext_ciphertext_equality_proof_domain_separator t
   let t ← ciphertext_commitment_equality_proof_domain_separator t
   let t ← zero_ciphertext_proof_domain_separator t
@@ -32,7 +24,10 @@ def chain (label : Slice Std.U8) : Result (State × List Bool) := do
   let t ← pubkey_proof_domain_separator t
   let t ← [(0 : Curve.Scalar), 1, -1].foldlM (fun t s => append_scalar t (sl b!"s") s) t
   let (t, oks) ← [cp (.replicate 32 0), cp (.replicate 31 0 ++ [1]), cp (.replicate 32 0xff)]
-    |>.foldlM points (t, [])
+    |>.foldlM (fun (t, oks) p => do
+      let t ← append_point t (sl b!"P") p
+      let (r, t) ← validate_and_append_point t (sl b!"V") p
+      ok (t, oks ++ [r matches .Ok _])) (t, [])
   -- Not `challenge_scalar`: its scalar comes from `oracle`, so it cannot be evaluated.
   -- Its new state is `appendChallenge t l 64`: it is `challengeScalar`
   -- (`challenge_scalar_eq_challengeScalar`), whose state is `squeeze`'s, by definition.
