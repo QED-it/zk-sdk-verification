@@ -1,6 +1,6 @@
-//! A1.6 differential test, Rust half: the sdk's `transcript.rs` from `vendor/`, so with our
-//! pre-patches, on edge inputs; merlin's `debug-transcript` prints each operation
-//! (`scripts/a1_6_diff.py`).
+//! Transcript differential test, Rust half: the sdk's `transcript.rs` from `vendor/`, so with
+//! our pre-patches, on edge inputs; merlin's `debug-transcript` prints each operation
+//! (`scripts/transcript_diff.py`).
 use {
     curve25519_dalek::{ristretto::CompressedRistretto, scalar::Scalar},
     merlin::Transcript,
@@ -21,7 +21,7 @@ mod errors {
 
 fn main() {
     let mut oks = vec![];
-    for label in [b"".as_slice(), b"a1_6"] {
+    for label in [b"".as_slice(), b"label"] {
         let mut t = Transcript::new_zk_elgamal_transcript(label);
         for n in [0, 1, u64::MAX] {
             t.range_proof_domain_separator(n);

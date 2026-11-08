@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-scripts/a1_6_diff.py: A1.6 differential test. Diffs `encode` of the Lean model (tests/a1_6/
-a1_6.lean) against merlin's trace of the sdk's transcript.rs (tests/a1_6/src/main.rs), on the
-same calls. Needs `lake build` and vendor/. Stdlib only.
+scripts/transcript_diff.py: transcript differential test. Diffs `encode` of the Lean model
+(tests/transcript/transcript.lean) against merlin's trace of the sdk's transcript.rs
+(tests/transcript/src/main.rs), on the same calls. Needs `lake build` and vendor/. Stdlib only.
 """
 
 import difflib
@@ -32,9 +32,9 @@ def merlin_to_lean(lines: list[str]) -> list[str]:
 
 
 def main() -> int:
-    lean = run(["lake", "env", "lean", "tests/a1_6/a1_6.lean"])
+    lean = run(["lake", "env", "lean", "tests/transcript/transcript.lean"])
     rust = merlin_to_lean(run(["cargo", "run", "-q", "--locked", "--manifest-path",
-                               "tests/a1_6/Cargo.toml"]))
+                               "tests/transcript/Cargo.toml"]))
     diff = "\n".join(difflib.unified_diff(lean, rust, "lean", "rust", lineterm=""))
     print(diff or f"ok   {len(lean)} lines match")
     return 1 if diff else 0

@@ -152,7 +152,7 @@ jobs:
       - name: Check native_decide guardrail
         run: ./scripts/ci-checks.sh native-decide
 
-      # A1.6: the transcript model against the sdk's merlin trace. Needs `lake build`.
+      # The transcript model against the sdk's merlin trace. Needs `lake build`.
       - name: Differential-test the transcript model
         run: ./scripts/ci-checks.sh difftest
 

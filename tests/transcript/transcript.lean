@@ -1,5 +1,5 @@
--- A1.6 differential test, Lean half: `src/main.rs`'s calls on the extracted model, printed as
--- `encode` of each final state (`scripts/a1_6_diff.py`).
+-- Transcript differential test, Lean half: `src/main.rs`'s calls on the extracted model,
+-- printed as `encode` of each final state (`scripts/transcript_diff.py`).
 import ZkSdk.Model.Transcript.Funs
 open Aeneas Aeneas.Std Result ZkSdk ZkSdk.Bridge ZkSdk.Transcript solana_zk_sdk
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
@@ -46,6 +46,6 @@ def fmt : StrobeOp → String
   | .prf _ => "PRF:"
 
 #eval show IO Unit from do
-  let .ok rs := ([sl b!"", sl b!"a1_6"].mapM chain).match | throw (.userError "the model failed")
+  let .ok rs := ([sl b!"", sl b!"label"].mapM chain).match | throw (.userError "the model failed")
   for op in rs.flatMap (encode ·.1) do IO.println (fmt op)
   IO.println s!"validate {rs.flatMap (·.2)}"
