@@ -14,20 +14,27 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def ops(cmd: list[str]) -> list[str]:
-    """`cmd`'s output; merlin's trace is rewritten as the Lean prints `encode`."""
+def run(cmd: list[str]) -> list[str]:
+    """`cmd`'s stdout lines, stripped; exits if `cmd` fails."""
     p = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, text=True)
     if p.returncode:
-        sys.exit(p.stdout)
-    out = re.sub(r"\t#.*|(?<=PRF:).*", "", p.stdout)  # merlin's comments, PRF bytes
+        sys.exit(f"{' '.join(cmd)} failed:\n{p.stdout}")
+    return [ln.strip() for ln in p.stdout.splitlines()]
+
+
+def merlin_to_lean(lines: list[str]) -> list[str]:
+    """merlin's `debug-transcript` trace, rewritten as the Lean prints `encode`."""
+    out = "\n".join(lines)
+    out = re.sub(r"\t#.*|(?<=PRF:).*", "", out)  # merlin's comments, PRF bytes
     out = re.sub(r"Initialize STROBE-128\((\w*)\)", r"meta-AD : \1", out)
     out = re.sub(r" \|\| LE32\((\d+)\)", lambda m: int(m[1]).to_bytes(4, "little").hex(), out)
     return [ln.strip() for ln in out.splitlines()]
 
 
 def main() -> int:
-    lean = ops(["lake", "env", "lean", "tests/a1_6/a1_6.lean"])
-    rust = ops(["cargo", "run", "-q", "--locked", "--manifest-path", "tests/a1_6/Cargo.toml"])
+    lean = run(["lake", "env", "lean", "tests/a1_6/a1_6.lean"])
+    rust = merlin_to_lean(run(["cargo", "run", "-q", "--locked", "--manifest-path",
+                               "tests/a1_6/Cargo.toml"]))
     diff = "\n".join(difflib.unified_diff(lean, rust, "lean", "rust", lineterm=""))
     print(diff or f"ok   {len(lean)} lines match")
     return 1 if diff else 0
