@@ -36,7 +36,8 @@ def chain (label : Slice Std.U8) : Result (State × List Bool) := do
   -- Not `challenge_scalar`: its scalar comes from `oracle`, so it cannot be evaluated.
   -- Its new state is `appendChallenge t l 64`: it is `challengeScalar`
   -- (`challenge_scalar_eq_challengeScalar`), whose state is `squeeze`'s, by definition.
-  let t ← append_scalar (appendChallenge t b!"c" Curve.wideLen) (sl b!"s") 1
+  let t := appendChallenge t b!"c" Curve.wideLen
+  let t ← append_scalar t (sl b!"s") 1
   ok (appendChallenge t b!"c" Curve.wideLen, oks)
 
 def hex (b : Bytes) : String :=
