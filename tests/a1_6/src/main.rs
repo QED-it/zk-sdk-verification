@@ -1,5 +1,6 @@
-//! A1.6 differential test, Rust half: the sdk's `transcript.rs`, unmodified, on edge inputs;
-//! merlin's `debug-transcript` prints each operation (`scripts/a1_6_diff.py`).
+//! A1.6 differential test, Rust half: the sdk's `transcript.rs` from `vendor/`, so with our
+//! pre-patches, on edge inputs; merlin's `debug-transcript` prints each operation
+//! (`scripts/a1_6_diff.py`).
 use {
     curve25519_dalek::{ristretto::CompressedRistretto, scalar::Scalar},
     merlin::Transcript,
@@ -36,11 +37,14 @@ fn main() {
         for s in [Scalar::ZERO, Scalar::ONE, -Scalar::ONE] {
             t.append_scalar(b"s", &s);
         }
+        // [0, ..., 0, 1]: one bit off the identity
         let near_identity = std::array::from_fn(|i| (i == 31) as u8);
+        // Only the identity encoding is rejected: [0xff; 32], not a valid point, is still accepted.
         for p in [[0; 32], near_identity, [0xff; 32]].map(CompressedRistretto) {
             t.append_point(b"P", &p);
             oks.push(t.validate_and_append_point(b"V", &p).is_ok());
         }
+        // Absorb between two challenges: the transcript continues after a squeeze.
         t.challenge_scalar(b"c");
         t.append_scalar(b"s", &Scalar::ONE);
         t.challenge_scalar(b"c");

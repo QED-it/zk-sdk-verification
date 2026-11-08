@@ -33,12 +33,14 @@ def chain (label : Slice Std.U8) : Result (State × List Bool) := do
   let t ← [(0 : Curve.Scalar), 1, -1].foldlM (fun t s => append_scalar t (sl b!"s") s) t
   let (t, oks) ← [cp (.replicate 32 0), cp (.replicate 31 0 ++ [1]), cp (.replicate 32 0xff)]
     |>.foldlM points (t, [])
-  -- `challenge_scalar` is `appendChallenge` on the state (`challenge_scalar_eq_challengeScalar`);
-  -- its scalar is the oracle's, so not computable.
+  -- Not `challenge_scalar`: its scalar comes from `oracle`, so it cannot be evaluated.
+  -- Its new state is `appendChallenge t l 64`: it is `challengeScalar`
+  -- (`challenge_scalar_eq_challengeScalar`), whose state is `squeeze`'s, by definition.
   let t ← append_scalar (appendChallenge t b!"c" Curve.wideLen) (sl b!"s") 1
   ok (appendChallenge t b!"c" Curve.wideLen, oks)
 
 def hex (b : Bytes) : String :=
+  -- 256 + x has 3 hex digits; drop the leading 1 to zero-pad
   String.ofList (b.flatMap fun x => (Nat.toDigits 16 (256 + x.toNat)).tail)
 
 /-- `encode`'s ops; the PRF length is already in its meta-AD. -/
