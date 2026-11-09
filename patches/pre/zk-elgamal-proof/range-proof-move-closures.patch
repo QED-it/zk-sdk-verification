@@ -7,10 +7,7 @@ Tests: the `range_proof` tests (no branches). Mutations: `minus_z - a * s_i` -> 
 
 --- a/zk-sdk/src/range_proof/range.rs
 +++ b/zk-sdk/src/range_proof/range.rs
-@@ -354,15 +354,17 @@
-             })
-             .collect();
- 
+@@ -357,10 +357,12 @@
 -        let gs = s.iter().map(|s_i| minus_z - a * s_i);
 +        let gs = s.iter().map(move |s_i| minus_z - a * s_i);
          let hs = s_inv
@@ -26,5 +23,3 @@ Tests: the `range_proof` tests (no branches). Mutations: `minus_z - a * s_i` -> 
 -        let value_commitment_scalars = util::exp_iter(z).take(m).map(|z_exp| d * zz * z_exp);
 +        let value_commitment_scalars = util::exp_iter(z).take(m).map(move |z_exp| d * zz * z_exp);
  
-         // 4. Perform the final "mega-check"
-         // This single multiscalar multiplication verifies all relations simultaneously.
