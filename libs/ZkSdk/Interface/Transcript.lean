@@ -10,6 +10,9 @@ References: merlin https://merlin.cool, STROBE https://eprint.iacr.org/2017/003.
 -/
 import ZkSdk.Bytes
 import Mathlib.Data.Finset.Card
+import Mathlib.Data.Fintype.Vector
+-- `Fintype UInt8`, via `FinEnum`.
+import Mathlib.Data.FinEnum
 import Mathlib.Data.Rat.Defs
 
 /- Everything downstream of the `oracle` axiom is noncomputable. -/
@@ -129,10 +132,30 @@ def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
 @[simp] theorem squeeze_length (t : State) (label : Label) (len : Nat) :
     (squeeze t label len).2.length = len := (oracle _ _).2
 
-/-- The probability that the `len` bytes of `squeeze` satisfy `E`.
-    Assumed: the bytes are uniform (`oracle`). -/
+/-- The probability that the `len` bytes of `squeeze` satisfy `E`, counted over `[0, 256^len)`
+    through `leBytes` (`squeezeProbability_eq`). Assumed: the bytes are uniform (`oracle`). -/
 def squeezeProbability (len : Nat) (E : Bytes → Prop) [DecidablePred E] : ℚ :=
   ((Finset.range (256 ^ len)).filter (fun n => E (leBytes n len))).card / 256 ^ len
+
+/-- `squeezeProbability` is the uniform measure on the `len`-byte strings (`256^len` of them):
+    `leBytes · len` is a bijection from `[0, 256^len)` onto them. -/
+theorem squeezeProbability_eq (len : Nat) (E : Bytes → Prop) [DecidablePred E] :
+    squeezeProbability len E =
+      (Finset.univ.filter (fun v : List.Vector UInt8 len => E v.toList)).card / 256 ^ len := by
+  unfold squeezeProbability
+  congr 1
+  refine congrArg Nat.cast (Finset.card_nbij' (β := List.Vector UInt8 len)
+    (fun n => ⟨leBytes n len, leBytes_length n len⟩) (fun v => leNat v.toList) ?_ ?_ ?_ ?_)
+  · intro n hn
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hn).2⟩
+  · intro v hv
+    refine Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by simpa using leNat_lt v.toList), ?_⟩
+    rw [leBytes_leNat v.toList_length]; exact (Finset.mem_filter.mp hv).2
+  · intro n hn
+    exact (leNat_leBytes n len).trans
+      (Nat.mod_eq_of_lt (Finset.mem_range.mp (Finset.mem_filter.mp hn).1))
+  · intro v _
+    exact List.Vector.toList_injective (leBytes_leNat v.toList_length)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /-- info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound] -/
@@ -142,5 +165,13 @@ def squeezeProbability (len : Nat) (E : Bytes → Prop) [DecidablePred E] : ℚ 
 /-- info: 'ZkSdk.Transcript.encode_injective' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.encode_injective
+
+/--
+info: 'ZkSdk.Transcript.squeezeProbability_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.squeezeProbability_eq
 
 end ZkSdk.Transcript

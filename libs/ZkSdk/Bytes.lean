@@ -46,6 +46,21 @@ theorem leNat_leBytes (n len : Nat) : leNat (leBytes n len) = n % 256 ^ len := b
   | zero => simp [leBytes, leNat, Nat.mod_one]
   | succ k ih => simp [leBytes, leNat, ih, Nat.pow_succ', Nat.mod_mul]
 
+/-- Decoding stays below `256^len`. -/
+theorem leNat_lt (b : Bytes) : leNat b < 256 ^ b.length := by
+  induction b with
+  | nil => simp [leNat]
+  | cons x bs ih => have := x.toNat_lt; simp only [leNat, List.length_cons, Nat.pow_succ]; omega
+
+/-- Encoding inverts decoding at the string's own length, so `leBytes · len` is onto the
+    `len`-byte strings (`squeezeProbability_eq`, `Interface/Transcript.lean`). -/
+theorem leBytes_leNat {b : Bytes} {len : Nat} (h : b.length = len) :
+    leBytes (leNat b) len = b := by
+  subst h
+  induction b with
+  | nil => rfl
+  | cons x bs ih => simp [leBytes, leNat, Nat.add_mul_div_left, Nat.div_eq_of_lt x.toNat_lt, ih]
+
 theorem leNat_le8 {n : Nat} (hn : n < 2 ^ 64) : leNat (le8 n) = n := by
   rw [le8, leNat_leBytes]; exact Nat.mod_eq_of_lt hn
 
