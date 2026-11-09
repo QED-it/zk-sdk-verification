@@ -7,10 +7,7 @@ Tests: test_rewritten_methods_match_upstream. Mutations: `b"n"` -> `b"m"` in `N`
 
 --- a/zk-sdk/src/transcript.rs
 +++ b/zk-sdk/src/transcript.rs
-@@ -53,11 +53,27 @@ pub trait TranscriptProtocol {
-     fn challenge_scalar(&mut self, label: &'static [u8]) -> Scalar;
- }
- 
+@@ -56,6 +56,22 @@ pub trait TranscriptProtocol {
 +// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
 +// merlin's `&'static [u8]` label, but translates a `const`, as it does `TRANSCRIPT_DOMAIN`.
 +
@@ -36,12 +33,7 @@ Tests: test_rewritten_methods_match_upstream. Mutations: `b"n"` -> `b"m"` in `N`
 +        t.append_message(DOM_SEP, label);
 +        t
      }
- 
-     fn append_scalar(&mut self, label: &'static [u8], scalar: &Scalar) {
-@@ -82,43 +98,43 @@ impl TranscriptProtocol for Transcript {
-     }
- 
-     fn range_proof_domain_separator(&mut self, n: u64) {
+@@ -85,38 +101,38 @@ impl TranscriptProtocol for Transcript {
 -        self.append_message(b"dom-sep", b"range-proof");
 -        self.append_u64(b"n", n);
 +        self.append_message(DOM_SEP, RANGE_PROOF);
@@ -93,12 +85,7 @@ Tests: test_rewritten_methods_match_upstream. Mutations: `b"n"` -> `b"m"` in `N`
 -        self.append_message(b"dom-sep", b"pubkey-proof")
 +        self.append_message(DOM_SEP, PUBKEY_PROOF)
      }
- 
-     fn challenge_scalar(&mut self, label: &'static [u8]) -> Scalar {
-@@ -128,3 +144,85 @@ impl TranscriptProtocol for Transcript {
-         Scalar::from_bytes_mod_order_wide(&buf)
-     }
- }
+@@ -130,0 +147,82 @@ impl TranscriptProtocol for Transcript {
 +
 +#[cfg(test)]
 +mod tests {
