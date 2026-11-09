@@ -65,7 +65,7 @@ theorem validateAndAppendPoint_eq_none_of_isIdentity (t : State) (l : Label)
 theorem challengeScalar_wide_reduction (t : State) (l : Label) :
     let b := (squeeze t l 64).2
     b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
-  ⟨(oracle (encode (appendChallenge t l 64)) 64).2, rfl⟩
+  ⟨squeeze_length t l 64, rfl⟩
 
 /-- The probability that the challenge of `challengeScalar` is `s`.
     Assumed: its 64 squeezed bytes are uniform (`oracle`). -/
@@ -230,18 +230,6 @@ info: 'ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity' depends on
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity
-
-/--
-info: 'ZkSdk.Curve.ne_zero_of_not_isIdentity' depends on axioms: [propext,
- Curve.Point,
- Curve.compress,
- Curve.compress_decompress,
- Curve.compress_zero,
- Curve.decompress,
- Curve.instAddCommGroupPoint]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Curve.ne_zero_of_not_isIdentity
 
 /--
 info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [propext,

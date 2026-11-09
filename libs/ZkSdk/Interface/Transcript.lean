@@ -4,7 +4,8 @@ sponge. The state is the list of transcript events; `encode` maps it to merlin's
 operations; the `oracle` axiom maps an operation stream to squeezed bytes.
 Trusted, not proven: distinct operation streams give distinct sponge inputs (STROBE frames each
 operation with its flags and the previous one's start; byte-level proof deferred). The sponge
-as a random oracle is a scope assumption (Fiat-Shamir).
+as a random oracle is a scope assumption (Fiat-Shamir); `squeezeProbability` takes its squeezed
+bytes as uniform (A1.8).
 
 References: merlin https://merlin.cool, STROBE https://eprint.iacr.org/2017/003.
 -/
