@@ -16,4 +16,5 @@ Called by the above (and CI), rarely run by hand:
 | --- | --- |
 | `fetch-repos.sh` | `setup-toolchain.sh`, `extract.py` (`--locked`; skipped by `extract.py --local`) |
 | `fetch-mathlib-cache.sh` | `setup-lean.sh` |
+| `transcript_diff.py` | `ci-checks.sh difftest`: the transcript model against the sdk |
 | `gap_report.py` | imported by `extract.py`; `gap_report.py OUT_DIR` re-renders a report and republishes `docs/gaps/` |
