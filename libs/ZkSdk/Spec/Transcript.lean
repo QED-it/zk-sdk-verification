@@ -72,6 +72,20 @@ theorem challengeScalar_wide_reduction (t : State) (l : Label) :
 def challengeProbability (s : Curve.Scalar) : ℚ :=
   squeezeProbability 64 (fun b => Curve.ofBytesWide b = s)
 
+/-- A1.8, the count behind the bound: of `n < N`, each scalar is the reduction of `⌊N / ℓ⌋` or
+    `⌊N / ℓ⌋ + 1`; the challenge is the case `N = 2^512`. -/
+theorem card_natCast_fiber (N : ℕ) (s : Curve.Scalar) :
+    ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card = N / Curve.ell ∨
+    ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card =
+      N / Curve.ell + 1 := by
+  have key : (Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s) =
+      (Finset.range N).filter (· ≡ s.val [MOD Curve.ell]) :=
+    Finset.filter_congr fun n _ => by rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
+  rw [key, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ Curve.ell_prime.pos]
+  split_ifs
+  · exact Or.inr rfl
+  · exact Or.inl rfl
+
 -- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
 set_option exponentiation.threshold 512 in
 /-- A1.8, near-uniform: the challenge distribution (`challengeProbability`) is within
@@ -96,20 +110,7 @@ theorem challengeProbability_close_to_uniform :
     have hl : (0 : ℚ) < Curve.ell := by exact_mod_cast Curve.ell_prime.pos
     -- The count is `q` or `q + 1` (`q = ⌊N / ℓ⌋`), so `P(challenge = s)` is `q / N` or
     -- `(q + 1) / N`.
-    have hc : ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card
-        = N / Curve.ell ∨
-        ((Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s)).card
-        = N / Curve.ell + 1 := by
-      have key : (Finset.range N).filter (fun n : ℕ => (n : ZMod Curve.ell) = s) =
-          (Finset.range N).filter (· ≡ s.val [MOD Curve.ell]) := by
-        ext n
-        simp only [Finset.mem_filter, Finset.mem_range, and_congr_right_iff]
-        intro _
-        rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
-      rw [key, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ Curve.ell_prime.pos]
-      split_ifs
-      · exact Or.inr rfl
-      · exact Or.inl rfl
+    have hc := card_natCast_fiber N s
     -- `q ℓ ≤ N < (q + 1) ℓ`, so `q / N ≤ 1 / ℓ ≤ (q + 1) / N`, hence
     -- `|P(challenge = s) - 1 / ℓ| ≤ 1 / N`.
     set q := N / Curve.ell
@@ -240,6 +241,15 @@ info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [prop
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
+
+/--
+info: 'ZkSdk.Transcript.card_natCast_fiber' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Curve.ell_prime]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.card_natCast_fiber
 
 /--
 info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms: [propext,
