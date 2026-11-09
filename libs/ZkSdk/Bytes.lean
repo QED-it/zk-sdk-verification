@@ -47,7 +47,8 @@ theorem leNat_leBytes (n len : Nat) : leNat (leBytes n len) = n % 256 ^ len := b
   | succ k ih => simp [leBytes, leNat, ih, Nat.pow_succ', Nat.mod_mul]
 
 /-- Decoding stays below `256^len`. -/
-theorem leNat_lt (b : Bytes) : leNat b < 256 ^ b.length := by
+theorem leNat_lt {b : Bytes} {len : Nat} (h : b.length = len) : leNat b < 256 ^ len := by
+  subst h
   induction b with
   | nil => simp [leNat]
   | cons x bs ih => have := x.toNat_lt; simp only [leNat, List.length_cons, Nat.pow_succ]; omega

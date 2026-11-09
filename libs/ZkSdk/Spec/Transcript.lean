@@ -82,9 +82,7 @@ theorem card_natCast_fiber (N : ℕ) (s : Curve.Scalar) :
       (Finset.range N).filter (· ≡ s.val [MOD Curve.ell]) :=
     Finset.filter_congr fun n _ => by rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
   rw [key, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ Curve.ell_prime.pos]
-  split_ifs
-  · exact Or.inr rfl
-  · exact Or.inl rfl
+  split_ifs <;> simp
 
 -- norm_num evaluates 2 ^ 512, above the default exponent threshold (256).
 set_option exponentiation.threshold 512 in
