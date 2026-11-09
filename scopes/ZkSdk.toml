@@ -19,8 +19,7 @@ exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}"
            "crate::encryption::pedersen::H"]
 # ADTs our code constructs or matches on (`?` reads ControlFlow); else Aeneas aborts or drops.
 include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
-           "core::marker::PhantomData", "core::ops::control_flow::ControlFlow",
-           "core::convert::Infallible"]
+           "core::marker::PhantomData", "core::ops::control_flow::ControlFlow"]
 
 [[target]]
 repo = "zk-elgamal-proof"
