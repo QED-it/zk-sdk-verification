@@ -51,8 +51,14 @@ echo "==> 2/5 opam switch $OPAM_SWITCH (opam-repository @ ${OPAM_REPO_SHA:0:7}) 
 # below picks it up), remove the switch, re-run.
 opam repository add zk-sdk-pinned "$OPAM_REPO#$OPAM_REPO_SHA" --dont-select 2>/dev/null \
   || opam repository set-url zk-sdk-pinned "$OPAM_REPO#$OPAM_REPO_SHA"
+STAMP="$(opam var root)/$OPAM_SWITCH/.opam-repo-sha"  # the pin the switch was created from
 opam switch list --short 2>/dev/null | grep -qx "$OPAM_SWITCH" \
-  || opam switch create "$OPAM_SWITCH" ocaml-base-compiler.5.3.0 --repositories=zk-sdk-pinned
+  || { opam switch create "$OPAM_SWITCH" ocaml-base-compiler.5.3.0 --repositories=zk-sdk-pinned \
+       && echo "$OPAM_REPO_SHA" > "$STAMP"; }
+[ "$(cat "$STAMP" 2>/dev/null)" = "$OPAM_REPO_SHA" ] || {
+  echo "ERROR: $OPAM_SWITCH is from another opam-repository pin: opam switch remove $OPAM_SWITCH" >&2
+  exit 1
+}
 eval "$(opam env --switch="$OPAM_SWITCH" --set-switch)"
 # --confirm-level=unsafe-yes runs non-interactively AND lets opam install system
 # dependencies (notably gmp for zarith) via the platform package manager

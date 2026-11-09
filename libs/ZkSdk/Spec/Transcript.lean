@@ -3,12 +3,10 @@
 (`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`.
 
-A1.6 is `encode_injective`, in `Interface/Transcript.lean`.
+A1.6 is `encode_injective` (`Interface/Transcript.lean`) and `challengeScalar_query_injective`.
 A1.7 is `validateAndAppendPoint_eq_none_of_isIdentity`, plus `Curve.ne_zero_of_not_isIdentity`
 for wire bytes.
 A1.8 is `challengeScalar_wide_reduction` and `challengeProbability_close_to_uniform`.
-Here also: which sequence each verifier absorbs, kept apart by the separators below (DS1-DS3).
-Instruction-level domain strings live in the program crate (DS2), not here.
 -/
 import ZkSdk.Interface.Transcript
 import ZkSdk.Interface.Curve
@@ -271,5 +269,20 @@ info: 'ZkSdk.Transcript.transcriptDomain_not_sep' depends on axioms: [propext,
 
 /-- info: 'ZkSdk.Transcript.nLabel_ne_handlesLabel' does not depend on any axioms -/
 #guard_msgs in #print axioms ZkSdk.Transcript.nLabel_ne_handlesLabel
+
+/-- A1.6 for `challengeScalar`: its oracle query determines its state and label. -/
+theorem challengeScalar_query_injective {t₁ t₂ : State} {l₁ l₂ : Label}
+    (h : encode (appendChallenge t₁ l₁ Curve.wideLen) =
+      encode (appendChallenge t₂ l₂ Curve.wideLen)) :
+    t₁ = t₂ ∧ l₁ = l₂ := by
+  obtain ⟨ht, hl⟩ := List.append_inj' (encode_injective h) rfl
+  exact ⟨ht, by simpa using hl⟩
+
+-- Axiom pin.
+/--
+info: 'ZkSdk.Transcript.challengeScalar_query_injective' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.challengeScalar_query_injective
 
 end ZkSdk.Transcript
