@@ -70,8 +70,8 @@ Such a helper lives in `patches/pre/<repo>/00-shared-helpers.patch` (sorts first
 its test and mutation check; patches call it, never re-add it. A boundary helper is opaque
 in `[defaults].opaque`: pre-patches apply repo-wide. Worked case: `pedersen_h`.
 
-`fetch-repos.sh` checks each patch alone for "already applied", so keep other patches'
-hunks off its context lines: helpers go at the end of the file and of its test module.
+`fetch-repos.sh` applies the series in order, so a later patch's context includes earlier
+patches' lines: helpers go at the end of the file and of its test module.
 
 ## Evidence: the suite is not an equivalence proof
 
