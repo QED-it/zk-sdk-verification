@@ -43,8 +43,8 @@ names was translated - the second half is not checked here.
 | A1.2 | `Pedersen` | tool-errors | pedersen binding reduction |
 | A1.3 | `ElGamal` | clean | ElGamalKeypair, ElGamalSecretKey |
 | A1.4 | `ElGamal` | clean | ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log) |
-| A1.5 | `Derivation` | clean | KDF (well-formed, usage- and version-domain-separated) |
-| A1.6 | `Transcript` | clean | absorbed data and challenge label determine the sponge input |
+| A1.5 | `Derivation` | clean | KDF (matches its spec, usage- and version-domain-separated) |
+| A1.6 | `Transcript` | clean | distinct absorbed data or labels give distinct sponge inputs |
 | A1.7 | `Transcript` | clean | validate_and_append_point: identity rejected |
 | A1.8 | `Transcript` | clean | challenge_scalar: near-uniform wide reduction |
 | A2.2 | `CiphertextCiphertextEquality` | no-lean | CiphertextCiphertextEqualityProof::verify |

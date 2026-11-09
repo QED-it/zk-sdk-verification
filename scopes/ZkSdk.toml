@@ -91,7 +91,7 @@ opaque_extra = [
 # The `Signer` adapter: a `&dyn Signer` and `Box<dyn Error>`, which Aeneas cannot translate.
 # A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`.
 exclude_extra = ["crate::encryption::derivation::derive_confidential_keys"]
-proves = [{ theorem = "A1.5", item = "KDF (well-formed, usage- and version-domain-separated)" }]
+proves = [{ theorem = "A1.5", item = "KDF (matches its spec, usage- and version-domain-separated)" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -100,7 +100,7 @@ name = "Transcript"
 status = "extracting"
 start_from = ["crate::transcript", "crate::TRANSCRIPT_DOMAIN"]
 proves = [
-  { theorem = "A1.6", item = "absorbed data and challenge label determine the sponge input" },
+  { theorem = "A1.6", item = "distinct absorbed data or labels give distinct sponge inputs" },
   { theorem = "A1.7", item = "validate_and_append_point: identity rejected" },
   { theorem = "A1.8", item = "challenge_scalar: near-uniform wide reduction" },
 ]
