@@ -77,7 +77,8 @@ set_option exponentiation.threshold 512 in
 /-- A1.8, near-uniform: the challenge distribution (`challengeProbability`) is within
     statistical distance `2^-260` of uniform. -/
 theorem challengeProbability_close_to_uniform :
-    (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 260 := by
+    (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤
+      1 / 2 ^ 260 := by
   -- Each term is at most `1 / N`, with `N = 2^512` kept symbolic.
   have hterm : ∀ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell| ≤ 1 / 2 ^ 512 := by
     intro s
