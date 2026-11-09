@@ -35,8 +35,8 @@ Stop and return to extract-gap for post when the next change trips "too strong".
 Stop immediately (zero strategies) if the function *is* merlin/dalek, or if the
 error is "cannot type this opaque call" and the Rust is already a thin wrapper - except
 when the call fails on a literal argument (e.g. a `b"..."` for merlin's `&'static [u8]`
-label): move that call into an opaque in-crate helper, so no translated body passes the
-literal. Worked case: `transcript-dom-sep.patch`.
+label): name the literal as a `const` of the same bytes, which Aeneas translates. Worked
+case: `transcript-dom-sep.patch`.
 
 Stop after the current try if any of:
 
@@ -70,8 +70,8 @@ Such a helper lives in `patches/pre/<repo>/00-shared-helpers.patch` (sorts first
 its test and mutation check; patches call it, never re-add it. A boundary helper is opaque
 in `[defaults].opaque`: pre-patches apply repo-wide. Worked case: `pedersen_h`.
 
-`fetch-repos.sh` checks each patch alone for "already applied", so keep other patches'
-hunks off its context lines: helpers go at the end of the file and of its test module.
+`fetch-repos.sh` applies the series in order, so a later patch's context includes earlier
+patches' lines: helpers go at the end of the file and of its test module.
 
 ## Evidence: the suite is not an equivalence proof
 

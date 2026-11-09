@@ -114,7 +114,7 @@ theorem drain_slice {T : Type} (s : Slice T) : ∀ n i, s.length - i < n →
     split
     · rename_i hi
       simp only [Slice.len_val] at hi
-      simp only [bind_tc_ok]
+      simp only [bind_ok]
       rw [drain_slice s n (i + 1) (by omega)]
       simp
       exact (List.drop_eq_getElem_cons hi).symm

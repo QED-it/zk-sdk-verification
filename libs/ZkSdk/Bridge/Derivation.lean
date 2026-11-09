@@ -59,7 +59,7 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys (ikm : 
   · simp [h1]
   by_cases h2 : 65535 < ikm.val.length
   · simp [h1, h2]
-  simp only [h1, h2, if_false]
+  simp only [h1, h2, ite_false]
   -- HKDF's outputs: the spec takes them at 16 and 64 bytes, the model at its buffers' lengths.
   obtain ⟨ae, hae⟩ : ∃ ae, Kdf.hkdf saltV1 (bytesOf ikm.val) aeInfo 16 = some ae :=
     Option.isSome_iff_exists.mp (Kdf.hkdf_isSome _ _ _ (by decide))
@@ -101,7 +101,7 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm
       else encryption.derivation.derive_confidential_keys_from_ikm sig.to_slice := by
   unfold encryption.derivation.derive_confidential_keys_from_signature
   simp only [solana_signature.Signature.Insts.CoreConvertAsRefSliceU8.as_ref,
-    solana_signature.Signature.Insts.CoreDefaultDefault.default, liftFun1, bind_tc_ok,
+    solana_signature.Signature.Insts.CoreDefaultDefault.default, liftFun1, bind_ok,
     Slice.Insts.SubtleConstantTimeEq.ct_eq, U8.Insts.SubtleConstantTimeEq.ct_eq, liftFun2,
     Bool.Insts.CoreConvertFromChoice.from, mapM_ok_map]
   have hs : (Array.to_slice sig).val = sig.val := Array.val_to_slice sig
@@ -109,7 +109,7 @@ theorem ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm
     rw [Array.val_to_slice]; rfl
   have hlen : sig.val.length = (List.replicate 64 0#u8).length := by
     rw [List.length_replicate]; exact sig.property
-  simp only [hs, hr, ← hlen, ne_eq, not_true_eq_false, if_false, bind_tc_ok, List.all_map,
+  simp only [hs, hr, ← hlen, ne_eq, not_true_eq_false, ite_false, bind_ok, List.all_map,
     Function.id_comp, zip_all_eq_iff _ _ hlen]
 
 /-- A1.5, refinement: `ElGamalSecretKey::from_seed` is `elgamalSecret`.
@@ -125,13 +125,13 @@ theorem ZkSdk.Derivation.from_seed_eq_elgamalSecret (seed : Slice Std.U8) :
   simp only [Slice.len, encryption.elgamal.ElGamalSecretKey.from_seed.MINIMUM_SEED_LEN,
     solana_zk_sdk_pod.encryption.ELGAMAL_SECRET_KEY_LEN,
     encryption.elgamal.ElGamalSecretKey.from_seed.MAXIMUM_SEED_LEN, UScalar.lt_equiv, gt_iff_lt,
-    Usize.ofNatCore_val_eq, bind_tc_ok, show ((32#usize : Usize) : ℕ) = 32 from rfl,
+    Usize.ofNatCore_val_eq, bind_ok, show ((32#usize : Usize) : ℕ) = 32 from rfl,
     show ((65535#usize : Usize) : ℕ) = 65535 from rfl]
   by_cases h1 : seed.val.length < 32
   · simp [h1]
   by_cases h2 : 65535 < seed.val.length
   · simp [h1, h2]
-  simp only [h1, h2, if_false]
+  simp only [h1, h2, ite_false]
   -- HKDF's output: the spec takes it at 64 bytes, the model at its buffer's length.
   obtain ⟨el, hel⟩ : ∃ el, Kdf.hkdf saltV1 (bytesOf seed.val) elgamalInfo 64 = some el :=
     Option.isSome_iff_exists.mp (Kdf.hkdf_isSome _ _ _ (by decide))
@@ -145,6 +145,7 @@ theorem ZkSdk.Derivation.from_seed_eq_elgamalSecret (seed : Slice Std.U8) :
     derivation_constants.2.2, encryption.derivation.hkdf_sha512,
     curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide, elgamalSecret, Curve.wideLen, hel,
     hel' _ h64]
+  rw [Array.from_slice_val _ _ (by simp [el.2]), Slice.from_val, bytesOf_map_u8]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--

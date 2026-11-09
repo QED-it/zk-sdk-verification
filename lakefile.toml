@@ -15,3 +15,6 @@ name = "ZkSdk"
 srcDir = "libs"
 globs = ["ZkSdk.*"]
 leanOptions = { autoImplicit = false }
+# Plain (non-module) files importing Mathlib, a module-system package: Aeneas emits plain
+# files (`-use-lean-modules false`), and the fills and proofs import them.
+allowNonModules = true

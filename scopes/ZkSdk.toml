@@ -12,24 +12,14 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
           # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
-          "crate::encryption::pedersen::pedersen_h",
-          # merlin calls with a `&'static [u8]` label parameter, which Aeneas cannot translate
-          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::new_zk_elgamal_transcript",
-          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_scalar",
-          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::append_point",
-          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::validate_and_append_point",
-          "crate::transcript::{impl crate::transcript::TranscriptProtocol for merlin::transcript::Transcript}::challenge_scalar",
-          # merlin calls with a literal label: patches/pre/zk-elgamal-proof/transcript-dom-sep.patch
-          "crate::transcript::append_dom_sep", "crate::transcript::append_u64_n",
-          "crate::transcript::append_u64_handles"]
+          "crate::encryption::pedersen::pedersen_h"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
            # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
            "crate::encryption::pedersen::H"]
 # ADTs our code constructs or matches on (`?` reads ControlFlow); else Aeneas aborts or drops.
 include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
-           "core::marker::PhantomData", "core::ops::control_flow::ControlFlow",
-           "core::convert::Infallible"]
+           "core::marker::PhantomData", "core::ops::control_flow::ControlFlow"]
 
 [[target]]
 repo = "zk-elgamal-proof"

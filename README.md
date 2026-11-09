@@ -94,7 +94,7 @@ standard built-in axioms.
 Works on macOS and Linux. Prerequisites, installed once:
 
 - `rustup` - provides Charon's pinned Rust nightly automatically.
-- `elan` - Lean toolchain manager (installs Lean v4.31.0, pinned by `lean-toolchain`).
+- `elan` - Lean toolchain manager (installs Lean v4.35.0, pinned by `lean-toolchain`).
 - `opam` (2.5+) - OCaml package manager for Aeneas; setup creates a dedicated
   `zk-sdk-verification` switch (OCaml 5.3.0) whose only repository is a pinned
   opam-repository commit, so the resolved package set cannot drift.
@@ -234,7 +234,7 @@ published copy behind. Only the `extract.py` path gates publishing on the run be
 CI builds Charon + Aeneas, extracts every scope and runs `lake build`. Its checks live in
 [`scripts/ci-checks.sh`](scripts/ci-checks.sh), which CI calls at each step and which runs the
 same way locally: scope files, post-patch literals, `docs/gaps/` against a fresh extraction,
-the `native_decide` ban and ruff.
+the `native_decide` ban, ruff and the transcript difftest.
 CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
 ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
 the reviewed axiom whitelist land once the statement skeleton stabilizes; the whitelist is the

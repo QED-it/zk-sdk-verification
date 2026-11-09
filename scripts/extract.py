@@ -432,6 +432,7 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
             str(aeneas),
             "-backend", "lean",
             "-split-files",
+            "-use-lean-modules", "false",
             "-no-progress-bar",
             "-print-error-emitters",
             "-print-error-diagnostics",

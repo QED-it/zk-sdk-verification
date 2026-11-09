@@ -55,6 +55,9 @@ def Slice.Insts.SubtleConstantTimeEq.ct_eq {T : Type} (e : subtle.ConstantTimeEq
 def U8.Insts.SubtleConstantTimeEq.ct_eq : Std.U8 → Std.U8 → Result subtle.Choice :=
   liftFun2 (fun a b => decide (a = b))
 
+-- The linter flags `zeroize` twice in the name, but Aeneas fixes the name (Rust path
+-- `zeroize::Zeroize::zeroize`).
+set_option linter.dupNamespace false in
 /-- A `DefaultIsZeroes` type zeroizes to its default. -/
 @[rust_fun "zeroize::{zeroize::Zeroize<@Z>}::zeroize"]
 def zeroize.Zeroize.Blanket.zeroize {Z : Type} (d : zeroize.DefaultIsZeroes Z) : Z → Result Z :=
