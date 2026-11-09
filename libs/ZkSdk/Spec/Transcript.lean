@@ -44,7 +44,15 @@ def challengeScalar (t : State) (l : Label) : Curve.Scalar × State :=
   let (t', b) := squeeze t l Curve.wideLen
   (Curve.ofBytesWide b, t')
 
-/-! ### A1.7-A1.8 -/
+/-! ### A1.6-A1.8 -/
+
+/-- A1.6 for `challengeScalar`: its oracle query determines its state and label. -/
+theorem challengeScalar_query_injective {t₁ t₂ : State} {l₁ l₂ : Label}
+    (h : encode (appendChallenge t₁ l₁ Curve.wideLen) =
+      encode (appendChallenge t₂ l₂ Curve.wideLen)) :
+    t₁ = t₂ ∧ l₁ = l₂ := by
+  obtain ⟨ht, hl⟩ := List.append_inj' (encode_injective h) rfl
+  exact ⟨ht, by simpa using hl⟩
 
 /-- A1.7: the identity point is rejected before absorption. -/
 theorem validateAndAppendPoint_eq_none_of_isIdentity (t : State) (l : Label)
@@ -210,6 +218,12 @@ theorem nLabel_ne_handlesLabel : nLabel ≠ handlesLabel := by decide
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
+info: 'ZkSdk.Transcript.challengeScalar_query_injective' depends on axioms: [propext, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.challengeScalar_query_injective
+
+/--
 info: 'ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity' depends on axioms:
  [propext]
 -/
@@ -269,20 +283,5 @@ info: 'ZkSdk.Transcript.transcriptDomain_not_sep' depends on axioms: [propext,
 
 /-- info: 'ZkSdk.Transcript.nLabel_ne_handlesLabel' does not depend on any axioms -/
 #guard_msgs in #print axioms ZkSdk.Transcript.nLabel_ne_handlesLabel
-
-/-- A1.6 for `challengeScalar`: its oracle query determines its state and label. -/
-theorem challengeScalar_query_injective {t₁ t₂ : State} {l₁ l₂ : Label}
-    (h : encode (appendChallenge t₁ l₁ Curve.wideLen) =
-      encode (appendChallenge t₂ l₂ Curve.wideLen)) :
-    t₁ = t₂ ∧ l₁ = l₂ := by
-  obtain ⟨ht, hl⟩ := List.append_inj' (encode_injective h) rfl
-  exact ⟨ht, by simpa using hl⟩
-
--- Axiom pin.
-/--
-info: 'ZkSdk.Transcript.challengeScalar_query_injective' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.challengeScalar_query_injective
 
 end ZkSdk.Transcript
