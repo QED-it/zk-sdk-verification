@@ -1,5 +1,6 @@
-# The differential tests' Rust halves, a binary per test. scripts/difftest.py seeds Cargo.lock
-# (unversioned) from the sdk's, so the crates the sdk uses are at its versions.
+# The differential tests' Rust halves, a [[bin]] per test directory: scripts/difftest.py runs
+# every directory. It seeds Cargo.lock (unversioned) from the sdk's, so the crates the sdk uses
+# are at its versions.
 [package]
 name = "difftest"
 edition = "2021"

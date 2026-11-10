@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-scripts/difftest.py: the differential tests. Each runs a Lean half,
+scripts/difftest.py: the differential tests, a directory each. Each runs a Lean half,
 tests/difftest/<name>/<name>.lean, and a Rust half, tests/difftest/<name>/main.rs, on the
 same inputs, and diffs their output. Needs an extraction and vendor/. Stdlib only.
 """
@@ -33,18 +33,22 @@ def merlin_to_lean(lines: list[str]) -> list[str]:
     return [ln.strip() for ln in out.splitlines()]
 
 
-# Each test's directory under DIR, with the rewrite of its Rust output into the Lean's.
-TESTS = {
+# A test's rewrite of its Rust output into the Lean's, where they differ; others compare as is.
+REWRITES = {
     "transcript": merlin_to_lean,  # the model's `encode` vs merlin's trace of transcript.rs
-    "hkdf": lambda lines: lines,  # the interface's `Kdf.hkdf` vs the sdk's HKDF-SHA512
 }
 
 
 def main() -> int:
+    # Every directory with a Rust half is a test; Cargo.toml needs a [[bin]] for it.
+    names = sorted(p.parent.name for p in (ROOT / DIR).glob("*/main.rs"))
+    if not names:
+        sys.exit(f"no tests under {DIR}")
     # Seeded from the sdk's, cargo keeps the sdk's versions and adds only the test-only crates.
     shutil.copyfile(ROOT / "vendor/zk-elgamal-proof/Cargo.lock", ROOT / DIR / "Cargo.lock")
     failed = False
-    for name, rewrite in TESTS.items():
+    for name in names:
+        rewrite = REWRITES.get(name, lambda lines: lines)
         lean_path, rust_path = f"{DIR}/{name}/{name}.lean", f"{DIR}/{name}/main.rs"
         lean = run(["lake", "lean", lean_path])  # builds its imports first, if stale
         rust = rewrite(run(["cargo", "run", "-q", "--manifest-path", f"{DIR}/Cargo.toml",
