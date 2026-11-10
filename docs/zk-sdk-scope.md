@@ -34,14 +34,14 @@ Correctness of the primitives everything else rests on.
 
 | # | Statement |
 | --- | --- |
-| A1.1 | Pedersen correctness: `commit(x,r) = x·G + r·H`, with ~~additive~~ **commitment** homomorphism **used downstream** |
+| A1.1 | Pedersen correctness: `commit(x,r) = x·G + r·H`, with commitment homomorphism used downstream |
 | A1.2 | Pedersen binding reduces to discrete log between `G` and `H` |
 | A1.3 | ElGamal keypair well-formedness (zero scalar rejected) |
 | A1.4 | ElGamal round-trip and the ciphertext homomorphism used downstream |
-| A1.5 | Key derivation ~~is deterministic~~ **matches its spec** and **is usage- and** version-domain-separated |
-| A1.6 | ~~Transcript challenges are injective on the absorbed message sequence~~ **Distinct absorbed data or challenge labels give distinct sponge inputs** |
+| A1.5 | Key derivation matches its spec and is usage- and version-domain-separated |
+| A1.6 | Distinct absorbed data or challenge labels give distinct sponge inputs |
 | A1.7 | The identity point is rejected before absorption |
-| A1.8 | Challenge reduction is ~~unbiased~~ **near-uniform** (64-byte wide reduction, **statistical distance at most `2^-260`**) |
+| A1.8 | Challenge reduction is near-uniform (64-byte wide reduction, statistical distance at most `2^-260`) |
 
 **Acceptance:** all eight statements closed and axiom-audited, and the executable spec passes the zk-sdk test vectors, including negative cases for identity rejection.
 
