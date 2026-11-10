@@ -153,7 +153,7 @@ jobs:
         run: ./scripts/ci-checks.sh native-decide
 
       # The transcript model against the sdk's merlin trace, and the HKDF interface against the
-      # sdk's HKDF-SHA512. Needs `lake build`.
+      # sdk's HKDF-SHA512. Needs an extraction.
       - name: Differential-test the transcript model and the HKDF interface
         run: ./scripts/ci-checks.sh difftest
 

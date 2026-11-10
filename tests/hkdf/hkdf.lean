@@ -2,6 +2,7 @@
 -- derivations, with lean-crypto-hash's SHA-512 in place of the `sha512` axiom.
 import ZkSdk.Spec.Derivation
 import Crypto.SHA2.Core
+set_option autoImplicit false
 open ZkSdk ZkSdk.Kdf ZkSdk.Derivation Crypto.Hash.Internal
 
 /-- lean-crypto-hash's SHA-512, as a `Hash`.

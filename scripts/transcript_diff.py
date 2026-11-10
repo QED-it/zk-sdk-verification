@@ -2,7 +2,7 @@
 """
 scripts/transcript_diff.py: transcript differential test. Diffs `encode` of the Lean model
 (tests/transcript/transcript.lean) against merlin's trace of the sdk's transcript.rs
-(tests/transcript/src/main.rs), on the same calls. Needs `lake build` and vendor/. Stdlib only.
+(tests/transcript/src/main.rs), on the same calls. Needs an extraction and vendor/. Stdlib only.
 """
 
 import difflib
@@ -32,6 +32,8 @@ def merlin_to_lean(lines: list[str]) -> list[str]:
 
 
 def main() -> int:
+    # The Lean half's imports, rebuilt if stale.
+    run(["lake", "build", "-q", "ZkSdk.Model.Transcript.Funs"])
     lean = run(["lake", "env", "lean", "tests/transcript/transcript.lean"])
     rust = merlin_to_lean(run(["cargo", "run", "-q", "--locked", "--manifest-path",
                                "tests/transcript/Cargo.toml"]))

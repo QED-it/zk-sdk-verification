@@ -2,7 +2,7 @@
 """
 scripts/hkdf_diff.py: HKDF differential test. Diffs the Lean interface's `Kdf.hkdf`
 (tests/hkdf/hkdf.lean) against the sdk's HKDF-SHA512 (tests/hkdf/src/main.rs), on the same
-inputs. Both print the same lines. Needs `lake build`. Stdlib only.
+inputs. Both print the same lines. Stdlib only.
 """
 
 import difflib
@@ -22,8 +22,8 @@ def run(cmd: list[str]) -> list[str]:
 
 
 def main() -> int:
-    # `lake build` builds `ZkSdk` only, not the lean-crypto-hash module the Lean half imports.
-    run(["lake", "build", "-q", "Crypto.SHA2.Core"])
+    # The Lean half's imports, rebuilt if stale.
+    run(["lake", "build", "-q", "ZkSdk.Spec.Derivation", "Crypto.SHA2.Core"])
     lean = run(["lake", "env", "lean", "tests/hkdf/hkdf.lean"])
     rust = run(["cargo", "run", "-q", "--locked", "--manifest-path", "tests/hkdf/Cargo.toml"])
     diff = "\n".join(difflib.unified_diff(lean, rust, "lean", "rust", lineterm=""))
