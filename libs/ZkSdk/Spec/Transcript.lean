@@ -63,9 +63,9 @@ theorem validateAndAppendPoint_eq_none_of_isIdentity (t : State) (l : Label)
 /-- A1.8, 64-byte wide reduction, by definition: the challenge is the 64 bytes `b` squeezed
     under `l`, read as a little-endian number `leNat b` and reduced mod `ℓ`. -/
 theorem challengeScalar_wide_reduction (t : State) (l : Label) :
-    let b := (squeeze t l 64).2
-    b.length = 64 ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
-  ⟨squeeze_length t l 64, rfl⟩
+    let b := (squeeze t l Curve.wideLen).2
+    b.length = Curve.wideLen ∧ (challengeScalar t l).1 = (leNat b : ZMod Curve.ell) :=
+  ⟨squeeze_length t l Curve.wideLen, rfl⟩
 
 /-- The probability that the challenge of `challengeScalar` is `s`.
     Assumed: its 64 squeezed bytes are uniform (`oracle`). -/
