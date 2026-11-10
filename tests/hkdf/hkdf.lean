@@ -32,7 +32,9 @@ def ikms : List (String × Bytes) :=
 #eval show IO Unit from do
   for (name, ikm) in ikms do
     -- The sdk's two derivations under `HKDF_SALT`: the AE key and the wide ElGamal secret.
-    for (info, len) in [(aeInfo, aeKeyLen), (elgamalInfo, Curve.wideLen)] do
+    -- Then Expand over 2 and 16 blocks, and past its 255-block bound (`none`).
+    for (info, len) in [(aeInfo, aeKeyLen), (elgamalInfo, Curve.wideLen),
+        (aeInfo, 65), (aeInfo, 1000), (aeInfo, 255 * 64 + 1)] do
       let out := match hkdf saltV1 ikm info len sha512Test with
         | some o => hex o.1
         | none => "none"

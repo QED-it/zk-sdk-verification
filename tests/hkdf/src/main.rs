@@ -30,7 +30,14 @@ fn main() {
     ikms.extend([32, 64, 65535].map(|n| (format!("iota {n}"), iota(n))));
     for (name, ikm) in &ikms {
         // The sdk's two derivations under `HKDF_SALT`: the AE key and the wide ElGamal secret.
-        for (info, len) in [(AE_HKDF_INFO, AE_KEY_LEN), (ELGAMAL_HKDF_INFO, 64)] {
+        // Then Expand over 2 and 16 blocks, and past its 255-block bound (`none`).
+        for (info, len) in [
+            (AE_HKDF_INFO, AE_KEY_LEN),
+            (ELGAMAL_HKDF_INFO, 64),
+            (AE_HKDF_INFO, 65),
+            (AE_HKDF_INFO, 1000),
+            (AE_HKDF_INFO, 255 * 64 + 1),
+        ] {
             let mut okm = vec![0; len];
             let out = match hkdf_sha512(HKDF_SALT, ikm, info, &mut okm) {
                 Ok(()) => hex(&okm),
