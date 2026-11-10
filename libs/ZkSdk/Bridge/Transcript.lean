@@ -1,7 +1,7 @@
 -- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so spec
 -- theorems hold on the Rust by rewriting. Every method is extracted; its opaque merlin and
 -- dalek calls are bound in `Model/{Common,Transcript/}FunsExternal.lean`, and diffed against
--- the Rust by `scripts/transcript_diff.py` (all but the challenge scalar).
+-- the Rust by the difftest in `tests/difftest/transcript/` (all but the challenge scalar).
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Transcript.Funs
 import ZkSdk.Spec.Transcript

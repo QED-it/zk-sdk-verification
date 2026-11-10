@@ -234,7 +234,7 @@ published copy behind. Only the `extract.py` path gates publishing on the run be
 CI builds Charon + Aeneas, extracts every scope and runs `lake build`. Its checks live in
 [`scripts/ci-checks.sh`](scripts/ci-checks.sh), which CI calls at each step and which runs the
 same way locally: scope files, post-patch literals, `docs/gaps/` against a fresh extraction,
-the `native_decide` ban, ruff and the transcript difftest.
+the `native_decide` ban, ruff and the difftests.
 CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
 ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
 the reviewed axiom whitelist land once the statement skeleton stabilizes; the whitelist is the
