@@ -1,0 +1,13 @@
+# Curve differential test, Rust half (tests/curve/curve.lean); Cargo.lock pins the sdk's
+# versions.
+[package]
+name = "curve_diff"
+edition = "2021"
+
+[dependencies]
+curve25519-dalek = { version = "4", features = ["digest"] }
+sha3 = "0.10"
+subtle = "2"
+zeroize = "1"
+
+[workspace]
