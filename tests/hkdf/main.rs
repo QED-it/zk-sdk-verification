@@ -1,21 +1,10 @@
 //! HKDF differential test, Rust half: the sdk's HKDF-SHA512 on its derivations.
-use {hkdf::Hkdf, sha2::Sha512};
-
-// `derivation.rs`'s constants.
-const HKDF_SALT: &[u8] = b"solana-conf-bal/v1";
-const AE_HKDF_INFO: &[u8] = b"ae";
-const ELGAMAL_HKDF_INFO: &[u8] = b"elgamal";
-const AE_KEY_LEN: usize = 16;
-
-/// `derivation.rs`'s `hkdf_sha512` (pre-patch derivation-hkdf).
-fn hkdf_sha512(
-    salt: &[u8],
-    ikm: &[u8],
-    info: &[u8],
-    okm: &mut [u8],
-) -> Result<(), hkdf::InvalidLength> {
-    Hkdf::<Sha512>::new(Some(salt), ikm).expand(info, okm)
-}
+use {
+    hkdf::Hkdf,
+    sha2::Sha512,
+    solana_zk_sdk::encryption::derivation::{AE_HKDF_INFO, ELGAMAL_HKDF_INFO, HKDF_SALT},
+    solana_zk_sdk_pod::encryption::AE_KEY_LEN,
+};
 
 fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
@@ -39,7 +28,8 @@ fn main() {
             (AE_HKDF_INFO, 255 * 64 + 1),
         ] {
             let mut okm = vec![0; len];
-            let out = match hkdf_sha512(HKDF_SALT, ikm, info, &mut okm) {
+            // The body of `derivation.rs`'s `hkdf_sha512`, which is crate-private.
+            let out = match Hkdf::<Sha512>::new(Some(HKDF_SALT), ikm).expand(info, &mut okm) {
                 Ok(()) => hex(&okm),
                 Err(_) => "none".to_string(),
             };

@@ -17,5 +17,7 @@ curve25519-dalek = "4"
 hkdf = "0.12.4"
 merlin = { version = "3", features = ["debug-transcript"] }
 sha2 = "0.10.9"
+solana-zk-sdk = { path = "../vendor/zk-elgamal-proof/zk-sdk" }
+solana-zk-sdk-pod = { path = "../vendor/zk-elgamal-proof/zk-sdk-pod" }
 
 [workspace]
