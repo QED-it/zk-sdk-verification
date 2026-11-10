@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 scripts/differential_testing.py: the differential tests. Each runs a Lean half,
-tests/<name>/<name>.lean, and a Rust half, tests/<name>/src/main.rs, on the same inputs, and
+tests/<name>/<name>.lean, and a Rust half, tests/<name>/main.rs, on the same inputs, and
 diffs their output. Needs an extraction and vendor/. Stdlib only.
 """
 
@@ -41,10 +41,11 @@ TESTS = {
 def main() -> int:
     failed = False
     for name, rewrite in TESTS.items():
-        lean_path, cargo_path = f"tests/{name}/{name}.lean", f"tests/{name}/Cargo.toml"
+        lean_path, rust_path = f"tests/{name}/{name}.lean", f"tests/{name}/main.rs"
         lean = run(["lake", "lean", lean_path])  # builds its imports first, if stale
-        rust = rewrite(run(["cargo", "run", "-q", "--locked", "--manifest-path", cargo_path]))
-        diff = "\n".join(difflib.unified_diff(lean, rust, lean_path, cargo_path, lineterm=""))
+        rust = rewrite(run(["cargo", "run", "-q", "--locked", "--manifest-path", "tests/Cargo.toml",
+                            "--bin", name]))
+        diff = "\n".join(difflib.unified_diff(lean, rust, lean_path, rust_path, lineterm=""))
         print(diff or f"ok   {name}: {len(lean)} lines match")
         failed |= bool(diff)
     return int(failed)

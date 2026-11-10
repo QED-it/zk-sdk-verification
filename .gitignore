@@ -13,11 +13,8 @@
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
-# tests/transcript's cargo build
-/tests/transcript/target/
-
-# tests/hkdf's cargo build
-/tests/hkdf/target/
+# tests/'s cargo build
+/tests/target/
 
 # ruff's cache
 .ruff_cache/

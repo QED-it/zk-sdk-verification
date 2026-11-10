@@ -1,0 +1,21 @@
+# The differential tests' Rust halves, a binary per test (scripts/differential_testing.py);
+# Cargo.lock pins the sdk's versions.
+[package]
+name = "difftest"
+edition = "2021"
+
+[[bin]]
+name = "hkdf"
+path = "hkdf/main.rs"
+
+[[bin]]
+name = "transcript"
+path = "transcript/main.rs"
+
+[dependencies]
+curve25519-dalek = "4"
+hkdf = "0.12.4"
+merlin = { version = "3", features = ["debug-transcript"] }
+sha2 = "0.10.9"
+
+[workspace]

@@ -7,7 +7,7 @@ use {
     transcript::TranscriptProtocol,
 };
 
-#[path = "../../../vendor/zk-elgamal-proof/zk-sdk/src/transcript.rs"]
+#[path = "../../vendor/zk-elgamal-proof/zk-sdk/src/transcript.rs"]
 mod transcript;
 
 // `transcript.rs`'s crate imports. The diff checks this domain against the Lean's, which

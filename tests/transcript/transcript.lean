@@ -1,4 +1,4 @@
--- Transcript differential test, Lean half: `src/main.rs`'s calls on the extracted model,
+-- Transcript differential test, Lean half: `main.rs`'s calls on the extracted model,
 -- printed as `encode` of each final state (`scripts/differential_testing.py`).
 import ZkSdk.Model.Transcript.Funs
 set_option autoImplicit false
