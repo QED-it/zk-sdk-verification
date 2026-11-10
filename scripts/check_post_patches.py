@@ -4,12 +4,12 @@ scripts/check_post_patches.py: Lean side of a post-patch's `Ops:` claim.
 
 A `Class: replay` patch (none today) fills a `sorry` with literal ops, declared as e.g.
 `Ops: Append("label", "name"), AppendU64("n", n)`. No model or Rust test reaches that Lean,
-so each side is checked against that line (docs/m0.md Step 8; Rust side pending). Here: the
-quoted arguments are the byte literals the body passes - a bare one like `n` is a value - so
-the `Array.make N#usize [...]` the diff adds must be exactly them, in order, with the
-declared lengths. Quoting nothing bars an undeclared literal but binds none, so it logs
-`NONE`. Other classes, such as today's `equiv-rewrite` patches, are skipped; an unreadable
-`Class:` stops the run; no patches at all passes. Stdlib only, so CI runs it.
+so each side is checked against that line (docs/m0.md, "Test post-extraction patches"; Rust
+side pending). Here: the quoted arguments are the byte literals the body passes - a bare one
+like `n` is a value - so the `Array.make N#usize [...]` the diff adds must be exactly them, in
+order, with the declared lengths. Quoting nothing bars an undeclared literal but binds none, so
+it logs `NONE`. Other classes, such as today's `equiv-rewrite` patches, are skipped; an
+unreadable `Class:` stops the run; no patches at all passes. Stdlib only, so CI runs it.
 """
 
 import re

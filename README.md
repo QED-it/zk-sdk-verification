@@ -139,7 +139,7 @@ pipeline tooling. The layout is described below, as well as explanations about `
 scopes/<Scope>.toml        one self-contained extraction job
 libs/<Scope>/              the Lean library it yields
   Interface/               hand-written: the axiomatized interfaces
-  Spec/                    hand-written: theorem statements and proofs
+  Spec/<Target>.lean       one per target, hand-written: theorem statements and proofs
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
 extractions/<Scope>/       optional work dir: llbcs, logs, GAPS.md (gitignored; default $TMPDIR)
@@ -151,6 +151,8 @@ and can be re-run independently. Scope and target names are Lean module componen
 `[A-Z][A-Za-z0-9]*` - so `libs/ZkSdk/Model/Pedersen/Types.lean` is module
 `ZkSdk.Model.Pedersen.Types`. `scripts/extract.py` enforces that and derives every path from
 the two names.
+A `Spec/` header names its target, the Rust source and the theorem ids it closes;
+`Interface/X.lean` and `Spec/X.lean` share namespace `<Scope>.X`.
 
 Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`,
 `Model/Common*` and `Bridge/` are committed.
@@ -237,5 +239,6 @@ same way locally: scope files, post-patch literals, `docs/gaps/` against a fresh
 the `native_decide` ban, ruff and the difftests.
 CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
 ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
-the reviewed axiom whitelist land once the statement skeleton stabilizes; the whitelist is the
-mechanical form of the trusted base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
+the reviewed axiom whitelist land once the named-assumption surface stabilizes; the whitelist
+is the mechanical form of the trusted base enumerated in
+[`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
