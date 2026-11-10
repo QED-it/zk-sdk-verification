@@ -6,13 +6,6 @@ defaultTargets = ["ZkSdk"]
 name = "aeneas"
 path = "vendor/aeneas/backends/lean"
 
-# Test-only: a computable SHA-512 for the HKDF differential test (`tests/hkdf/`). `libs/` does
-# not import it.
-[[require]]
-name = "lean-crypto-hash"
-git = "https://github.com/kim-em/lean-crypto-hash"
-rev = "4fa361c69f257a05c3203b065bbc65ef1cd63b03"
-
 # One library per scope. `.*` builds the root module and every submodule (`.+` would skip
 # the root). The root, libs/<Scope>.lean, imports what can be co-imported; the per-target
 # models and bridges cannot be (each target's TypesExternal declares the dalek type names),

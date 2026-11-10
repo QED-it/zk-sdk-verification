@@ -1,23 +1,10 @@
-//! Transcript differential test, Rust half: the sdk's `transcript.rs` from `vendor/`, so with
-//! our pre-patches, on edge inputs; merlin's `debug-transcript` prints each operation
-//! (`scripts/transcript_diff.py`).
+//! Transcript differential test, Rust half: the sdk's `TranscriptProtocol` from `vendor/`, so
+//! with our pre-patches, on edge inputs; merlin's `debug-transcript` prints each operation.
 use {
     curve25519_dalek::{ristretto::CompressedRistretto, scalar::Scalar},
     merlin::Transcript,
-    transcript::TranscriptProtocol,
+    solana_zk_sdk::transcript::TranscriptProtocol,
 };
-
-#[path = "../../../vendor/zk-elgamal-proof/zk-sdk/src/transcript.rs"]
-mod transcript;
-
-// `transcript.rs`'s crate imports. The diff checks this domain against the Lean's, which
-// `TRANSCRIPT_DOMAIN_eq_transcriptDomain` ties to the sdk's.
-const TRANSCRIPT_DOMAIN: &[u8] = b"solana-zk-elgamal-proof-program-v1";
-mod errors {
-    pub enum TranscriptError {
-        ValidationError,
-    }
-}
 
 fn main() {
     let mut oks = vec![];
