@@ -185,26 +185,16 @@ theorem challengeProbability_close_to_uniform :
     generalize (256 : ℕ) ^ 64 = N at hN ⊢
     have hNq : (0 : ℚ) < N := by exact_mod_cast hN
     have hl : (0 : ℚ) < Curve.ell := by exact_mod_cast Curve.ell_prime.pos
-    -- The count is `q` or `q + 1` (`q = ⌊N / ℓ⌋`), so `P(challenge = s)` is `q / N` or
-    -- `(q + 1) / N`.
-    have hc := card_natCast_fiber N s
-    -- `q ℓ ≤ N < (q + 1) ℓ`, so `q / N ≤ 1 / ℓ ≤ (q + 1) / N`, hence
-    -- `|P(challenge = s) - 1 / ℓ| ≤ 1 / N`.
-    set q := N / Curve.ell
-    have hlo : (q : ℚ) * Curve.ell ≤ N := by exact_mod_cast Nat.div_mul_le_self N Curve.ell
-    have hhi : (N : ℚ) < q * Curve.ell + Curve.ell := by
+    -- `q ℓ ≤ N < (q + 1) ℓ` with `q = ⌊N / ℓ⌋`, and the count `c` is `q` or `q + 1`, so
+    -- `|c ℓ - N| ≤ ℓ`: the goal with denominators cleared.
+    have hlo : ((N / Curve.ell : ℕ) : ℚ) * Curve.ell ≤ N := by
+      exact_mod_cast Nat.div_mul_le_self N Curve.ell
+    have hhi : (N : ℚ) < (N / Curve.ell : ℕ) * Curve.ell + Curve.ell := by
       exact_mod_cast Nat.lt_div_mul_add (a := N) Curve.ell_prime.pos
-    have h1 : (q : ℚ) / N ≤ 1 / Curve.ell := by
-      rw [div_le_div_iff₀ hNq hl]; linarith
-    have h2 : 1 / (Curve.ell : ℚ) ≤ q / N + 1 / N := by
-      rw [← add_div, div_le_div_iff₀ hl hNq]; linarith
-    have hD : (0 : ℚ) < 1 / N := by positivity
-    rcases hc with h | h
-    · -- `P(challenge = s) = q / N`.
-      rw [h, abs_sub_le_iff]
-      constructor <;> linarith
-    · -- `P(challenge = s) = (q + 1) / N`.
-      rw [h, Nat.cast_add_one, add_div, abs_sub_le_iff]
+    rw [div_sub_div _ _ hNq.ne' hl.ne', abs_le, le_div_iff₀ (by positivity),
+      div_le_iff₀ (by positivity)]
+    have e : 1 / (N : ℚ) * (N * Curve.ell) = Curve.ell := by field_simp
+    rcases card_natCast_fiber N s with h | h <;> rw [h] <;> push_cast <;>
       constructor <;> linarith
   -- Summing the `ℓ` terms: the distance is at most `ℓ / 2^513 < 2^-260`.
   calc (1 / 2 : ℚ) * ∑ s : Curve.Scalar, |challengeProbability s - 1 / Curve.ell|
