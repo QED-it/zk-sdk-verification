@@ -1,0 +1,24 @@
+# The differential tests' Rust halves, a [[bin]] per test directory: scripts/difftest.py runs
+# every directory. It seeds Cargo.lock (unversioned) from the sdk's, so the crates the sdk uses
+# are at its versions.
+[package]
+name = "difftest"
+edition = "2021"
+
+[[bin]]
+name = "hkdf"
+path = "hkdf/main.rs"
+
+[[bin]]
+name = "transcript"
+path = "transcript/main.rs"
+
+[dependencies]
+curve25519-dalek = "4"
+hkdf = "0.12.4"
+merlin = { version = "3", features = ["debug-transcript"] }
+sha2 = "0.10.9"
+solana-zk-sdk = { path = "../../vendor/zk-elgamal-proof/zk-sdk" }
+solana-zk-sdk-pod = { path = "../../vendor/zk-elgamal-proof/zk-sdk-pod" }
+
+[workspace]

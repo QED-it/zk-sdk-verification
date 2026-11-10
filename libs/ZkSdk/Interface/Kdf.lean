@@ -32,6 +32,10 @@ def sha512OutLen : Nat := 64
     HMAC-SHA512 as a random oracle is a scope assumption, not a Lean axiom. -/
 axiom sha512 : Bytes → {b : Bytes // b.length = sha512OutLen}
 
+/-- A hash with SHA-512's output length. HMAC and HKDF below take one, `sha512` by default:
+    the theorems are about `sha512`; a test can pass a computable SHA-512. -/
+abbrev Hash := Bytes → {b : Bytes // b.length = sha512OutLen}
+
 /-! ### HMAC-SHA512 (RFC 2104) -/
 
 /-- HMAC's inner pad byte, repeated over the key's `sha512BlockLen` bytes. -/
@@ -42,18 +46,19 @@ def opad : UInt8 := 0x5c
 
 /-- The key HMAC uses for `HMAC(k, msg)`: `k`, hashed first if longer than `sha512BlockLen`
     bytes, then zero-padded to `sha512BlockLen` bytes. -/
-def hmacKey (k : Bytes) : Bytes :=
-  (if k.length ≤ sha512BlockLen then k else (sha512 k).1).rightpad sha512BlockLen 0
+def hmacKey (k : Bytes) (H : Hash := sha512) : Bytes :=
+  (if k.length ≤ sha512BlockLen then k else (H k).1).rightpad sha512BlockLen 0
 
 /-- `HMAC(k, msg) = H((K ⊕ opad) ‖ H((K ⊕ ipad) ‖ msg))`, with `K = hmacKey k`. -/
-def hmac (k msg : Bytes) : {b : Bytes // b.length = sha512OutLen} :=
-  let key := hmacKey k
-  sha512 (key.map (· ^^^ opad) ++ (sha512 (key.map (· ^^^ ipad) ++ msg)).1)
+def hmac (k msg : Bytes) (H : Hash := sha512) : {b : Bytes // b.length = sha512OutLen} :=
+  let key := hmacKey k H
+  H (key.map (· ^^^ opad) ++ (H (key.map (· ^^^ ipad) ++ msg)).1)
 
 /-! ### HKDF-SHA512 (RFC 5869) -/
 
 /-- Extract: `PRK = HMAC(salt, ikm)`. -/
-def extract (salt ikm : Bytes) : {b : Bytes // b.length = sha512OutLen} := hmac salt ikm
+def extract (salt ikm : Bytes) (H : Hash := sha512) : {b : Bytes // b.length = sha512OutLen} :=
+  hmac salt ikm H
 
 /-- The message HMAC hashes for Expand's block `T(i)`: `T(i-1) ‖ info ‖ i`, with `i` one
     byte. -/
@@ -61,25 +66,28 @@ def expandBlockMsg (prev info : Bytes) (i : Nat) : Bytes := prev ++ info ++ [UIn
 
 /-- Expand's block `T(i) = HMAC(PRK, T(i-1) ‖ info ‖ i)`, from `T(0) = []`: `expand` calls it
     for `i ≤ 255` only. -/
-def expandBlock (prk info : Bytes) : Nat → Bytes
+def expandBlock (prk info : Bytes) (i : Nat) (H : Hash := sha512) : Bytes :=
+  match i with
   | 0 => []
-  | i + 1 => (hmac prk (expandBlockMsg (expandBlock prk info i) info (i + 1))).1
+  | i + 1 => (hmac prk (expandBlockMsg (expandBlock prk info i H) info (i + 1)) H).1
 
 /-- Expand: `T(1) ‖ ... ‖ T(⌈len / sha512OutLen⌉)`, truncated to `len` bytes. `none` above
     255 blocks, `len > 255 * sha512OutLen`, where RFC 5869 fails. -/
-def expand (prk info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len} :=
+def expand (prk info : Bytes) (len : Nat) (H : Hash := sha512) :
+    Option {b : Bytes // b.length = len} :=
   if len ≤ 255 * sha512OutLen then
     some ⟨((List.range (len ⌈/⌉ sha512OutLen)).flatMap
-        (fun i => expandBlock prk info (i + 1))).take len, by
-      simp only [List.length_take, List.length_flatMap, expandBlock, (hmac _ _).2,
+        (fun i => expandBlock prk info (i + 1) H)).take len, by
+      simp only [List.length_take, List.length_flatMap, expandBlock, (hmac _ _ _).2,
         List.map_const', List.length_range, List.sum_replicate_nat,
         Nat.ceilDiv_eq_add_pred_div, sha512OutLen]
       omega⟩
   else none
 
 /-- HKDF-SHA512: Extract, then Expand. `none` when Expand fails. -/
-def hkdf (salt ikm info : Bytes) (len : Nat) : Option {b : Bytes // b.length = len} :=
-  expand (extract salt ikm).1 info len
+def hkdf (salt ikm info : Bytes) (len : Nat) (H : Hash := sha512) :
+    Option {b : Bytes // b.length = len} :=
+  expand (extract salt ikm H).1 info len H
 
 /-- HKDF does not fail within Expand's 255 blocks. -/
 theorem hkdf_isSome (salt ikm info : Bytes) {len : Nat} (h : len ≤ 255 * sha512OutLen) :

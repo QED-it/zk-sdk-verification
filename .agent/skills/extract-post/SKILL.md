@@ -51,8 +51,8 @@ labels, bytes, order, squeeze length and error paths in the heading, and state
 what builds it: a target that syncs (`tool-errors` or `clean`) has its patched Lean
 compiled by CI's `lake build`; a `sorry` target is never synced, so its patched
 Lean elaborates only by hand ([commands.md](commands.md)). The Rust replay test
-and the refinement lemma are `docs/m0.md` Step 8 items 2 and 3 - pending. Do
-not write `Tests:` as if they exist.
+and the refinement lemma are items 2 and 3 of "Test post-extraction patches" in
+`docs/m0.md` - pending. Do not write `Tests:` as if they exist.
 
 A post-patch whose observable cannot be *stated* at all is a `hand-model`, not a
 `replay`. Say so and get the user's approval.

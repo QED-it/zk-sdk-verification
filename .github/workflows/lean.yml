@@ -20,15 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Fails fast on a malformed scope file: --dry-run returns before it looks for
-      # vendor/ or the binaries, so this needs no toolchain. Covers every scope.
-      - name: Validate scope files
-        run: ./scripts/ci-checks.sh scopes
-
-      # Post-patch Lean literals must encode their Ops line. Stdlib only.
-      - name: Check post-extraction patches
-        run: ./scripts/ci-checks.sh post-patches
-
       # aeneas is the lake path dep, zk-elgamal-proof the extraction source. fetch-repos.sh
       # applies patches/pre/, so a patch broken by upstream fails here.
       - name: Fetch pinned sources
@@ -149,11 +140,9 @@ jobs:
           path: vendor/aeneas/backends/lean/.lake
           key: aeneas-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.aeneas-pin.outputs.sha }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
-      - name: Check native_decide guardrail
-        run: ./scripts/ci-checks.sh native-decide
-
-      # The transcript model against the sdk's merlin trace. Needs `lake build`.
-      - name: Differential-test the transcript model
+      # The transcript model against the sdk's merlin trace, and the HKDF interface against the
+      # sdk's HKDF-SHA512. Needs an extraction.
+      - name: Differential-test the transcript model and the HKDF interface
         run: ./scripts/ci-checks.sh difftest
 
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
@@ -192,12 +181,24 @@ jobs:
         working-directory: vendor/zk-elgamal-proof
         run: git reset --hard && cargo test --locked -p solana-zk-sdk --test a1_1
 
-  # Separate job: a lint nit should not hide behind the ~30m Lean build.
-  lint:
+  # The checks that need no toolchain, in seconds: none should wait behind the Lean build.
+  static:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+
+      # --dry-run returns before it looks for vendor/ or the binaries. Covers every scope.
+      - name: Validate scope files
+        run: ./scripts/ci-checks.sh scopes
+
+      # Post-patch Lean literals must encode their Ops line. Stdlib only.
+      - name: Check post-extraction patches
+        run: ./scripts/ci-checks.sh post-patches
+
+      - name: Check native_decide guardrail
+        run: ./scripts/ci-checks.sh native-decide
+
       # Exact tag: astral-sh stopped publishing floating major tags after v7.
       - uses: astral-sh/setup-uv@v10.1.0
 

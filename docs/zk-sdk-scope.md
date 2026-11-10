@@ -24,9 +24,9 @@ The Lean tree separates layers by directory: `Interface/` holds every `axiom` in
 
 ### M0 - Foundations
 
-The setup sufficient for the milestones. Charon/Aeneas pipeline over `zk-sdk/src/{encryption, sigma_proofs, range_proof, transcript}` with a translation-gap inventory. The two axiomatized interfaces with their differential-test harnesses: `Interface/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication) and `Interface/{Transcript,Kdf}.lean` (the transcript sponge, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). `Assumption.lean`, the enumerated assumption set. `patches/`, manual edits to the source Rust (pre-extraction, preferred) and the extracted Lean (post-extraction). `TCB.lean`, the trusted computing base. The `Spec/` statement skeleton, compiling and stubbed, under the provenance discipline above. CI guardrails in place.
+The setup sufficient for the milestones. Charon/Aeneas pipeline over `zk-sdk/src/{encryption, sigma_proofs, range_proof, transcript}` with a translation-gap inventory. The two axiomatized interfaces with their differential-test harnesses: `Interface/Curve.lean` (Ristretto group, scalar field, multiscalar multiplication) and `Interface/{Transcript,Kdf}.lean` (the transcript sponge, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). `Assumption.lean`, the enumerated assumption set. `patches/`, manual edits to the source Rust (pre-extraction, preferred) and the extracted Lean (post-extraction). `TCB.lean`, the trusted computing base. CI guardrails in place.
 
-**Acceptance:** a clean pipeline run from pinned commits, all statement stubs compiling after patching, both differential-test harnesses passing, guardrails demonstrated on seeded violations.
+**Acceptance:** a clean pipeline run from pinned commits, both differential-test harnesses passing, guardrails demonstrated on seeded violations.
 
 ### A1 - Encryption and transcript core
 
@@ -38,10 +38,10 @@ Correctness of the primitives everything else rests on.
 | A1.2 | Pedersen binding reduces to discrete log between `G` and `H` |
 | A1.3 | ElGamal keypair well-formedness (zero scalar rejected) |
 | A1.4 | ElGamal round-trip and the ciphertext homomorphism used downstream |
-| A1.5 | Key derivation is deterministic and version-domain-separated |
-| A1.6 | Transcript challenges are injective on the absorbed message sequence |
+| A1.5 | Key derivation is deterministic and domain-separated |
+| A1.6 | Transcript sponge inputs are injective on the absorbed message sequence |
 | A1.7 | The identity point is rejected before absorption |
-| A1.8 | Challenge reduction is unbiased (64-byte wide reduction) |
+| A1.8 | Challenge reduction is near-uniform (64-byte wide reduction) |
 
 **Acceptance:** all eight statements closed and axiom-audited, and the executable spec passes the zk-sdk test vectors, including negative cases for identity rejection.
 
