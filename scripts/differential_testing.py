@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""
+scripts/differential_testing.py: the differential tests. Each runs a Lean half,
+tests/<name>/<name>.lean, and a Rust half, tests/<name>/src/main.rs, on the same inputs, and
+diffs their output. Needs an extraction and vendor/. Stdlib only.
+"""
+
+import difflib
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def run(cmd: list[str]) -> list[str]:
+    """`cmd`'s stdout lines, stripped; exits if `cmd` fails."""
+    p = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, text=True)
+    if p.returncode:
+        sys.exit(f"{' '.join(cmd)} failed:\n{p.stdout}")
+    return [ln.strip() for ln in p.stdout.splitlines()]
+
+
+def merlin_to_lean(lines: list[str]) -> list[str]:
+    """merlin's `debug-transcript` trace, rewritten as the Lean prints `encode`."""
+    out = "\n".join(lines)
+    out = re.sub(r"\t#.*|(?<=PRF:).*", "", out)  # merlin's comments, PRF bytes
+    out = re.sub(r"Initialize STROBE-128\((\w*)\)", r"meta-AD : \1", out)
+    out = re.sub(r" \|\| LE32\((\d+)\)", lambda m: int(m[1]).to_bytes(4, "little").hex(), out)
+    return [ln.strip() for ln in out.splitlines()]
+
+
+# Each test's directory under tests/, with the rewrite of its Rust output into the Lean's.
+TESTS = {
+    "transcript": merlin_to_lean,  # the model's `encode` vs merlin's trace of transcript.rs
+    "hkdf": lambda lines: lines,  # the interface's `Kdf.hkdf` vs the sdk's HKDF-SHA512
+}
+
+
+def main() -> int:
+    failed = False
+    for name, rewrite in TESTS.items():
+        lean_path, cargo_path = f"tests/{name}/{name}.lean", f"tests/{name}/Cargo.toml"
+        lean = run(["lake", "lean", lean_path])  # builds its imports first, if stale
+        rust = rewrite(run(["cargo", "run", "-q", "--locked", "--manifest-path", cargo_path]))
+        diff = "\n".join(difflib.unified_diff(lean, rust, lean_path, cargo_path, lineterm=""))
+        print(diff or f"ok   {name}: {len(lean)} lines match")
+        failed |= bool(diff)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

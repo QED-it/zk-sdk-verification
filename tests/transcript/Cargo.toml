@@ -1,4 +1,4 @@
-# Transcript differential test, Rust half (scripts/transcript_diff.py); Cargo.lock pins the
+# Transcript differential test, Rust half (scripts/differential_testing.py); Cargo.lock pins the
 # sdk's versions.
 [package]
 name = "transcript_diff"

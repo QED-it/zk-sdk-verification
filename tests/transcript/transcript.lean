@@ -1,5 +1,5 @@
 -- Transcript differential test, Lean half: `src/main.rs`'s calls on the extracted model,
--- printed as `encode` of each final state (`scripts/transcript_diff.py`).
+-- printed as `encode` of each final state (`scripts/differential_testing.py`).
 import ZkSdk.Model.Transcript.Funs
 set_option autoImplicit false
 open Aeneas Aeneas.Std Result ZkSdk ZkSdk.Bridge ZkSdk.Transcript solana_zk_sdk
