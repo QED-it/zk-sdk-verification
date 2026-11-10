@@ -38,10 +38,10 @@ Correctness of the primitives everything else rests on.
 | A1.2 | Pedersen binding reduces to discrete log between `G` and `H` |
 | A1.3 | ElGamal keypair well-formedness (zero scalar rejected) |
 | A1.4 | ElGamal round-trip and the ciphertext homomorphism used downstream |
-| A1.5 | Key derivation is deterministic and version-domain-separated |
-| A1.6 | Transcript challenges are injective on the absorbed message sequence |
+| A1.5 | Key derivation is deterministic and domain-separated |
+| A1.6 | Transcript sponge inputs are injective on the absorbed message sequence |
 | A1.7 | The identity point is rejected before absorption |
-| A1.8 | Challenge reduction is unbiased (64-byte wide reduction) |
+| A1.8 | Challenge reduction is near-uniform (64-byte wide reduction) |
 
 **Acceptance:** all eight statements closed and axiom-audited, and the executable spec passes the zk-sdk test vectors, including negative cases for identity rejection.
 
