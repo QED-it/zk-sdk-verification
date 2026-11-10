@@ -152,8 +152,9 @@ jobs:
       - name: Check native_decide guardrail
         run: ./scripts/ci-checks.sh native-decide
 
-      # The transcript model against the sdk's merlin trace. Needs `lake build`.
-      - name: Differential-test the transcript model
+      # The transcript model against the sdk's merlin trace, and the HKDF interface against the
+      # sdk's HKDF-SHA512. Needs `lake build`.
+      - name: Differential-test the transcript model and the HKDF interface
         run: ./scripts/ci-checks.sh difftest
 
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
