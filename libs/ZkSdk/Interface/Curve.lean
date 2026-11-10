@@ -238,4 +238,17 @@ quantify over mismatched lists. -/
 noncomputable def msm (ss : List Scalar) (ps : List Point) : Point :=
   (ss.zipWith (fun a P => a • P) ps).sum
 
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.Curve.ne_zero_of_not_isIdentity' depends on axioms: [propext,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ instAddCommGroupPoint]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Curve.ne_zero_of_not_isIdentity
+
 end ZkSdk.Curve

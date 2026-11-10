@@ -135,7 +135,7 @@ theorem ZkSdk.ElGamal.keygen_eq_keypair :
           Result.ofOption ((keypair s).map Keypair.toRust) .assertionFailure) := by
   simp only [encryption.elgamal.ElGamal.keygen, encryption.elgamal.ElGamalSecretKey.new_rand,
     zeroize.Zeroizing.new, zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref,
-    keygen_with_scalar_eq_keypair, bind_assoc]
+    keygen_with_scalar_eq_keypair, Std.bind_assoc]
   congr 1; funext ⟨s, _⟩; simp
 
 /-- A1.3, refinement: `ElGamalKeypair::new_rand` is `ElGamal::keygen`, so `keypair` of the
@@ -168,8 +168,8 @@ theorem ZkSdk.ElGamal.keypair_try_from_eq_keypair (bytes : Slice Std.U8) (P : Po
   have h32 : (32#usize).val ≤ bytes.length := by scalar_tac
   simp only [encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from,
     solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN,
-    solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN, bind_tc_ok, hlen, bne_self_eq_false,
-    Bool.false_eq_true, if_false, index_range_to bytes _ h32, index_range_from bytes _ h32, hP, hs,
+    solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN, bind_ok, hlen, bne_self_eq_false,
+    Bool.false_eq_true, ite_false, index_range_to bytes _ h32, index_range_from bytes _ h32, hP, hs,
     core.result.Result.Insts.CoreOpsTry.branch, pubkey_new_eq_keypair]
   by_cases h0 : s = 0
   · simp [keypair, h0, Result.ofOption]
@@ -205,8 +205,8 @@ theorem ZkSdk.ElGamal.keypair_try_from_isKeypair (bytes : Slice Std.U8)
   have h' := h
   simp only [encryption.elgamal.ElGamalKeypair.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from,
     solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN,
-    solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN, bind_tc_ok, hlen, bne_self_eq_false,
-    Bool.false_eq_true, if_false, index_range_to bytes _ h32, index_range_from bytes _ h32] at h'
+    solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN, bind_ok, hlen, bne_self_eq_false,
+    Bool.false_eq_true, ite_false, index_range_to bytes _ h32, index_range_from bytes _ h32] at h'
   -- `bytes[..32]` decodes to some public key `P`.
   cases hP :
     encryption.elgamal.ElGamalPubkey.Insts.CoreConvertTryFromShared0SliceU8ElGamalError.try_from
@@ -215,7 +215,7 @@ theorem ZkSdk.ElGamal.keypair_try_from_isKeypair (bytes : Slice Std.U8)
   | ret rP =>
   cases rP with
   | Err _ => simp [hP, core.result.Result.Insts.CoreOpsTry.branch,
-      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual] at h'
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual] at h'
   | Ok P =>
   -- `bytes[32..]` decodes to some secret `s`.
   cases hs :
@@ -225,7 +225,7 @@ theorem ZkSdk.ElGamal.keypair_try_from_isKeypair (bytes : Slice Std.U8)
   | ret rs =>
   cases rs with
   | Err _ => simp [hP, hs, core.result.Result.Insts.CoreOpsTry.branch,
-      core.result.Result.Insts.CoreOpsTryTraitFromResidualResultInfallible.from_residual] at h'
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual] at h'
   | Ok s =>
   -- Every step succeeds: `try_from` is `keypair s`, checked against `P`.
   rw [keypair_try_from_eq_keypair bytes P s hlen hP hs] at h
@@ -251,7 +251,7 @@ theorem ZkSdk.ElGamal.encrypt_eq_encrypt {T : Type}
       (do let r ← encryption.pedersen.PedersenOpening.new_rand
           let x ← into.into amount
           ok (encrypt P x r).toRust) := by
-  simp only [encryption.elgamal.ElGamal.encrypt, encryption.pedersen.Pedersen.new, bind_assoc]
+  simp only [encryption.elgamal.ElGamal.encrypt, encryption.pedersen.Pedersen.new, Std.bind_assoc]
   congr 1; funext r
   simp [pedersen_with_eq_commit,
     encryption.elgamal.ElGamalPubkey.decrypt_handle, encryption.elgamal.DecryptHandle.new,
