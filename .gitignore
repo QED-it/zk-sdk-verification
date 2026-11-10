@@ -13,8 +13,9 @@
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
 
-# tests/'s cargo build
+# tests/'s cargo build, and the Cargo.lock scripts/difftest.py seeds from the sdk's
 /tests/target/
+/tests/Cargo.lock
 
 # ruff's cache
 .ruff_cache/
