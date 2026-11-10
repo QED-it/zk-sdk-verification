@@ -4,12 +4,16 @@ sponge. The state is the list of transcript events; `encode` maps it to merlin's
 operations; the `oracle` axiom maps an operation stream to squeezed bytes.
 Trusted, not proven: distinct operation streams give distinct sponge inputs (STROBE frames each
 operation with its flags and the previous one's start; byte-level proof deferred). The sponge
-as a random oracle is a scope assumption (Fiat-Shamir).
+as a random oracle is a scope assumption (Fiat-Shamir); `squeezeProbability` takes its squeezed
+bytes as uniform (A1.8).
 
 References: merlin https://merlin.cool, STROBE https://eprint.iacr.org/2017/003.
 -/
 import ZkSdk.Bytes
 import Mathlib.Data.Finset.Card
+import Mathlib.Data.Fintype.Vector
+-- `Fintype UInt8`, via `FinEnum`.
+import Mathlib.Data.FinEnum
 import Mathlib.Data.Rat.Defs
 
 /- Everything downstream of the `oracle` axiom is noncomputable. -/
@@ -134,6 +138,19 @@ def squeeze (t : State) (label : Label) (len : Nat) : State × Bytes :=
 def squeezeProbability (len : Nat) (E : Bytes → Prop) [DecidablePred E] : ℚ :=
   ((Finset.range (256 ^ len)).filter (fun n => E (leBytes n len))).card / 256 ^ len
 
+/-- `squeezeProbability` is the uniform measure on the `len`-byte strings (`256^len` of them):
+    `leBytes · len` is a bijection from `[0, 256^len)` onto them. -/
+theorem squeezeProbability_eq (len : Nat) (E : Bytes → Prop) [DecidablePred E] :
+    squeezeProbability len E =
+      (Finset.univ.filter (fun v : List.Vector UInt8 len => E v.toList)).card / 256 ^ len := by
+  unfold squeezeProbability
+  congr 1
+  refine congrArg Nat.cast (Finset.card_nbij' (fun n => ⟨leBytes n len, leBytes_length n len⟩)
+    (fun v => leNat v.toList) ?_ ?_ ?_ ?_)
+  -- simp does not see the raw `⟨_, _⟩` as a `List.Vector`, so this goal is by hand.
+  · exact fun n hn => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hn).2⟩
+  all_goals intro x hx; simp_all [leBytes_leNat, leNat_leBytes, leNat_lt, Nat.mod_eq_of_lt]
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /-- info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
@@ -142,5 +159,13 @@ def squeezeProbability (len : Nat) (E : Bytes → Prop) [DecidablePred E] : ℚ 
 /-- info: 'ZkSdk.Transcript.encode_injective' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.Transcript.encode_injective
+
+/--
+info: 'ZkSdk.Transcript.squeezeProbability_eq' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Transcript.squeezeProbability_eq
 
 end ZkSdk.Transcript
