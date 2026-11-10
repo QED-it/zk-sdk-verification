@@ -1,5 +1,5 @@
--- HKDF differential test, Lean half: `Kdf.hkdf` (`Interface/Kdf.lean`) on edge inputs, with
--- lean-crypto-hash's SHA-512 in place of the `sha512` axiom.
+-- HKDF differential test, Lean half: `Kdf.hkdf` (`Interface/Kdf.lean`) on the sdk's
+-- derivations, with lean-crypto-hash's SHA-512 in place of the `sha512` axiom.
 import ZkSdk.Spec.Derivation
 import Crypto.SHA2.Core
 open ZkSdk ZkSdk.Kdf ZkSdk.Derivation Crypto.Hash.Internal

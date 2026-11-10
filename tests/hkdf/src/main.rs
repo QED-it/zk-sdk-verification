@@ -1,4 +1,4 @@
-//! HKDF differential test, Rust half: the sdk's HKDF-SHA512 on edge inputs.
+//! HKDF differential test, Rust half: the sdk's HKDF-SHA512 on its derivations.
 use {hkdf::Hkdf, sha2::Sha512};
 
 // `derivation.rs`'s constants.
