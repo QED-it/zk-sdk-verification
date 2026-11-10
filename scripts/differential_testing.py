@@ -2,13 +2,15 @@
 """
 scripts/differential_testing.py: the differential tests. Each runs a Lean half,
 tests/<name>/<name>.lean, and a Rust half, tests/<name>/main.rs, on the same inputs, and
-diffs their output. Needs an extraction and vendor/. Stdlib only.
+diffs their output. First, it checks that tests/Cargo.lock has the sdk's crate versions. Needs an
+extraction and vendor/. Stdlib only.
 """
 
 import difflib
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +22,11 @@ def run(cmd: list[str]) -> list[str]:
     if p.returncode:
         sys.exit(f"{' '.join(cmd)} failed:\n{p.stdout}")
     return [ln.strip() for ln in p.stdout.splitlines()]
+
+
+def lock(path: str) -> set[tuple[str, str]]:
+    """The (name, version) of each crate in the Cargo.lock at `path`."""
+    return {(p["name"], p["version"]) for p in tomllib.loads((ROOT / path).read_text())["package"]}
 
 
 def merlin_to_lean(lines: list[str]) -> list[str]:
@@ -39,6 +46,11 @@ TESTS = {
 
 
 def main() -> int:
+    # A crate the sdk also uses must be at the sdk's version; test-only crates are free.
+    sdk = lock("vendor/zk-elgamal-proof/Cargo.lock")
+    names = {n for n, _ in sdk}
+    if drift := sorted(f"{n} {v}" for n, v in lock("tests/Cargo.lock") - sdk if n in names):
+        sys.exit(f"tests/Cargo.lock: not the sdk's versions: {', '.join(drift)}")
     failed = False
     for name, rewrite in TESTS.items():
         lean_path, rust_path = f"tests/{name}/{name}.lean", f"tests/{name}/main.rs"
