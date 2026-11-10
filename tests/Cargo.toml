@@ -1,4 +1,4 @@
-# The differential tests' Rust halves, a binary per test (scripts/differential_testing.py);
+# The differential tests' Rust halves, a binary per test (scripts/difftest.py);
 # Cargo.lock pins the sdk's versions.
 [package]
 name = "difftest"

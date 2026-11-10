@@ -1,6 +1,5 @@
 //! Transcript differential test, Rust half: the sdk's `TranscriptProtocol` from `vendor/`, so
-//! with our pre-patches, on edge inputs; merlin's `debug-transcript` prints each operation
-//! (`scripts/differential_testing.py`).
+//! with our pre-patches, on edge inputs; merlin's `debug-transcript` prints each operation.
 use {
     curve25519_dalek::{ristretto::CompressedRistretto, scalar::Scalar},
     merlin::Transcript,

@@ -6,8 +6,7 @@
 #   - extraction ....... docs/gaps/ matches the last extraction (and libs/ has no stray edit)
 #   - native-decide .... forbidden in the Lean sources under libs/
 #   - lint ............. ruff on scripts/, at ruff.toml's required-version (needs uv)
-#   - difftest ......... the transcript model and the HKDF interface against the sdk
-#                        (differential_testing.py)
+#   - difftest ......... the transcript model and the HKDF interface against the sdk (difftest.py)
 #
 # Usage: ci-checks.sh [check ...] - with names, only those checks (CI runs each where it belongs,
 # so the cheap ones fail fast); with none, all of them. Run after an extraction (setup-lean.sh
@@ -50,7 +49,7 @@ for name in ${*:-$ALL}; do
     extraction) git diff --exit-code libs docs/gaps ;;
     native-decide) check_native_decide ;;
     lint) check_lint ;;
-    difftest) python3 scripts/differential_testing.py ;;
+    difftest) python3 scripts/difftest.py ;;
   esac
 done
 echo "all checks passed"

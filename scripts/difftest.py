@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-scripts/differential_testing.py: the differential tests. Each runs a Lean half,
+scripts/difftest.py: the differential tests. Each runs a Lean half,
 tests/<name>/<name>.lean, and a Rust half, tests/<name>/main.rs, on the same inputs, and
 diffs their output. First, it checks that tests/Cargo.lock has the sdk's crate versions. Needs an
 extraction and vendor/. Stdlib only.
