@@ -1,4 +1,4 @@
-//! Curve differential test, Rust half: the same calls as `tests/curve/curve.lean`, on dalek. The
+//! Curve differential test, Rust half: the same calls as `curve.lean`, on dalek. The
 //! point axioms of `Interface/Curve.lean` are checked here, on sample points; each prints
 //! `<name>: true` only if dalek satisfies it.
 use {
@@ -8,7 +8,7 @@ use {
         scalar::Scalar,
         traits::Identity,
     },
-    sha3::Sha3_512,
+    solana_zk_sdk::encryption::pedersen::H,
     subtle::ConstantTimeEq,
     zeroize::Zeroize,
 };
@@ -134,8 +134,8 @@ fn main() {
     }
 
     // The point axioms
-    // `H` as the sdk's `pedersen.rs` defines it.
-    let h = RistrettoPoint::hash_from_bytes::<Sha3_512>(RISTRETTO_BASEPOINT_COMPRESSED.as_bytes());
+    // The sdk's `H`.
+    let h = *H;
     let g = RISTRETTO_BASEPOINT_POINT;
     let zero = RistrettoPoint::identity();
     // The point axioms' sample points: the identity, `G`, `H`, `G + H` and `2G + 3H`.

@@ -6,7 +6,8 @@
 #   - extraction ....... docs/gaps/ matches the last extraction (and libs/ has no stray edit)
 #   - native-decide .... forbidden in the Lean sources under libs/
 #   - lint ............. ruff on scripts/, at ruff.toml's required-version (needs uv)
-#   - difftest ......... the transcript model and the HKDF interface against the sdk (difftest.py)
+#   - difftest ......... the transcript model, the HKDF interface and the curve bindings against
+#                        the sdk (difftest.py)
 #
 # Usage: ci-checks.sh [check ...] - with names, only those checks (CI runs each where it belongs,
 # so the cheap ones fail fast); with none, all of them. Run after an extraction (setup-lean.sh
