@@ -69,6 +69,30 @@ fn main() {
         zeroize.zeroize();
         println!("zeroize {}: {}", pr_scalar(x), pr_scalar(zeroize));
     }
+    // `add`, `sub`, `mul`
+    for (x, y) in pairs {
+        let xy = format!("{} {}", pr_scalar(x), pr_scalar(y));
+        println!("add {xy}: {}", pr_scalar(&x + &y));
+        println!("sub {xy}: {}", pr_scalar(&x - &y));
+        // `*` has three bindings: `x * &y`, `&x * &y` and `&x * y`.
+        println!("mul_val_ref {xy}: {}", pr_scalar(x * &y));
+        println!("mul_ref_ref {xy}: {}", pr_scalar(&x * &y));
+        println!("mul_ref_val {xy}: {}", pr_scalar(&x * y));
+    }
+    // `invert`
+    for x in scalars {
+        println!("invert {}: {}", pr_scalar(x), pr_scalar(x.invert()));
+    }
+    // `eq`, `ct_eq`
+    for (x, y) in pairs {
+        let xy = format!("{} {}", pr_scalar(x), pr_scalar(y));
+        println!("eq {xy}: {}", x == y);
+        println!("ct_eq {xy}: {}", bool::from(x.ct_eq(&y)));
+    }
+    // `From<u64>`
+    for n in [0u64, 1, u64::MAX] {
+        println!("from_u64 {n}: {}", pr_scalar(Scalar::from(n)));
+    }
     // `from_canonical_bytes`
     let canonical: [[u8; 32]; 7] = [
         [0; 32],
@@ -92,26 +116,6 @@ fn main() {
         let out = pr_scalar(Scalar::from_bytes_mod_order_wide(&b));
         println!("from_bytes_mod_order_wide {}: {out}", hex(&b));
     }
-    // `From<u64>`
-    for n in [0u64, 1, u64::MAX] {
-        println!("from_u64 {n}: {}", pr_scalar(Scalar::from(n)));
-    }
-    // `invert`
-    for x in scalars {
-        println!("invert {}: {}", pr_scalar(x), pr_scalar(x.invert()));
-    }
-    // `add`, `sub`, `mul`, `eq`, `ct_eq`
-    for (x, y) in pairs {
-        let xy = format!("{} {}", pr_scalar(x), pr_scalar(y));
-        println!("add {xy}: {}", pr_scalar(&x + &y));
-        println!("sub {xy}: {}", pr_scalar(&x - &y));
-        // `*` has three bindings: `&x * &y`, `x * &y` and `&x * y`.
-        println!("mul_ref_ref {xy}: {}", pr_scalar(&x * &y));
-        println!("mul_val_ref {xy}: {}", pr_scalar(x * &y));
-        println!("mul_ref_val {xy}: {}", pr_scalar(&x * y));
-        println!("eq {xy}: {}", x == y);
-        println!("ct_eq {xy}: {}", bool::from(x.ct_eq(&y)));
-    }
 
     // Points
     // Compressed points: the identity's encoding, 1, and all-ones (not a valid point).
@@ -120,17 +124,17 @@ fn main() {
 
     // `CompressedRistretto::identity`
     println!("compressed_identity: {}", hex(CompressedRistretto::identity().as_bytes()));
-    // `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
-    for c in compressed_points {
-        println!("compressed_to_bytes {}: {}", hex(c.as_bytes()), hex(&c.to_bytes()));
-        println!("compressed_as_bytes {}: {}", hex(c.as_bytes()), hex(c.as_bytes()));
-    }
     // `CompressedRistretto::ct_eq`
     for c in compressed_points {
         for d in compressed_points {
             let eq = bool::from(c.ct_eq(&d));
             println!("compressed_ct_eq {} {}: {eq}", hex(c.as_bytes()), hex(d.as_bytes()));
         }
+    }
+    // `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
+    for c in compressed_points {
+        println!("compressed_to_bytes {}: {}", hex(c.as_bytes()), hex(&c.to_bytes()));
+        println!("compressed_as_bytes {}: {}", hex(c.as_bytes()), hex(c.as_bytes()));
     }
 
     // The point axioms

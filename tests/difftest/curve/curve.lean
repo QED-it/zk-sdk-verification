@@ -36,6 +36,40 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
   for x in scalars do
     let zeroize := curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize x
     IO.println s!"zeroize {prScalar (.ok x)}: {prScalar zeroize}"
+  -- `add`, `sub`, `mul`
+  for (x, y) in pairs do
+    let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
+    let add := Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add x y
+    IO.println s!"add {xy}: {prScalar add}"
+    let sub := Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub x y
+    IO.println s!"sub {xy}: {prScalar sub}"
+    -- `*` has three bindings: `x * &y`, `&x * &y` and `&x * y`.
+    let mul := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul x y
+    IO.println s!"mul_val_ref {xy}: {prScalar mul}"
+    let mul := Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul x y
+    IO.println s!"mul_ref_ref {xy}: {prScalar mul}"
+    let mul := SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul x y
+    IO.println s!"mul_ref_val {xy}: {prScalar mul}"
+  -- `invert`
+  for x in scalars do
+    IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
+  -- `eq`, `ct_eq`
+  for (x, y) in pairs do
+    let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
+    let partial_eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
+    let eq := match partial_eq.match with
+      | .ok b => toString b
+      | _ => "fail"
+    IO.println s!"eq {xy}: {eq}"
+    let ct_eq := curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq x y
+    let eq := match ct_eq.match with
+      | .ok b => toString b
+      | _ => "fail"
+    IO.println s!"ct_eq {xy}: {eq}"
+  -- `From<u64>`
+  for n in [0#u64, 1#u64, core.num.U64.MAX] do
+    let out := prScalar (curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from n)
+    IO.println s!"from_u64 {n.val}: {out}"
   -- `from_canonical_bytes`
   for n in [0, 1, ell - 1, ell, ell + 1, 2 ^ 255, 2 ^ 256 - 1] do
     let b := arrayOf (leBytes n 32) (by simp)
@@ -49,37 +83,6 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     let b := arrayOf (leBytes n 64) (by simp)
     let out := prScalar (curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide b)
     IO.println s!"from_bytes_mod_order_wide {hex (leBytes n 64)}: {out}"
-  -- `From<u64>`
-  for n in [0#u64, 1#u64, core.num.U64.MAX] do
-    let out := prScalar (curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from n)
-    IO.println s!"from_u64 {n.val}: {out}"
-  -- `invert`
-  for x in scalars do
-    IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
-  -- `add`, `sub`, `mul`, `eq`, `ct_eq`
-  for (x, y) in pairs do
-    let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
-    let add := Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add x y
-    IO.println s!"add {xy}: {prScalar add}"
-    let sub := Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub x y
-    IO.println s!"sub {xy}: {prScalar sub}"
-    -- `*` has three bindings: `&x * &y`, `x * &y` and `&x * y`.
-    let mul := Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul x y
-    IO.println s!"mul_ref_ref {xy}: {prScalar mul}"
-    let mul := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul x y
-    IO.println s!"mul_val_ref {xy}: {prScalar mul}"
-    let mul := SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul x y
-    IO.println s!"mul_ref_val {xy}: {prScalar mul}"
-    let partial_eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
-    let eq := match partial_eq.match with
-      | .ok b => toString b
-      | _ => "fail"
-    IO.println s!"eq {xy}: {eq}"
-    let ct_eq := curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq x y
-    let eq := match ct_eq.match with
-      | .ok b => toString b
-      | _ => "fail"
-    IO.println s!"ct_eq {xy}: {eq}"
 
 /-! ## Points -/
 
@@ -102,12 +105,6 @@ def pointAxioms : List Lean.Name :=
     | .ok c => hex c.bytes
     | _ => "fail"
   IO.println s!"compressed_identity: {out}"
-  -- `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
-  for c in compressedPoints do
-    let to_bytes := curve25519_dalek.ristretto.CompressedRistretto.to_bytes c
-    IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
-    let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c
-    IO.println s!"compressed_as_bytes {hex c.bytes}: {prArray as_bytes}"
   -- `CompressedRistretto::ct_eq`
   for c in compressedPoints do
     for d in compressedPoints do
@@ -117,6 +114,12 @@ def pointAxioms : List Lean.Name :=
         | .ok b => toString b
         | _ => "fail"
       IO.println s!"compressed_ct_eq {hex c.bytes} {hex d.bytes}: {eq}"
+  -- `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
+  for c in compressedPoints do
+    let to_bytes := curve25519_dalek.ristretto.CompressedRistretto.to_bytes c
+    IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
+    let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c
+    IO.println s!"compressed_as_bytes {hex c.bytes}: {prArray as_bytes}"
   -- The point axioms
   for n in pointAxioms do
     IO.println s!"{n}: true"
