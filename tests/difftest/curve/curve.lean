@@ -92,12 +92,6 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
 def compressedPoints : List CompressedPoint :=
   [compressedZero, ⟨leBytes 1 32, by simp⟩, ⟨leBytes (2 ^ 256 - 1) 32, by simp⟩]
 
-/-- The point axioms of `Interface/Curve.lean`. Lean cannot evaluate them; the Rust half checks
-    each one on dalek and prints the same line. `ell_prime` is mathematics, not dalek. -/
-def pointAxioms : List Lean.Name :=
-  [``instAddCommGroupPoint, ``instModulePoint, ``G_ne_zero, ``H_ne_zero,
-    ``decompress_compress, ``compress_decompress, ``compress_zero, ``cpFromSlice_spec]
-
 #eval show IO Unit from do
   -- `CompressedRistretto::identity`
   let identity :=
@@ -121,6 +115,8 @@ def pointAxioms : List Lean.Name :=
     IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
     let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c
     IO.println s!"compressed_as_bytes {hex c.bytes}: {prArray as_bytes}"
-  -- The point axioms
-  for n in pointAxioms do
+  -- The point axioms of `Interface/Curve.lean`. Lean cannot evaluate them; the Rust half
+  -- checks each one on dalek and prints the same line. `ell_prime` is mathematics, not dalek.
+  for n in [``instAddCommGroupPoint, ``instModulePoint, ``G_ne_zero, ``H_ne_zero,
+    ``decompress_compress, ``compress_decompress, ``compress_zero, ``cpFromSlice_spec] do
     IO.println s!"{n}: true"
