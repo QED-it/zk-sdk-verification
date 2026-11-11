@@ -1,5 +1,5 @@
-//! Curve differential test, Rust half: the same calls as `curve.lean`, on dalek. The
-//! point axioms of `Interface/Curve.lean` are checked here, on sample points; each prints
+//! Curve differential test, Rust half: the same calls as `curve.lean`, on dalek. The point
+//! axioms of `Interface/Curve.lean` are checked here, on sample points; each prints
 //! `<name>: true` only if dalek satisfies it.
 use {
     curve25519_dalek::{
@@ -20,7 +20,7 @@ fn hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
-/// `n` bytes from little-endian hex, zero-padded on the right.
+/// `N` bytes from little-endian hex, zero-padded on the right.
 fn bytes<const N: usize>(h: &str) -> [u8; N] {
     let mut b = [0u8; N];
     for (i, x) in b.iter_mut().take(h.len() / 2).enumerate() {

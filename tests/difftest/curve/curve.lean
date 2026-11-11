@@ -2,6 +2,7 @@
 -- (dalek's `Scalar`, as `Interface/Curve.lean`'s `ZMod ell`) on edge inputs, the computable
 -- `CompressedRistretto` bindings, and one line per point axiom, which the Rust half checks.
 import ZkSdk.Model.CommonFunsExternal
+set_option autoImplicit false
 open Aeneas Aeneas.Std ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
 def hex (b : Bytes) : String :=
