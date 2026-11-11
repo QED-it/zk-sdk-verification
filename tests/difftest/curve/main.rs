@@ -187,16 +187,15 @@ fn compress_decompress(points: &[RistrettoPoint]) -> bool {
         c.decompress().is_some_and(|q| q.compress() == c)
     });
     // Reject `p = 2^255 - 19` (the identity, not reduced) and `G`'s encoding with bit 255 set.
-    let mut p = [0xff; 32];
-    p[0] = 0xed;
-    p[31] = 0x7f;
+    let field_modulus = le_bytes::<32>(&((BigUint::from(1u8) << 255) - 19u8));
     let mut g_high_bit = RISTRETTO_BASEPOINT_COMPRESSED.to_bytes();
     g_high_bit[31] |= 0x80;
-    let rejected = [p, g_high_bit].iter().all(|b| CompressedRistretto(*b).decompress().is_none());
+    let rejected =
+        [field_modulus, g_high_bit].iter().all(|b| CompressedRistretto(*b).decompress().is_none());
     round_trip && rejected
 }
 
-/// `from_slice_spec` succeeds exactly on 32 bytes, and keeps them.
+/// `from_slice` succeeds exactly on 32 bytes, and keeps them.
 fn cp_from_slice_spec() -> bool {
     [0, 31, 32, 33, 64].iter().all(|&n| {
         let b: Vec<u8> = (0..n as u8).collect();

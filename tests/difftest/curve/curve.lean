@@ -21,7 +21,7 @@ def prScalar (r : Result Curve.Scalar) : String :=
 
 /-! ## Scalars -/
 
-/-- Edge scalars: 0, 1, the top (`ℓ - 1`), and powers of 2 below `ℓ`. -/
+/-- Edge scalars: 0, 1, `ℓ - 1`, and powers of 2 below `ℓ`. -/
 def scalars : List Curve.Scalar := [0, 1, ofNat (ell - 1), ofNat (2 ^ 128), ofNat (2 ^ 252)]
 
 /-- Pairs that wrap around `ℓ`: `(ℓ - 1) + 1`, `0 - 1`, `(ℓ - 1)²`, and a large product. The
