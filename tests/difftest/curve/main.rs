@@ -8,56 +8,39 @@ use {
         scalar::Scalar,
         traits::Identity,
     },
+    num_bigint::BigUint,
     solana_zk_sdk::encryption::pedersen::H,
     subtle::ConstantTimeEq,
     zeroize::Zeroize,
 };
 
-/// `ℓ`, as 32 little-endian bytes.
-const ELL: &str = "edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010";
-
-fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
-}
-
-/// `N` bytes from little-endian hex, zero-padded on the right.
-fn bytes<const N: usize>(h: &str) -> [u8; N] {
-    let mut b = [0u8; N];
-    for (i, x) in b.iter_mut().take(h.len() / 2).enumerate() {
-        *x = u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap();
-    }
-    b
-}
-
-/// `2^k`, as `N` little-endian bytes.
-fn pow2<const N: usize>(k: usize) -> [u8; N] {
-    let mut b = [0u8; N];
-    b[k / 8] = 1 << (k % 8);
-    b
-}
-
-/// `ℓ + d`, for a small `d`: the low byte of `ℓ` is `0xed`, so there is no carry.
-fn ell_plus<const N: usize>(d: i16) -> [u8; N] {
-    let mut b = bytes::<N>(ELL);
-    b[0] = (b[0] as i16 + d) as u8;
-    b
+/// `n`, as `N` little-endian bytes: the Lean's `leBytes n N`.
+fn le_bytes<const N: usize>(n: &BigUint) -> [u8; N] {
+    let mut b = n.to_bytes_le();
+    b.resize(N, 0);
+    b.try_into().unwrap()
 }
 
 /// A scalar as `to_bytes` prints it.
 fn pr_scalar(s: Scalar) -> String {
-    hex(&s.to_bytes())
+    hex::encode(s.to_bytes())
 }
 
 fn main() {
+    // `2^k`, and `ℓ = 2^252 + 27742317777372353535851937790883648493`.
+    let pow2 = |k: usize| BigUint::from(1u8) << k;
+    let ell_low: BigUint = "27742317777372353535851937790883648493".parse().unwrap();
+    let ell = pow2(252) + ell_low;
+
     // Scalars
-    // Edge scalars: 0, 1, the top (`ℓ - 1`), and powers of 2 below `ℓ`.
-    let top = Scalar::from_canonical_bytes(ell_plus(-1)).unwrap();
-    let pow2_scalar = |k| Scalar::from_canonical_bytes(pow2(k)).unwrap();
-    let scalars = [Scalar::ZERO, Scalar::ONE, top, pow2_scalar(128), pow2_scalar(252)];
+    // Edge scalars: 0, 1, `ℓ - 1`, and powers of 2 below `ℓ`.
+    let ell_minus_one = Scalar::from_canonical_bytes(le_bytes(&(&ell - 1u8))).unwrap();
+    let pow2_scalar = |k| Scalar::from_canonical_bytes(le_bytes(&pow2(k))).unwrap();
+    let scalars = [Scalar::ZERO, Scalar::ONE, ell_minus_one, pow2_scalar(128), pow2_scalar(252)];
     let pairs = [
-        (top, Scalar::ONE),
+        (ell_minus_one, Scalar::ONE),
         (Scalar::ZERO, Scalar::ONE),
-        (top, top),
+        (ell_minus_one, ell_minus_one),
         (pow2_scalar(128), pow2_scalar(252)),
     ];
 
@@ -94,47 +77,49 @@ fn main() {
         println!("from_u64 {n}: {}", pr_scalar(Scalar::from(n)));
     }
     // `from_canonical_bytes`
-    let canonical: [[u8; 32]; 7] = [
-        [0; 32],
-        pow2(0),
-        ell_plus(-1),
-        ell_plus(0),
-        ell_plus(1),
+    for n in [
+        BigUint::from(0u8),
+        BigUint::from(1u8),
+        &ell - 1u8,
+        ell.clone(),
+        &ell + 1u8,
         pow2(255),
-        [0xff; 32],
-    ];
-    for b in canonical {
+        pow2(256) - 1u8,
+    ] {
+        let b = le_bytes::<32>(&n);
         let out = match Option::<Scalar>::from(Scalar::from_canonical_bytes(b)) {
             Some(s) => pr_scalar(s),
             None => "none".to_string(),
         };
-        println!("from_canonical_bytes {}: {out}", hex(&b));
+        println!("from_canonical_bytes {}: {out}", hex::encode(b));
     }
     // `from_bytes_mod_order_wide`
-    let wide: [[u8; 64]; 4] = [[0; 64], ell_plus(0), pow2(256), [0xff; 64]];
-    for b in wide {
+    for n in [BigUint::from(0u8), ell.clone(), pow2(256), pow2(512) - 1u8] {
+        let b = le_bytes::<64>(&n);
         let out = pr_scalar(Scalar::from_bytes_mod_order_wide(&b));
-        println!("from_bytes_mod_order_wide {}: {out}", hex(&b));
+        println!("from_bytes_mod_order_wide {}: {out}", hex::encode(b));
     }
 
     // Points
     // Compressed points: the identity's encoding, 1, and all-ones (not a valid point).
-    let compressed_points =
-        [[0u8; 32], pow2(0), [0xff; 32]].map(|b| CompressedRistretto::from_slice(&b).unwrap());
+    let compressed_points = [BigUint::from(0u8), BigUint::from(1u8), pow2(256) - 1u8]
+        .map(|n| CompressedRistretto(le_bytes(&n)));
 
     // `CompressedRistretto::identity`
-    println!("compressed_identity: {}", hex(CompressedRistretto::identity().as_bytes()));
+    let identity = CompressedRistretto::identity();
+    println!("compressed_identity: {}", hex::encode(identity.as_bytes()));
     // `CompressedRistretto::ct_eq`
     for c in compressed_points {
         for d in compressed_points {
-            let eq = bool::from(c.ct_eq(&d));
-            println!("compressed_ct_eq {} {}: {eq}", hex(c.as_bytes()), hex(d.as_bytes()));
+            let cd = format!("{} {}", hex::encode(c.as_bytes()), hex::encode(d.as_bytes()));
+            println!("compressed_ct_eq {cd}: {}", bool::from(c.ct_eq(&d)));
         }
     }
     // `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
     for c in compressed_points {
-        println!("compressed_to_bytes {}: {}", hex(c.as_bytes()), hex(&c.to_bytes()));
-        println!("compressed_as_bytes {}: {}", hex(c.as_bytes()), hex(c.as_bytes()));
+        let c_hex = hex::encode(c.as_bytes());
+        println!("compressed_to_bytes {c_hex}: {}", hex::encode(c.to_bytes()));
+        println!("compressed_as_bytes {c_hex}: {}", hex::encode(c.as_bytes()));
     }
 
     // The point axioms
@@ -174,9 +159,7 @@ fn add_comm_group(points: &[RistrettoPoint]) -> bool {
     })
 }
 
-/// The module laws, on every pair of edge scalars and of sample points. `(ℓ - 1) + 1` wraps to
-/// `0`, so `(a + b) • P = a • P + b • P` also checks `ℓ • P = 0`. The five `Scalar *
-/// RistrettoPoint` bindings are all `•`, so they must agree.
+/// The module laws, on every pair of edge scalars and of sample points.
 fn module(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
     let zero = RistrettoPoint::identity();
     points.iter().all(|&p| {
@@ -196,15 +179,14 @@ fn module(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
     })
 }
 
-/// Decompression is canonical: an encoding that decompresses compresses back to itself. The
-/// sample points' encodings must round-trip. Two wrong encodings must be rejected, since
-/// `compress` never outputs them: the field modulus `p = 2^255 - 19` (the identity, not
-/// reduced) and `G`'s encoding with bit 255 set.
+/// Decompression is canonical: valid encodings round-trip, non-canonical ones are rejected.
 fn compress_decompress(points: &[RistrettoPoint]) -> bool {
+    // Check each sample point's encoding decompresses, then compresses back to itself.
     let round_trip = points.iter().all(|p| {
         let c = p.compress();
         c.decompress().is_some_and(|q| q.compress() == c)
     });
+    // Reject `p = 2^255 - 19` (the identity, not reduced) and `G`'s encoding with bit 255 set.
     let mut p = [0xff; 32];
     p[0] = 0xed;
     p[31] = 0x7f;
@@ -214,7 +196,7 @@ fn compress_decompress(points: &[RistrettoPoint]) -> bool {
     round_trip && rejected
 }
 
-/// `from_slice` succeeds exactly on 32 bytes, and keeps them.
+/// `from_slice_spec` succeeds exactly on 32 bytes, and keeps them.
 fn cp_from_slice_spec() -> bool {
     [0, 31, 32, 33, 64].iter().all(|&n| {
         let b: Vec<u8> = (0..n as u8).collect();
