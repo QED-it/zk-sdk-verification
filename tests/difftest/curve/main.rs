@@ -34,8 +34,7 @@ fn pow2(k: usize) -> BigUint {
 }
 
 fn main() {
-    let scalars = scalars();
-    points(&scalars);
+    points(&scalars());
 }
 
 /// The scalar bindings, as in `curve.lean`'s Scalars section. Returns the edge scalars.
@@ -142,7 +141,7 @@ fn points(scalars: &[Scalar]) {
     let points = [zero, g, h, g + h, two * g + three * h];
     let mut zeroized = points;
     zeroized.zeroize();
-    let bindings: [(&str, bool); 4] = [
+    let bindings = [
         ("point_default", RistrettoPoint::default() == zero),
         ("point_zeroize", zeroized.iter().all(|&p| p == zero)),
         ("point_eq", point_eq(&points)),
@@ -152,7 +151,7 @@ fn points(scalars: &[Scalar]) {
         println!("{name}: {ok}");
     }
     let counterexample = compress_decompress(&points);
-    let axioms: [(&str, bool); 8] = [
+    let axioms = [
         ("instAddCommGroupPoint", add_comm_group(&points)),
         ("instModulePoint", module(scalars, &points)),
         ("G_ne_zero", g != zero),
@@ -214,7 +213,7 @@ fn module(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
                 ap == &a * &p
                     && ap == a * &p
                     && ap == &p * a
-                    && ap == p * a
+                    && ap == &p * &a
                     && points.iter().all(|&q| a * (p + q) == a * p + a * q)
                     && scalars.iter().all(|&b| {
                         (a + b) * p == a * p + b * p && (a * b) * p == a * (b * p)
