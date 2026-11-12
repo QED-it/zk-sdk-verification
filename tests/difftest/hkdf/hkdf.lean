@@ -1,6 +1,7 @@
 -- HKDF differential test, Lean half: `Kdf.hkdf` (`Interface/Kdf.lean`) on the sdk's
 -- derivations, with a computable SHA-512 in place of the `sha512` axiom.
 import ZkSdk.Spec.Derivation
+import DiffTest
 set_option autoImplicit false
 open ZkSdk ZkSdk.Kdf ZkSdk.Derivation
 
@@ -56,10 +57,6 @@ def hash : Hash := fun msg =>
     by simp [sha512OutLen]⟩
 
 end SHA512
-
-def hex (b : Bytes) : String :=
-  -- 256 + x has 3 hex digits; drop the leading 1 to zero-pad
-  String.ofList (b.flatMap fun x => (Nat.toDigits 16 (256 + x.toNat)).tail)
 
 /-- The ikms to test, each with a name to print. -/
 def ikms : List (String × Bytes) :=

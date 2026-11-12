@@ -1,6 +1,7 @@
 -- Transcript differential test, Lean half: `main.rs`'s calls on the extracted model,
 -- printed as `encode` of each final state.
 import ZkSdk.Model.Transcript.Funs
+import DiffTest
 set_option autoImplicit false
 open Aeneas Aeneas.Std Result ZkSdk ZkSdk.Bridge ZkSdk.Transcript solana_zk_sdk
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
@@ -35,10 +36,6 @@ def chain (label : Slice Std.U8) : Result (State × List Bool) := do
   let t := appendChallenge t b!"c" Curve.wideLen
   let t ← append_scalar t (sl b!"s") 1
   ok (appendChallenge t b!"c" Curve.wideLen, oks)
-
-def hex (b : Bytes) : String :=
-  -- 256 + x has 3 hex digits; drop the leading 1 to zero-pad
-  String.ofList (b.flatMap fun x => (Nat.toDigits 16 (256 + x.toNat)).tail)
 
 /-- `encode`'s ops; the PRF length is already in its meta-AD. -/
 def fmt : StrobeOp → String

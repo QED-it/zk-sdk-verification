@@ -3,12 +3,9 @@
 -- `CompressedRistretto` bindings, and one line per point binding and axiom, which the Rust half
 -- checks.
 import ZkSdk.Model.CommonFunsExternal
+import DiffTest
 set_option autoImplicit false
 open Aeneas Aeneas.Std ZkSdk ZkSdk.Curve ZkSdk.Bridge
-
-def hex (b : Bytes) : String :=
-  -- 256 + x has 3 hex digits; drop the leading 1 to zero-pad
-  String.ofList (b.flatMap fun x => (Nat.toDigits 16 (256 + x.toNat)).tail)
 
 /-- `f` of an `ok` result, or `fail`. -/
 def pr {α : Type} (f : α → String) (r : Result α) : String :=
