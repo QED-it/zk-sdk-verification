@@ -1,7 +1,7 @@
 -- Curve differential test, Lean half: the scalar bindings of `Model/CommonFunsExternal.lean`
 -- (dalek's `Scalar`, as `Interface/Curve.lean`'s `ZMod ell`) on edge inputs, the computable
--- `CompressedRistretto` bindings, and one line per point binding and axiom, which the Rust half
--- checks.
+-- `CompressedRistretto` bindings, and one line per point binding, axiom and RFC 9496 vector set,
+-- which the Rust half checks.
 import ZkSdk.Model.CommonFunsExternal
 import DiffTest
 set_option autoImplicit false
@@ -121,4 +121,12 @@ open Lean Meta in
   -- In source order (`constNames` is in hash order). Lean cannot evaluate them; the Rust half
   -- checks each one on dalek and prints the same line.
   for (_, n) in axioms.qsort (·.1 < ·.1) do
+    IO.println s!"{n}: true"
+
+/-! ## RFC 9496 -/
+
+-- Its ristretto255 vectors, independent of dalek: A.1's encodings of `k • G` for `k < 16`, and
+-- A.2's encodings, which `decompress` must reject. The Rust half checks them.
+#eval show IO Unit from do
+  for n in ["rfc9496_multiples", "rfc9496_invalid"] do
     IO.println s!"{n}: true"
