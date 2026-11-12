@@ -111,8 +111,20 @@ def compressedPoints : List CompressedPoint :=
   -- The point bindings Lean cannot evaluate (`multiscalar_mul` is in the per-target bindings).
   for n in ["point_default", "point_zeroize", "point_eq", "multiscalar_mul"] do
     IO.println s!"{n}: true"
-  -- The point axioms of `Interface/Curve.lean`. Lean cannot evaluate them; the Rust half
-  -- checks each one on dalek and prints the same line. `ell_prime` is mathematics, not dalek.
-  for n in [``instAddCommGroupPoint, ``instModulePoint, ``G_ne_zero, ``H_ne_zero,
-    ``decompress_compress, ``compress_decompress, ``compress_zero, ``cpFromSlice_spec] do
+
+-- The point axioms of `Interface/Curve.lean`: its Prop and instance axioms, read from the module so
+-- a new one fails the diff until the Rust half checks it. `ell_prime` is mathematics, not dalek.
+open Lean Meta in
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let some m := env.getModuleIdx? `ZkSdk.Interface.Curve | throwError "no Interface/Curve.lean"
+  let mut axioms := #[]
+  for n in env.header.moduleData[m.toNat]!.constNames do
+    let some (.axiomInfo a) := env.find? n | continue
+    if n != ``ell_prime && ((← isProp a.type) || (← isInstance n)) then
+      let some r ← findDeclarationRanges? n | throwError "no source range for {n}"
+      axioms := axioms.push (r.range.pos.line, n)
+  -- In source order (`constNames` is in hash order). Lean cannot evaluate them; the Rust half
+  -- checks each one on dalek and prints the same line.
+  for (_, n) in axioms.qsort (·.1 < ·.1) do
     IO.println s!"{n}: true"
