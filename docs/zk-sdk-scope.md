@@ -8,7 +8,7 @@ The base engagement establishes two things: (1) correctness of the encryption an
 
 ### Translate Source Code from Rust into Lean
 
-Rust is translated to pure Lean models with Charon and Aeneas, pinned to exact versions and exact upstream commits. Any incomplete aspects of the translation are added manually and documented clearly in a `patches/` directory to be scrutinized. The pure Lean models are differentially tested against the running Rust and against independently verified Fiat-Crypto and HACL* vectors, including negative cases such as identity-point rejection.
+Rust is translated to pure Lean models with Charon and Aeneas, pinned to exact versions and exact upstream commits. Any incomplete aspects of the translation are added manually and documented clearly in a `patches/` directory to be scrutinized. The pure Lean models are differentially tested against the running Rust and against RFC 9496's ristretto255 test vectors, including negative cases such as identity-point rejection.
 
 ### Specification and Verification
 
@@ -91,7 +91,7 @@ Listed for completeness and available as separately scoped engagements on reques
 
 **Foundational trusted base:**
 
-- **Two small axiomatized interfaces**, differentially tested against independent implementations, not proven from source: `Interface/Curve.lean` (Ristretto group, scalar field, `G` and `H` nonzero, multiscalar multiplication; tested against Fiat-Crypto and HACL* vectors) and `Interface/{Transcript,Kdf}.lean` (the sponge underlying merlin, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). Transcript theorems are proven relative to these models; their content is that the sdk absorbs the right data in the right order, and that distinct absorbed sequences give distinct sponge inputs (A1.6's injectivity).
+- **Two small axiomatized interfaces**, differentially tested against the Rust they model, not proven from source: `Interface/Curve.lean` (Ristretto group, scalar field, `G` and `H` nonzero, multiscalar multiplication; also against RFC 9496's vectors) and `Interface/{Transcript,Kdf}.lean` (the sponge underlying merlin, modeled as a deterministic sponge, and the HKDF-SHA512 key derivation). Transcript theorems are proven relative to these models; their content is that the sdk absorbs the right data in the right order, and that distinct absorbed sequences give distinct sponge inputs (A1.6's injectivity).
 - **The Charon+Aeneas translation**, pinned to exact tool versions and upstream commits, differentially tested - including the enumerated bindings that link each external call in the translated code to its axiomatized interface.
 - **Hand-modeled code** for source outside the supported Rust subset: a proven refinement where a translation exists, a differentially tested modeling claim where it does not, recorded per item in the M0 translation-gap inventory.
 - **The Lean kernel** and its three standard built-in axioms, the base of the axiom whitelist.
