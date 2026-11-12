@@ -8,6 +8,7 @@ use {
         scalar::Scalar,
         traits::{Identity, MultiscalarMul},
     },
+    difftest::hex,
     num_bigint::BigUint,
     solana_zk_sdk::encryption::pedersen::H,
     std::panic,
@@ -24,7 +25,7 @@ fn le_bytes<const N: usize>(n: &BigUint) -> [u8; N] {
 
 /// A scalar as `to_bytes` prints it.
 fn pr_scalar(s: Scalar) -> String {
-    hex::encode(s.to_bytes())
+    hex(&s.to_bytes())
 }
 
 fn main() {
@@ -93,17 +94,17 @@ fn main() {
             Some(s) => pr_scalar(s),
             None => "none".to_string(),
         };
-        println!("from_canonical_bytes {}: {out}", hex::encode(b));
+        println!("from_canonical_bytes {}: {out}", hex(&b));
     }
     // `from_bytes_mod_order_wide`
     for n in [BigUint::from(0u8), ell.clone(), pow2(256), pow2(512) - 1u8] {
         let b = le_bytes::<64>(&n);
         let out = pr_scalar(Scalar::from_bytes_mod_order_wide(&b));
-        println!("from_bytes_mod_order_wide {}: {out}", hex::encode(b));
+        println!("from_bytes_mod_order_wide {}: {out}", hex(&b));
     }
     // `as_bytes` (`to_bytes` prints every scalar)
     for x in scalars {
-        println!("as_bytes {}: {}", pr_scalar(x), hex::encode(x.as_bytes()));
+        println!("as_bytes {}: {}", pr_scalar(x), hex(x.as_bytes()));
     }
 
     // Points
@@ -113,19 +114,19 @@ fn main() {
 
     // `CompressedRistretto::identity`
     let identity = CompressedRistretto::identity();
-    println!("compressed_identity: {}", hex::encode(identity.as_bytes()));
+    println!("compressed_identity: {}", hex(identity.as_bytes()));
     // `CompressedRistretto::ct_eq`
     for c in compressed_points {
         for d in compressed_points {
-            let cd = format!("{} {}", hex::encode(c.as_bytes()), hex::encode(d.as_bytes()));
+            let cd = format!("{} {}", hex(c.as_bytes()), hex(d.as_bytes()));
             println!("compressed_ct_eq {cd}: {}", bool::from(c.ct_eq(&d)));
         }
     }
     // `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
     for c in compressed_points {
-        let c_hex = hex::encode(c.as_bytes());
-        println!("compressed_to_bytes {c_hex}: {}", hex::encode(c.to_bytes()));
-        println!("compressed_as_bytes {c_hex}: {}", hex::encode(c.as_bytes()));
+        let c_hex = hex(c.as_bytes());
+        println!("compressed_to_bytes {c_hex}: {}", hex(&c.to_bytes()));
+        println!("compressed_as_bytes {c_hex}: {}", hex(c.as_bytes()));
     }
 
     // Point bindings and axioms
@@ -162,7 +163,7 @@ fn main() {
         println!("ZkSdk.Curve.{name}: {ok}");
     }
     if let Some(c) = counterexample {
-        println!("compress_decompress counterexample: {}", hex::encode(c));
+        println!("compress_decompress counterexample: {}", hex(&c));
     }
 }
 

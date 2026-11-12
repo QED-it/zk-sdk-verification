@@ -1,14 +1,11 @@
 //! HKDF differential test, Rust half: the sdk's HKDF-SHA512 on its derivations.
 use {
+    difftest::hex,
     hkdf::Hkdf,
     sha2::Sha512,
     solana_zk_sdk::encryption::derivation::{AE_HKDF_INFO, ELGAMAL_HKDF_INFO, HKDF_SALT},
     solana_zk_sdk_pod::encryption::AE_KEY_LEN,
 };
-
-fn hex(b: &[u8]) -> String {
-    b.iter().map(|x| format!("{x:02x}")).collect()
-}
 
 fn main() {
     // `iota n` is `0x00, 0x01, ...` (mod 256) on `n` bytes.

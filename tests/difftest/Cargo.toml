@@ -5,6 +5,10 @@
 name = "difftest"
 edition = "2021"
 
+# The halves' shared helpers, as `difftest::...`.
+[lib]
+path = "lib.rs"
+
 [[bin]]
 name = "hkdf"
 path = "hkdf/main.rs"
@@ -19,7 +23,6 @@ path = "curve/main.rs"
 
 [dependencies]
 curve25519-dalek = "4"
-hex = "0.4.3"
 hkdf = "0.12.4"
 merlin = { version = "3", features = ["debug-transcript"] }
 num-bigint = "0.4.6"
