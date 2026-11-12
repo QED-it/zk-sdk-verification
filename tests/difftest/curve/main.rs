@@ -1,15 +1,16 @@
 //! Curve differential test, Rust half: the same calls as `curve.lean`, on dalek. The point
-//! axioms of `Interface/Curve.lean` are checked here, on sample points; each prints
-//! `<name>: true` only if dalek satisfies it.
+//! bindings and axioms, which Lean cannot evaluate, are checked here on sample points; each
+//! prints `<name>: true` only if dalek satisfies it.
 use {
     curve25519_dalek::{
         constants::RISTRETTO_BASEPOINT_POINT,
         ristretto::{CompressedRistretto, RistrettoPoint},
         scalar::Scalar,
-        traits::Identity,
+        traits::{Identity, MultiscalarMul},
     },
     num_bigint::BigUint,
     solana_zk_sdk::encryption::pedersen::H,
+    std::panic,
     subtle::ConstantTimeEq,
     zeroize::Zeroize,
 };
@@ -44,13 +45,14 @@ fn main() {
         (pow2_scalar(128), pow2_scalar(252)),
     ];
 
-    // `ZERO`, `default`, `zeroize`
+    // `ZERO`, `default`, `zeroize`, `clone`
     println!("ZERO: {}", pr_scalar(Scalar::ZERO));
     println!("default: {}", pr_scalar(Scalar::default()));
     for x in scalars {
         let mut zeroize = x;
         zeroize.zeroize();
         println!("zeroize {}: {}", pr_scalar(x), pr_scalar(zeroize));
+        println!("clone {}: {}", pr_scalar(x), pr_scalar(x.clone()));
     }
     // `add`, `sub`, `mul`
     for (x, y) in pairs {
@@ -99,6 +101,10 @@ fn main() {
         let out = pr_scalar(Scalar::from_bytes_mod_order_wide(&b));
         println!("from_bytes_mod_order_wide {}: {out}", hex::encode(b));
     }
+    // `as_bytes` (`to_bytes` prints every scalar)
+    for x in scalars {
+        println!("as_bytes {}: {}", pr_scalar(x), hex::encode(x.as_bytes()));
+    }
 
     // Points
     // Compressed points: the identity's encoding, 1, and all-ones (not a valid point).
@@ -122,14 +128,25 @@ fn main() {
         println!("compressed_as_bytes {c_hex}: {}", hex::encode(c.as_bytes()));
     }
 
-    // The point axioms
+    // Point bindings and axioms
     // The sdk's `H`.
     let h = *H;
     let g = RISTRETTO_BASEPOINT_POINT;
     let zero = RistrettoPoint::identity();
-    // The point axioms' sample points: the identity, `G`, `H`, `G + H` and `2G + 3H`.
+    // The sample points: the identity, `G`, `H`, `G + H` and `2G + 3H`.
     let (two, three) = (Scalar::from(2u64), Scalar::from(3u64));
-    let points = vec![zero, g, h, g + h, two * g + three * h];
+    let points = [zero, g, h, g + h, two * g + three * h];
+    let mut zeroized = points;
+    zeroized.zeroize();
+    let bindings: [(&str, bool); 4] = [
+        ("point_default", RistrettoPoint::default() == zero),
+        ("point_zeroize", zeroized.iter().all(|&p| p == zero)),
+        ("point_eq", point_eq(&points)),
+        ("multiscalar_mul", msm(&scalars, &points)),
+    ];
+    for (name, ok) in bindings {
+        println!("{name}: {ok}");
+    }
     let counterexample = compress_decompress(&points);
     let axioms: [(&str, bool); 8] = [
         ("instAddCommGroupPoint", add_comm_group(&points)),
@@ -147,6 +164,24 @@ fn main() {
     if let Some(c) = counterexample {
         println!("compress_decompress counterexample: {}", hex::encode(c));
     }
+}
+
+/// `==` agrees with the canonical encoding, on every pair of sample points.
+fn point_eq(points: &[RistrettoPoint]) -> bool {
+    points.iter().all(|p| points.iter().all(|q| (p == q) == (p.compress() == q.compress())))
+}
+
+/// `multiscalar_mul` is the sum of `a_i * P_i` on every prefix, and panics on unequal lengths.
+fn msm(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
+    let sums = (0..=points.len()).all(|n| {
+        let sum: RistrettoPoint = scalars.iter().zip(&points[..n]).map(|(a, p)| a * p).sum();
+        RistrettoPoint::multiscalar_mul(&scalars[..n], &points[..n]) == sum
+    });
+    // Silence dalek's assert while it panics.
+    panic::set_hook(Box::new(|_| {}));
+    let mismatch = panic::catch_unwind(|| RistrettoPoint::multiscalar_mul(&scalars[..1], points));
+    let _ = panic::take_hook();
+    sums && mismatch.is_err()
 }
 
 /// The group laws, on every triple of sample points.

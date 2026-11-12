@@ -1,6 +1,7 @@
 -- Curve differential test, Lean half: the scalar bindings of `Model/CommonFunsExternal.lean`
 -- (dalek's `Scalar`, as `Interface/Curve.lean`'s `ZMod ell`) on edge inputs, the computable
--- `CompressedRistretto` bindings, and one line per point axiom, which the Rust half checks.
+-- `CompressedRistretto` bindings, and one line per point binding and axiom, which the Rust half
+-- checks.
 import ZkSdk.Model.CommonFunsExternal
 set_option autoImplicit false
 open Aeneas Aeneas.Std ZkSdk ZkSdk.Curve ZkSdk.Bridge
@@ -31,12 +32,14 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     (ofNat (2 ^ 128), ofNat (2 ^ 252))]
 
 #eval show IO Unit from do
-  -- `ZERO`, `default`, `zeroize`
+  -- `ZERO`, `default`, `zeroize`, `clone`
   IO.println s!"ZERO: {prScalar curve25519_dalek.scalar.Scalar.ZERO}"
   IO.println s!"default: {prScalar curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default}"
   for x in scalars do
     let zeroize := curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize x
     IO.println s!"zeroize {prScalar (.ok x)}: {prScalar zeroize}"
+    let clone := curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone x
+    IO.println s!"clone {prScalar (.ok x)}: {prScalar clone}"
   -- `add`, `sub`, `mul`
   for (x, y) in pairs do
     let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
@@ -84,6 +87,10 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     let b := arrayOf (leBytes n 64) (by simp)
     let out := prScalar (curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide b)
     IO.println s!"from_bytes_mod_order_wide {hex (leBytes n 64)}: {out}"
+  -- `as_bytes` (`to_bytes` prints every scalar)
+  for x in scalars do
+    let as_bytes := curve25519_dalek.scalar.Scalar.as_bytes x
+    IO.println s!"as_bytes {prScalar (.ok x)}: {prArray as_bytes}"
 
 /-! ## Points -/
 
@@ -115,6 +122,9 @@ def compressedPoints : List CompressedPoint :=
     IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
     let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c
     IO.println s!"compressed_as_bytes {hex c.bytes}: {prArray as_bytes}"
+  -- The point bindings Lean cannot evaluate (`multiscalar_mul` is in the per-target bindings).
+  for n in ["point_default", "point_zeroize", "point_eq", "multiscalar_mul"] do
+    IO.println s!"{n}: true"
   -- The point axioms of `Interface/Curve.lean`. Lean cannot evaluate them; the Rust half
   -- checks each one on dalek and prints the same line. `ell_prime` is mathematics, not dalek.
   for n in [``instAddCommGroupPoint, ``instModulePoint, ``G_ne_zero, ``H_ne_zero,
