@@ -28,13 +28,21 @@ fn pr_scalar(s: Scalar) -> String {
     hex(&s.to_bytes())
 }
 
+/// `2^k`.
+fn pow2(k: usize) -> BigUint {
+    BigUint::from(1u8) << k
+}
+
 fn main() {
-    // `2^k`, and `ℓ = 2^252 + 27742317777372353535851937790883648493`.
-    let pow2 = |k: usize| BigUint::from(1u8) << k;
+    let scalars = scalars();
+    points(&scalars);
+}
+
+/// The scalar bindings, as in `curve.lean`'s Scalars section. Returns the edge scalars.
+fn scalars() -> [Scalar; 5] {
+    // `ℓ = 2^252 + 27742317777372353535851937790883648493`.
     let ell_low: BigUint = "27742317777372353535851937790883648493".parse().unwrap();
     let ell = pow2(252) + ell_low;
-
-    // Scalars
     // Edge scalars: 0, 1, `ℓ - 1`, and powers of 2 below `ℓ`.
     let ell_minus_one = Scalar::from_canonical_bytes(le_bytes(&(&ell - 1u8))).unwrap();
     let pow2_scalar = |k| Scalar::from_canonical_bytes(le_bytes(&pow2(k))).unwrap();
@@ -106,8 +114,12 @@ fn main() {
     for x in scalars {
         println!("as_bytes {}: {}", pr_scalar(x), hex(x.as_bytes()));
     }
+    scalars
+}
 
-    // Points
+/// The `CompressedRistretto` bindings, as in `curve.lean`'s Points section, then the point
+/// bindings and axioms, checked on sample points.
+fn points(scalars: &[Scalar]) {
     // Compressed points: the identity's encoding, 1, and all-ones (not a valid point).
     let compressed_points = [BigUint::from(0u8), BigUint::from(1u8), pow2(256) - 1u8]
         .map(|n| CompressedRistretto(le_bytes(&n)));
@@ -143,7 +155,7 @@ fn main() {
         ("point_default", RistrettoPoint::default() == zero),
         ("point_zeroize", zeroized.iter().all(|&p| p == zero)),
         ("point_eq", point_eq(&points)),
-        ("multiscalar_mul", msm(&scalars, &points)),
+        ("multiscalar_mul", msm(scalars, &points)),
     ];
     for (name, ok) in bindings {
         println!("{name}: {ok}");
@@ -151,7 +163,7 @@ fn main() {
     let counterexample = compress_decompress(&points);
     let axioms: [(&str, bool); 8] = [
         ("instAddCommGroupPoint", add_comm_group(&points)),
-        ("instModulePoint", module(&scalars, &points)),
+        ("instModulePoint", module(scalars, &points)),
         ("G_ne_zero", g != zero),
         ("H_ne_zero", h != zero),
         ("decompress_compress", points.iter().all(|p| p.compress().decompress() == Some(*p))),
@@ -223,7 +235,7 @@ fn module(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
 /// The first encoding that decompresses to a point compressing to other bytes, among the sample
 /// points' encodings, their aliases (bit 255 set, `s + p`, `p - s`) and all of `[p, 2^255)`.
 fn compress_decompress(points: &[RistrettoPoint]) -> Option<[u8; 32]> {
-    let p = (BigUint::from(1u8) << 255) - 19u8;
+    let p = pow2(255) - 19u8;
     let mut encodings: Vec<[u8; 32]> = (0..19u8).map(|d| le_bytes(&(&p + d))).collect();
     for c in points.iter().map(|q| q.compress().to_bytes()) {
         let s = BigUint::from_bytes_le(&c);
