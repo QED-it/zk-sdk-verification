@@ -32,15 +32,19 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     (ofNat (2 ^ 128), ofNat (2 ^ 252))]
 
 #eval show IO Unit from do
-  -- `ZERO`, `default`, `zeroize`, `clone`
+  -- `ZERO`, `default`
   IO.println s!"ZERO: {prScalar curve25519_dalek.scalar.Scalar.ZERO}"
   IO.println s!"default: {prScalar curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default}"
+  -- `zeroize`, `clone`, `invert`, `as_bytes` (`to_bytes` prints every scalar)
   for x in scalars do
     let zeroize := curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize x
     IO.println s!"zeroize {prScalar (.ok x)}: {prScalar zeroize}"
     let clone := curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone x
     IO.println s!"clone {prScalar (.ok x)}: {prScalar clone}"
-  -- `add`, `sub`, `mul`
+    IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
+    let as_bytes := curve25519_dalek.scalar.Scalar.as_bytes x
+    IO.println s!"as_bytes {prScalar (.ok x)}: {prArray as_bytes}"
+  -- `add`, `sub`, `mul`, `eq`, `ct_eq`
   for (x, y) in pairs do
     let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
     let add := Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add x y
@@ -54,12 +58,6 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     IO.println s!"mul_ref_ref {xy}: {prScalar mul}"
     let mul := SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul x y
     IO.println s!"mul_ref_val {xy}: {prScalar mul}"
-  -- `invert`
-  for x in scalars do
-    IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
-  -- `eq`, `ct_eq`
-  for (x, y) in pairs do
-    let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
     let eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
     IO.println s!"eq {xy}: {pr toString eq}"
     let ct_eq := curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq x y
@@ -79,10 +77,6 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     let b := arrayOf (leBytes n 64) (by simp)
     let out := prScalar (curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide b)
     IO.println s!"from_bytes_mod_order_wide {hex (leBytes n 64)}: {out}"
-  -- `as_bytes` (`to_bytes` prints every scalar)
-  for x in scalars do
-    let as_bytes := curve25519_dalek.scalar.Scalar.as_bytes x
-    IO.println s!"as_bytes {prScalar (.ok x)}: {prArray as_bytes}"
 
 /-! ## Points -/
 
