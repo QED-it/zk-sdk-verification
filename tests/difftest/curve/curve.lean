@@ -102,7 +102,7 @@ def compressedPoints : List CompressedPoint :=
     IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
     let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c
     IO.println s!"compressed_as_bytes {hex c.bytes}: {prArray as_bytes}"
-  -- The point bindings Lean cannot evaluate (`multiscalar_mul` is in the per-target bindings).
+  -- The point bindings Lean cannot evaluate.
   for n in ["point_default", "point_zeroize", "point_eq", "multiscalar_mul"] do
     IO.println s!"{n}: true"
 
