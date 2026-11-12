@@ -3,7 +3,7 @@
 //! `<name>: true` only if dalek satisfies it.
 use {
     curve25519_dalek::{
-        constants::{RISTRETTO_BASEPOINT_COMPRESSED, RISTRETTO_BASEPOINT_POINT},
+        constants::RISTRETTO_BASEPOINT_POINT,
         ristretto::{CompressedRistretto, RistrettoPoint},
         scalar::Scalar,
         traits::Identity,
@@ -130,18 +130,22 @@ fn main() {
     // The point axioms' sample points: the identity, `G`, `H`, `G + H` and `2G + 3H`.
     let (two, three) = (Scalar::from(2u64), Scalar::from(3u64));
     let points = vec![zero, g, h, g + h, two * g + three * h];
+    let counterexample = compress_decompress(&points);
     let axioms: [(&str, bool); 8] = [
         ("instAddCommGroupPoint", add_comm_group(&points)),
         ("instModulePoint", module(&scalars, &points)),
         ("G_ne_zero", g != zero),
         ("H_ne_zero", h != zero),
         ("decompress_compress", points.iter().all(|p| p.compress().decompress() == Some(*p))),
-        ("compress_decompress", compress_decompress(&points)),
+        ("compress_decompress", counterexample.is_none()),
         ("compress_zero", zero.compress().to_bytes() == [0; 32]),
         ("cpFromSlice_spec", cp_from_slice_spec()),
     ];
     for (name, ok) in axioms {
         println!("ZkSdk.Curve.{name}: {ok}");
+    }
+    if let Some(c) = counterexample {
+        println!("compress_decompress counterexample: {}", hex::encode(c));
     }
 }
 
@@ -179,20 +183,20 @@ fn module(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
     })
 }
 
-/// Decompression is canonical: valid encodings round-trip, non-canonical ones are rejected.
-fn compress_decompress(points: &[RistrettoPoint]) -> bool {
-    // Check each sample point's encoding decompresses, then compresses back to itself.
-    let round_trip = points.iter().all(|p| {
-        let c = p.compress();
-        c.decompress().is_some_and(|q| q.compress() == c)
-    });
-    // Reject `p = 2^255 - 19` (the identity, not reduced) and `G`'s encoding with bit 255 set.
-    let field_modulus = le_bytes::<32>(&((BigUint::from(1u8) << 255) - 19u8));
-    let mut g_high_bit = RISTRETTO_BASEPOINT_COMPRESSED.to_bytes();
-    g_high_bit[31] |= 0x80;
-    let rejected =
-        [field_modulus, g_high_bit].iter().all(|b| CompressedRistretto(*b).decompress().is_none());
-    round_trip && rejected
+/// The first encoding that decompresses to a point compressing to other bytes, among the sample
+/// points' encodings, their aliases (bit 255 set, `s + p`, `p - s`) and all of `[p, 2^255)`.
+fn compress_decompress(points: &[RistrettoPoint]) -> Option<[u8; 32]> {
+    let p = (BigUint::from(1u8) << 255) - 19u8;
+    let mut encodings: Vec<[u8; 32]> = (0..19u8).map(|d| le_bytes(&(&p + d))).collect();
+    for c in points.iter().map(|q| q.compress().to_bytes()) {
+        let s = BigUint::from_bytes_le(&c);
+        let mut high_bit = c;
+        high_bit[31] |= 0x80;
+        encodings.extend([c, high_bit, le_bytes(&(&s + &p)), le_bytes(&(&p - &s))]);
+    }
+    encodings.into_iter().find(|&c| {
+        CompressedRistretto(c).decompress().is_some_and(|q| q.compress().to_bytes() != c)
+    })
 }
 
 /// `from_slice` succeeds exactly on 32 bytes, and keeps them.
