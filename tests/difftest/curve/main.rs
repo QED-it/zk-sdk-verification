@@ -198,7 +198,8 @@ fn add_comm_group(points: &[RistrettoPoint]) -> bool {
     })
 }
 
-/// The module laws, on every pair of edge scalars and of sample points.
+/// The module laws, on every pair of edge scalars and of sample points. `(ℓ - 1) + 1` wraps to
+/// `0`, so `add_smul` also checks `ℓ * P = 0`.
 fn module(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
     let zero = RistrettoPoint::identity();
     points.iter().all(|&p| {
