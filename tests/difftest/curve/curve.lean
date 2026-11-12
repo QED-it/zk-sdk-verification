@@ -10,11 +10,14 @@ def hex (b : Bytes) : String :=
   -- 256 + x has 3 hex digits; drop the leading 1 to zero-pad
   String.ofList (b.flatMap fun x => (Nat.toDigits 16 (256 + x.toNat)).tail)
 
-/-- A byte array in hex. -/
-def prArray (r : Result (Array U8 32#usize)) : String :=
+/-- `f` of an `ok` result, or `fail`. -/
+def pr {α : Type} (f : α → String) (r : Result α) : String :=
   match r.match with
-  | .ok a => hex (bytesOf a.val)
+  | .ok a => f a
   | _ => "fail"
+
+/-- A byte array in hex. -/
+def prArray : Result (Array U8 32#usize) → String := pr fun a => hex (bytesOf a.val)
 
 /-- A scalar as `to_bytes` prints it. -/
 def prScalar (r : Result Curve.Scalar) : String :=
@@ -60,16 +63,10 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
   -- `eq`, `ct_eq`
   for (x, y) in pairs do
     let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
-    let partial_eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
-    let eq := match partial_eq.match with
-      | .ok b => toString b
-      | _ => "fail"
-    IO.println s!"eq {xy}: {eq}"
+    let eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
+    IO.println s!"eq {xy}: {pr toString eq}"
     let ct_eq := curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq x y
-    let eq := match ct_eq.match with
-      | .ok b => toString b
-      | _ => "fail"
-    IO.println s!"ct_eq {xy}: {eq}"
+    IO.println s!"ct_eq {xy}: {pr toString ct_eq}"
   -- `From<u64>`
   for n in [0#u64, 1#u64, core.num.U64.MAX] do
     let out := prScalar (curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from n)
@@ -77,10 +74,8 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
   -- `from_canonical_bytes`
   for n in [0, 1, ell - 1, ell, ell + 1, 2 ^ 255, 2 ^ 256 - 1] do
     let b := arrayOf (leBytes n 32) (by simp)
-    let out := match (curve25519_dalek.scalar.Scalar.from_canonical_bytes b).match with
-      | .ok (some s) => prScalar (.ok s)
-      | .ok none => "none"
-      | _ => "fail"
+    let out := pr (fun s => s.elim "none" (prScalar <| .ok ·))
+      (curve25519_dalek.scalar.Scalar.from_canonical_bytes b)
     IO.println s!"from_canonical_bytes {hex (leBytes n 32)}: {out}"
   -- `from_bytes_mod_order_wide`
   for n in [0, ell, 2 ^ 256, 2 ^ 512 - 1] do
@@ -103,19 +98,13 @@ def compressedPoints : List CompressedPoint :=
   -- `CompressedRistretto::identity`
   let identity :=
     curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity
-  let out := match identity.match with
-    | .ok c => hex c.bytes
-    | _ => "fail"
-  IO.println s!"compressed_identity: {out}"
+  IO.println s!"compressed_identity: {pr (hex ·.bytes) identity}"
   -- `CompressedRistretto::ct_eq`
   for c in compressedPoints do
     for d in compressedPoints do
       let ct_eq :=
         curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq c d
-      let eq := match ct_eq.match with
-        | .ok b => toString b
-        | _ => "fail"
-      IO.println s!"compressed_ct_eq {hex c.bytes} {hex d.bytes}: {eq}"
+      IO.println s!"compressed_ct_eq {hex c.bytes} {hex d.bytes}: {pr toString ct_eq}"
   -- `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
   for c in compressedPoints do
     let to_bytes := curve25519_dalek.ristretto.CompressedRistretto.to_bytes c
