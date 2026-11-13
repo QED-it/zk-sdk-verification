@@ -1,0 +1,25 @@
+Gap: rand_core::CryptoRngCore
+Error: "Failed to infer universe levels in type of binder `_dyn`": Aeneas c2d2343 prints traits
+  over `Type _`, so nothing fixes `_dyn`'s universe.
+Class: equiv-rewrite
+Observable change: none
+Ops: n/a
+Why not the other side: no Rust rewrite changes how Aeneas prints the binder.
+Tests: lake build
+Upstreamable: yes
+Axioms: unchanged
+
+diff --git a/Types.lean b/Types.lean
+--- a/Types.lean
++++ b/Types.lean
+@@ -91,8 +91,8 @@
+ structure rand_core.CryptoRngCore (Self : Type _) where
+   CryptoRngInst : rand_core.CryptoRng Self
+   RngCoreInst : rand_core.RngCore Self
+-  as_rngcore : Self → Result ((Dyn (fun _dyn => rand_core.RngCore _dyn)) ×
+-    (Dyn (fun _dyn => rand_core.RngCore _dyn) → Self))
++  as_rngcore : Self → Result ((Dyn (fun (_dyn : Type) => rand_core.RngCore _dyn)) ×
++    (Dyn (fun (_dyn : Type) => rand_core.RngCore _dyn) → Self))
+ 
+ /-- [rand_core::os::OsRng]
+     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.6.4/src/os.rs', lines 48:0-48:16

@@ -26,11 +26,11 @@ the number applied to the target's Lean (listed in section 5).
 | `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `PubkeyValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `ZeroCiphertext` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `BatchedGroupedValidity` | ok | errors | 6 | 63 | 0 | sorry |
+| `BatchedGroupedValidity` | ok | ok | 0 | 62 | 1 | clean |
 | `GroupedValidity` | ok | ok | 0 | 58 | 1 | clean |
 | `RangeProof` | ok | errors | 2 | 195 | 0 | sorry |
 
-**Hard blockers (no usable model): `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `RangeProof`**
+**Hard blockers (no usable model): `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `RangeProof`**
 
 ## 2. Theorem coverage
 
@@ -52,7 +52,7 @@ names was translated - the second half is not checked here.
 | A2.7 | `PercentageWithCap` | no-lean | PercentageWithCapProof::verify |
 | A2.8 | `PubkeyValidity` | no-lean | PubkeyValidityProof::verify |
 | A2.3 | `ZeroCiphertext` | no-lean | ZeroCiphertextProof::verify |
-| A2.6 | `BatchedGroupedValidity` | sorry | BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi |
+| A2.6 | `BatchedGroupedValidity` | clean | BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi |
 | A2.4 | `GroupedValidity` | clean | GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
 | A2.5 | `GroupedValidity` | clean | GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
 | A3.1 | `RangeProof` | sorry | RangeProof::verify (aggregated equation + inner product) |
@@ -132,12 +132,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `core.option.Option.Insts.CoreOpsTry_traitTry.branch` (FunsExternal_Template.lean) - needed by `ElGamal`, `RangeProof`
 - `core.option.Option.and_then` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `core.slice.Slice.chunks` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
-- `core.slice.Slice.chunks_mut` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `RangeProof`
+- `core.slice.Slice.chunks_mut` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.Slice.first` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `core.slice.iter.Chunks` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
-- `core.slice.iter.ChunksMut` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `RangeProof`
-- `core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `RangeProof`
+- `core.slice.iter.ChunksMut` (TypesExternal_Template.lean) - needed by `RangeProof`
+- `core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.size_hint` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
@@ -229,8 +229,8 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `sha3.Shake256Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256ReaderCore` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `GroupedValidity`
-- `sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `GroupedValidity`
+- `sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+- `sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `solana_signature.Signature` (TypesExternal_Template.lean) - needed by `Derivation`
 - `solana_signature.Signature.Insts.CoreConvertAsRefSliceU8.as_ref` (FunsExternal_Template.lean) - needed by `Derivation`
 - `solana_signature.Signature.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Derivation`
@@ -339,7 +339,6 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `PercentageWithCap` (no-lean; Aeneas exit 2): `charon-PercentageWithCap.log`, `aeneas-PercentageWithCap.log`
 - `PubkeyValidity` (no-lean; Aeneas exit 2): `charon-PubkeyValidity.log`, `aeneas-PubkeyValidity.log`
 - `ZeroCiphertext` (no-lean; Aeneas exit 2): `charon-ZeroCiphertext.log`, `aeneas-ZeroCiphertext.log`
-- `BatchedGroupedValidity` (sorry): `charon-BatchedGroupedValidity.log`, `aeneas-BatchedGroupedValidity.log`
 - `RangeProof` (sorry): `charon-RangeProof.log`, `aeneas-RangeProof.log`
 
 ## 5. Patches
@@ -353,11 +352,13 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - pre `zk-elgamal-proof`: `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Aeneas dies on the `Iterator` trait
 - pre `zk-elgamal-proof`: `range-proof-move-closures.patch` fixes `RangeProof::verify` - Aeneas does not terminate
+- pre `zk-elgamal-proof`: `sigma-batched-labels.patch` fixes a literal merlin label in batched grouped validity - "Can't end abstraction ... as it owns the static region"
 - pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in grouped validity - "Can't end abstraction ... as it owns the static region"
 - pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes grouped validity's `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
 - post `Pedersen`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
 - post `ElGamal`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
+- post `BatchedGroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
 - post `GroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
 

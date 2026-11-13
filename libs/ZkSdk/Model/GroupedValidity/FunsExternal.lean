@@ -2,81 +2,15 @@
 -- FunsExternal template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
--- Here: the array and chunk iterators, `Option::and_then`, `slice::first`, point identity,
--- clone and `ct_eq`, `IsIdentity`, scalar `ONE` and `neg`, the variable-time multiscalar
--- multiplication, and the pod lengths.
+-- Here: the bindings over the traits this target's `Types.lean` declares (`IsIdentity`, the
+-- variable-time multiscalar multiplication's default, randomness).
 -- Opaque (not `axiom`): randomness and the proofs' own `to_bytes`.
 import ZkSdk.Model.GroupedValidity.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
 open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
-/- `msm` and point equality are noncomputable. -/
-noncomputable section
-
-/-! ### Iterators and `Option` -/
-
-@[rust_fun
-  "core::array::iter::{core::iter::traits::collect::IntoIterator<[@T; @N], @T, core::array::iter::IntoIter<@T, @N>>}::into_iter"]
-def Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter {T : Type} {N : Std.Usize} :
-    Array T N → Result (core.array.iter.IntoIter T N) := fun a => ok a.val
-
-@[rust_fun
-  "core::array::iter::{core::iter::traits::iterator::Iterator<core::array::iter::IntoIter<@T, @N>, @T>}::next"]
-def core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next {T : Type} {N : Std.Usize} :
-    core.array.iter.IntoIter T N → Result (Option T × core.array.iter.IntoIter T N)
-  | [] => ok (none, [])
-  | x :: xs => ok (some x, xs)
-
-/-- Panics on a zero size, as Rust's `chunks` does. -/
-@[rust_fun "core::slice::{[@T]}::chunks"]
-def core.slice.Slice.chunks {T : Type} (s : Slice T) (size : Std.Usize) :
-    Result (core.slice.iter.Chunks T) :=
-  if size.val = 0 then fail .panic else ok ⟨s, size⟩
-
-/-- The next `size` items, or fewer at the end. -/
-@[rust_fun
-  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>}::next"]
-def core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next {T : Type}
-    (c : core.slice.iter.Chunks T) : Result (Option (Slice T) × core.slice.iter.Chunks T) :=
-  if c.rest.val.isEmpty then ok (none, c)
-  else
-    let head := Slice.from (c.rest.val.take c.size.val)
-      (by simp only [List.length_take]; have := c.rest.property; omega)
-    let tail := Slice.from (c.rest.val.drop c.size.val)
-      (by simp only [List.length_drop]; have := c.rest.property; omega)
-    ok (some head, ⟨tail, c.size⟩)
-
-@[rust_fun "core::slice::{[@T]}::first"]
-def core.slice.Slice.first {T : Type} (s : Slice T) : Result (Option T) := ok s.val.head?
-
-@[rust_fun "core::option::{core::option::Option<@T>}::and_then"]
-def core.option.Option.and_then {T U F : Type} (fn : core.ops.function.FnOnce F T (Option U)) :
-    Option T → F → Result (Option U)
-  | none, _ => ok none
-  | some x, f => fn.call_once f x
-
 /-! ### Curve -/
-
-@[rust_fun
-  "curve25519_dalek::ristretto::{curve25519_dalek::traits::Identity<curve25519_dalek::ristretto::RistrettoPoint>}::identity"]
-def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity :
-    Result Point := ok 0
-
-@[rust_fun
-  "curve25519_dalek::ristretto::{core::clone::Clone<curve25519_dalek::ristretto::RistrettoPoint>}::clone"]
-def curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone :
-    Point → Result Point := ok
-
-@[rust_fun
-  "curve25519_dalek::ristretto::{core::clone::Clone<curve25519_dalek::ristretto::CompressedRistretto>}::clone"]
-def curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone :
-    CompressedPoint → Result CompressedPoint := ok
-
-@[rust_fun
-  "curve25519_dalek::ristretto::{subtle::ConstantTimeEq<curve25519_dalek::ristretto::RistrettoPoint>}::ct_eq"]
-def curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq :
-    Point → Point → Result subtle.Choice := liftFun2 (fun a b => decide (a = b))
 
 /-- `self.ct_eq(&T::identity())`, as dalek's blanket impl. -/
 @[rust_fun
@@ -86,37 +20,6 @@ def curve25519_dalek.traits.IsIdentity.Blanket.is_identity {T : Type}
     Result Bool := do
   let i ← id.identity
   ct.ct_eq x i
-
-@[rust_const "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::ONE"]
-def curve25519_dalek.scalar.Scalar.ONE : Result Scalar := ok 1
-
-@[rust_fun
-  "curve25519_dalek::scalar::{core::ops::arith::Neg<&'0 curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::neg"]
-def Shared0Scalar.Insts.CoreOpsArithNegScalar.neg : Scalar → Result Scalar := liftFun1 (- ·)
-
-/-! ### Multiscalar multiplication -/
-
-/-- `none` if a point is `none`, else the sum; unequal lengths panic, as in `multiscalar_mul`. -/
-@[rust_fun
-  "curve25519_dalek::ristretto::{curve25519_dalek::traits::VartimeMultiscalarMul<curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::optional_multiscalar_mul"]
-def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul
-    {I J Clause0_Item Clause0_IntoIter Clause2_IntoIter : Type}
-    (ii : core.iter.traits.collect.IntoIterator I Clause0_Item Clause0_IntoIter)
-    (bi : core.borrow.Borrow Clause0_Item Scalar)
-    (ij : core.iter.traits.collect.IntoIterator J (Option Point) Clause2_IntoIter)
-    (scalars : I) (points : J) : Result (Option Point) := do
-  let ss ← collect ii bi.borrow scalars
-  let ps ← collect ij ok points
-  if ss.length ≠ ps.length then fail .panic
-  else ok ((ps.mapM id).map (msm ss))
-
-/-- A list, drained front to back: the points `vartime_multiscalar_mul` wraps in `Some`. -/
-def listIntoIterator (T : Type) : core.iter.traits.collect.IntoIterator (List T) T (List T) where
-  iteratorInst := {
-    next := fun
-      | [] => ok (none, [])
-      | x :: xs => ok (some x, xs) }
-  into_iter := ok
 
 /-- dalek's default: `optional_multiscalar_mul` on the points wrapped in `Some`, then `expect`,
     which cannot fail. -/
@@ -136,17 +39,6 @@ def curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.defaul
   match r with
   | some p => ok p
   | none => fail .panic
-
-/-! ### Pod lengths -/
-
-@[rust_const "solana_zk_sdk_pod::UNIT_LEN"]
-def solana_zk_sdk_pod.UNIT_LEN : Result Std.Usize := ok 32#usize
-
-@[rust_const "solana_zk_sdk_pod::RISTRETTO_POINT_LEN"]
-def solana_zk_sdk_pod.RISTRETTO_POINT_LEN : Result Std.Usize := ok 32#usize
-
-@[rust_const "solana_zk_sdk_pod::SCALAR_LEN"]
-def solana_zk_sdk_pod.SCALAR_LEN : Result Std.Usize := ok 32#usize
 
 /-! ### Randomness (the prover's; off the verify path) -/
 
@@ -186,5 +78,3 @@ opaque solana_zk_sdk.sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedC
 opaque solana_zk_sdk.sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes :
   sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof →
     Result (Array Std.U8 192#usize)
-
-end
