@@ -5,7 +5,7 @@
 -- Here: the array and chunk iterators, `Option::and_then`, `slice::first`, point identity,
 -- clone and `ct_eq`, `IsIdentity`, scalar `ONE` and `neg`, the variable-time multiscalar
 -- multiplication, and the pod lengths.
--- Opaque (not `axiom`): randomness.
+-- Opaque (not `axiom`): randomness and the proofs' own `to_bytes`.
 import ZkSdk.Model.GroupedValidity.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
