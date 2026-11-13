@@ -7,8 +7,8 @@ extracted code is proven. In the Aeneas model of that source:
 
   * `PedersenCommitment := RistrettoPoint` (here `ZkSdk.Curve.Point`);
   * `PedersenOpening := Scalar` (here `ZkSdk.Curve.Scalar`);
-  * `Pedersen::with` is `multiscalar_mul [x, r] [G, *H]`, with `G` and `*H` bound in
-    `Model/CommonFunsExternal.lean` and `multiscalar_mul` in `Model/Pedersen/FunsExternal.lean`.
+  * `Pedersen::with` is `multiscalar_mul [x, r] [G, *H]`, with `multiscalar_mul`, `G`
+    and `H` bound in `Model/CommonFunsExternal.lean`.
 
 `Bridge/Pedersen.lean` proves the refinements to this spec: `Pedersen::with` and
 `Pedersen::new` are `commit`, and the commitment operations are the point operations.

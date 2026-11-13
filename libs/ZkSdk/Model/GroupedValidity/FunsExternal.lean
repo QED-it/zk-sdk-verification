@@ -3,8 +3,8 @@
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
 -- Here: the array and chunk iterators, `Option::and_then`, `slice::first`, point identity,
--- clone and `ct_eq`, `IsIdentity`, scalar `ONE` and `neg`, the multiscalar multiplications, and
--- the pod lengths.
+-- clone and `ct_eq`, `IsIdentity`, scalar `ONE` and `neg`, the variable-time multiscalar
+-- multiplication, and the pod lengths.
 -- Opaque (not `axiom`): randomness.
 import ZkSdk.Model.GroupedValidity.Types
 import ZkSdk.Model.CommonFunsExternal
@@ -95,19 +95,6 @@ def curve25519_dalek.scalar.Scalar.ONE : Result Scalar := ok 1
 def Shared0Scalar.Insts.CoreOpsArithNegScalar.neg : Scalar → Result Scalar := liftFun1 (- ·)
 
 /-! ### Multiscalar multiplication -/
-
-/-- As in `Model/Pedersen/FunsExternal.lean`: dalek's exact-`size_hint` assertion is the
-    length check on the exact-size iterators the sdk passes. -/
-@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::traits::MultiscalarMul<curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::multiscalar_mul"]
-def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
-    {I J Clause0_Item Clause0_IntoIter Clause2_Item Clause2_IntoIter : Type}
-    (ii : core.iter.traits.collect.IntoIterator I Clause0_Item Clause0_IntoIter)
-    (bi : core.borrow.Borrow Clause0_Item Scalar)
-    (ij : core.iter.traits.collect.IntoIterator J Clause2_Item Clause2_IntoIter)
-    (bj : core.borrow.Borrow Clause2_Item Point) (scalars : I) (points : J) : Result Point := do
-  let ss ← collect ii bi.borrow scalars
-  let ps ← collect ij bj.borrow points
-  if ss.length = ps.length then ok (msm ss ps) else fail .panic
 
 /-- `none` if a point is `none`, else the sum; unequal lengths panic, as in `multiscalar_mul`. -/
 @[rust_fun
