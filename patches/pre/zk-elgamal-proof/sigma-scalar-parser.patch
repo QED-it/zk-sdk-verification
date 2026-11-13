@@ -29,7 +29,7 @@ Tests: test_canonical_scalar_rewrite_matches_original. Mutations: `!=` -> `<` on
 +fn canonical_scalar_from_optional_slice_original(
 +    optional_slice: Option<&[u8]>,
  ) -> Result<Scalar, SigmaProofVerificationError> {
-@@ -53,0 +74,29 @@
+@@ -53,0 +74,32 @@
 +
 +#[cfg(test)]
 +mod scalar_parser_tests {
@@ -57,5 +57,8 @@ Tests: test_canonical_scalar_rewrite_matches_original. Mutations: `!=` -> `<` on
 +        for bytes in [[0; SCALAR_LEN], ell_minus_one, ell, high_bit, [0xff; SCALAR_LEN]] {
 +            same(Some(&bytes));
 +        }
++        assert!(canonical_scalar_from_optional_slice(Some(&ell_minus_one)).is_ok());
++        assert!(canonical_scalar_from_optional_slice(Some(&ell)).is_err());
++        assert!(canonical_scalar_from_optional_slice(Some(&high_bit)).is_err());
 +    }
 +}
