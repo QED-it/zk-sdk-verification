@@ -69,8 +69,10 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
   -- `from_canonical_bytes`
   for n in [0, 1, ell - 1, ell, ell + 1, 2 ^ 255, 2 ^ 256 - 1] do
     let b := arrayOf (leBytes n 32) (by simp)
-    let out := pr (fun s => s.elim "none" (prScalar <| .ok ·))
-      (curve25519_dalek.scalar.Scalar.from_canonical_bytes b)
+    let out := match (curve25519_dalek.scalar.Scalar.from_canonical_bytes b).match with
+      | .ok (some s) => prScalar (.ok s)
+      | .ok none => "none"
+      | _ => "fail"
     IO.println s!"from_canonical_bytes {hex (leBytes n 32)}: {out}"
   -- `from_bytes_mod_order_wide`
   for n in [0, ell, 2 ^ 256, 2 ^ 512 - 1] do
