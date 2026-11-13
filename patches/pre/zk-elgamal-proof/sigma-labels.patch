@@ -1,35 +1,51 @@
 Gap: a literal merlin label in grouped validity - "Can't end abstraction ... as it owns the static region"
 As transcript-dom-sep.patch does in transcript.rs: each literal label handles_2.rs and
 handles_3.rs pass to the transcript becomes a `const` of the same bytes, which Aeneas
-translates. The `LABEL_` prefix keeps them apart from the locals `Y_0` and `C`.
+translates. The constants live once in grouped_ciphertext_validity/mod.rs, shared by both
+files. The `LABEL_` prefix keeps them apart from the locals `Y_0` and `C`.
 Tests: the proof-string tests (a fixed upstream proof must verify). Mutation: `b"Y_1"` ->
 `b"Y_X"` in handles_2.rs's `LABEL_Y_1` -> it fails.
 
-diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-index 24a16d7..6e8ed00 100644
---- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-+++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-@@ -39,6 +39,19 @@ const GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 5;
- /// The grouped ciphertext validity proof for 2 handles.
- ///
- /// Contains all the elliptic curve and scalar components that make up the sigma protocol.
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs
+index 8b6555c..75beb49 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs
+@@ -5,3 +5,18 @@ pub use {
+     handles_2::GroupedCiphertext2HandlesValidityProof,
+     handles_3::GroupedCiphertext3HandlesValidityProof,
+ };
++
 +// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
 +// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
 +const LABEL_Y_0: &[u8] = b"Y_0";
 +const LABEL_Y_1: &[u8] = b"Y_1";
 +const LABEL_Y_2: &[u8] = b"Y_2";
++const LABEL_Y_3: &[u8] = b"Y_3";
 +const LABEL_C: &[u8] = b"c";
 +const LABEL_Z_R: &[u8] = b"z_r";
 +const LABEL_Z_X: &[u8] = b"z_x";
 +const LABEL_W: &[u8] = b"w";
 +const LABEL_FIRST_PUBKEY: &[u8] = b"first-pubkey";
 +const LABEL_SECOND_PUBKEY: &[u8] = b"second-pubkey";
++const LABEL_THIRD_PUBKEY: &[u8] = b"third-pubkey";
 +const LABEL_GROUPED_CIPHERTEXT: &[u8] = b"grouped-ciphertext";
+diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+index 24a16d7..a50ebcc 100644
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+@@ -33,6 +33,11 @@ use {
+     zeroize::Zeroize,
+ };
+ 
++use super::{
++    LABEL_C, LABEL_FIRST_PUBKEY, LABEL_GROUPED_CIPHERTEXT, LABEL_SECOND_PUBKEY, LABEL_W, LABEL_Y_0,
++    LABEL_Y_1, LABEL_Y_2, LABEL_Z_R, LABEL_Z_X,
++};
 +
- #[allow(non_snake_case)]
- #[derive(Clone)]
- pub struct GroupedCiphertext2HandlesValidityProof {
-@@ -103,20 +116,20 @@ impl GroupedCiphertext2HandlesValidityProof {
+ /// Byte length of a grouped ciphertext validity proof for 2 handles
+ const GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 5;
+ 
+@@ -103,20 +108,20 @@ impl GroupedCiphertext2HandlesValidityProof {
          let Y_2 = (&y_r * P_second).compress();
  
          // record masking factors in transcript and get challenges
@@ -57,7 +73,7 @@ index 24a16d7..6e8ed00 100644
  
          // zeroize all sensitive owned variables
          x.zeroize();
-@@ -173,16 +186,16 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -173,16 +178,16 @@ impl GroupedCiphertext2HandlesValidityProof {
          transcript.grouped_ciphertext_validity_proof_domain_separator(2);
  
          // include Y_0, Y_1, Y_2 to transcript and extract challenges
@@ -81,7 +97,7 @@ index 24a16d7..6e8ed00 100644
          let ww = &w * &w;
  
          let w_negated = -&w;
-@@ -252,9 +265,9 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -252,9 +257,9 @@ impl GroupedCiphertext2HandlesValidityProof {
          grouped_ciphertext: &GroupedElGamalCiphertext<2>,
          transcript: &mut Transcript,
      ) {
@@ -95,32 +111,22 @@ index 24a16d7..6e8ed00 100644
  
      pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-index adcbdfe..8ffb668 100644
+index adcbdfe..42c8493 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-@@ -39,6 +39,21 @@ const GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 6;
- /// The grouped ciphertext validity proof for 3 handles.
- ///
- /// Contains all the elliptic curve and scalar components that make up the sigma protocol.
-+// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
-+// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
-+const LABEL_Y_0: &[u8] = b"Y_0";
-+const LABEL_Y_1: &[u8] = b"Y_1";
-+const LABEL_Y_2: &[u8] = b"Y_2";
-+const LABEL_Y_3: &[u8] = b"Y_3";
-+const LABEL_C: &[u8] = b"c";
-+const LABEL_Z_R: &[u8] = b"z_r";
-+const LABEL_Z_X: &[u8] = b"z_x";
-+const LABEL_W: &[u8] = b"w";
-+const LABEL_FIRST_PUBKEY: &[u8] = b"first-pubkey";
-+const LABEL_SECOND_PUBKEY: &[u8] = b"second-pubkey";
-+const LABEL_THIRD_PUBKEY: &[u8] = b"third-pubkey";
-+const LABEL_GROUPED_CIPHERTEXT: &[u8] = b"grouped-ciphertext";
+@@ -33,6 +33,11 @@ use {
+     zeroize::Zeroize,
+ };
+ 
++use super::{
++    LABEL_C, LABEL_FIRST_PUBKEY, LABEL_GROUPED_CIPHERTEXT, LABEL_SECOND_PUBKEY, LABEL_THIRD_PUBKEY,
++    LABEL_W, LABEL_Y_0, LABEL_Y_1, LABEL_Y_2, LABEL_Y_3, LABEL_Z_R, LABEL_Z_X,
++};
 +
- #[allow(non_snake_case)]
- #[derive(Clone)]
- pub struct GroupedCiphertext3HandlesValidityProof {
-@@ -117,21 +132,21 @@ impl GroupedCiphertext3HandlesValidityProof {
+ /// Byte length of a grouped ciphertext validity proof for 3 handles
+ const GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 6;
+ 
+@@ -117,21 +122,21 @@ impl GroupedCiphertext3HandlesValidityProof {
          let Y_3 = (&y_r * P_third).compress();
  
          // record masking factors in transcript and get challenges
@@ -150,7 +156,7 @@ index adcbdfe..8ffb668 100644
  
          // zeroize all sensitive owned variables
          x.zeroize();
-@@ -202,18 +217,18 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -202,18 +207,18 @@ impl GroupedCiphertext3HandlesValidityProof {
          transcript.grouped_ciphertext_validity_proof_domain_separator(3);
  
          // include `Y_0`, `Y_1`, `Y_2` to transcript and extract challenges
@@ -177,7 +183,7 @@ index adcbdfe..8ffb668 100644
          let ww = &w * &w;
          let www = &w * &ww;
  
-@@ -299,10 +314,10 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -299,10 +304,10 @@ impl GroupedCiphertext3HandlesValidityProof {
          grouped_ciphertext: &GroupedElGamalCiphertext<3>,
          transcript: &mut Transcript,
      ) {
