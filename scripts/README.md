@@ -16,5 +16,5 @@ Called by the above (and CI), rarely run by hand:
 | --- | --- |
 | `fetch-repos.sh` | `setup-toolchain.sh`, `extract.py` (`--locked`; skipped by `extract.py --local`) |
 | `fetch-mathlib-cache.sh` | `setup-lean.sh` |
-| `difftest.py` | `ci-checks.sh difftest`: the transcript model and the HKDF interface against the sdk |
+| `difftest.py` | `ci-checks.sh difftest`: the transcript model and the HKDF interface against the sdk, the curve bindings against dalek |
 | `gap_report.py` | imported by `extract.py`; `gap_report.py OUT_DIR` re-renders a report and republishes `docs/gaps/` |
