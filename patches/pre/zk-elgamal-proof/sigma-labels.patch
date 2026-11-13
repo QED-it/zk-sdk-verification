@@ -6,14 +6,9 @@ files. The `LABEL_` prefix keeps them apart from the locals `Y_0` and `C`.
 Tests: the proof-string tests (a fixed upstream proof must verify). Mutation: `b"Y_1"` ->
 `b"Y_X"` in grouped_ciphertext_validity/mod.rs's `LABEL_Y_1` -> it fails.
 
-diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs
-index 8b6555c..75beb49 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs
-@@ -5,3 +5,18 @@ pub use {
-     handles_2::GroupedCiphertext2HandlesValidityProof,
-     handles_3::GroupedCiphertext3HandlesValidityProof,
- };
+@@ -7,0 +8,15 @@
 +
 +// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
 +// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
@@ -29,26 +24,16 @@ index 8b6555c..75beb49 100644
 +const LABEL_SECOND_PUBKEY: &[u8] = b"second-pubkey";
 +const LABEL_THIRD_PUBKEY: &[u8] = b"third-pubkey";
 +const LABEL_GROUPED_CIPHERTEXT: &[u8] = b"grouped-ciphertext";
-diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-index 24a16d7..a50ebcc 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-@@ -33,6 +33,11 @@ use {
-     zeroize::Zeroize,
- };
- 
+@@ -36,1 +36,6 @@
 +use super::{
 +    LABEL_C, LABEL_FIRST_PUBKEY, LABEL_GROUPED_CIPHERTEXT, LABEL_SECOND_PUBKEY, LABEL_W, LABEL_Y_0,
 +    LABEL_Y_1, LABEL_Y_2, LABEL_Z_R, LABEL_Z_X,
 +};
 +
  /// Byte length of a grouped ciphertext validity proof for 2 handles
- const GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 5;
- 
-@@ -103,20 +108,20 @@ impl GroupedCiphertext2HandlesValidityProof {
-         let Y_2 = (&y_r * P_second).compress();
- 
-         // record masking factors in transcript and get challenges
+@@ -106,4 +111,4 @@
 -        transcript.append_point(b"Y_0", &Y_0);
 -        transcript.append_point(b"Y_1", &Y_1);
 -        transcript.append_point(b"Y_2", &Y_2);
@@ -56,14 +41,11 @@ index 24a16d7..a50ebcc 100644
 +        transcript.append_point(LABEL_Y_1, &Y_1);
 +        transcript.append_point(LABEL_Y_2, &Y_2);
  
+@@ -110,2 +115,2 @@
 -        let c = transcript.challenge_scalar(b"c");
 +        let c = transcript.challenge_scalar(LABEL_C);
  
-         // compute masked message and opening
-         let z_r = &(&c * r) + &y_r;
-         let z_x = &(&c * &x) + &y_x;
- 
-         // compute challenge `w` for consistency with verification
+@@ -117,4 +122,4 @@
 -        transcript.append_scalar(b"z_r", &z_r);
 -        transcript.append_scalar(b"z_x", &z_x);
 -        let _w = transcript.challenge_scalar(b"w");
@@ -71,23 +53,21 @@ index 24a16d7..a50ebcc 100644
 +        transcript.append_scalar(LABEL_Z_X, &z_x);
 +        let _w = transcript.challenge_scalar(LABEL_W);
  
-         // zeroize all sensitive owned variables
-         x.zeroize();
-@@ -173,16 +178,16 @@ impl GroupedCiphertext2HandlesValidityProof {
-         transcript.grouped_ciphertext_validity_proof_domain_separator(2);
- 
-         // include Y_0, Y_1, Y_2 to transcript and extract challenges
+@@ -176,3 +181,3 @@
 -        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
 -        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
 +        transcript.validate_and_append_point(LABEL_Y_0, &self.Y_0)?;
 +        transcript.validate_and_append_point(LABEL_Y_1, &self.Y_1)?;
          // Y_2 can be an all zero point if the second public key is all zero
+@@ -179,2 +184,2 @@
 -        transcript.append_point(b"Y_2", &self.Y_2);
 +        transcript.append_point(LABEL_Y_2, &self.Y_2);
  
+@@ -181,2 +186,2 @@
 -        let c = transcript.challenge_scalar(b"c");
 +        let c = transcript.challenge_scalar(LABEL_C);
  
+@@ -183,4 +188,4 @@
 -        transcript.append_scalar(b"z_r", &self.z_r);
 -        transcript.append_scalar(b"z_x", &self.z_x);
 -        let w = transcript.challenge_scalar(b"w");
@@ -95,12 +75,7 @@ index 24a16d7..a50ebcc 100644
 +        transcript.append_scalar(LABEL_Z_X, &self.z_x);
 +        let w = transcript.challenge_scalar(LABEL_W);
          let ww = &w * &w;
- 
-         let w_negated = -&w;
-@@ -252,9 +257,9 @@ impl GroupedCiphertext2HandlesValidityProof {
-         grouped_ciphertext: &GroupedElGamalCiphertext<2>,
-         transcript: &mut Transcript,
-     ) {
+@@ -255,4 +260,4 @@
 -        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
 -        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
 -        transcript.append_message(b"grouped-ciphertext", &grouped_ciphertext.to_bytes());
@@ -108,28 +83,16 @@ index 24a16d7..a50ebcc 100644
 +        transcript.append_message(LABEL_SECOND_PUBKEY, &second_pubkey.to_bytes());
 +        transcript.append_message(LABEL_GROUPED_CIPHERTEXT, &grouped_ciphertext.to_bytes());
      }
- 
-     pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_2_HANDLES_VALIDITY_PROOF_LEN] {
-diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-index adcbdfe..42c8493 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-@@ -33,6 +33,11 @@ use {
-     zeroize::Zeroize,
- };
- 
+@@ -36,1 +36,6 @@
 +use super::{
 +    LABEL_C, LABEL_FIRST_PUBKEY, LABEL_GROUPED_CIPHERTEXT, LABEL_SECOND_PUBKEY, LABEL_THIRD_PUBKEY,
 +    LABEL_W, LABEL_Y_0, LABEL_Y_1, LABEL_Y_2, LABEL_Y_3, LABEL_Z_R, LABEL_Z_X,
 +};
 +
  /// Byte length of a grouped ciphertext validity proof for 3 handles
- const GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 6;
- 
-@@ -117,21 +122,21 @@ impl GroupedCiphertext3HandlesValidityProof {
-         let Y_3 = (&y_r * P_third).compress();
- 
-         // record masking factors in transcript and get challenges
+@@ -120,5 +125,5 @@
 -        transcript.append_point(b"Y_0", &Y_0);
 -        transcript.append_point(b"Y_1", &Y_1);
 -        transcript.append_point(b"Y_2", &Y_2);
@@ -139,14 +102,11 @@ index adcbdfe..42c8493 100644
 +        transcript.append_point(LABEL_Y_2, &Y_2);
 +        transcript.append_point(LABEL_Y_3, &Y_3);
  
+@@ -125,2 +130,2 @@
 -        let c = transcript.challenge_scalar(b"c");
 +        let c = transcript.challenge_scalar(LABEL_C);
  
-         // compute masked message and opening
-         let z_r = &(&c * r) + &y_r;
-         let z_x = &(&c * &x) + &y_x;
- 
-         // compute challenge `w` for consistency with verification
+@@ -132,4 +137,4 @@
 -        transcript.append_scalar(b"z_r", &z_r);
 -        transcript.append_scalar(b"z_x", &z_x);
 -        let _w = transcript.challenge_scalar(b"w");
@@ -154,12 +114,7 @@ index adcbdfe..42c8493 100644
 +        transcript.append_scalar(LABEL_Z_X, &z_x);
 +        let _w = transcript.challenge_scalar(LABEL_W);
  
-         // zeroize all sensitive owned variables
-         x.zeroize();
-@@ -202,18 +207,18 @@ impl GroupedCiphertext3HandlesValidityProof {
-         transcript.grouped_ciphertext_validity_proof_domain_separator(3);
- 
-         // include `Y_0`, `Y_1`, `Y_2` to transcript and extract challenges
+@@ -205,4 +210,4 @@
 -        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
 -        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
 -        transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
@@ -167,13 +122,15 @@ index adcbdfe..42c8493 100644
 +        transcript.validate_and_append_point(LABEL_Y_1, &self.Y_1)?;
 +        transcript.validate_and_append_point(LABEL_Y_2, &self.Y_2)?;
          // the point `Y_3` is defined with respect to the third public key and can be zero if the
-         // third public key is zero
+@@ -210,2 +215,2 @@
 -        transcript.append_point(b"Y_3", &self.Y_3);
 +        transcript.append_point(LABEL_Y_3, &self.Y_3);
  
+@@ -212,2 +217,2 @@
 -        let c = transcript.challenge_scalar(b"c");
 +        let c = transcript.challenge_scalar(LABEL_C);
  
+@@ -214,4 +219,4 @@
 -        transcript.append_scalar(b"z_r", &self.z_r);
 -        transcript.append_scalar(b"z_x", &self.z_x);
 -        let w = transcript.challenge_scalar(b"w");
@@ -181,12 +138,7 @@ index adcbdfe..42c8493 100644
 +        transcript.append_scalar(LABEL_Z_X, &self.z_x);
 +        let w = transcript.challenge_scalar(LABEL_W);
          let ww = &w * &w;
-         let www = &w * &ww;
- 
-@@ -299,10 +304,10 @@ impl GroupedCiphertext3HandlesValidityProof {
-         grouped_ciphertext: &GroupedElGamalCiphertext<3>,
-         transcript: &mut Transcript,
-     ) {
+@@ -302,5 +307,5 @@
 -        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
 -        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
 -        transcript.append_message(b"third-pubkey", &third_pubkey.to_bytes());
@@ -196,5 +148,3 @@ index adcbdfe..42c8493 100644
 +        transcript.append_message(LABEL_THIRD_PUBKEY, &third_pubkey.to_bytes());
 +        transcript.append_message(LABEL_GROUPED_CIPHERTEXT, &grouped_ciphertext.to_bytes());
      }
- 
-     pub fn to_bytes(&self) -> [u8; GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {

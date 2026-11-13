@@ -6,14 +6,9 @@ both files.
 Tests: the proof-string tests (a fixed upstream proof must verify). Mutation: `b"t"` -> `b"u"`
 in batched_grouped_ciphertext_validity/mod.rs's `LABEL_T` -> it fails.
 
-diff --git a/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/mod.rs b/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/mod.rs
-index 0c8f9ce..f258663 100644
 --- a/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/mod.rs
-@@ -5,3 +5,12 @@ pub use {
-     handles_2::BatchedGroupedCiphertext2HandlesValidityProof,
-     handles_3::BatchedGroupedCiphertext3HandlesValidityProof,
- };
+@@ -7,0 +8,9 @@
 +
 +// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
 +// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
@@ -23,44 +18,24 @@ index 0c8f9ce..f258663 100644
 +const LABEL_THIRD_PUBKEY: &[u8] = b"third-pubkey";
 +const LABEL_GROUPED_CIPHERTEXT_LO: &[u8] = b"grouped-ciphertext-lo";
 +const LABEL_GROUPED_CIPHERTEXT_HI: &[u8] = b"grouped-ciphertext-hi";
-diff --git a/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/handles_2.rs
-index 26eae73..2681c76 100644
 --- a/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/handles_2.rs
 +++ b/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/handles_2.rs
-@@ -35,6 +35,11 @@ use {
-     zeroize::Zeroize,
- };
- 
+@@ -38,1 +38,6 @@
 +use super::{
 +    LABEL_FIRST_PUBKEY, LABEL_GROUPED_CIPHERTEXT_HI, LABEL_GROUPED_CIPHERTEXT_LO,
 +    LABEL_SECOND_PUBKEY, LABEL_T,
 +};
 +
  /// Batched grouped ciphertext validity proof with two handles.
- ///
- /// A batched grouped ciphertext validity proof certifies the validity of two instances of a
-@@ -77,7 +82,7 @@ impl BatchedGroupedCiphertext2HandlesValidityProof {
-         );
-         transcript.batched_grouped_ciphertext_validity_proof_domain_separator(2);
- 
+@@ -80,2 +85,2 @@
 -        let t = transcript.challenge_scalar(b"t");
 +        let t = transcript.challenge_scalar(LABEL_T);
  
-         let mut batched_message = amount_lo.into() + amount_hi.into() * t;
-         let batched_opening = opening_lo + &(opening_hi * &t);
-@@ -127,7 +132,7 @@ impl BatchedGroupedCiphertext2HandlesValidityProof {
-         );
-         transcript.batched_grouped_ciphertext_validity_proof_domain_separator(2);
- 
+@@ -130,2 +135,2 @@
 -        let t = transcript.challenge_scalar(b"t");
 +        let t = transcript.challenge_scalar(LABEL_T);
  
-         let commitment_lo = grouped_ciphertext_lo.commitment;
-         let commitment_hi = grouped_ciphertext_hi.commitment;
-@@ -164,10 +169,10 @@ impl BatchedGroupedCiphertext2HandlesValidityProof {
-         grouped_ciphertext_hi: &GroupedElGamalCiphertext<2>,
-         transcript: &mut Transcript,
-     ) {
+@@ -167,5 +172,5 @@
 -        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
 -        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
 -        transcript.append_message(b"grouped-ciphertext-lo", &grouped_ciphertext_lo.to_bytes());
@@ -70,46 +45,24 @@ index 26eae73..2681c76 100644
 +        transcript.append_message(LABEL_GROUPED_CIPHERTEXT_LO, &grouped_ciphertext_lo.to_bytes());
 +        transcript.append_message(LABEL_GROUPED_CIPHERTEXT_HI, &grouped_ciphertext_hi.to_bytes());
      }
- 
-     pub fn to_bytes(&self) -> [u8; 160] {
-diff --git a/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/handles_3.rs
-index aebc217..ff7017b 100644
 --- a/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/handles_3.rs
-@@ -39,6 +39,11 @@ use {
-     zeroize::Zeroize,
- };
- 
+@@ -42,1 +42,6 @@
 +use super::{
 +    LABEL_FIRST_PUBKEY, LABEL_GROUPED_CIPHERTEXT_HI, LABEL_GROUPED_CIPHERTEXT_LO,
 +    LABEL_SECOND_PUBKEY, LABEL_T, LABEL_THIRD_PUBKEY,
 +};
 +
  /// Byte length of a batched grouped ciphertext validity proof for 3 handles
- #[allow(dead_code)]
- const BATCHED_GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN: usize = UNIT_LEN * 6;
-@@ -78,7 +83,7 @@ impl BatchedGroupedCiphertext3HandlesValidityProof {
-         );
-         transcript.batched_grouped_ciphertext_validity_proof_domain_separator(3);
- 
+@@ -81,2 +86,2 @@
 -        let t = transcript.challenge_scalar(b"t");
 +        let t = transcript.challenge_scalar(LABEL_T);
  
-         let mut batched_message = amount_lo.into() + amount_hi.into() * t;
-         let batched_opening = opening_lo + &(opening_hi * &t);
-@@ -134,7 +139,7 @@ impl BatchedGroupedCiphertext3HandlesValidityProof {
-         );
-         transcript.batched_grouped_ciphertext_validity_proof_domain_separator(3);
- 
+@@ -137,2 +142,2 @@
 -        let t = transcript.challenge_scalar(b"t");
 +        let t = transcript.challenge_scalar(LABEL_T);
  
-         let commitment_lo = grouped_ciphertext_lo.commitment;
-         let commitment_hi = grouped_ciphertext_hi.commitment;
-@@ -181,11 +186,11 @@ impl BatchedGroupedCiphertext3HandlesValidityProof {
-         grouped_ciphertext_hi: &GroupedElGamalCiphertext<3>,
-         transcript: &mut Transcript,
-     ) {
+@@ -184,6 +189,6 @@
 -        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
 -        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
 -        transcript.append_message(b"third-pubkey", &third_pubkey.to_bytes());
@@ -121,5 +74,3 @@ index aebc217..ff7017b 100644
 +        transcript.append_message(LABEL_GROUPED_CIPHERTEXT_LO, &grouped_ciphertext_lo.to_bytes());
 +        transcript.append_message(LABEL_GROUPED_CIPHERTEXT_HI, &grouped_ciphertext_hi.to_bytes());
      }
- 
-     pub fn to_bytes(&self) -> [u8; BATCHED_GROUPED_CIPHERTEXT_3_HANDLES_VALIDITY_PROOF_LEN] {

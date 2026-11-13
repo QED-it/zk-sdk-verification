@@ -5,14 +5,9 @@ same error. Upstream stays, test-only, to compare against.
 Tests: test_canonical_scalar_rewrite_matches_original. Mutations: `!=` -> `<` on the length,
 `Ok(scalar)` -> `Ok(Scalar::ZERO)` -> each fails.
 
-diff --git a/zk-sdk/src/sigma_proofs/mod.rs b/zk-sdk/src/sigma_proofs/mod.rs
-index 391dd84..669c90a 100644
 --- a/zk-sdk/src/sigma_proofs/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/mod.rs
-@@ -44,6 +44,26 @@ fn ristretto_point_from_optional_slice(
- /// be used with `std::slice::Chunks`.
- fn canonical_scalar_from_optional_slice(
-     optional_slice: Option<&[u8]>,
+@@ -47,1 +47,21 @@
 +) -> Result<Scalar, SigmaProofVerificationError> {
 +    let Some(slice) = optional_slice else {
 +        return Err(SigmaProofVerificationError::Deserialization);
@@ -34,12 +29,7 @@ index 391dd84..669c90a 100644
 +fn canonical_scalar_from_optional_slice_original(
 +    optional_slice: Option<&[u8]>,
  ) -> Result<Scalar, SigmaProofVerificationError> {
-     optional_slice
-         .and_then(|slice| (slice.len() == SCALAR_LEN).then_some(slice)) // if chunk is the wrong length, convert to None
-@@ -51,3 +71,32 @@ fn canonical_scalar_from_optional_slice(
-         .and_then(|slice| Scalar::from_canonical_bytes(slice).into_option())
-         .ok_or(SigmaProofVerificationError::Deserialization)
- }
+@@ -53,0 +74,29 @@
 +
 +#[cfg(test)]
 +mod scalar_parser_tests {

@@ -6,25 +6,15 @@ test-only, to compare against.
 Tests: test_to_bytes_rewrite_matches_original (N = 0 to 3). Mutation: `self.handles.iter()` ->
 `self.handles.iter().skip(1)` -> it fails.
 
-diff --git a/zk-sdk/src/encryption/grouped_elgamal.rs b/zk-sdk/src/encryption/grouped_elgamal.rs
-index ea9c491..0ba510c 100644
 --- a/zk-sdk/src/encryption/grouped_elgamal.rs
 +++ b/zk-sdk/src/encryption/grouped_elgamal.rs
-@@ -164,7 +164,9 @@ impl<const N: usize> GroupedElGamalCiphertext<N> {
-             .unwrap()
-     }
- 
+@@ -167,2 +167,4 @@
 -    pub fn to_bytes(&self) -> Vec<u8> {
 +    /// The upstream `to_bytes`, kept only to test the rewrite below against.
 +    #[cfg(test)]
 +    fn to_bytes_original(&self) -> Vec<u8> {
          let mut buf = Vec::with_capacity(Self::expected_byte_length());
-         buf.extend_from_slice(&self.commitment.to_bytes());
-         self.handles
-@@ -173,6 +175,18 @@ impl<const N: usize> GroupedElGamalCiphertext<N> {
-         buf
-     }
- 
+@@ -176,1 +178,13 @@
 +    pub fn to_bytes(&self) -> Vec<u8> {
 +        let mut buf = Vec::with_capacity(Self::expected_byte_length());
 +        buf.extend_from_slice(&self.commitment.to_bytes());
@@ -38,12 +28,7 @@ index ea9c491..0ba510c 100644
 +    }
 +
      pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
-         if bytes.len() != Self::expected_byte_length() {
-             return None;
-@@ -255,6 +269,30 @@ impl TryFrom<PodGroupedElGamalCiphertext3Handles> for GroupedElGamalCiphertext<3
- mod tests {
-     use {super::*, crate::encryption::elgamal::ElGamalKeypair};
- 
+@@ -258,1 +272,25 @@
 +    #[test]
 +    fn test_to_bytes_rewrite_matches_original() {
 +        // Every handle count the sdk uses (2, 3), plus the edges (0, 1).
@@ -69,5 +54,3 @@ index ea9c491..0ba510c 100644
 +    }
 +
      #[test]
-     fn test_grouped_elgamal_encrypt_decrypt_correctness() {
-         let elgamal_keypair_0 = ElGamalKeypair::new_rand();

@@ -4,65 +4,31 @@ The `vec!` arguments of grouped validity's `multiscalar_mul` (in `new_direct`) a
 order, without the `Vec`. Both are needed: arrays in `new_direct` alone still crash Aeneas.
 Tests: the grouped_ciphertext_validity tests (no branches).
 
-diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-index a50ebcc..245322c 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-@@ -103,7 +103,7 @@ impl GroupedCiphertext2HandlesValidityProof {
-         let mut y_r = Scalar::random(&mut OsRng);
-         let mut y_x = Scalar::random(&mut OsRng);
- 
+@@ -106,2 +106,2 @@
 -        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
 +        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&pedersen_h(), &G]).compress();
          let Y_1 = (&y_r * P_first).compress();
-         let Y_2 = (&y_r * P_second).compress();
- 
-@@ -218,7 +218,7 @@ impl GroupedCiphertext2HandlesValidityProof {
-         let D_second = second_handle.get_point();
- 
-         let check = RistrettoPoint::vartime_multiscalar_mul(
+@@ -221,2 +221,2 @@
 -            vec![
 +            [
                  &self.z_r,           // z_r
-                 &self.z_x,           // z_x
-                 &(-&c),              // -c
-@@ -230,7 +230,7 @@ impl GroupedCiphertext2HandlesValidityProof {
-                 &(&ww_negated * &c), // -ww * c
-                 &ww_negated,         // -ww
-             ],
+@@ -233,2 +233,2 @@
 -            vec![
 +            [
                  &pedersen_h(),    // H
-                 &G,       // G
-                 C,        // C
-diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-index 42c8493..ac3df30 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-@@ -116,7 +116,7 @@ impl GroupedCiphertext3HandlesValidityProof {
-         let mut y_r = Scalar::random(&mut OsRng);
-         let mut y_x = Scalar::random(&mut OsRng);
- 
+@@ -119,2 +119,2 @@
 -        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
 +        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&pedersen_h(), &G]).compress();
          let Y_1 = (&y_r * P_first).compress();
-         let Y_2 = (&y_r * P_second).compress();
-         let Y_3 = (&y_r * P_third).compress();
-@@ -258,7 +258,7 @@ impl GroupedCiphertext3HandlesValidityProof {
-         let D_third = third_handle.get_point();
- 
-         let check = RistrettoPoint::vartime_multiscalar_mul(
+@@ -261,2 +261,2 @@
 -            vec![
 +            [
                  &self.z_r,            // z_r
-                 &self.z_x,            // z_x
-                 &(-&c),               // -c
-@@ -273,7 +273,7 @@ impl GroupedCiphertext3HandlesValidityProof {
-                 &(&www_negated * &c), // -www * c
-                 &www_negated,         // -www
-             ],
+@@ -276,2 +276,2 @@
 -            vec![
 +            [
                  &pedersen_h(),    // H
-                 &G,       // G
-                 C,        // C
