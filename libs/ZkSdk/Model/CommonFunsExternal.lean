@@ -25,13 +25,11 @@ def core.option.Option.map {T U F : Type} (fn : core.ops.function.FnOnce F T U) 
   | none, _ => ok none
   | some x, f => do let y ← fn.call_once f x; ok (some y)
 
-@[rust_fun
-  "core::array::iter::{core::iter::traits::collect::IntoIterator<[@T; @N], @T, core::array::iter::IntoIter<@T, @N>>}::into_iter"]
+@[rust_fun "core::array::iter::{core::iter::traits::collect::IntoIterator<[@T; @N], @T, core::array::iter::IntoIter<@T, @N>>}::into_iter"]
 def Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter {T : Type} {N : Std.Usize} :
     Array T N → Result (core.array.iter.IntoIter T N) := fun a => ok a.val
 
-@[rust_fun
-  "core::array::iter::{core::iter::traits::iterator::Iterator<core::array::iter::IntoIter<@T, @N>, @T>}::next"]
+@[rust_fun "core::array::iter::{core::iter::traits::iterator::Iterator<core::array::iter::IntoIter<@T, @N>, @T>}::next"]
 def core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next {T : Type} {N : Std.Usize} :
     core.array.iter.IntoIter T N → Result (Option T × core.array.iter.IntoIter T N)
   | [] => ok (none, [])
@@ -44,8 +42,7 @@ def core.slice.Slice.chunks {T : Type} (s : Slice T) (size : Std.Usize) :
   if size.val = 0 then fail .panic else ok ⟨s, size⟩
 
 /-- The next `size` items, or fewer at the end. -/
-@[rust_fun
-  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>}::next"]
+@[rust_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Chunks<'a, @T>, &'a [@T]>}::next"]
 def core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next {T : Type}
     (c : core.slice.iter.Chunks T) : Result (Option (Slice T) × core.slice.iter.Chunks T) :=
   if c.rest.val.isEmpty then ok (none, c)
@@ -161,8 +158,7 @@ def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultis
   if ss.length = ps.length then ok (msm ss ps) else fail .panic
 
 /-- `none` if a point is `none`, else the sum; unequal lengths panic, as in `multiscalar_mul`. -/
-@[rust_fun
-  "curve25519_dalek::ristretto::{curve25519_dalek::traits::VartimeMultiscalarMul<curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::optional_multiscalar_mul"]
+@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::traits::VartimeMultiscalarMul<curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::optional_multiscalar_mul"]
 def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul
     {I J Clause0_Item Clause0_IntoIter Clause2_IntoIter : Type}
     (ii : core.iter.traits.collect.IntoIterator I Clause0_Item Clause0_IntoIter)
@@ -182,23 +178,19 @@ def listIntoIterator (T : Type) : core.iter.traits.collect.IntoIterator (List T)
       | x :: xs => ok (some x, xs) }
   into_iter := ok
 
-@[rust_fun
-  "curve25519_dalek::ristretto::{curve25519_dalek::traits::Identity<curve25519_dalek::ristretto::RistrettoPoint>}::identity"]
+@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::traits::Identity<curve25519_dalek::ristretto::RistrettoPoint>}::identity"]
 def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity :
     Result Point := ok 0
 
-@[rust_fun
-  "curve25519_dalek::ristretto::{core::clone::Clone<curve25519_dalek::ristretto::RistrettoPoint>}::clone"]
+@[rust_fun "curve25519_dalek::ristretto::{core::clone::Clone<curve25519_dalek::ristretto::RistrettoPoint>}::clone"]
 def curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone :
     Point → Result Point := ok
 
-@[rust_fun
-  "curve25519_dalek::ristretto::{core::clone::Clone<curve25519_dalek::ristretto::CompressedRistretto>}::clone"]
+@[rust_fun "curve25519_dalek::ristretto::{core::clone::Clone<curve25519_dalek::ristretto::CompressedRistretto>}::clone"]
 def curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone :
     CompressedPoint → Result CompressedPoint := ok
 
-@[rust_fun
-  "curve25519_dalek::ristretto::{subtle::ConstantTimeEq<curve25519_dalek::ristretto::RistrettoPoint>}::ct_eq"]
+@[rust_fun "curve25519_dalek::ristretto::{subtle::ConstantTimeEq<curve25519_dalek::ristretto::RistrettoPoint>}::ct_eq"]
 def curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq :
     Point → Point → Result subtle.Choice := liftFun2 (fun a b => decide (a = b))
 
@@ -287,8 +279,7 @@ def Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub :
 @[rust_const "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::ONE"]
 def curve25519_dalek.scalar.Scalar.ONE : Result Scalar := ok 1
 
-@[rust_fun
-  "curve25519_dalek::scalar::{core::ops::arith::Neg<&'0 curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::neg"]
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Neg<&'0 curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::neg"]
 def Shared0Scalar.Insts.CoreOpsArithNegScalar.neg : Scalar → Result Scalar := liftFun1 (- ·)
 
 @[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Add<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::add"]
