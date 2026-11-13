@@ -10,7 +10,7 @@ import ZkSdk.Bridge.Common
 open Aeneas Aeneas.Std Result
 open ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
-/- `G`, `H`, inversion, point equality and `squeeze` are noncomputable. -/
+/- `G`, `H`, inversion, point equality, `msm` and `squeeze` are noncomputable. -/
 noncomputable section
 
 /- The result of a `fmt`. -/
@@ -173,6 +173,20 @@ def Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul :
 @[rust_fun "curve25519_dalek::ristretto::{core::cmp::PartialEq<curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::eq"]
 def curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCmpPartialEqRistrettoPoint.eq :
     Point → Point → Result Bool := liftFun2 (fun a b => decide (a = b))
+
+/-- dalek asserts the two `size_hint`s are exact and equal; on the exact-size iterators the
+    sdk passes (arrays, vecs, chains of those) that is a length check, modeled here. An
+    inexact iterator such as `filter` would panic in dalek and may succeed here. -/
+@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::traits::MultiscalarMul<curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::multiscalar_mul"]
+def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
+    {I J Clause0_Item Clause0_IntoIter Clause2_Item Clause2_IntoIter : Type}
+    (ii : core.iter.traits.collect.IntoIterator I Clause0_Item Clause0_IntoIter)
+    (bi : core.borrow.Borrow Clause0_Item Scalar)
+    (ij : core.iter.traits.collect.IntoIterator J Clause2_Item Clause2_IntoIter)
+    (bj : core.borrow.Borrow Clause2_Item Point) (scalars : I) (points : J) : Result Point := do
+  let ss ← collect ii bi.borrow scalars
+  let ps ← collect ij bj.borrow points
+  if ss.length = ps.length then ok (msm ss ps) else fail .panic
 
 @[rust_fun "curve25519_dalek::ristretto::{subtle::ConstantTimeEq<curve25519_dalek::ristretto::CompressedRistretto>}::ct_eq"]
 def curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq :

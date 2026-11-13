@@ -1,19 +1,20 @@
 -- Curve differential test, Lean half: the scalar bindings of `Model/CommonFunsExternal.lean`
 -- (dalek's `Scalar`, as `Interface/Curve.lean`'s `ZMod ell`) on edge inputs, the computable
--- `CompressedRistretto` bindings, and one line per point axiom, which the Rust half checks.
+-- `CompressedRistretto` bindings, and one line per point binding, axiom and RFC 9496 vector set,
+-- which the Rust half checks.
 import ZkSdk.Model.CommonFunsExternal
+import DiffTest
 set_option autoImplicit false
 open Aeneas Aeneas.Std ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
-def hex (b : Bytes) : String :=
-  -- 256 + x has 3 hex digits; drop the leading 1 to zero-pad
-  String.ofList (b.flatMap fun x => (Nat.toDigits 16 (256 + x.toNat)).tail)
+/-- `f` of an `ok` result, or `fail`. -/
+def pr {α : Type} (f : α → String) (r : Result α) : String :=
+  match r.match with
+  | .ok a => f a
+  | _ => "fail"
 
 /-- A byte array in hex. -/
-def prArray (r : Result (Array U8 32#usize)) : String :=
-  match r.match with
-  | .ok a => hex (bytesOf a.val)
-  | _ => "fail"
+def prArray : Result (Array U8 32#usize) → String := pr fun a => hex (bytesOf a.val)
 
 /-- A scalar as `to_bytes` prints it. -/
 def prScalar (r : Result Curve.Scalar) : String :=
@@ -31,13 +32,19 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     (ofNat (2 ^ 128), ofNat (2 ^ 252))]
 
 #eval show IO Unit from do
-  -- `ZERO`, `default`, `zeroize`
+  -- `ZERO`, `default`
   IO.println s!"ZERO: {prScalar curve25519_dalek.scalar.Scalar.ZERO}"
   IO.println s!"default: {prScalar curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default}"
+  -- `zeroize`, `clone`, `invert`, `as_bytes` (`to_bytes` prints every scalar)
   for x in scalars do
     let zeroize := curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize x
     IO.println s!"zeroize {prScalar (.ok x)}: {prScalar zeroize}"
-  -- `add`, `sub`, `mul`
+    let clone := curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone x
+    IO.println s!"clone {prScalar (.ok x)}: {prScalar clone}"
+    IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
+    let as_bytes := curve25519_dalek.scalar.Scalar.as_bytes x
+    IO.println s!"as_bytes {prScalar (.ok x)}: {prArray as_bytes}"
+  -- `add`, `sub`, `mul`, `eq`, `ct_eq`
   for (x, y) in pairs do
     let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
     let add := Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add x y
@@ -51,22 +58,10 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     IO.println s!"mul_ref_ref {xy}: {prScalar mul}"
     let mul := SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul x y
     IO.println s!"mul_ref_val {xy}: {prScalar mul}"
-  -- `invert`
-  for x in scalars do
-    IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
-  -- `eq`, `ct_eq`
-  for (x, y) in pairs do
-    let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
-    let partial_eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
-    let eq := match partial_eq.match with
-      | .ok b => toString b
-      | _ => "fail"
-    IO.println s!"eq {xy}: {eq}"
+    let eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
+    IO.println s!"eq {xy}: {pr toString eq}"
     let ct_eq := curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq x y
-    let eq := match ct_eq.match with
-      | .ok b => toString b
-      | _ => "fail"
-    IO.println s!"ct_eq {xy}: {eq}"
+    IO.println s!"ct_eq {xy}: {pr toString ct_eq}"
   -- `From<u64>`
   for n in [0#u64, 1#u64, core.num.U64.MAX] do
     let out := prScalar (curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from n)
@@ -96,27 +91,44 @@ def compressedPoints : List CompressedPoint :=
   -- `CompressedRistretto::identity`
   let identity :=
     curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity
-  let out := match identity.match with
-    | .ok c => hex c.bytes
-    | _ => "fail"
-  IO.println s!"compressed_identity: {out}"
+  IO.println s!"compressed_identity: {pr (hex ·.bytes) identity}"
   -- `CompressedRistretto::ct_eq`
   for c in compressedPoints do
     for d in compressedPoints do
       let ct_eq :=
         curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq c d
-      let eq := match ct_eq.match with
-        | .ok b => toString b
-        | _ => "fail"
-      IO.println s!"compressed_ct_eq {hex c.bytes} {hex d.bytes}: {eq}"
+      IO.println s!"compressed_ct_eq {hex c.bytes} {hex d.bytes}: {pr toString ct_eq}"
   -- `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
   for c in compressedPoints do
     let to_bytes := curve25519_dalek.ristretto.CompressedRistretto.to_bytes c
     IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
     let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c
     IO.println s!"compressed_as_bytes {hex c.bytes}: {prArray as_bytes}"
-  -- The point axioms of `Interface/Curve.lean`. Lean cannot evaluate them; the Rust half
-  -- checks each one on dalek and prints the same line. `ell_prime` is mathematics, not dalek.
-  for n in [``instAddCommGroupPoint, ``instModulePoint, ``G_ne_zero, ``H_ne_zero,
-    ``decompress_compress, ``compress_decompress, ``compress_zero, ``cpFromSlice_spec] do
+  -- The point bindings Lean cannot evaluate.
+  for n in ["point_default", "point_zeroize", "point_eq", "multiscalar_mul"] do
+    IO.println s!"{n}: true"
+
+-- The point axioms of `Interface/Curve.lean`: its Prop and instance axioms, read from the module so
+-- a new one fails the diff until the Rust half checks it. `ell_prime` is mathematics, not dalek.
+open Lean Meta in
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let some m := env.getModuleIdx? `ZkSdk.Interface.Curve | throwError "no Interface/Curve.lean"
+  let mut axioms := #[]
+  for n in env.header.moduleData[m.toNat]!.constNames do
+    let some (.axiomInfo a) := env.find? n | continue
+    if n != ``ell_prime && ((← isProp a.type) || (← isInstance n)) then
+      let some r ← findDeclarationRanges? n | throwError "no source range for {n}"
+      axioms := axioms.push (r.range.pos.line, n)
+  -- In source order (`constNames` is in hash order). Lean cannot evaluate them; the Rust half
+  -- checks each one on dalek and prints the same line.
+  for (_, n) in axioms.qsort (·.1 < ·.1) do
+    IO.println s!"{n}: true"
+
+/-! ## RFC 9496 -/
+
+-- Its ristretto255 vectors, independent of dalek: A.1's encodings of `k • G` for `k < 16`, and
+-- A.2's encodings, which `decompress` must reject. The Rust half checks them.
+#eval show IO Unit from do
+  for n in ["rfc9496_multiples", "rfc9496_invalid"] do
     IO.println s!"{n}: true"

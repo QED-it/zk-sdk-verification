@@ -5,6 +5,10 @@
 name = "difftest"
 edition = "2021"
 
+# The halves' shared helpers, as `difftest::...`.
+[lib]
+path = "lib.rs"
+
 [[bin]]
 name = "hkdf"
 path = "hkdf/main.rs"
@@ -19,10 +23,9 @@ path = "curve/main.rs"
 
 [dependencies]
 curve25519-dalek = "4"
-hex = "0.4.3"
 hkdf = "0.12.4"
 merlin = { version = "3", features = ["debug-transcript"] }
-num-bigint = "0.4.6"
+num-bigint = "=0.4.8" # not in the sdk's Cargo.lock, so pinned here
 sha2 = "0.10.9"
 solana-zk-sdk = { path = "../../vendor/zk-elgamal-proof/zk-sdk" }
 solana-zk-sdk-pod = { path = "../../vendor/zk-elgamal-proof/zk-sdk-pod" }

@@ -2,15 +2,12 @@
 -- FunsExternal template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
--- Here: `Option`'s `?`, `multiscalar_mul` and `Zeroizing`.
+-- Here: `Option`'s `?` and `Zeroizing`.
 -- Opaque (not `axiom`): randomness and `discrete_log`.
 import ZkSdk.Model.ElGamal.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
 open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
-
-/- `msm` is noncomputable. -/
-noncomputable section
 
 /-! ### `Option`: the `?` operator. -/
 
@@ -23,21 +20,6 @@ def core.option.Option.Insts.CoreOpsTry_traitTry.branch {T : Type} :
 @[rust_fun "core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<!>>}::from_residual"]
 def core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
     (T : Type) : Option Never → Result (Option T) := fun _ => ok none
-
-/-! ### `multiscalar_mul` -/
-
-/-- As in `Model/Pedersen/FunsExternal.lean`: dalek's exact-`size_hint` assertion is the
-    length check on the exact-size iterators the sdk passes. -/
-@[rust_fun "curve25519_dalek::ristretto::{curve25519_dalek::traits::MultiscalarMul<curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::multiscalar_mul"]
-def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
-    {I J Clause0_Item Clause0_IntoIter Clause2_Item Clause2_IntoIter : Type}
-    (ii : core.iter.traits.collect.IntoIterator I Clause0_Item Clause0_IntoIter)
-    (bi : core.borrow.Borrow Clause0_Item Scalar)
-    (ij : core.iter.traits.collect.IntoIterator J Clause2_Item Clause2_IntoIter)
-    (bj : core.borrow.Borrow Clause2_Item Point) (scalars : I) (points : J) : Result Point := do
-  let ss ← collect ii bi.borrow scalars
-  let ps ← collect ij bj.borrow points
-  if ss.length = ps.length then ok (msm ss ps) else fail .panic
 
 /-! ### Randomness, `zeroize`, and the crate's own opaque items. -/
 
@@ -79,5 +61,3 @@ opaque encryption.discrete_log.DiscreteLog.new_for_g : Point → Result encrypti
 
 opaque encryption.discrete_log.DiscreteLog.decode_u32 :
   encryption.discrete_log.DiscreteLog → Result (Option Std.U64)
-
-end
