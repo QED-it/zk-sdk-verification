@@ -1,0 +1,73 @@
+Gap: `GroupedElGamalCiphertext::to_bytes` - its `for_each` model drops the closure's captured buffer
+`to_bytes` appends the handles with `iter().for_each(|h| buf.extend_from_slice(..))`. Aeneas's
+`for_each` returns `()`, so the generated Lean loses `buf` and does not type-check. An index
+loop appends the same bytes in the same order. Upstream stays, test-only, to compare against.
+Tests: test_to_bytes_rewrite_matches_original (N = 0 to 3). Mutation: `while i < N` ->
+`while i + 1 < N` -> it fails.
+
+diff --git a/zk-sdk/src/encryption/grouped_elgamal.rs b/zk-sdk/src/encryption/grouped_elgamal.rs
+index ea9c491..75150b5 100644
+--- a/zk-sdk/src/encryption/grouped_elgamal.rs
++++ b/zk-sdk/src/encryption/grouped_elgamal.rs
+@@ -164,7 +164,9 @@ impl<const N: usize> GroupedElGamalCiphertext<N> {
+             .unwrap()
+     }
+ 
+-    pub fn to_bytes(&self) -> Vec<u8> {
++    /// The upstream `to_bytes`, kept only to test the rewrite below against.
++    #[cfg(test)]
++    fn to_bytes_original(&self) -> Vec<u8> {
+         let mut buf = Vec::with_capacity(Self::expected_byte_length());
+         buf.extend_from_slice(&self.commitment.to_bytes());
+         self.handles
+@@ -173,6 +175,20 @@ impl<const N: usize> GroupedElGamalCiphertext<N> {
+         buf
+     }
+ 
++    pub fn to_bytes(&self) -> Vec<u8> {
++        let mut buf = Vec::with_capacity(Self::expected_byte_length());
++        buf.extend_from_slice(&self.commitment.to_bytes());
++        // Aeneas: an index loop, not `iter().for_each(|h| buf.extend..)` - its model of
++        // `for_each` drops the closure's captured `buf`. Same bytes, same order; tested
++        // against the original in `test_to_bytes_rewrite_matches_original`.
++        let mut i = 0;
++        while i < N {
++            buf.extend_from_slice(&self.handles[i].to_bytes());
++            i += 1;
++        }
++        buf
++    }
++
+     pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
+         if bytes.len() != Self::expected_byte_length() {
+             return None;
+@@ -255,6 +271,29 @@ impl TryFrom<PodGroupedElGamalCiphertext3Handles> for GroupedElGamalCiphertext<3
+ mod tests {
+     use {super::*, crate::encryption::elgamal::ElGamalKeypair};
+ 
++    #[test]
++    fn test_to_bytes_rewrite_matches_original() {
++        // Every handle count the sdk uses (2, 3), plus the edges (0, 1).
++        // Mutation check: `while i + 1 < N` drops the last handle and fails here for N >= 1.
++        fn check<const N: usize>() {
++            let keypairs: Vec<ElGamalKeypair> =
++                (0..N).map(|_| ElGamalKeypair::new_rand()).collect();
++            let pubkeys: [&ElGamalPubkey; N] = core::array::from_fn(|i| keypairs[i].pubkey());
++            for amount in [0_u64, 1, 55, u64::MAX] {
++                let ciphertext = GroupedElGamal::<N>::encrypt(pubkeys, amount);
++                assert_eq!(
++                    ciphertext.to_bytes(),
++                    ciphertext.to_bytes_original(),
++                    "N = {N}"
++                );
++            }
++        }
++        check::<0>();
++        check::<1>();
++        check::<2>();
++        check::<3>();
++    }
++
+     #[test]
+     fn test_grouped_elgamal_encrypt_decrypt_correctness() {
+         let elgamal_keypair_0 = ElGamalKeypair::new_rand();

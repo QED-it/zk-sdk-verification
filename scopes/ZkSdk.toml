@@ -12,8 +12,7 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
           # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
-          "crate::encryption::pedersen::pedersen_h",
-          "crate::encryption::pedersen::into_scalar"]
+          "crate::encryption::pedersen::pedersen_h"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
            # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
@@ -149,9 +148,7 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "GroupedValidity"
 status = "extracting"
-start_from = [
-    "crate::sigma_proofs::grouped_ciphertext_validity",
-]
+start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
 # grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
 # arrives through this call graph, so A2.4/A2.5 carry it.
 proves = [
