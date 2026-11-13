@@ -1,10 +1,8 @@
 Gap: a literal merlin label in batched grouped validity - "Can't end abstraction ... as it owns the static region"
-As sigma-labels.patch does for grouped validity: each literal label the batched handles_2.rs
-and handles_3.rs pass to the transcript becomes a `const` of the same bytes, which Aeneas
-translates. The constants live once in batched_grouped_ciphertext_validity/mod.rs, shared by
-both files.
+As sigma-labels.patch: each literal label becomes a `const` of the same bytes, defined once in
+batched_grouped_ciphertext_validity/mod.rs.
 Tests: the proof-string tests (a fixed upstream proof must verify). Mutation: `b"t"` -> `b"u"`
-in batched_grouped_ciphertext_validity/mod.rs's `LABEL_T` -> it fails.
+in `LABEL_T` -> it fails.
 
 --- a/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/batched_grouped_ciphertext_validity/mod.rs

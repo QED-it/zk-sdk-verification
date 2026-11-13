@@ -1,10 +1,8 @@
 Gap: a literal merlin label in grouped validity - "Can't end abstraction ... as it owns the static region"
-As transcript-dom-sep.patch does in transcript.rs: each literal label handles_2.rs and
-handles_3.rs pass to the transcript becomes a `const` of the same bytes, which Aeneas
-translates. The constants live once in grouped_ciphertext_validity/mod.rs, shared by both
-files. The `LABEL_` prefix keeps them apart from the locals `Y_0` and `C`.
+As transcript-dom-sep.patch: each literal label becomes a `const` of the same bytes, defined
+once in grouped_ciphertext_validity/mod.rs. `LABEL_` keeps them apart from the locals `Y_0`, `C`.
 Tests: the proof-string tests (a fixed upstream proof must verify). Mutation: `b"Y_1"` ->
-`b"Y_X"` in grouped_ciphertext_validity/mod.rs's `LABEL_Y_1` -> it fails.
+`b"Y_X"` in `LABEL_Y_1` -> it fails.
 
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs

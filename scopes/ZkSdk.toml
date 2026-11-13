@@ -161,9 +161,8 @@ proves = [
   { theorem = "A2.4", item = "GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
   { theorem = "A2.5", item = "GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
 ]
-# The proof's own serialisation: off the verify path, in no theorem. Its
-# `chunks_mut().next().unwrap()` emits a `&mut` unwrap that Aeneas's Lean library
-# lacks (`core.option.Option.unwrap` returns no write-back).
+# The proofs' own `to_bytes`: off the verify path, in no theorem. `chunks_mut().next().unwrap()`
+# emits a `&mut` unwrap Aeneas's Lean library lacks (`core.option.Option.unwrap`: no write-back).
 opaque_extra = [
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
