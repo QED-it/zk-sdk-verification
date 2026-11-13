@@ -259,7 +259,10 @@ fn cp_from_slice_spec() -> bool {
 fn rfc9496() {
     let encode = |k: u64| hex((Scalar::from(k) * RISTRETTO_BASEPOINT_POINT).compress().as_bytes());
     let bytes = |h: &str| -> [u8; 32] {
-        std::array::from_fn(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap())
+        let mut b = le_bytes(&BigUint::parse_bytes(h.as_bytes(), 16).unwrap());
+        // Restore the written order: `parse_bytes` reads the first byte as the most significant.
+        b.reverse();
+        b
     };
     let multiples = (0..).zip(MULTIPLES).all(|(k, &b)| encode(k) == b);
     let invalid = INVALID.iter().all(|&h| CompressedRistretto(bytes(h)).decompress().is_none());
