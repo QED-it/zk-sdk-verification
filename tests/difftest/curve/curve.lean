@@ -32,32 +32,40 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     (ofNat (2 ^ 128), ofNat (2 ^ 252))]
 
 #eval show IO Unit from do
-  -- `ZERO`, `default`
+  -- `ZERO`, `ONE`, `default`
   IO.println s!"ZERO: {prScalar curve25519_dalek.scalar.Scalar.ZERO}"
+  IO.println s!"ONE: {prScalar curve25519_dalek.scalar.Scalar.ONE}"
   IO.println s!"default: {prScalar curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default}"
-  -- `zeroize`, `clone`, `invert`, `as_bytes` (`to_bytes` prints every scalar)
+  -- `zeroize`, `clone`, `invert`, `neg`, `as_bytes` (`to_bytes` prints every scalar)
   for x in scalars do
     let zeroize := curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize x
     IO.println s!"zeroize {prScalar (.ok x)}: {prScalar zeroize}"
     let clone := curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone x
     IO.println s!"clone {prScalar (.ok x)}: {prScalar clone}"
     IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
+    let neg := Shared0Scalar.Insts.CoreOpsArithNegScalar.neg x
+    IO.println s!"neg {prScalar (.ok x)}: {prScalar neg}"
     let as_bytes := curve25519_dalek.scalar.Scalar.as_bytes x
     IO.println s!"as_bytes {prScalar (.ok x)}: {prArray as_bytes}"
   -- `add`, `sub`, `mul`, `eq`, `ct_eq`
   for (x, y) in pairs do
     let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
+    -- `+` has two bindings: `&x + &y` and `x + y`.
     let add := Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add x y
-    IO.println s!"add {xy}: {prScalar add}"
+    IO.println s!"add_ref_ref {xy}: {prScalar add}"
+    let add := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add x y
+    IO.println s!"add_val_val {xy}: {prScalar add}"
     let sub := Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub x y
     IO.println s!"sub {xy}: {prScalar sub}"
-    -- `*` has three bindings: `x * &y`, `&x * &y` and `&x * y`.
+    -- `*` has four bindings: `x * &y`, `&x * &y`, `&x * y` and `x * y`.
     let mul := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul x y
     IO.println s!"mul_val_ref {xy}: {prScalar mul}"
     let mul := Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul x y
     IO.println s!"mul_ref_ref {xy}: {prScalar mul}"
     let mul := SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul x y
     IO.println s!"mul_ref_val {xy}: {prScalar mul}"
+    let mul := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul x y
+    IO.println s!"mul_val_val {xy}: {prScalar mul}"
     let eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
     IO.println s!"eq {xy}: {pr toString eq}"
     let ct_eq := curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq x y
@@ -98,8 +106,10 @@ def compressedPoints : List CompressedPoint :=
       let ct_eq :=
         curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq c d
       IO.println s!"compressed_ct_eq {hex c.bytes} {hex d.bytes}: {pr toString ct_eq}"
-  -- `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
+  -- `CompressedRistretto::{clone, to_bytes, as_bytes}`
   for c in compressedPoints do
+    let clone := curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone c
+    IO.println s!"compressed_clone {hex c.bytes}: {pr (hex ·.bytes) clone}"
     let to_bytes := curve25519_dalek.ristretto.CompressedRistretto.to_bytes c
     IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
     let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c

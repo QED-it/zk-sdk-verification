@@ -55,27 +55,32 @@ fn scalars() -> [Scalar; 5] {
         (pow2_scalar(128), pow2_scalar(252)),
     ];
 
-    // `ZERO`, `default`
+    // `ZERO`, `ONE`, `default`
     println!("ZERO: {}", pr_scalar(Scalar::ZERO));
+    println!("ONE: {}", pr_scalar(Scalar::ONE));
     println!("default: {}", pr_scalar(Scalar::default()));
-    // `zeroize`, `clone`, `invert`, `as_bytes` (`to_bytes` prints every scalar)
+    // `zeroize`, `clone`, `invert`, `neg`, `as_bytes` (`to_bytes` prints every scalar)
     for x in scalars {
         let mut zeroize = x;
         zeroize.zeroize();
         println!("zeroize {}: {}", pr_scalar(x), pr_scalar(zeroize));
         println!("clone {}: {}", pr_scalar(x), pr_scalar(x.clone()));
         println!("invert {}: {}", pr_scalar(x), pr_scalar(x.invert()));
+        println!("neg {}: {}", pr_scalar(x), pr_scalar(-&x));
         println!("as_bytes {}: {}", pr_scalar(x), hex(x.as_bytes()));
     }
     // `add`, `sub`, `mul`, `eq`, `ct_eq`
     for (x, y) in pairs {
         let xy = format!("{} {}", pr_scalar(x), pr_scalar(y));
-        println!("add {xy}: {}", pr_scalar(&x + &y));
+        // `+` has two bindings: `&x + &y` and `x + y`.
+        println!("add_ref_ref {xy}: {}", pr_scalar(&x + &y));
+        println!("add_val_val {xy}: {}", pr_scalar(x + y));
         println!("sub {xy}: {}", pr_scalar(&x - &y));
-        // `*` has three bindings: `x * &y`, `&x * &y` and `&x * y`.
+        // `*` has four bindings: `x * &y`, `&x * &y`, `&x * y` and `x * y`.
         println!("mul_val_ref {xy}: {}", pr_scalar(x * &y));
         println!("mul_ref_ref {xy}: {}", pr_scalar(&x * &y));
         println!("mul_ref_val {xy}: {}", pr_scalar(&x * y));
+        println!("mul_val_val {xy}: {}", pr_scalar(x * y));
         println!("eq {xy}: {}", x == y);
         println!("ct_eq {xy}: {}", bool::from(x.ct_eq(&y)));
     }
@@ -126,9 +131,10 @@ fn points(scalars: &[Scalar]) {
             println!("compressed_ct_eq {cd}: {}", bool::from(c.ct_eq(&d)));
         }
     }
-    // `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
+    // `CompressedRistretto::{clone, to_bytes, as_bytes}`
     for c in compressed_points {
         let c_hex = hex(c.as_bytes());
+        println!("compressed_clone {c_hex}: {}", hex(c.clone().as_bytes()));
         println!("compressed_to_bytes {c_hex}: {}", hex(&c.to_bytes()));
         println!("compressed_as_bytes {c_hex}: {}", hex(c.as_bytes()));
     }
