@@ -19,6 +19,7 @@ use {
 /// `n`, as `N` little-endian bytes: the Lean's `leBytes n N`.
 fn le_bytes<const N: usize>(n: &BigUint) -> [u8; N] {
     let mut b = n.to_bytes_le();
+    assert!(b.len() <= N, "{n} does not fit in {N} bytes");
     b.resize(N, 0);
     b.try_into().unwrap()
 }
