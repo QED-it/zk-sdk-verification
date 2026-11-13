@@ -2,7 +2,7 @@ Gap: `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it i
 Its `Option` combinator chain borrows the slice in closures Aeneas cannot end. The same
 checks become explicit control flow: no slice, a wrong length or non-canonical bytes give the
 same error. Upstream stays, test-only, to compare against.
-Tests: test_canonical_scalar_rewrite_matches_upstream. Mutations: `!=` -> `<` on the length,
+Tests: test_canonical_scalar_rewrite_matches_original. Mutations: `!=` -> `<` on the length,
 `Ok(scalar)` -> `Ok(Scalar::ZERO)` -> each fails.
 
 diff --git a/zk-sdk/src/sigma_proofs/mod.rs b/zk-sdk/src/sigma_proofs/mod.rs
@@ -31,7 +31,7 @@ index 391dd84..669c90a 100644
 +
 +/// The upstream `canonical_scalar_from_optional_slice`, which the rewrite above must match.
 +#[cfg(test)]
-+fn canonical_scalar_from_optional_slice_upstream(
++fn canonical_scalar_from_optional_slice_original(
 +    optional_slice: Option<&[u8]>,
  ) -> Result<Scalar, SigmaProofVerificationError> {
      optional_slice
@@ -48,11 +48,11 @@ index 391dd84..669c90a 100644
 +    /// The rewrite and upstream agree on no slice, every length up to 64, and the canonical
 +    /// boundary: `ℓ - 1` is accepted, `ℓ` and a set high bit are rejected.
 +    #[test]
-+    fn test_canonical_scalar_rewrite_matches_upstream() {
++    fn test_canonical_scalar_rewrite_matches_original() {
 +        let same = |s: Option<&[u8]>| {
 +            assert_eq!(
 +                canonical_scalar_from_optional_slice(s),
-+                canonical_scalar_from_optional_slice_upstream(s),
++                canonical_scalar_from_optional_slice_original(s),
 +            )
 +        };
 +        same(None);

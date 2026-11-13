@@ -4,7 +4,7 @@ handles_3.rs pass to the transcript becomes a `const` of the same bytes, which A
 translates. The constants live once in grouped_ciphertext_validity/mod.rs, shared by both
 files. The `LABEL_` prefix keeps them apart from the locals `Y_0` and `C`.
 Tests: the proof-string tests (a fixed upstream proof must verify). Mutation: `b"Y_1"` ->
-`b"Y_X"` in handles_2.rs's `LABEL_Y_1` -> it fails.
+`b"Y_X"` in grouped_ciphertext_validity/mod.rs's `LABEL_Y_1` -> it fails.
 
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/mod.rs
 index 8b6555c..75beb49 100644

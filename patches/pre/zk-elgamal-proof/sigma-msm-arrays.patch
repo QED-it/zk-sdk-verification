@@ -1,13 +1,14 @@
-Gap: `GroupedCiphertext2HandlesValidityProof::new_direct` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
-The `vec!` arguments of grouped validity's `multiscalar_mul` and `vartime_multiscalar_mul`
-calls become arrays: the same items in the same order, without the `Vec`.
-Tests: the grouped_ciphertext_validity tests (prove, then verify).
+Gap: grouped validity's `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
+The `vec!` arguments of grouped validity's `multiscalar_mul` (in `new_direct`) and
+`vartime_multiscalar_mul` (in `verify_direct`) calls become arrays: the same items in the same
+order, without the `Vec`. Both are needed: arrays in `new_direct` alone still crash Aeneas.
+Tests: the grouped_ciphertext_validity tests (no branches).
 
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-index 6e8ed00..ad69c6d 100644
+index a50ebcc..245322c 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-@@ -111,7 +111,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -103,7 +103,7 @@ impl GroupedCiphertext2HandlesValidityProof {
          let mut y_r = Scalar::random(&mut OsRng);
          let mut y_x = Scalar::random(&mut OsRng);
  
@@ -16,7 +17,7 @@ index 6e8ed00..ad69c6d 100644
          let Y_1 = (&y_r * P_first).compress();
          let Y_2 = (&y_r * P_second).compress();
  
-@@ -226,7 +226,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -218,7 +218,7 @@ impl GroupedCiphertext2HandlesValidityProof {
          let D_second = second_handle.get_point();
  
          let check = RistrettoPoint::vartime_multiscalar_mul(
@@ -25,7 +26,7 @@ index 6e8ed00..ad69c6d 100644
                  &self.z_r,           // z_r
                  &self.z_x,           // z_x
                  &(-&c),              // -c
-@@ -238,7 +238,7 @@ impl GroupedCiphertext2HandlesValidityProof {
+@@ -230,7 +230,7 @@ impl GroupedCiphertext2HandlesValidityProof {
                  &(&ww_negated * &c), // -ww * c
                  &ww_negated,         // -ww
              ],
@@ -35,10 +36,10 @@ index 6e8ed00..ad69c6d 100644
                  &G,       // G
                  C,        // C
 diff --git a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-index 8ffb668..b3bdaf4 100644
+index 42c8493..ac3df30 100644
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-@@ -126,7 +126,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -116,7 +116,7 @@ impl GroupedCiphertext3HandlesValidityProof {
          let mut y_r = Scalar::random(&mut OsRng);
          let mut y_x = Scalar::random(&mut OsRng);
  
@@ -47,7 +48,7 @@ index 8ffb668..b3bdaf4 100644
          let Y_1 = (&y_r * P_first).compress();
          let Y_2 = (&y_r * P_second).compress();
          let Y_3 = (&y_r * P_third).compress();
-@@ -268,7 +268,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -258,7 +258,7 @@ impl GroupedCiphertext3HandlesValidityProof {
          let D_third = third_handle.get_point();
  
          let check = RistrettoPoint::vartime_multiscalar_mul(
@@ -56,7 +57,7 @@ index 8ffb668..b3bdaf4 100644
                  &self.z_r,            // z_r
                  &self.z_x,            // z_x
                  &(-&c),               // -c
-@@ -283,7 +283,7 @@ impl GroupedCiphertext3HandlesValidityProof {
+@@ -273,7 +273,7 @@ impl GroupedCiphertext3HandlesValidityProof {
                  &(&www_negated * &c), // -www * c
                  &www_negated,         // -www
              ],
