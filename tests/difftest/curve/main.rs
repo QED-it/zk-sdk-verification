@@ -223,17 +223,21 @@ fn module(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
     })
 }
 
-/// The first encoding that decompresses to a point compressing to other bytes, among the sample
-/// points' encodings, their aliases (bit 255 set, `s + p`, `p - s`) and all of `[p, 2^255)`.
+/// A counterexample to `compress_decompress`, if any: an encoding that decompresses, but whose
+/// point compresses to other bytes.
 fn compress_decompress(points: &[RistrettoPoint]) -> Option<[u8; 32]> {
+    // Take every unreduced field element below `2^255`: `p` to `p + 18`.
     let p = pow2(255) - 19u8;
     let mut encodings: Vec<[u8; 32]> = (0..19u8).map(|d| le_bytes(&(&p + d))).collect();
+    // Take each sample point's encoding `s`, and three wrong encodings of the same point:
+    // `s` with bit 255 set, `s + p` (unreduced), and `p - s` (`-s`, odd so "negative").
     for c in points.iter().map(|q| q.compress().to_bytes()) {
         let s = BigUint::from_bytes_le(&c);
         let mut high_bit = c;
         high_bit[31] |= 0x80;
         encodings.extend([c, high_bit, le_bytes(&(&s + &p)), le_bytes(&(&p - &s))]);
     }
+    // Find an encoding that decompresses, but whose point compresses to other bytes.
     encodings.into_iter().find(|&c| {
         CompressedRistretto(c).decompress().is_some_and(|q| q.compress().to_bytes() != c)
     })
