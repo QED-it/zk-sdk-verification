@@ -1,0 +1,170 @@
+Gap: a literal merlin label - "Can't end abstraction ... as it owns the static region"
+Each literal label becomes a `const` of the same bytes, which Aeneas translates. The local
+`transcript` in `new_zk_elgamal_transcript` is renamed `t`, so `transcript.DOM_SEP` is not read
+as a field.
+Tests: test_rewritten_methods_match_upstream. Mutations: `b"n"` -> `b"m"` in `N`,
+`b"range-proof"` -> `b"range-prof"` in `RANGE_PROOF` -> each fails.
+
+--- a/zk-sdk/src/transcript.rs
++++ b/zk-sdk/src/transcript.rs
+@@ -56,6 +56,22 @@ pub trait TranscriptProtocol {
++// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
++// merlin's `&'static [u8]` label, but translates a `const`, as it does `TRANSCRIPT_DOMAIN`.
++
++const DOM_SEP: &[u8] = b"dom-sep";
++const N: &[u8] = b"n";
++const HANDLES: &[u8] = b"handles";
++const RANGE_PROOF: &[u8] = b"range-proof";
++const INNER_PRODUCT: &[u8] = b"inner-product";
++const CIPHERTEXT_CIPHERTEXT_EQUALITY_PROOF: &[u8] = b"ciphertext-ciphertext-equality-proof";
++const CIPHERTEXT_COMMITMENT_EQUALITY_PROOF: &[u8] = b"ciphertext-commitment-equality-proof";
++const ZERO_CIPHERTEXT_PROOF: &[u8] = b"zero-ciphertext-proof";
++const VALIDITY_PROOF: &[u8] = b"validity-proof";
++const BATCHED_VALIDITY_PROOF: &[u8] = b"batched-validity-proof";
++const PERCENTAGE_WITH_CAP_PROOF: &[u8] = b"percentage-with-cap-proof";
++const PUBKEY_PROOF: &[u8] = b"pubkey-proof";
++
+ impl TranscriptProtocol for Transcript {
+     fn new_zk_elgamal_transcript(label: &'static [u8]) -> Transcript {
+-        let mut transcript = Transcript::new(TRANSCRIPT_DOMAIN);
+-        transcript.append_message(b"dom-sep", label);
+-        transcript
++        let mut t = Transcript::new(TRANSCRIPT_DOMAIN);
++        t.append_message(DOM_SEP, label);
++        t
+     }
+@@ -85,38 +101,38 @@ impl TranscriptProtocol for Transcript {
+-        self.append_message(b"dom-sep", b"range-proof");
+-        self.append_u64(b"n", n);
++        self.append_message(DOM_SEP, RANGE_PROOF);
++        self.append_u64(N, n);
+     }
+ 
+     fn inner_product_proof_domain_separator(&mut self, n: u64) {
+-        self.append_message(b"dom-sep", b"inner-product");
+-        self.append_u64(b"n", n);
++        self.append_message(DOM_SEP, INNER_PRODUCT);
++        self.append_u64(N, n);
+     }
+ 
+     fn ciphertext_ciphertext_equality_proof_domain_separator(&mut self) {
+-        self.append_message(b"dom-sep", b"ciphertext-ciphertext-equality-proof")
++        self.append_message(DOM_SEP, CIPHERTEXT_CIPHERTEXT_EQUALITY_PROOF)
+     }
+ 
+     fn ciphertext_commitment_equality_proof_domain_separator(&mut self) {
+-        self.append_message(b"dom-sep", b"ciphertext-commitment-equality-proof")
++        self.append_message(DOM_SEP, CIPHERTEXT_COMMITMENT_EQUALITY_PROOF)
+     }
+ 
+     fn zero_ciphertext_proof_domain_separator(&mut self) {
+-        self.append_message(b"dom-sep", b"zero-ciphertext-proof")
++        self.append_message(DOM_SEP, ZERO_CIPHERTEXT_PROOF)
+     }
+ 
+     fn grouped_ciphertext_validity_proof_domain_separator(&mut self, handles: u64) {
+-        self.append_message(b"dom-sep", b"validity-proof");
+-        self.append_u64(b"handles", handles);
++        self.append_message(DOM_SEP, VALIDITY_PROOF);
++        self.append_u64(HANDLES, handles);
+     }
+ 
+     fn batched_grouped_ciphertext_validity_proof_domain_separator(&mut self, handles: u64) {
+-        self.append_message(b"dom-sep", b"batched-validity-proof");
+-        self.append_u64(b"handles", handles);
++        self.append_message(DOM_SEP, BATCHED_VALIDITY_PROOF);
++        self.append_u64(HANDLES, handles);
+     }
+ 
+     fn percentage_with_cap_proof_domain_separator(&mut self) {
+-        self.append_message(b"dom-sep", b"percentage-with-cap-proof")
++        self.append_message(DOM_SEP, PERCENTAGE_WITH_CAP_PROOF)
+     }
+ 
+     fn pubkey_proof_domain_separator(&mut self) {
+-        self.append_message(b"dom-sep", b"pubkey-proof")
++        self.append_message(DOM_SEP, PUBKEY_PROOF)
+     }
+@@ -130,0 +147,82 @@ impl TranscriptProtocol for Transcript {
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn challenge(transcript: &mut Transcript) -> [u8; 32] {
++        let mut buf = [0u8; 32];
++        transcript.challenge_bytes(b"c", &mut buf);
++        buf
++    }
++
++    /// `rewritten` and `upstream` leave equal transcripts: equal squeezes.
++    fn assert_same(
++        rewritten: impl FnOnce(&mut Transcript),
++        upstream: impl FnOnce(&mut Transcript),
++    ) {
++        let (mut got, mut expected) = (Transcript::new(b"test"), Transcript::new(b"test"));
++        rewritten(&mut got);
++        upstream(&mut expected);
++        assert_eq!(challenge(&mut got), challenge(&mut expected));
++    }
++
++    /// Each rewritten method against the merlin calls it had upstream.
++    #[test]
++    fn test_rewritten_methods_match_upstream() {
++        assert_same(
++            |t| *t = Transcript::new_zk_elgamal_transcript(b"label"),
++            |t| {
++                *t = Transcript::new(TRANSCRIPT_DOMAIN);
++                t.append_message(b"dom-sep", b"label");
++            },
++        );
++        assert_same(
++            |t| t.range_proof_domain_separator(64),
++            |t| {
++                t.append_message(b"dom-sep", b"range-proof");
++                t.append_u64(b"n", 64);
++            },
++        );
++        assert_same(
++            |t| t.inner_product_proof_domain_separator(64),
++            |t| {
++                t.append_message(b"dom-sep", b"inner-product");
++                t.append_u64(b"n", 64);
++            },
++        );
++        assert_same(
++            |t| t.ciphertext_ciphertext_equality_proof_domain_separator(),
++            |t| t.append_message(b"dom-sep", b"ciphertext-ciphertext-equality-proof"),
++        );
++        assert_same(
++            |t| t.ciphertext_commitment_equality_proof_domain_separator(),
++            |t| t.append_message(b"dom-sep", b"ciphertext-commitment-equality-proof"),
++        );
++        assert_same(
++            |t| t.zero_ciphertext_proof_domain_separator(),
++            |t| t.append_message(b"dom-sep", b"zero-ciphertext-proof"),
++        );
++        assert_same(
++            |t| t.grouped_ciphertext_validity_proof_domain_separator(2),
++            |t| {
++                t.append_message(b"dom-sep", b"validity-proof");
++                t.append_u64(b"handles", 2);
++            },
++        );
++        assert_same(
++            |t| t.batched_grouped_ciphertext_validity_proof_domain_separator(3),
++            |t| {
++                t.append_message(b"dom-sep", b"batched-validity-proof");
++                t.append_u64(b"handles", 3);
++            },
++        );
++        assert_same(
++            |t| t.percentage_with_cap_proof_domain_separator(),
++            |t| t.append_message(b"dom-sep", b"percentage-with-cap-proof"),
++        );
++        assert_same(
++            |t| t.pubkey_proof_domain_separator(),
++            |t| t.append_message(b"dom-sep", b"pubkey-proof"),
++        );
++    }
++}

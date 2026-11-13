@@ -26,9 +26,9 @@ equivalent.
 
 1. Confirm the operational spec from the Rust (inputs, success, failure).
 2. Replay the Rust call in a post-patch, or fill committed `FunsExternal` / `TypesExternal` if this symbol is the designated boundary.
-3. Write `patches/post/<Scope>/<Target>/<name>.patch` - heading (the keyed block) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; `gap_report` matches that string.
+3. Write `patches/post/<Scope>/<Target>/<name>.patch` - heading (the keyed block) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; the inventory prints it and nothing checks it, so a typo is silent.
 4. Run the two no-toolchain checks ([commands.md](commands.md)), then re-extract `--only` to confirm it applies and the function has a body.
-5. In `<OUT>/<Scope>/GAPS.md` (an `--only` run does not publish): the function reads `patched by <your file>`, not `dropped`, and section 7 does not list your patch as **not applied**.
+5. In `<OUT>/<Scope>/GAPS.md` (an `--only` run does not publish): section 5 lists your patch under `post`, not as **not applied**; the target's `Post-patches` count includes it, and its `sorry` count is down by what the patch filled.
 6. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Evidence: typechecking is not an equivalence proof
@@ -48,11 +48,11 @@ and add no byte array the line does not declare.
 
 What only you check: that `Ops:` *is* the Rust. Read the Rust call, record the
 labels, bytes, order, squeeze length and error paths in the heading, and state
-what builds it: a target that syncs (`partial` or better) has its patched Lean
-compiled by CI's `lake build`; a `stub` target is never synced, so its patched
+what builds it: a target that syncs (`tool-errors` or `clean`) has its patched Lean
+compiled by CI's `lake build`; a `sorry` target is never synced, so its patched
 Lean elaborates only by hand ([commands.md](commands.md)). The Rust replay test
-and the refinement lemma are `docs/m0.md` Step 8 items 2 and 3 - pending. Do
-not write `Tests:` as if they exist.
+and the refinement lemma are items 2 and 3 of "Test post-extraction patches" in
+`docs/m0.md` - pending. Do not write `Tests:` as if they exist.
 
 A post-patch whose observable cannot be *stated* at all is a `hand-model`, not a
 `replay`. Say so and get the user's approval.

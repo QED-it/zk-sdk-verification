@@ -23,17 +23,20 @@ If you do not yet have a classified function, follow extract-gap first.
 ## Loop
 
 1. Confirm the operational spec from the Rust (inputs, success, failure).
-2. At most three distinct strategies, not three tweaks of one rewrite. `--only` that target.
+2. At most three distinct strategies, not three tweaks of one rewrite. `--only` that target, with `--local` so the vendor edit survives the extract ([commands.md](commands.md)).
 3. Every pre-patch ships its own tests: `cargo test --locked` green in the crate (see [commands.md](commands.md)) **and** a test that exercises the rewritten item directly. See [Evidence](#evidence-the-suite-is-not-an-equivalence-proof). Any pre-existing failure must be listed in the heading with a reason; only when there is no other path.
-4. Write `patches/pre/<repo>/<name>.patch` - heading (`Gap:` then prose) then the diff against the copy you took. `Gap:` is one line that completes "`<patch>` fixes ..." in the inventory. Run the `--dry-run` check ([commands.md](commands.md)), then re-extract so `fetch-repos.sh` applies it.
-5. Confirm this function has a Lean body and nothing else went `no-lean`: in `<OUT>/<Scope>/GAPS.md` (an `--only` run does not publish) it is gone from section 3, `No model` is down, and section 7 lists the patch under pre-extraction. Typecheck via [extract-post/commands.md](../extract-post/commands.md) before reporting.
+4. Write `patches/pre/<repo>/<name>.patch` - heading (`Gap:` then prose) then the diff against the copy you took. `Gap:` is one line that completes "`<patch>` fixes ..." in the inventory. Run the `--dry-run` check ([commands.md](commands.md)), then re-extract without `--local` so `fetch-repos.sh` applies it.
+5. Confirm this function has a Lean body and nothing else went `no-lean`. In `<OUT>/<Scope>/GAPS.md` (an `--only` or `--local` run does not publish): the verdict is no worse, the `sorry` count is down or the function's template axiom is gone from section 3, and section 5 lists the patch as `pre`. The report has no per-function list: grep the generated Lean for the body. Typecheck via [extract-post/commands.md](../extract-post/commands.md) before reporting.
 
 Stop and return to extract-gap for post when the next change trips "too strong".
 
 ## Too strong - stop, go Lean
 
 Stop immediately (zero strategies) if the function *is* merlin/dalek, or if the
-error is "cannot type this opaque call" and the Rust is already a thin wrapper.
+error is "cannot type this opaque call" and the Rust is already a thin wrapper - except
+when the call fails on a literal argument (e.g. a `b"..."` for merlin's `&'static [u8]`
+label): name the literal as a `const` of the same bytes, which Aeneas translates. Worked
+case: `transcript-dom-sep.patch`.
 
 Stop after the current try if any of:
 
@@ -63,18 +66,12 @@ Trivial and mechanical stays inline. `range-proof-cloned` is four sites of
 
 ### Helpers shared across patches
 
-A helper that more than one pre-patch needs lives in
-`patches/pre/<repo>/00-shared-helpers.patch`, which sorts first. Add it there,
-with its test and mutation check, and call it from your patch; never re-add it
-in a target patch, or the second patch to land will not apply. If it is an
-extraction boundary, make it opaque in the scope's `[defaults].opaque`, not a
-target's `opaque_extra`: pre-patches apply repo-wide, so every target reaches
-it. `pedersen_h` (the `H` `LazyLock` dereference) is the worked case.
+Such a helper lives in `patches/pre/<repo>/00-shared-helpers.patch` (sorts first), with
+its test and mutation check; patches call it, never re-add it. A boundary helper is opaque
+in `[defaults].opaque`: pre-patches apply repo-wide. Worked case: `pedersen_h`.
 
-Keep a later patch's hunks off the shared patch's context lines: `fetch-repos.sh`
-checks each patch alone for "already applied", so a neighbouring edit makes a
-re-run on a patched checkout fail. The shared helpers therefore go at the end of
-the file and of its test module.
+`fetch-repos.sh` applies the series in order, so a later patch's context includes earlier
+patches' lines: helpers go at the end of the file and of its test module.
 
 ## Evidence: the suite is not an equivalence proof
 

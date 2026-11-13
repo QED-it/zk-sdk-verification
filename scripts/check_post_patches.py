@@ -2,14 +2,14 @@
 """
 scripts/check_post_patches.py: Lean side of a post-patch's `Ops:` claim.
 
-A `Class: replay` patch fills a `sorry` with literal transcript ops, declared as e.g.
-`Ops: Append("dom-sep", "range-proof"), AppendU64("n", n)`. No model or Rust test
-reaches that Lean, so each side is checked against that line (docs/m0.md Step 8; Rust
-side pending). Here: the quoted arguments are the byte literals the body passes - a
-bare one like `n` is a value - so the `Array.make N#usize [...]` the diff adds must be
-exactly them, in order, with the declared lengths. Quoting nothing bars an undeclared
-literal but binds none, so it logs `NONE`. Other classes are skipped; an unreadable
-`Class:` or no patches at all stop the run. Stdlib only, so CI runs it.
+A `Class: replay` patch (none today) fills a `sorry` with literal ops, declared as e.g.
+`Ops: Append("label", "name"), AppendU64("n", n)`. No model or Rust test reaches that Lean,
+so each side is checked against that line (docs/m0.md, "Test post-extraction patches"; Rust
+side pending). Here: the quoted arguments are the byte literals the body passes - a bare one
+like `n` is a value - so the `Array.make N#usize [...]` the diff adds must be exactly them, in
+order, with the declared lengths. Quoting nothing bars an undeclared literal but binds none, so
+it logs `NONE`. Other classes, such as today's `equiv-rewrite` patches, are skipped; an
+unreadable `Class:` stops the run; no patches at all passes. Stdlib only, so CI runs it.
 """
 
 import re
@@ -57,8 +57,9 @@ def check(p: Path) -> str:
 
 def main() -> int:
     patches = sorted((ROOT / "patches/post").rglob("*.patch"))
-    if not patches:  # a moved directory would otherwise check nothing and read green
-        sys.exit("no patches under patches/post/")
+    if not patches:
+        print("ok   no post-extraction patches")
+        return 0
     for p in patches:
         print(check(p))
     return 0

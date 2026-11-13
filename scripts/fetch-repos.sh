@@ -7,7 +7,8 @@
 #
 # Usage: fetch-repos.sh [--locked] [name ...] - with names, only those repos.lock entries are
 # materialized (CI fetches just its subset); with none, all of them.
-# Idempotent: repos already at their pinned commit and already-applied patches are skipped.
+# Idempotent: a repo already at its pinned commit is not re-fetched, but every run resets it
+# and re-applies patches/pre/ - a local edit to a tracked file in vendor/ is discarded.
 # --locked: as for cargo - a checkout off its pin is an error (exit 1), not a re-fetch.
 set -euo pipefail
 
@@ -30,19 +31,21 @@ wanted() {
 
 mkdir -p "$VENDOR"
 
-sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }
-
-# Apply $2 inside tree $1 unless already applied (a clean reverse run == applied).
+# Reset tree $1 to its pinned commit, then apply patches/pre/$2/ in sorted order. The reset
+# drops what the last run applied, so a deleted patch cannot linger; it keeps untracked build
+# output (target/, bin/) but discards any local edit to a tracked file.
 # `git apply`, as for the post-extraction patches in scripts/extract.py: one behavior on
 # every platform, and all-or-nothing, so a patch broken by upstream drift cannot
-# half-patch a checkout that outlives the run.
-apply_patch() {
-  if git -C "$1" apply -R --check -p1 "$2" 2>/dev/null; then
-    echo "ok   $(basename "$1"): $(basename "$2") (already applied)"
-  else
-    git -C "$1" apply -p1 "$2"
-    echo "ok   $(basename "$1"): applied $(basename "$2")"
-  fi
+# half-patch a checkout that outlives the run. `--index` stages the patch, new files
+# included, so `git reset --hard` undoes every patch (here, and in CI's unpatched run).
+apply_patches() {
+  git -C "$1" reset -q --hard
+  # `|| continue`, not `&&`: the loop's last command, so a false test would `set -e` us out.
+  for patch in "$ROOT/patches/pre/$2"/*.patch; do
+    [ -f "$patch" ] || continue
+    git -C "$1" apply --index -p1 "$patch"
+    echo "ok   $2: applied $(basename "$patch")"
+  done
 }
 
 while read -r name url sha; do
@@ -69,11 +72,7 @@ while read -r name url sha; do
     [ "$got" = "$sha" ] || { echo "ERROR: $name is at $got, expected $sha" >&2; exit 1; }
     echo "ok   $name @ $sha"
   fi
-  # `|| continue`, not `&&`: the outer loop's last command, so a false test would `set -e` us out.
-  for patch in "$ROOT/patches/pre/$name"/*.patch; do
-    [ -f "$patch" ] || continue
-    apply_patch "$dir" "$patch"
-  done
+  apply_patches "$dir" "$name"
 done < "$LOCK"
 
 [ "${drift:-0}" = 0 ] || { echo "vendor/ is off repos.lock: run scripts/fetch-repos.sh" >&2; exit 1; }

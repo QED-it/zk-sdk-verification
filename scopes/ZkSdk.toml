@@ -9,34 +9,18 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 
 [defaults]
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
-# The pre-patch helpers are opaque on purpose, and in every target since pre-patches apply
-# repo-wide: `pedersen_h` (patches/pre/.../00-shared-helpers.patch, for every caller of H)
-# and `into_scalar` (pedersen-with-helpers.patch) are the boundary that lets
-# Pedersen::with translate at all. `pedersen_h` must be H and `into_scalar` the Into
-# conversion - both are proof obligations, not free facts.
-opaque = [
-    "curve25519_dalek::_",
-    "merlin::_",
-    "sha3::_",
-    "subtle::_",
-    "zeroize::_",
-    "core::_",
-    "alloc::_",
-
-    "crate::encryption::pedersen::into_scalar",
-    "crate::encryption::pedersen::pedersen_h",
-
-    "crate::aeneas_merlin::append_message",
-    "crate::aeneas_merlin::challenge_bytes",
-    "crate::aeneas_merlin::append_u64",
-]
+opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
+          "zeroize::_", "core::_", "alloc::_",
+          # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
+          "crate::encryption::pedersen::pedersen_h",
+          "crate::encryption::pedersen::into_scalar"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
-exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_,_>}"]
-# Aeneas dies when code constructs a value of an opaque ADT (docs/m0.md, range-proof
-# deep-dive 2). The pre-patches make `Ok(..)`/`Err(..)`/`Some(..)` explicit in code every
-# target reaches (transcript.rs), so every target needs these. Fields are plain data:
-# the trusted surface does not grow.
-include = ["core::result::Result", "core::option::Option"]
+exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
+           # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
+           "crate::encryption::pedersen::H"]
+# ADTs our code constructs or matches on (`?` reads ControlFlow); else Aeneas aborts or drops.
+include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
+           "core::marker::PhantomData", "core::ops::control_flow::ControlFlow"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -44,18 +28,6 @@ crate = "zk-sdk"
 name = "Pedersen"
 status = "extracting"
 start_from = ["crate::encryption::pedersen"]
-# Boilerplate off every verify call graph: no theorem names it. `H` is the LazyLock static
-# the helpers replace. Impl-block patterns take exact generic arity and no lifetimes, so
-# `Deserialize<'de>` is written bare (Self only) - `Deserialize<_>` would be arity 2 and
-# match nothing. Excluding an impl block covers its methods too.
-exclude_extra = ["crate::encryption::pedersen::H",
-                 "crate::encryption::pedersen::_::fmt",
-                 "crate::encryption::pedersen::_::from_bytes",
-                 "crate::encryption::pedersen::_::_::deserialize",
-                 "{impl core::convert::TryFrom<_> for _}",
-                 "{impl serde_core::ser::Serialize for _}",
-                 "{impl serde_core::de::Deserialize for _}",
-                 "{impl serde_core::de::Visitor for _}"]
 proves = [
   { theorem = "A1.1", item = "Pedersen::with, PedersenCommitment" },
   { theorem = "A1.2", item = "pedersen binding reduction" },
@@ -64,10 +36,28 @@ proves = [
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
-name = "Elgamal"
+name = "ElGamal"
 status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
+# Off every verify call graph and not named by A1.3/A1.4: key files and JSON, seed phrases,
+# the signer-derived `*_legacy` keys (`dyn Signer`, `Box<dyn Error>`). `from_seed` is extracted
+# by the Derivation target (A1.5).
+# Globs: Charon never matches an inherent-impl element by its type; each name is unique here.
+exclude_extra = ["crate::encryption::elgamal::_::from_seed",
+                 "crate::encryption::elgamal::_::seed_from_signer_legacy",
+                 "crate::encryption::elgamal::_::seed_from_signature_legacy",
+                 "crate::encryption::elgamal::_::from_seed_legacy",
+                 "crate::encryption::elgamal::_::from_seed_phrase_and_passphrase_legacy",
+                 "crate::encryption::elgamal::_::new_from_signature_legacy",
+                 "crate::encryption::elgamal::_::new_from_signer_legacy",
+                 "crate::encryption::elgamal::_::read_json",
+                 "crate::encryption::elgamal::_::read_json_file",
+                 "crate::encryption::elgamal::_::write_json",
+                 "crate::encryption::elgamal::_::write_json_file",
+                 "{impl solana_seed_derivable::SeedDerivable for _}",
+                 "{impl solana_signer::_}",
+                 "{impl core::fmt::_}"]
 proves = [
   { theorem = "A1.3", item = "ElGamalKeypair, ElGamalSecretKey" },
   { theorem = "A1.4", item = "ElGamal encrypt/decrypt roundtrip (decrypt vs opaque discrete_log)" },
@@ -78,23 +68,32 @@ repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "Derivation"
 status = "extracting"
-start_from = ["crate::encryption::derivation"]
-# derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target.
-# It is excluded by scope (unreachable from any verify call graph), so seal it as an
-# opaque boundary - the same treatment discrete_log gets under Elgamal.
-opaque_extra = ["crate::encryption::auth_encryption::_"]
-proves = [{ theorem = "A1.5", item = "KDF (deterministic, version-domain-separated)" }]
+# `ElGamalSecretKey::from_seed`, for its bridge to `deriveKeys`. `--start-from` does not support
+# inherent impls, so `_` stands for its impl block; `from_seed` is the only match.
+start_from = ["crate::encryption::derivation", "crate::encryption::elgamal::_::from_seed"]
+opaque_extra = [
+  # derivation.rs returns an AeKey, so auth_encryption.rs is reachable from this target. It is
+  # out of scope (unreachable from any verify call graph), so seal it as an opaque boundary -
+  # the same treatment discrete_log gets under ElGamal.
+  "crate::encryption::auth_encryption::_",
+  # bound by the fill to Interface/Kdf.lean's `hkdf` (pre-patch derivation-hkdf.patch)
+  "crate::encryption::derivation::hkdf_sha512",
+]
+# The `Signer` adapter: a `&dyn Signer` and `Box<dyn Error>`, which Aeneas cannot translate.
+# A1.5 is stated on what it calls, `derive_confidential_keys_from_signature` / `_from_ikm`.
+exclude_extra = ["crate::encryption::derivation::derive_confidential_keys"]
+proves = [{ theorem = "A1.5", item = "KDF (deterministic, domain-separated)" }]
 
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
 name = "Transcript"
 status = "extracting"
-start_from = ["crate::transcript"]
+start_from = ["crate::transcript", "crate::TRANSCRIPT_DOMAIN"]
 proves = [
-  { theorem = "A1.6", item = "challenge is a function of the absorbed sequence" },
+  { theorem = "A1.6", item = "sponge input is injective on the absorbed sequence" },
   { theorem = "A1.7", item = "validate_and_append_point: identity rejected" },
-  { theorem = "A1.8", item = "challenge_scalar: unbiased wide reduction" },
+  { theorem = "A1.8", item = "challenge_scalar: near-uniform wide reduction" },
 ]
 
 [[target]]
@@ -173,11 +172,11 @@ crate = "zk-sdk"
 name = "RangeProof"
 status = "extracting"
 start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
-# ADTs constructed by range_proof code (fields are plain data). Validated 2026-07-19:
+# range_proof also constructs CompressedRistretto (plain data). Validated 2026-07-19:
 # docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()
 # workaround there, carried by patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
-include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
-           "curve25519_dalek::ristretto::CompressedRistretto"]
+# Not a default: transparent in Transcript, it would break the Curve binding.
+include_extra = ["curve25519_dalek::ristretto::CompressedRistretto"]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
   { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },

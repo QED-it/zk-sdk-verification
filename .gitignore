@@ -7,29 +7,28 @@
 # macOS
 .DS_Store
 
+# Claude Code's per-user settings (.claude -> .agent)
+/.agent/settings.local.json
+
 # Python bytecode (extract.py imports gap_report)
 __pycache__/
+
+# The difftests' cargo build, and the Cargo.lock scripts/difftest.py seeds from the sdk's
+/tests/difftest/target/
+/tests/difftest/Cargo.lock
 
 # ruff's cache
 .ruff_cache/
 
 # Aeneas-generated model files, for every scope: extract.py syncs these four names into
-# libs/<Scope>/<Target>/ (scripts/gap_report.py GENERATED), and lakefile.toml globs each
-# scope's whole subtree, so an unignored one would be built. Regenerate with
-# scripts/extract.py --scope <Scope>; the hand-written bridges there
-# (TypesExternal.lean, FunsExternal.lean, Bridge.lean) are committed.
-/libs/*/*/Types.lean
-/libs/*/*/Funs.lean
-/libs/*/*/TypesExternal_Template.lean
-/libs/*/*/FunsExternal_Template.lean
-
-# Example only: this scope's generated half is committed, so CI can diff a fresh extraction
-# against it. Safe here alone: its one target is `clean` and has a committed
-# TypesExternal.lean. Re-run --scope Example after a pin bump; the diff is the review.
-!/libs/Example/*/Types.lean
-!/libs/Example/*/Funs.lean
-!/libs/Example/*/TypesExternal_Template.lean
-!/libs/Example/*/FunsExternal_Template.lean
+# libs/<Scope>/Model/<Target>/ (scripts/gap_report.py GENERATED), and lakefile.toml globs
+# each scope's whole subtree, so an unignored one would be built. Regenerate with
+# scripts/extract.py --scope <Scope>; the hand-written files that sit with them
+# (TypesExternal.lean, FunsExternal.lean) are committed, as is libs/<Scope>/Bridge/.
+/libs/*/Model/*/Types.lean
+/libs/*/Model/*/Funs.lean
+/libs/*/Model/*/TypesExternal_Template.lean
+/libs/*/Model/*/FunsExternal_Template.lean
 
 # Extraction work dirs: llbcs, logs, this run's GAPS.md.
 # docs/gaps/<Scope>.md is committed: it is the M0 artifact frozen with Solana.

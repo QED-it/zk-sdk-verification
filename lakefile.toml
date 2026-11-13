@@ -1,25 +1,20 @@
 name = "zk-sdk-verification"
-# `Example`'s generated half is committed (see .gitignore), so it builds from a fresh clone.
-# `ZkSdk`'s stays ignored but is still a build input: `libs/ZkSdk.lean` reaches the generated
-# `Transcript.Types` through `FunsExternal`, so it needs an extraction first.
-defaultTargets = ["ZkSdk", "Example"]
+# The generated Lean is gitignored but the fills and bridges import it: extract before building.
+defaultTargets = ["ZkSdk"]
 
 [[require]]
 name = "aeneas"
 path = "vendor/aeneas/backends/lean"
 
 # One library per scope. `.*` builds the root module and every submodule (`.+` would skip
-# the root), so each scope has a libs/<Scope>.lean listing what it contains, and that list
-# is compiled.
-#
-# The scopes are separate module trees: each fills its own TypesExternal template, so both
-# declare the dalek type names and cannot be co-imported. Nothing imports Example (CI checks).
+# the root). The root, libs/<Scope>.lean, imports what can be co-imported; the per-target
+# models and bridges cannot be (each target's TypesExternal declares the dalek type names),
+# so the glob is what builds them.
 [[lean_lib]]
 name = "ZkSdk"
 srcDir = "libs"
 globs = ["ZkSdk.*"]
-
-[[lean_lib]]
-name = "Example"
-srcDir = "libs"
-globs = ["Example.*"]
+leanOptions = { autoImplicit = false }
+# Plain (non-module) files importing Mathlib, a module-system package: Aeneas emits plain
+# files (`-use-lean-modules false`), and the fills and proofs import them.
+allowNonModules = true

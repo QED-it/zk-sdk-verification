@@ -1,5 +1,21 @@
-import ZkSdk.Spec.Curve
-import ZkSdk.Spec.Transcript
+/- The `ZkSdk` scope, one directory per layer (`docs/zk-sdk-scope.md`, Method):
+
+   * `Bytes.lean`  - shared vocabulary, no axioms.
+   * `Interface/`  - the trusted surface: every `axiom` of the development.
+   * `Spec/`       - statements and proofs, one file per `scopes/ZkSdk.toml` target.
+   * `Model/`      - Charon/Aeneas output, plus the `*External.lean` fills typing it
+                     against `Interface/`.
+   * `Bridge/`     - the model-to-spec proofs, one file per target, over `Common.lean`.
+
+   Imported here: everything but the per-target models and bridges. Each target's
+   `TypesExternal` declares the dalek type names, so no two share an environment; the
+   lakefile glob builds them. -/
+import ZkSdk.Bytes
+import ZkSdk.Interface.Curve
+import ZkSdk.Interface.Transcript
+import ZkSdk.Interface.Kdf
 import ZkSdk.Spec.Pedersen
-import ZkSdk.Transcript.TypesExternal
-import ZkSdk.Transcript.FunsExternal
+import ZkSdk.Spec.ElGamal
+import ZkSdk.Spec.Transcript
+import ZkSdk.Spec.Derivation
+import ZkSdk.Bridge.Common

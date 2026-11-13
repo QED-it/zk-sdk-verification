@@ -1,0 +1,25 @@
+Gap: `RangeProof::verify` - Aeneas does not terminate
+Three closures in the multiscalar-mul arguments (`gs`, `hs`, `value_commitment_scalars`)
+capture `Scalar`s by reference, and Aeneas's time grows with the chain depth. They become
+`move`: `Scalar` is `Copy`, so the values are the same.
+Tests: the `range_proof` tests (no branches). Mutations: `minus_z - a * s_i` -> `+`,
+`- b * s_i_inv` -> `+`, `d * zz * z_exp` -> `d * z * z_exp` -> each fails.
+
+--- a/zk-sdk/src/range_proof/range.rs
++++ b/zk-sdk/src/range_proof/range.rs
+@@ -357,10 +357,12 @@
+-        let gs = s.iter().map(|s_i| minus_z - a * s_i);
++        let gs = s.iter().map(move |s_i| minus_z - a * s_i);
+         let hs = s_inv
+             .zip(util::exp_iter(y.invert()))
+             .zip(concat_z_and_2.iter())
+-            .map(|((s_i_inv, exp_y_inv), z_and_2)| z + exp_y_inv * (zz * z_and_2 - b * s_i_inv));
++            .map(move |((s_i_inv, exp_y_inv), z_and_2)| {
++                z + exp_y_inv * (zz * z_and_2 - b * s_i_inv)
++            });
+ 
+         let basepoint_scalar =
+             w * (self.t_x - a * b) + d * (delta(&bit_lengths, &y, &z) - self.t_x);
+-        let value_commitment_scalars = util::exp_iter(z).take(m).map(|z_exp| d * zz * z_exp);
++        let value_commitment_scalars = util::exp_iter(z).take(m).map(move |z_exp| d * zz * z_exp);
+ 

@@ -20,18 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Fails fast on a malformed scope file: --dry-run returns before it looks for
-      # vendor/ or the binaries, so this needs no toolchain. Covers every scope.
-      - name: Validate scope files
-        run: |
-          for f in scopes/*.toml; do
-            python3 scripts/extract.py --scope "$(basename "$f" .toml)" --dry-run
-          done
-
-      # Post-patch Lean literals must encode their Ops line. Stdlib only.
-      - name: Check post-extraction patches
-        run: python3 scripts/check_post_patches.py
-
       # aeneas is the lake path dep, zk-elgamal-proof the extraction source. fetch-repos.sh
       # applies patches/pre/, so a patch broken by upstream fails here.
       - name: Fetch pinned sources
@@ -72,16 +60,17 @@ jobs:
           key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
-      # Mathlib fetch, so a broken extraction fails fast. --no-publish: docs/gaps/ is committed.
+      # Mathlib fetch, so a broken extraction fails fast. Publishes to docs/gaps/; the work
+      # dir is extractions/ (gitignored), where the diagnostics upload below looks.
       - name: Extract every scope
         run: |
           for f in scopes/*.toml; do
-            python3 scripts/extract.py --scope "$(basename "$f" .toml)" --no-publish
+            python3 scripts/extract.py --scope "$(basename "$f" .toml)" extractions
           done
 
-      # Committed generated Lean (Example) must be what the pinned toolchain emits.
+      # The gap reports must be what the pinned toolchain emits.
       - name: Check the committed extraction is current
-        run: git diff --exit-code libs
+        run: ./scripts/ci-checks.sh extraction
 
       # After the fetch: the module list covers the Aeneas backend under vendor/ too.
       - name: Determine Mathlib imports
@@ -151,31 +140,68 @@ jobs:
           path: vendor/aeneas/backends/lean/.lake
           key: aeneas-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.aeneas-pin.outputs.sha }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
-      - name: Check native_decide guardrail
-        run: |
-          if grep -R -n --include='*.lean' --exclude-dir='.lake' 'native_decide' libs; then
-            echo 'error: native_decide is forbidden in Lean sources' >&2
-            exit 1
-          fi
+      # The transcript model against the sdk's merlin trace, and the HKDF interface against the
+      # sdk's HKDF-SHA512. Needs an extraction.
+      - name: Differential-test the transcript model and the HKDF interface
+        run: ./scripts/ci-checks.sh difftest
 
-      # Scopes cannot be co-imported (lakefile.toml). Example is isolated.
-      - name: Check scope isolation
-        run: |
-          if grep -R -n --include='*.lean' --exclude-dir=Example --exclude=Example.lean '^import Example' libs; then
-            echo 'error: nothing outside libs/Example may import Example' >&2
-            exit 1
-          fi
+      # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
+      # and the gap reports. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
+      - name: Upload extraction diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: extraction-diagnostics
+          path: |
+            extractions/**
+            docs/gaps/**
+            !extractions/**/*.llbc
+            !extractions/**/*.olean
+          retention-days: 4
+          if-no-files-found: ignore
 
-  # Separate job: a lint nit should not hide behind the ~30m Lean build.
-  lint:
+  # Rust tests for the pre-patches: the patched sdk's tests plus tests/zk-sdk/ as its
+  # integration tests, then A1.1 without the patches. rustup installs the sdk's pinned
+  # toolchain on first use.
+  pre-patch-rust-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the patched sdk
+        run: |
+          ./scripts/fetch-repos.sh zk-elgamal-proof
+          mkdir -p vendor/zk-elgamal-proof/zk-sdk/tests
+          cp tests/zk-sdk/*.rs vendor/zk-elgamal-proof/zk-sdk/tests/
+      - name: Test the patched sdk
+        working-directory: vendor/zk-elgamal-proof
+        run: cargo test --locked -p solana-zk-sdk --tests
+      # The shipped code too. reset --hard drops the (staged) patches, not the untracked test.
+      - name: Test A1.1 on the unpatched sdk
+        working-directory: vendor/zk-elgamal-proof
+        run: git reset --hard && cargo test --locked -p solana-zk-sdk --test a1_1
+
+  # The checks that need no toolchain, in seconds: none should wait behind the Lean build.
+  static:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+
+      # --dry-run returns before it looks for vendor/ or the binaries. Covers every scope.
+      - name: Validate scope files
+        run: ./scripts/ci-checks.sh scopes
+
+      # Post-patch Lean literals must encode their Ops line. Stdlib only.
+      - name: Check post-extraction patches
+        run: ./scripts/ci-checks.sh post-patches
+
+      - name: Check native_decide guardrail
+        run: ./scripts/ci-checks.sh native-decide
+
       # Exact tag: astral-sh stopped publishing floating major tags after v7.
       - uses: astral-sh/setup-uv@v10.1.0
 
-      # Rules, line length and target version come from ruff.toml, whose required-version
-      # must name the version pinned here.
+      # Rules, line length, target version and the ruff version itself come from ruff.toml.
       - name: Lint Python scripts
-        run: uvx ruff@0.16.7 check scripts/
+        run: ./scripts/ci-checks.sh lint
