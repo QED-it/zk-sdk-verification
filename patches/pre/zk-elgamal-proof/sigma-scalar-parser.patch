@@ -9,7 +9,7 @@ diff --git a/zk-sdk/src/sigma_proofs/mod.rs b/zk-sdk/src/sigma_proofs/mod.rs
 index 391dd84..669c90a 100644
 --- a/zk-sdk/src/sigma_proofs/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/mod.rs
-@@ -44,6 +44,25 @@ fn ristretto_point_from_optional_slice(
+@@ -44,6 +44,26 @@ fn ristretto_point_from_optional_slice(
  /// be used with `std::slice::Chunks`.
  fn canonical_scalar_from_optional_slice(
      optional_slice: Option<&[u8]>,
@@ -20,6 +20,7 @@ index 391dd84..669c90a 100644
 +    if slice.len() != SCALAR_LEN {
 +        return Err(SigmaProofVerificationError::Deserialization);
 +    }
++    // Copy rather than `slice.try_into()`, which Aeneas does not model.
 +    let mut bytes = [0u8; SCALAR_LEN];
 +    bytes.copy_from_slice(slice);
 +    match Scalar::from_canonical_bytes(bytes).into_option() {
@@ -35,7 +36,7 @@ index 391dd84..669c90a 100644
  ) -> Result<Scalar, SigmaProofVerificationError> {
      optional_slice
          .and_then(|slice| (slice.len() == SCALAR_LEN).then_some(slice)) // if chunk is the wrong length, convert to None
-@@ -51,3 +70,32 @@ fn canonical_scalar_from_optional_slice(
+@@ -51,3 +71,32 @@ fn canonical_scalar_from_optional_slice(
          .and_then(|slice| Scalar::from_canonical_bytes(slice).into_option())
          .ok_or(SigmaProofVerificationError::Deserialization)
  }
