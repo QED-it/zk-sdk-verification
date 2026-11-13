@@ -6,7 +6,7 @@ use {
         constants::RISTRETTO_BASEPOINT_POINT,
         ristretto::{CompressedRistretto, RistrettoPoint},
         scalar::Scalar,
-        traits::{Identity, MultiscalarMul},
+        traits::{Identity, IsIdentity, MultiscalarMul, VartimeMultiscalarMul},
     },
     difftest::hex,
     num_bigint::BigUint,
@@ -151,9 +151,19 @@ fn points(scalars: &[Scalar]) {
     zeroized.zeroize();
     let bindings = [
         ("point_default", RistrettoPoint::default() == zero),
+        ("point_identity", points.iter().all(|&p| p + RistrettoPoint::identity() == p)),
         ("point_zeroize", zeroized.iter().all(|&p| p == zero)),
+        ("point_clone", points.iter().all(|p| p.clone() == *p)),
         ("point_eq", point_eq(&points)),
-        ("multiscalar_mul", msm(scalars, &points)),
+        ("point_ct_eq", point_ct_eq(&points)),
+        ("is_identity", points.iter().all(|p| p.is_identity() == (*p == zero))),
+        ("multiscalar_mul", msm(scalars, &points, |s, p| {
+            Some(RistrettoPoint::multiscalar_mul(s, p))
+        })),
+        ("optional_multiscalar_mul", optional_msm(scalars, &points)),
+        ("vartime_multiscalar_mul", msm(scalars, &points, |s, p| {
+            Some(RistrettoPoint::vartime_multiscalar_mul(s, p))
+        })),
     ];
     for (name, ok) in bindings {
         println!("{name}: {ok}");
@@ -182,17 +192,35 @@ fn point_eq(points: &[RistrettoPoint]) -> bool {
     points.iter().all(|p| points.iter().all(|q| (p == q) == (p.compress() == q.compress())))
 }
 
-/// `multiscalar_mul` is the sum of `a_i * P_i` on every prefix, and panics on unequal lengths.
-fn msm(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
+/// `ct_eq` agrees with `==`, on every pair of sample points.
+fn point_ct_eq(points: &[RistrettoPoint]) -> bool {
+    points.iter().all(|p| points.iter().all(|q| bool::from(p.ct_eq(q)) == (p == q)))
+}
+
+/// `f` is `Some` of the sum of `a_i * P_i` on every prefix, and panics on unequal lengths.
+fn msm(
+    scalars: &[Scalar],
+    points: &[RistrettoPoint],
+    f: fn(&[Scalar], &[RistrettoPoint]) -> Option<RistrettoPoint>,
+) -> bool {
     let sums = (0..=points.len()).all(|n| {
         let sum: RistrettoPoint = scalars.iter().zip(&points[..n]).map(|(a, p)| a * p).sum();
-        RistrettoPoint::multiscalar_mul(&scalars[..n], &points[..n]) == sum
+        f(&scalars[..n], &points[..n]) == Some(sum)
     });
     // Silence dalek's assert while it panics.
     panic::set_hook(Box::new(|_| {}));
-    let mismatch = panic::catch_unwind(|| RistrettoPoint::multiscalar_mul(&scalars[..1], points));
+    let mismatch = panic::catch_unwind(|| f(&scalars[..1], points));
     let _ = panic::take_hook();
     sums && mismatch.is_err()
+}
+
+/// `optional_multiscalar_mul` is `msm` on all-`Some` points, and `None` on any `None`.
+fn optional_msm(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
+    let some = msm(scalars, points, |s, p| {
+        RistrettoPoint::optional_multiscalar_mul(s, p.iter().map(|&q| Some(q)))
+    });
+    let none = RistrettoPoint::optional_multiscalar_mul(&scalars[..2], [Some(points[1]), None]);
+    some && none.is_none()
 }
 
 /// The group laws, on every triple of sample points.

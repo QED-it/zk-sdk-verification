@@ -114,8 +114,11 @@ def compressedPoints : List CompressedPoint :=
     IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
     let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c
     IO.println s!"compressed_as_bytes {hex c.bytes}: {prArray as_bytes}"
-  -- The point bindings Lean cannot evaluate.
-  for n in ["point_default", "point_zeroize", "point_eq", "multiscalar_mul"] do
+  -- The point bindings Lean cannot evaluate, with the per-target `is_identity` and
+  -- `vartime_multiscalar_mul` fills.
+  for n in ["point_default", "point_identity", "point_zeroize", "point_clone", "point_eq",
+      "point_ct_eq", "is_identity", "multiscalar_mul", "optional_multiscalar_mul",
+      "vartime_multiscalar_mul"] do
     IO.println s!"{n}: true"
 
 -- The point axioms of `Interface/Curve.lean`: its Prop and instance axioms, read from the module so
