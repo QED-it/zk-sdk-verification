@@ -1,0 +1,160 @@
+Gap: a literal merlin label in the equality proofs - "Can't end abstraction ... as it owns the static region"
+As sigma-labels.patch does for grouped validity: each literal label
+ciphertext_commitment_equality.rs and ciphertext_ciphertext_equality.rs pass to the transcript
+becomes a `const` of the same bytes, which Aeneas translates. Each file has its own constants:
+the two share no parent module, and their context labels differ.
+Tests: the proof-string tests (a fixed upstream proof must verify). Mutation: `b"Y_1"` ->
+`b"Y_X"` in either file's `LABEL_Y_1` -> its test fails.
+
+--- a/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
++++ b/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
+@@ -29,2 +29,18 @@
+ 
++// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
++// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
++const LABEL_Y_0: &[u8] = b"Y_0";
++const LABEL_Y_1: &[u8] = b"Y_1";
++const LABEL_Y_2: &[u8] = b"Y_2";
++const LABEL_Y_3: &[u8] = b"Y_3";
++const LABEL_C: &[u8] = b"c";
++const LABEL_Z_S: &[u8] = b"z_s";
++const LABEL_Z_X: &[u8] = b"z_x";
++const LABEL_Z_R: &[u8] = b"z_r";
++const LABEL_W: &[u8] = b"w";
++const LABEL_FIRST_PUBKEY: &[u8] = b"first-pubkey";
++const LABEL_SECOND_PUBKEY: &[u8] = b"second-pubkey";
++const LABEL_FIRST_CIPHERTEXT: &[u8] = b"first-ciphertext";
++const LABEL_SECOND_CIPHERTEXT: &[u8] = b"second-ciphertext";
++
+ /// Byte length of a ciphertext-ciphertext equality proof.
+@@ -100,8 +116,8 @@
+         // record masking factors in the transcript
+-        transcript.append_point(b"Y_0", &Y_0);
+-        transcript.append_point(b"Y_1", &Y_1);
+-        transcript.append_point(b"Y_2", &Y_2);
+-        transcript.append_point(b"Y_3", &Y_3);
++        transcript.append_point(LABEL_Y_0, &Y_0);
++        transcript.append_point(LABEL_Y_1, &Y_1);
++        transcript.append_point(LABEL_Y_2, &Y_2);
++        transcript.append_point(LABEL_Y_3, &Y_3);
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(LABEL_C);
+ 
+@@ -113,6 +129,6 @@
+         // compute challenge `w` for consistency with verification
+-        transcript.append_scalar(b"z_s", &z_s);
+-        transcript.append_scalar(b"z_x", &z_x);
+-        transcript.append_scalar(b"z_r", &z_r);
+-        let _w = transcript.challenge_scalar(b"w");
++        transcript.append_scalar(LABEL_Z_S, &z_s);
++        transcript.append_scalar(LABEL_Z_X, &z_x);
++        transcript.append_scalar(LABEL_Z_R, &z_r);
++        let _w = transcript.challenge_scalar(LABEL_W);
+ 
+@@ -180,13 +196,13 @@
+         // include Y_0, Y_1, Y_2 to transcript and extract challenges
+-        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
+-        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
+-        transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
+-        transcript.validate_and_append_point(b"Y_3", &self.Y_3)?;
++        transcript.validate_and_append_point(LABEL_Y_0, &self.Y_0)?;
++        transcript.validate_and_append_point(LABEL_Y_1, &self.Y_1)?;
++        transcript.validate_and_append_point(LABEL_Y_2, &self.Y_2)?;
++        transcript.validate_and_append_point(LABEL_Y_3, &self.Y_3)?;
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(LABEL_C);
+ 
+-        transcript.append_scalar(b"z_s", &self.z_s);
+-        transcript.append_scalar(b"z_x", &self.z_x);
+-        transcript.append_scalar(b"z_r", &self.z_r);
+-        let w = transcript.challenge_scalar(b"w"); // w used for batch verification
++        transcript.append_scalar(LABEL_Z_S, &self.z_s);
++        transcript.append_scalar(LABEL_Z_X, &self.z_x);
++        transcript.append_scalar(LABEL_Z_R, &self.z_r);
++        let w = transcript.challenge_scalar(LABEL_W); // w used for batch verification
+         let ww = &w * &w;
+@@ -266,6 +282,6 @@
+     ) {
+-        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
+-        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
+-        transcript.append_message(b"first-ciphertext", &first_ciphertext.to_bytes());
+-        transcript.append_message(b"second-ciphertext", &second_ciphertext.to_bytes());
++        transcript.append_message(LABEL_FIRST_PUBKEY, &first_pubkey.to_bytes());
++        transcript.append_message(LABEL_SECOND_PUBKEY, &second_pubkey.to_bytes());
++        transcript.append_message(LABEL_FIRST_CIPHERTEXT, &first_ciphertext.to_bytes());
++        transcript.append_message(LABEL_SECOND_CIPHERTEXT, &second_ciphertext.to_bytes());
+     }
+--- a/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
++++ b/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
+@@ -34,2 +34,16 @@
+ 
++// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
++// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
++const LABEL_Y_0: &[u8] = b"Y_0";
++const LABEL_Y_1: &[u8] = b"Y_1";
++const LABEL_Y_2: &[u8] = b"Y_2";
++const LABEL_C: &[u8] = b"c";
++const LABEL_Z_S: &[u8] = b"z_s";
++const LABEL_Z_X: &[u8] = b"z_x";
++const LABEL_Z_R: &[u8] = b"z_r";
++const LABEL_W: &[u8] = b"w";
++const LABEL_PUBKEY: &[u8] = b"pubkey";
++const LABEL_CIPHERTEXT: &[u8] = b"ciphertext";
++const LABEL_COMMITMENT: &[u8] = b"commitment";
++
+ /// Byte length of a ciphertext-commitment equality proof.
+@@ -95,7 +109,7 @@
+         // record masking factors in the transcript
+-        transcript.append_point(b"Y_0", &Y_0);
+-        transcript.append_point(b"Y_1", &Y_1);
+-        transcript.append_point(b"Y_2", &Y_2);
++        transcript.append_point(LABEL_Y_0, &Y_0);
++        transcript.append_point(LABEL_Y_1, &Y_1);
++        transcript.append_point(LABEL_Y_2, &Y_2);
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(LABEL_C);
+ 
+@@ -107,6 +121,6 @@
+         // compute challenge `w` for consistency with verification
+-        transcript.append_scalar(b"z_s", &z_s);
+-        transcript.append_scalar(b"z_x", &z_x);
+-        transcript.append_scalar(b"z_r", &z_r);
+-        let _w = transcript.challenge_scalar(b"w");
++        transcript.append_scalar(LABEL_Z_S, &z_s);
++        transcript.append_scalar(LABEL_Z_X, &z_x);
++        transcript.append_scalar(LABEL_Z_R, &z_r);
++        let _w = transcript.challenge_scalar(LABEL_W);
+ 
+@@ -159,12 +173,12 @@
+         // include Y_0, Y_1, Y_2 to transcript and extract challenges
+-        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
+-        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
+-        transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
++        transcript.validate_and_append_point(LABEL_Y_0, &self.Y_0)?;
++        transcript.validate_and_append_point(LABEL_Y_1, &self.Y_1)?;
++        transcript.validate_and_append_point(LABEL_Y_2, &self.Y_2)?;
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(LABEL_C);
+ 
+-        transcript.append_scalar(b"z_s", &self.z_s);
+-        transcript.append_scalar(b"z_x", &self.z_x);
+-        transcript.append_scalar(b"z_r", &self.z_r);
+-        let w = transcript.challenge_scalar(b"w"); // w used for batch verification
++        transcript.append_scalar(LABEL_Z_S, &self.z_s);
++        transcript.append_scalar(LABEL_Z_X, &self.z_x);
++        transcript.append_scalar(LABEL_Z_R, &self.z_r);
++        let w = transcript.challenge_scalar(LABEL_W); // w used for batch verification
+         let ww = &w * &w;
+@@ -231,5 +245,5 @@
+     ) {
+-        transcript.append_message(b"pubkey", &pubkey.to_bytes());
+-        transcript.append_message(b"ciphertext", &ciphertext.to_bytes());
+-        transcript.append_message(b"commitment", &commitment.to_bytes());
++        transcript.append_message(LABEL_PUBKEY, &pubkey.to_bytes());
++        transcript.append_message(LABEL_CIPHERTEXT, &ciphertext.to_bytes());
++        transcript.append_message(LABEL_COMMITMENT, &commitment.to_bytes());
+     }

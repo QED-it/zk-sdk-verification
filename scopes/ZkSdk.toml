@@ -102,6 +102,9 @@ name = "CiphertextCiphertextEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
 proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" }]
+# The proof's own serialisation: off the verify path, in no theorem; opaque as in
+# `GroupedValidity` (its `chunks_mut().next().unwrap()`).
+opaque_extra = ["crate::sigma_proofs::ciphertext_ciphertext_equality::_::to_bytes"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -110,6 +113,9 @@ name = "CiphertextCommitmentEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
 proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
+# The proof's own serialisation: off the verify path, in no theorem; opaque as in
+# `GroupedValidity` (its `chunks_mut().next().unwrap()`).
+opaque_extra = ["crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes"]
 
 [[target]]
 repo = "zk-elgamal-proof"

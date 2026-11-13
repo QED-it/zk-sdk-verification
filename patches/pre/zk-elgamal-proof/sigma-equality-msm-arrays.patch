@@ -1,0 +1,44 @@
+Gap: the equality proofs' `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
+As sigma-msm-arrays.patch does for grouped validity: the `vec!` arguments of the
+`multiscalar_mul` calls (in `new`) and the `vartime_multiscalar_mul` call (in `verify`) become
+arrays: the same items in the same order, without the `Vec`.
+Tests: the ciphertext_commitment_equality and ciphertext_ciphertext_equality tests (no branches).
+
+--- a/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
++++ b/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
+@@ -111,4 +111,4 @@
+         let Y_0 = (&y_s * P_first).compress();
+-        let Y_1 = RistrettoPoint::multiscalar_mul(vec![&y_x, &y_s], vec![&G, D_first]).compress();
+-        let Y_2 = RistrettoPoint::multiscalar_mul(vec![&y_x, &y_r], vec![&G, &pedersen_h()]).compress();
++        let Y_1 = RistrettoPoint::multiscalar_mul([&y_x, &y_s], [&G, D_first]).compress();
++        let Y_2 = RistrettoPoint::multiscalar_mul([&y_x, &y_r], [&G, &pedersen_h()]).compress();
+         let Y_3 = (&y_r * P_second).compress();
+@@ -234,3 +234,3 @@
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+-            vec![
++            [
+                 &self.z_s,            // z_s
+@@ -250,3 +250,3 @@
+             ],
+-            vec![
++            [
+                 P_first,  // P_first
+--- a/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
++++ b/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
+@@ -105,4 +105,4 @@
+         let Y_0 = (&y_s * P).compress();
+-        let Y_1 = RistrettoPoint::multiscalar_mul(vec![&y_x, &y_s], vec![&G, D]).compress();
+-        let Y_2 = RistrettoPoint::multiscalar_mul(vec![&y_x, &y_r], vec![&G, &pedersen_h()]).compress();
++        let Y_1 = RistrettoPoint::multiscalar_mul([&y_x, &y_s], [&G, D]).compress();
++        let Y_2 = RistrettoPoint::multiscalar_mul([&y_x, &y_r], [&G, &pedersen_h()]).compress();
+ 
+@@ -204,3 +204,3 @@
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+-            vec![
++            [
+                 &self.z_s,           // z_s
+@@ -217,3 +217,3 @@
+             ],
+-            vec![
++            [
+                 P,            // P
