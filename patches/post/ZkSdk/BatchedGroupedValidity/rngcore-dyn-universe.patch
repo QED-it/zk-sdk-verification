@@ -9,6 +9,7 @@ Tests: lake build
 Upstreamable: yes
 Axioms: unchanged
 
+diff --git a/Types.lean b/Types.lean
 --- a/Types.lean
 +++ b/Types.lean
 @@ -94,3 +94,3 @@
