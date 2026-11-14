@@ -3,7 +3,7 @@
 One file per extraction. `scopes/<name>.toml` is run with:
 
 ```sh
-scripts/extract.py --scope <name> [OUT_DIR]   # OUT_DIR defaults to a temp dir
+scripts/extract.py --scope <name> [OUT_DIR]   # OUT_DIR defaults to extractions/
 scripts/extract.py --list-scopes              # what exists
 ```
 
@@ -27,7 +27,7 @@ Each file is self-contained: there is no inheritance between scope files, so `[d
 | --- | --- | --- |
 | `repo` | string | Repo from `repos.lock`. Charon runs in `vendor/<repo>/<crate>`. |
 | `crate` | string | Cargo crate path within the repo. |
-| `name` | string | Unique output id - <name>.llbc, <name>/, every log and every report row. Also becomes the Lean module prefix in the generated imports - Aeneas camel-cases the llbc basename, capitalising the first letter and stripping underscores -, so it must be a valid Lean module name that camel-casing leaves unchanged: `[A-Z][A-Za-z0-9]*` - see [Lean Documentation](https://lean-lang.org/doc/reference/latest/Source-Files-and-Modules/#keywords-and-identifiers). Format expected: CamelCase. |
+| `name` | string | Unique output id - <name>.llbc, Model/<name>/, every log and every report row. Also a Lean module component in the generated imports (`<Scope>.Model.<name>.Types`), so it must be a valid one: `[A-Z][A-Za-z0-9]*` - see [Lean Documentation](https://lean-lang.org/doc/reference/latest/Source-Files-and-Modules/#keywords-and-identifiers). Format expected: CamelCase. |
 | `status` | string | `extracting` (run it), `blocked` (in scope, not yet extractable), `out-of-scope`. Only `extracting` is run; the others still appear in the report, because they are states, not omissions. |
 | `start_from` | list | Charon `--start-from`: exactly the items to translate. |
 | `opaque` | list | Charon `--opaque`. Replaces `[defaults].opaque` entirely, including `opaque = []`. |

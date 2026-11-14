@@ -65,7 +65,7 @@ jobs:
       - name: Extract every scope
         run: |
           for f in scopes/*.toml; do
-            python3 scripts/extract.py --scope "$(basename "$f" .toml)" extractions
+            python3 scripts/extract.py --scope "$(basename "$f" .toml)"
           done
 
       # The gap reports must be what the pinned toolchain emits.

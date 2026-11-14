@@ -1,29 +1,29 @@
 # Commands
 
-Always `--only` the target. Always pass the same `OUT_ROOT` (use `extractions`).
+Always `--only` the target. Work files land in `extractions/`.
 
 ```sh
-python scripts/extract.py --scope ZkSdk --only Transcript extractions
+python scripts/extract.py --scope ZkSdk --only Transcript
 ```
 
 Logs: `extractions/ZkSdk/charon-Transcript.log`, `extractions/ZkSdk/aeneas-Transcript.log`.
-Editable tree: `extractions/ZkSdk/Transcript/`.
+Editable tree: `extractions/ZkSdk/Model/Transcript/`.
 Control copy: take one before you patch - [../extract-gap/commands.md](../extract-gap/commands.md).
 
 ## Post (Lean)
 
-Edit `extractions/<Scope>/<Target>/Funs.lean` (or other generated names only).
+Edit `extractions/<Scope>/Model/<Target>/Funs.lean` (or other generated names only).
 Do not add/remove/rename files. Do not touch committed `TypesExternal.lean` / `FunsExternal.lean` via this script; write those by hand under `libs/`.
 
 Diff it against the control, one generated file at a time. `-L` labels the sides so the
-result applies at `-p1`, which is how `extract.py` applies it (`git apply -p1` in `OUT/<Target>`):
+result applies at `-p1`, which is how `extract.py` applies it (`git apply -p1` in `OUT/Model/<Target>`):
 
 ```sh
 T=Transcript; P=patches/post/ZkSdk/<sorts-after-existing>.patch
 mkdir -p $(dirname $P)
 # heading first, then the diff appended below it
 diff -u -L a/Funs.lean -L b/Funs.lean \
-  extractions/.control/$T/Funs.lean extractions/ZkSdk/$T/Funs.lean >> $P
+  extractions/.control/$T/Funs.lean extractions/ZkSdk/Model/$T/Funs.lean >> $P
 ```
 
 Names: `[a-z0-9][a-z0-9._-]*`; patches in a directory apply in sorted order, so a new one
@@ -53,14 +53,15 @@ The `*External_Template.lean` files are the axiomatized boundary: rename them in
 scratch tree, do not fill them.
 
 ```sh
-TC=extractions/.typecheck; T=Transcript; S=extractions/ZkSdk/$T
-rm -rf $TC; mkdir -p $TC/$T $TC/out/$T
-cp $S/Funs.lean $S/Types.lean $TC/$T/
-cp $S/TypesExternal_Template.lean $TC/$T/TypesExternal.lean
-cp $S/FunsExternal_Template.lean  $TC/$T/FunsExternal.lean
-export LEAN_PATH="$(lake env printenv LEAN_PATH):$PWD/$TC/out"
+TC=extractions/.typecheck; T=Transcript; S=extractions/ZkSdk/Model/$T; M=ZkSdk/Model/$T
+rm -rf $TC; mkdir -p $TC/$M $TC/out/$M
+cp $S/Funs.lean $S/Types.lean $TC/$M/
+cp $S/TypesExternal_Template.lean $TC/$M/TypesExternal.lean
+cp $S/FunsExternal_Template.lean  $TC/$M/FunsExternal.lean
+# The scratch oleans first: the files import each other as ZkSdk.Model.$T.*, as in libs/.
+export LEAN_PATH="$PWD/$TC/out:$(lake env printenv LEAN_PATH)"
 for m in TypesExternal Types FunsExternal Funs; do
-  lake env lean -o $TC/out/$T/$m.olean $TC/$T/$m.lean || echo "FAILED $m"
+  lake env lean -o $TC/out/$M/$m.olean $TC/$M/$m.lean || echo "FAILED $m"
 done
 ```
 

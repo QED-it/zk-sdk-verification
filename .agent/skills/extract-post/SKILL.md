@@ -87,7 +87,7 @@ Lean - a `cargo test` line alone cannot pass or fail on a patch that edits Lean.
 ## Forbid
 
 - Editing `libs/**/{Types,Funs,TypesExternal_Template,FunsExternal_Template}.lean`.
-- Editing `libs/` generated files (imports are rewritten). Edit `OUT/<Target>/`.
+- Editing `libs/` generated files (the next sync overwrites them). Edit `OUT/Model/<Target>/`.
 - Capturing `TypesExternal.lean` / `FunsExternal.lean` as a post-patch (not generated).
 - Patching merlin, dalek, or other opaque crates.
 - Reporting a body as done on a `sorry` count, a diff, or the Aeneas log alone. Typecheck it.

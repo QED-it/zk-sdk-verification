@@ -44,7 +44,7 @@ class Verdict(StrEnum):
         return f"{cls.SKIPPED}:{status or 'unset'}"
 
 
-# No usable model came out: not synced, and fails --strict.
+# No usable model came out: not synced.
 HARD_BLOCKERS = frozenset({Verdict.NO_LLBC, Verdict.NO_LEAN, Verdict.SORRY, Verdict.ABORTED})
 
 VERDICT_HELP = {
@@ -67,7 +67,9 @@ ROOT = Path(__file__).resolve().parent.parent
 POST_PATCHES = ROOT / "patches/post"  # <scope>/*.patch
 TARGETS_LINE = re.compile(r"^Targets: (.+)$", re.MULTILINE)
 
-# The files Aeneas generates, in reading order. extract.py syncs these.
+# The files Aeneas generates, in reading order, under OUT/MODEL_DIR/<Target>/. extract.py
+# syncs these.
+MODEL_DIR = "Model"
 GENERATED = (
     "Types.lean",
     "Funs.lean",
@@ -165,7 +167,7 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     status, name = target["status"], target["name"]
     ran = status == "extracting" and run.get("charon_rc", Verdict.NOT_RUN) != Verdict.NOT_RUN
     base = out if ran else out / "did-not-run"  # no artefacts this pass; ignore old ones
-    llbc, dest = base / f"{name}.llbc", base / name
+    llbc, dest = base / f"{name}.llbc", base / MODEL_DIR / name
 
     lean = sorted(dest.glob("*.lean")) if dest.is_dir() else []
     n_sorry, axioms = 0, set()

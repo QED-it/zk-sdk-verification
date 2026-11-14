@@ -12,17 +12,17 @@ PIPELINE
           v
   scopes/<Scope>.toml               the source of truth for WHAT is translated
           |
-          v  (parsed once, into per-target argument files)
+          v
   Charon (rustc driver)  ->  OUT/<target>.llbc       low-level borrow calculus
           |
           v
-  Aeneas -backend lean   ->  OUT/<target>/*.lean     pure functional model
-          |                  OUT/<target>/*External_Template.lean
-          |                                          <- the trusted surface
+  Aeneas -backend lean   ->  OUT/Model/<target>/     pure functional model; its
+          |                                          *External_Template.lean are the
+          |                                          trusted surface
           v
   patches/post/<Scope>/*.patch                       applied with `git apply` to
-          |                                          OUT/<target>/ per `Targets:`, sorted;
-          |                                          one that fails aborts the run
+          |                                          OUT/Model/<target>/ per `Targets:`,
+          |                                          sorted; one that fails aborts the run
           v
   scripts/gap_report.py  ->  GAPS.md
 
@@ -30,19 +30,16 @@ SCOPES
 ------
 A scope is one named extraction. One run extracts one scope.
 
-The scope IS the namespace: OUT above means OUT_ROOT/<NAME>/, and every artifact
-of the run lands under it - llbcs, logs, per-target Lean, the handover TSVs, the
-report. Target names, and therefore every artifact path, are only unique within
-a scope.
+The scope IS the namespace: OUT above means OUT_ROOT/<NAME>/ (OUT_ROOT defaults to
+extractions/), and every artifact of the run lands under it - llbcs, logs, per-target
+Lean, the handover TSVs, the report. Target names, and therefore every artifact path,
+are only unique within a scope.
 
-Aeneas always writes to OUT/<target>/. Its generated files are then copied into
+Aeneas writes to OUT/Model/<Target>/ with `-subdir`, so its files already import each
+other as <Scope>.Model.<Target>.<Stem>. They are then copied into
 libs/<Scope>/Model/<Target>/, leaving hand-written files there untouched. That
 in-repo path is derived from the scope and target names, not declared; `Model/`
 keeps the generated tree apart from the scope's hand-written layers.
-
-Aeneas takes its Lean module prefix from the llbc basename, so it emits
-`import Pedersen.Types`; under scope namespacing the module is
-`ZkSdk.Model.Pedersen.Types`. sync_dest rewrites those sibling imports on copy.
 
 gap_report.py is imported so that verdicts and the blocker set
 are defined once (avoiding code duplication and limiting possible inconsistencies).
@@ -52,6 +49,7 @@ The `gap_report.py` script stays runnable on its own against a finished OUT_DIR.
 import argparse
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -67,7 +65,7 @@ SCOPE_DIR = "scopes"
 # Where generated Lean is copied: LIB_DIR/<Scope>/MODEL_DIR/<Target>/. Scope and target
 # are Lean module components, so the module path is <Scope>.Model.<Target>.<Stem>.
 LIB_DIR = "libs"
-MODEL_DIR = "Model"
+MODEL_DIR = gap_report.MODEL_DIR
 
 # Scope and target names both become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
@@ -85,64 +83,16 @@ GAP_LINE = re.compile(r"^Gap: (.+)$", re.MULTILINE)
 
 
 def build_env() -> dict:
-    """PATH for the pinned nightly and Lean, plus the opam switch Aeneas needs."""
+    """The tools' environment. No opam: the built Aeneas links its libraries by absolute path."""
     env = dict(os.environ)
     # A fresh `-C metadata` per target: incremental data is never reused, only piled up.
     env["CARGO_INCREMENTAL"] = "0"
     # Shims first, as in setup-toolchain.sh: Charon shells out to a bare `cargo`, and a
     # Homebrew one is stable and ignores the RUSTUP_TOOLCHAIN Charon set.
-    parts = [str(Path.home() / ".cargo/bin"), str(Path.home() / ".elan/bin")]
-    if sys.platform == "darwin" and shutil.which("brew"):
-        # Absent from a non-login shell's PATH; appended so it cannot shadow the shims.
-        try:
-            prefix = subprocess.run(
-                ["brew", "--prefix"],
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=False,
-            ).stdout.strip()
-            if prefix:
-                parts.append(str(Path(prefix) / "bin"))
-        except (OSError, subprocess.SubprocessError):
-            pass
-    env["PATH"] = os.pathsep.join(parts + [env.get("PATH", "")])
-    env.update(opam_env("zk-sdk-verification", env))
-
-    # Always enable OCaml exception backtraces.
-    # Preserve any other OCAMLRUNPARAM settings, but force backtraces on.
-    params = [
-        p
-        for p in env.get("OCAMLRUNPARAM", "").split(",")
-        if p and p.split("=", 1)[0] != "b"
-    ]
-    params.append("b=1")
-    env["OCAMLRUNPARAM"] = ",".join(params)
-
+    env["PATH"] = os.pathsep.join([str(Path.home() / ".cargo/bin"), env.get("PATH", "")])
+    # OCaml exception backtraces; the last setting wins.
+    env["OCAMLRUNPARAM"] = ",".join(filter(None, [env.get("OCAMLRUNPARAM"), "b=1"]))
     return env
-
-
-def opam_env(switch: str, env: dict) -> dict:
-    """Parse `opam env` output rather than eval'ing it. An absent switch is not fatal."""
-    try:
-        r = subprocess.run(
-            ["opam", "env", f"--switch={switch}", "--shell=sh", "--set-switch"],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            env=env,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return {}
-    if r.returncode != 0:
-        return {}
-    out = {}
-    for line in r.stdout.splitlines():
-        m = re.match(r"([A-Za-z_][A-Za-z0-9_]*)='(.*)'; export \1;\s*$", line)
-        if m:
-            out[m.group(1)] = m.group(2).replace("'\\''", "'")
-    return out
 
 
 # --- scope selection ------------------------------------------------------
@@ -154,26 +104,18 @@ def scope_files(root: Path):
     return sorted(d.glob("*.toml")) if d.is_dir() else []
 
 
-def scope_path(ref: str, root: Path) -> Path:
-    """`--scope ZkSdk` -> scopes/ZkSdk.toml.
-
-    A file name or path is also accepted.
-    """
-    cands = (
-        [Path(ref), root / ref]
-        if ref.endswith(".toml")
-        else [root / SCOPE_DIR / f"{ref}.toml"]
-    )
-    for c in cands:
-        if c.is_file():
-            # The scope name is a Lean module component: libs/<Scope>/...
-            if not MODULE_NAME.fullmatch(c.stem):
-                sys.exit(
-                    f"{c.name}: Unsupported scope name. It becomes a Lean module "
-                    f"prefix under {LIB_DIR}/ - use [A-Z][A-Za-z0-9]*"
-                )
-            return c.resolve()
-    sys.exit(f"no such scope {ref!r}. Available: {scope_names(root)}")
+def scope_path(name: str, root: Path) -> Path:
+    """`--scope ZkSdk` -> scopes/ZkSdk.toml."""
+    p = root / SCOPE_DIR / f"{name}.toml"
+    if not p.is_file():
+        sys.exit(f"no such scope {name!r}. Available: {scope_names(root)}")
+    # The scope name is a Lean module component: libs/<Scope>/...
+    if not MODULE_NAME.fullmatch(name):
+        sys.exit(
+            f"{p.name}: Unsupported scope name. It becomes a Lean module "
+            f"prefix under {LIB_DIR}/ - use [A-Z][A-Za-z0-9]*"
+        )
+    return p
 
 
 def scope_names(root: Path) -> str:
@@ -214,10 +156,9 @@ def lock_names(root: Path) -> set:
 
 
 def parse_scope(scope: Path, out: Path, root: Path):
-    """One scope file -> per-target argument files, targets.tsv, proves.tsv, scope.tsv."""
+    """One scope file -> its targets, written to targets.tsv, proves.tsv, scope.tsv."""
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
-    (out / "args").mkdir(parents=True, exist_ok=True)
     targets, proves, seen = [], [], set()
     pinned = lock_names(root)
 
@@ -227,7 +168,7 @@ def parse_scope(scope: Path, out: Path, root: Path):
             sys.exit(
                 f"{scope.name}: target in crate {t.get('crate', '?')!r} has no name"
             )
-        # Aeneas camel-cases the llbc basename; this set survives that unchanged.
+        # A Lean module component, as the scope name is: libs/<Scope>/Model/<name>/.
         if not MODULE_NAME.fullmatch(name):
             sys.exit(
                 f"{scope.name} [{name}]: Unsupported name format. `name` becomes a Lean module "
@@ -252,13 +193,6 @@ def parse_scope(scope: Path, out: Path, root: Path):
         for key in ("opaque", "exclude", "include"):
             for p in t.get(key, defaults.get(key, [])) + t.get(key + "_extra", []):
                 args += ["--" + key, p]
-        (out / "args" / f"{name}.txt").write_text("".join(a + "\n" for a in args))
-
-        if "dest" in t:
-            sys.exit(
-                f"{scope.name} [{name}]: `dest` is no longer a scope field - the "
-                f"destination is {LIB_DIR}/{scope.stem}/{MODEL_DIR}/{name}"
-            )
 
         targets.append(
             {
@@ -269,6 +203,7 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 # Derived, not declared: scope and target name are both module
                 # components, so this path and the module path cannot disagree.
                 "dest": f"{LIB_DIR}/{scope.stem}/{MODEL_DIR}/{name}",
+                "args": args,  # Charon's; not a targets.tsv column
             }
         )
         for pr in t.get("proves", []):
@@ -348,18 +283,14 @@ def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[di
         return applied
     # `git apply`, not patch(1): one behavior on every platform (GNU and macOS patch
     # disagree over hunk context), all-or-nothing, and no .orig/.rej. Inside a work tree
-    # it drops paths outside the cwd - silently, exit 0 - and OUT_ROOT is often one
-    # (`extractions/`), so --directory hands the prefix back.
-    pfx = subprocess.run(
-        ["git", "-C", str(dest), "rev-parse", "--show-prefix"],  # empty outside a work tree
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout.strip()
+    # it drops paths outside the cwd - silently, exit 0 - and OUT_ROOT is in one
+    # (`extractions/`), so the ceiling keeps git from finding it.
+    env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(dest.parent)}
     for p in (p for t, p in gap_report.post_patches(scope) if t == name):
         r = subprocess.run(
-            ["git", "apply", "-p1", *(["--directory", pfx] if pfx else []), str(p)],
+            ["git", "apply", "-p1", str(p)],
             cwd=dest,
+            env=env,
             capture_output=True,
             text=True,
             check=False,
@@ -380,11 +311,14 @@ STACK_KB = 65520  # macOS's hard cap; Linux's is unlimited
 
 
 def run_tool(cmd, log: Path, env: dict, cwd: Path | None = None):
-    """Run one tool; a negative code means killed by signal."""
+    """Run one tool, its command on the log's first line; a negative code = killed by signal."""
     t0 = time.time()
     shell = ["/bin/sh", "-c", f'ulimit -s {STACK_KB} 2>/dev/null; exec "$@"', "sh"]
     try:
         with log.open("wb") as fh:
+            where = f"cd {shlex.quote(str(cwd))} && " if cwd else ""
+            fh.write(f"$ {where}{shlex.join(cmd)}\n".encode())
+            fh.flush()  # ahead of the tool's own output
             # stdin from /dev/null: cargo otherwise eats the driver's input.
             p = subprocess.run(
                 shell + cmd,
@@ -403,30 +337,27 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path | None = None):
     return rc, int(time.time() - t0)
 
 
-def extract_one(name, repo, crate, root, out, charon, aeneas, env):
+def extract_one(t, root, out, charon, aeneas, env):
     """Extract one target into OUT. Returns (run.tsv row, console note)."""
-    llbc = out / f"{name}.llbc"
-    dest = out / name
+    name = t["name"]
+    llbc, dest = out / f"{name}.llbc", out / MODEL_DIR / name
     # Clear both: a stale Lean dir from a previous run would look like success.
     llbc.unlink(missing_ok=True)
     shutil.rmtree(dest, ignore_errors=True)
-
-    args = [a for a in (out / "args" / f"{name}.txt").read_text().split("\n") if a]
 
     # `-- --locked`: the crate graph must resolve exactly as the committed Cargo.lock.
     # `--sysroot=default`: skip Charon's full-MIR sysroot; std is opaque in every scope.
     crc, csec = run_tool(
         [str(charon), "cargo", "--preset=aeneas", "--sysroot=default"]
-        + args
+        + t["args"]
         + ["--dest-file", str(llbc), "--", "--locked"],
         out / f"charon-{name}.log",
         env,
-        cwd=root / "vendor" / repo / crate,
+        cwd=root / "vendor" / t["repo"] / t["crate"],
     )
 
     arc, asec = "-", 0
     if llbc.exists():
-        dest.mkdir(parents=True, exist_ok=True)
         # -split-files also emits *External_Template.lean: the trusted surface.
         aeneas_cmd = [
             str(aeneas),
@@ -444,16 +375,14 @@ def extract_one(name, repo, crate, root, out, charon, aeneas, env):
         if env.get("AENEAS_LOG"):
             aeneas_cmd += ["-log", env["AENEAS_LOG"]]
 
+        # -subdir: written to `dest`, importing each other by the module path under libs/.
         aeneas_cmd += [
             str(llbc),
-            "-dest", str(dest),
+            "-dest", str(out.parent),
+            "-subdir", f"{out.name}/{MODEL_DIR}/{name}",
         ]
 
-        arc, asec = run_tool(
-            aeneas_cmd,
-            out / f"aeneas-{name}.log",
-            env,
-        )
+        arc, asec = run_tool(aeneas_cmd, out / f"aeneas-{name}.log", env)
 
     # The verdict comes from gap_report so it is computed in exactly one place.
     rcs = f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
@@ -472,31 +401,22 @@ def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
     }
 
 
-# Generated files cross-import their siblings as <Prefix>.<Stem>, where <Prefix>
-# is the camel-cased llbc basename - a single component. Under scope namespacing
-# the real module is <Scope>.Model.<Target>.<Stem>, so the prefix is rewritten on copy.
-GEN_IMPORT = re.compile(
-    r"^import\s+\S+\.(Types|Funs|TypesExternal|FunsExternal)\s*$", re.MULTILINE
-)
-
-
 # Aeneas silences its own list of linters; `nameCheck` also fires on generated names, e.g.
 # the `__N` defs of serde's anonymous consts.
 LINTER_OFF = "set_option linter.style.longLine false\n"
 EXTRA_LINTER_OFF = "set_option linter.style.nameCheck false\n"
 
 
-def sync_dest(staging: Path, dest: Path, module: str):
+def sync_dest(staging: Path, dest: Path):
     """Copy the generated files into libs/, leaving hand-written ones alone.
 
-    NOTE: this edits generated code. Aeneas cannot know the module path its output
-    will live at, so its sibling imports are rewritten to `module` here; `Types.lean` and
-    `Funs.lean` also get `EXTRA_LINTER_OFF` after Aeneas's own linter options.
+    NOTE: this edits generated code. `Types.lean` and `Funs.lean` get `EXTRA_LINTER_OFF`
+    after Aeneas's own linter options.
     """
     copied = [n for n in gap_report.GENERATED if (staging / n).exists()]
     dest.mkdir(parents=True, exist_ok=True)
     for n in copied:
-        txt = GEN_IMPORT.sub(rf"import {module}.\1", (staging / n).read_text())
+        txt = (staging / n).read_text()
         if n in ("Types.lean", "Funs.lean"):
             if LINTER_OFF not in txt:
                 # Fails loudly if Aeneas stops emitting the `longLine` option.
@@ -514,17 +434,11 @@ def remove_generated(dest: Path):
     return removed
 
 
-def blockers(records: dict):
-    """Targets whose verdict means no usable model."""
-    return [n for n, r in records.items() if r["verdict"] in gap_report.HARD_BLOCKERS]
-
-
 # --------------------------------------------------------------------------
 
 
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
-    default_out = Path(os.environ.get("TMPDIR", "/tmp")) / "zk-sdk-extract"
 
     ap = argparse.ArgumentParser(
         description="Run Charon + Aeneas over the targets in one "
@@ -539,49 +453,22 @@ def main() -> int:
     ap.add_argument(
         "out_dir",
         nargs="?",
-        default=str(default_out),
-        help="output ROOT; this run writes to OUT_DIR/<scope>/ "
-        "(default: a temp dir; llbcs are large)",
+        default=str(root / "extractions"),
+        help="output ROOT; this run writes to OUT_DIR/<scope>/ (default: extractions/, gitignored)",
     )
     ap.add_argument(
         "--scope",
         metavar="NAME",
-        default=os.environ.get("EXTRACT_SCOPE", "ZkSdk"),
-        help=f"which extraction to run: a file stem in {SCOPE_DIR}/, "
-        f"or a path to a scope file (default: ZkSdk)",
+        default="ZkSdk",
+        help=f"which extraction to run: a file stem in {SCOPE_DIR}/ (default: ZkSdk)",
     )
     ap.add_argument(
         "--list-scopes", action="store_true", help="print the available scopes and exit"
     )
     ap.add_argument(
         "--only",
-        default=os.environ.get("EXTRACT_ONLY", ""),
-        help="comma-separated target names within the scope; "
-        "others recorded as 'not run'",
-    )
-    ap.add_argument(
-        "--strict",
-        action="store_true",
-        default=os.environ.get("EXTRACT_STRICT") == "1",
-        help=f"exit non-zero on any verdict in {sorted(gap_report.HARD_BLOCKERS)}",
-    )
-    ap.add_argument(
-        "--no-sync",
-        action="store_true",
-        help=f"do not copy generated files into {LIB_DIR}/<scope>/{MODEL_DIR}/<target>/",
-    )
-    ap.add_argument(
-        "--publish",
-        dest="publish",
-        action="store_true",
-        default=None,
-        help="copy GAPS.md to docs/gaps/ even after a partial run",
-    )
-    ap.add_argument(
-        "--no-publish",
-        dest="publish",
-        action="store_false",
-        help="never copy GAPS.md to docs/gaps/",
+        default="",
+        help="comma-separated target names within the scope; others recorded as 'not run'",
     )
     ap.add_argument(
         "--local",
@@ -593,17 +480,12 @@ def main() -> int:
     ap.add_argument(
         "--dry-run",
         action="store_true",
-        help="validate the scope and write args, then stop " "(no toolchain needed)",
+        help="validate the scope and the patch layout, then stop (no toolchain needed)",
     )
     args = ap.parse_args()
-    if args.local and args.publish:
-        ap.error("--local runs are not published: drop --publish")
 
     if args.list_scopes:
         return list_scopes(root)
-    if not args.scope:
-        print(f"--scope is required. Available: {scope_names(root)}", file=sys.stderr)
-        return 2
 
     scope = scope_path(args.scope, root)
 
@@ -632,10 +514,7 @@ def main() -> int:
     print()
 
     if args.dry_run:
-        print(
-            f"==> dry run: {rel(scope, root)} valid, {len(targets)} target(s), "
-            f"args in {out / 'args'}"
-        )
+        print(f"==> dry run: {rel(scope, root)} valid, {len(targets)} target(s)")
         return 0
 
     # --locked: re-apply patches/pre/, but a checkout off its pin stops the run. A
@@ -659,8 +538,7 @@ def main() -> int:
     patched = [] if args.local else pre_patch_rows(root, repos)
 
     for t in targets:
-        status, repo, crate = t["status"], t["repo"], t["crate"]
-        name, dest = t["name"], t["dest"]
+        status, name, dest = t["status"], t["name"], t["dest"]
         # `blocked` and `out-of-scope` are states, not omissions; they stay in the report.
         if status != "extracting":
             rows.append(run_row(name, gap_report.Verdict.skipped(status)))
@@ -673,10 +551,11 @@ def main() -> int:
             continue
 
         print(f"==> extract: {name}")
-        row, note = extract_one(name, repo, crate, root, out, charon, aeneas, env)
+        row, note = extract_one(t, root, out, charon, aeneas, env)
         rows.append(row)
         ran += 1
-        applied = apply_post_patches(root, scope.stem, name, out / name)
+        staging = out / MODEL_DIR / name
+        applied = apply_post_patches(root, scope.stem, name, staging)
         patched += applied
         if applied:
             note += "  post: " + ", ".join(r["patch"] for r in applied)
@@ -687,18 +566,13 @@ def main() -> int:
         print(f"    {gap_report.format_target(rec)}{note}")
 
         # Replace the target's model in libs/ with this run's; a failed extraction leaves none.
-        usable = rec["verdict"] not in gap_report.HARD_BLOCKERS
-        if not args.no_sync:
-            removed = remove_generated(root / dest)
-            if usable:
-                # One derivation: the module path is the dest path below LIB_DIR.
-                module = dest[len(LIB_DIR) + 1 :].replace("/", ".")
-                copied = sync_dest(out / name, root / dest, module)
-                print(f"    synced to {dest}: {', '.join(copied)}")
-            elif removed:
-                # The fills stay and import the model, so `lake build` fails with a bad import.
+        removed = remove_generated(root / dest)
+        if rec["verdict"] not in gap_report.HARD_BLOCKERS:
+            print(f"    synced to {dest}: {', '.join(sync_dest(staging, root / dest))}")
+        else:
+            if removed:
+                # The fills stay and import the model: `lake build` fails with a bad import.
                 print(f"    removed old model from {dest}: {', '.join(removed)}")
-        if not usable:
             print(f"    not synced to {dest}: {rec['verdict']}")
 
     gap_report.write_tsv(out, "run.tsv", rows)
@@ -707,29 +581,16 @@ def main() -> int:
     print()
     # Records already scanned above; skipped and not-run targets are filled in there.
     gap_report.main(out, records)
-    print(f"==> models in {out}/<target>/")
+    print(f"==> models in {out}/{MODEL_DIR}/<target>/")
     print(f"==> report  {out}/GAPS.md")
 
     # Only a complete run of this scope, on the pinned source, may overwrite its committed
     # inventory: --local may have extracted vendor/ edits that no patch carries yet.
-    complete = filtered == 0 and ran > 0 and not args.local
-    do_publish = complete if args.publish is None else args.publish
-    if do_publish:
+    if filtered == 0 and ran > 0 and not args.local:
         gap_report.publish(out, root, scope.stem)
-    elif args.publish is None:
+    else:
         why = f"partial run ({filtered} filtered out)" if filtered else "nothing ran"
-        why = "--local run" if args.local else why
-        print(f"==> not published: {why}. Use --publish to override.")
-
-    if args.strict:
-        bad = blockers(records)
-        if bad:
-            print(
-                f"!! --strict: {len(bad)} target(s) in {scope.stem} produced "
-                f"no usable model: " + ", ".join(bad),
-                file=sys.stderr,
-            )
-            return 1
+        print(f"==> not published: {'--local run' if args.local else why}")
     return 0
 
 

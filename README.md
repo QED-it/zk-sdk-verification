@@ -142,7 +142,7 @@ libs/<Scope>/              the Lean library it yields
   Spec/<Target>.lean       one per target, hand-written: theorem statements and proofs
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
-extractions/<Scope>/       optional work dir: llbcs, logs, GAPS.md (gitignored; default $TMPDIR)
+extractions/<Scope>/       work dir: llbcs, logs, Model/<Target>/, GAPS.md (gitignored)
 docs/gaps/<Scope>.md       published inventory (committed; review it in the diff)
 ```
 
@@ -173,7 +173,7 @@ until step 2 above has run.
   a checkout off its pin is an error. `scripts/extract.py` runs it that way first. Every run
   resets each checkout to its pin + patches, discarding local edits in `vendor/`; to try a
   pre-patch before writing it, `extract.py --local` skips it and keeps them. Such a run does
-  not publish `docs/gaps/`, even with `--publish`: no patch carries those edits yet.
+  not publish `docs/gaps/`: no patch carries those edits yet.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-lean.sh`](scripts/setup-lean.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
@@ -197,7 +197,7 @@ for the targets it declares.
 
 ```sh
 python scripts/extract.py --list-scopes                       # what exists
-python scripts/extract.py --scope NAME OUT_DIR                # run one (default: ZkSdk)
+python scripts/extract.py --scope NAME                        # run one (default: ZkSdk)
 python scripts/extract.py --scope NAME --only TARGET          # one target of it
 python scripts/extract.py --scope NAME --local                # vendor/ as is; no publish
 python scripts/extract.py --scope NAME --dry-run              # validate, no toolchain needed
@@ -206,23 +206,17 @@ python scripts/extract.py --scope NAME --dry-run              # validate, no too
 python scripts/extract.py --help
 ```
 
-A run writes its work files (llbcs, logs, `GAPS.md`) to `$TMPDIR/zk-sdk-extract/NAME/` by
-default. To keep them in the repo, where they are easier to reach, pass `extractions` as
-`OUT_DIR`: they then land in `extractions/NAME/`, which is gitignored. The run then
-copies each target's generated `.lean` into
-`libs/NAME/Model/TARGET/`, leaving hand-written files there untouched. A complete run also
-publishes its inventory to `docs/gaps/NAME.md`.
+A run writes its work files (llbcs, logs, `GAPS.md`) to `extractions/NAME/`, which is
+gitignored, and each target's generated `.lean` to `extractions/NAME/Model/TARGET/`. It
+then copies those into `libs/NAME/Model/TARGET/`, leaving hand-written files there
+untouched. A complete run also publishes its inventory to `docs/gaps/NAME.md`.
 
-**Import rewriting.** Aeneas derives its Lean module prefix from the llbc filename, so it
-emits `import Pedersen.Types` - a single component, with no way to know where its output
-will live. The copy step rewrites those sibling imports to the real module path
-(`ZkSdk.Model.Pedersen.Types`). Apart from the post-extraction patches and one linter option,
-this is the only edit the pipeline makes to generated code; see `sync_dest` in
-[`scripts/extract.py`](scripts/extract.py).
+Aeneas emits the files with their final imports (`ZkSdk.Model.Pedersen.Types`). The
+pipeline's only edits to generated code are the post-extraction patches and one linter
+option; see `sync_dest` in [`scripts/extract.py`](scripts/extract.py).
 
 [`scripts/gap_report.py`](scripts/gap_report.py) regenerates the report from a finished
-output directory, without re-extracting, e.g. if the extraction was generated in `extractions`
-(i.e. `python scripts/extract.py --scope NAME extractions`); then run:
+output directory, without re-extracting:
 
 ```sh
 python scripts/gap_report.py extractions/NAME

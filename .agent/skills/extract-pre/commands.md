@@ -1,9 +1,9 @@
 # Commands
 
-Always `--only` the target. Always pass the same `OUT_ROOT` (use `extractions`).
+Always `--only` the target. Work files land in `extractions/`.
 
 ```sh
-python scripts/extract.py --scope ZkSdk --only Transcript extractions
+python scripts/extract.py --scope ZkSdk --only Transcript
 ```
 
 Edit `vendor/<repo>/...` only after `scripts/fetch-repos.sh` (extract.py runs this). Every
@@ -13,7 +13,7 @@ edit survives; such a run does not publish `docs/gaps/`, its report stays in
 `extractions/<Scope>/GAPS.md`.
 
 ```sh
-python scripts/extract.py --scope ZkSdk --only Transcript --local extractions
+python scripts/extract.py --scope ZkSdk --only Transcript --local
 ```
 
 ```sh
