@@ -327,8 +327,18 @@ def main(out_dir=None, records=None) -> int:
     for n, r in recs.items():
         for a, f in r["axioms"]:
             users[(a, f)].add(n)
+    with_lean = {n for n, r in recs.items() if r["lean_files"]}
+
+    def names(ns):
+        return ", ".join(f"`{n}`" for n in sorted(ns))
+
+    if users:
+        w(f"`all` = every target with Lean: {names(with_lean)}.")
+        w("")
     for (a, f), ns in sorted(users.items()):
-        w(f"- `{a}` ({f}) - needed by {', '.join(f'`{n}`' for n in sorted(ns))}")
+        rest = with_lean - ns  # the shorter side is printed
+        by = names(ns) if len(rest) >= len(ns) else "all" + (f" but {names(rest)}" if rest else "")
+        w(f"- `{a}` ({f}) - needed by {by}")
     if users:
         w("")
         w(f"**Total: {len(users)} axiom(s).**")

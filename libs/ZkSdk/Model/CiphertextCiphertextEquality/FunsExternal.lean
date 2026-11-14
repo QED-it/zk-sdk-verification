@@ -1,0 +1,66 @@
+-- External-function bridge for the `CiphertextCiphertextEquality` target (hand-written; fills
+-- Aeneas's FunsExternal template).
+--
+-- Shared bindings: see `Model/CommonFunsExternal.lean`.
+-- Here: dalek's `IsIdentity` and `vartime_multiscalar_mul` default, over this target's traits.
+-- Opaque (not `axiom`): randomness and the proof's own `to_bytes`.
+import ZkSdk.Model.CiphertextCiphertextEquality.Types
+import ZkSdk.Model.CommonFunsExternal
+open Aeneas Aeneas.Std Result
+open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+
+/-! ### Curve -/
+
+/-- `IsIdentity::is_identity`: `self.ct_eq(&T::identity())`. -/
+@[rust_fun "curve25519_dalek::traits::{curve25519_dalek::traits::IsIdentity<@T>}::is_identity"]
+def curve25519_dalek.traits.IsIdentity.Blanket.is_identity {T : Type}
+    (ctEqInst : subtle.ConstantTimeEq T) (identityInst : curve25519_dalek.traits.Identity T)
+    (x : T) : Result Bool := do
+  let identity ← identityInst.identity
+  ctEqInst.ct_eq x identity
+
+/-- dalek's default: `optional_multiscalar_mul` on the points wrapped in `Some`, then `expect`. -/
+@[trait_default, rust_fun "curve25519_dalek::traits::VartimeMultiscalarMul::vartime_multiscalar_mul"]
+def curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default
+    {Self I J P Clause1_Item Clause1_IntoIter Clause3_Item Clause3_IntoIter : Type}
+    (inst : curve25519_dalek.traits.VartimeMultiscalarMul Self P)
+    (ii : core.iter.traits.collect.IntoIterator I Clause1_Item Clause1_IntoIter)
+    (bi : core.borrow.Borrow Clause1_Item Scalar)
+    (ij : core.iter.traits.collect.IntoIterator J Clause3_Item Clause3_IntoIter)
+    (bj : core.borrow.Borrow Clause3_Item P) (_ : core.clone.Clone P)
+    (scalars : I) (points : J) : Result P := do
+  let ps ← collect ij bj.borrow points
+  let r ← inst.optional_multiscalar_mul ii bi (listIntoIterator (Option P)) scalars (ps.map some)
+  match r with | some p => ok p | none => fail .panic
+
+/-! ### Randomness (the prover's) and the crate's own opaque items: off the verify path -/
+
+@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::random"]
+opaque curve25519_dalek.scalar.Scalar.random {R : Type} (_ : rand_core.CryptoRngCore R) :
+  R → Result (Scalar × R)
+
+@[rust_fun "rand_core::{rand_core::CryptoRngCore<@T>}::as_rngcore"]
+opaque rand_core.CryptoRngCore.Blanket.as_rngcore {T : Type} (_ : rand_core.CryptoRng T)
+    (_ : rand_core.RngCore T) :
+  T → Result (Dyn (fun d => rand_core.RngCore d) × (Dyn (fun d => rand_core.RngCore d) → T))
+
+@[rust_fun "rand_core::os::{rand_core::RngCore<rand_core::os::OsRng>}::try_fill_bytes"]
+opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes :
+  rand_core.os.OsRng → Slice Std.U8 →
+    Result (core.result.Result Unit rand_core.error.Error × rand_core.os.OsRng × Slice Std.U8)
+
+@[rust_fun "rand_core::os::{rand_core::RngCore<rand_core::os::OsRng>}::fill_bytes"]
+opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes :
+  rand_core.os.OsRng → Slice Std.U8 → Result (rand_core.os.OsRng × Slice Std.U8)
+
+@[rust_fun "rand_core::os::{rand_core::RngCore<rand_core::os::OsRng>}::next_u64"]
+opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64 :
+  rand_core.os.OsRng → Result (Std.U64 × rand_core.os.OsRng)
+
+@[rust_fun "rand_core::os::{rand_core::RngCore<rand_core::os::OsRng>}::next_u32"]
+opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
+  rand_core.os.OsRng → Result (Std.U32 × rand_core.os.OsRng)
+
+/-- The proof's own serialisation (`opaque_extra` in `scopes/ZkSdk.toml`). -/
+opaque solana_zk_sdk.sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof.to_bytes :
+  sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof → Result (Array Std.U8 224#usize)
