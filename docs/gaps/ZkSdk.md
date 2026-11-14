@@ -356,8 +356,5 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes grouped validity's `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
-- post `Pedersen`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
-- post `ElGamal`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
-- post `BatchedGroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
-- post `GroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
+- post `Pedersen`, `ElGamal`, `BatchedGroupedValidity`, `GroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
 

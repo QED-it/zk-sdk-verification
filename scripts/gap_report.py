@@ -64,7 +64,8 @@ VERDICT_HELP = {
 ERROR_EXIT = 1
 
 ROOT = Path(__file__).resolve().parent.parent
-POST_PATCHES = ROOT / "patches/post"  # <scope>/<target>/*.patch
+POST_PATCHES = ROOT / "patches/post"  # <scope>/*.patch
+TARGETS_LINE = re.compile(r"^Targets: (.+)$", re.MULTILINE)
 
 # The files Aeneas generates, in reading order. extract.py syncs these.
 GENERATED = (
@@ -128,6 +129,17 @@ def tool_cell(rc, flagged=False) -> str:
     if rc == ERROR_EXIT or flagged is True:
         return "errors"
     return "errors?" if flagged is None else "ok"
+
+
+def post_patches(scope: str) -> list[tuple[str, Path]]:
+    """(target, patch) per `Targets:` entry, in patch-name order."""
+    pairs = []
+    for p in sorted((POST_PATCHES / scope).glob("*.patch")):
+        m = TARGETS_LINE.search(p.read_text())
+        if not m:
+            sys.exit(f"{p.relative_to(ROOT)}: no `Targets:` line")
+        pairs += [(t.strip(), p) for t in m[1].split(",")]
+    return pairs
 
 
 def write_tsv(out: Path, name: str, rows):
@@ -344,16 +356,18 @@ def main(out_dir=None, records=None) -> int:
     w("")
     for r in pre:
         w(f"- pre `{r['name']}`: `{r['patch']}` fixes {r['gap']}")
+    by_patch = defaultdict(list)
     for n, rows in post.items():
         for r in rows:
-            w(f"- post `{n}`: `{r['patch']}` patches `{r['gap']}`")
+            by_patch[(r["patch"], r["gap"])].append(f"`{n}`")
+    for (patch, gap), ns in by_patch.items():
+        w(f"- post {', '.join(ns)}: `{patch}` patches `{gap}`")
     # extract.py applies a post-patch only when its target runs: report the rest.
     applied = {(n, r["patch"]) for n, rows in post.items() for r in rows}
-    inert = [p for p in sorted((POST_PATCHES / scope_name).rglob("*.patch"))
-             if (p.parent.name, p.name) not in applied]
-    for p in inert:
-        v = recs.get(p.parent.name, {}).get("verdict", "no such target")
-        w(f"- post `{p.parent.name}`: `{p.name}` **not applied** - target is `{v}`")
+    inert = [(t, p) for t, p in post_patches(scope_name) if (t, p.name) not in applied]
+    for t, p in inert:
+        v = recs.get(t, {}).get("verdict", "no such target")
+        w(f"- post `{t}`: `{p.name}` **not applied** - target is `{v}`")
     if not (pre or post or inert):
         w("_None._")
     w("")

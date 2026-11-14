@@ -19,7 +19,7 @@ Diff it against the control, one generated file at a time. `-L` labels the sides
 result applies at `-p1`, which is how `extract.py` applies it (`git apply -p1` in `OUT/<Target>`):
 
 ```sh
-T=Transcript; P=patches/post/ZkSdk/$T/<sorts-after-existing>.patch
+T=Transcript; P=patches/post/ZkSdk/<sorts-after-existing>.patch
 mkdir -p $(dirname $P)
 # heading first, then the diff appended below it
 diff -u -L a/Funs.lean -L b/Funs.lean \
