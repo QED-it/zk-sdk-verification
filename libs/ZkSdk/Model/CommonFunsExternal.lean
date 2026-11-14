@@ -30,10 +30,9 @@ def Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter {T : Type} 
     Array T N → Result (core.array.iter.IntoIter T N) := fun a => ok a.val
 
 @[rust_fun "core::array::iter::{core::iter::traits::iterator::Iterator<core::array::iter::IntoIter<@T, @N>, @T>}::next"]
-def core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next {T : Type} {N : Std.Usize} :
-    core.array.iter.IntoIter T N → Result (Option T × core.array.iter.IntoIter T N)
-  | [] => ok (none, [])
-  | x :: xs => ok (some x, xs)
+def core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next {T : Type} {N : Std.Usize}
+    (l : core.array.iter.IntoIter T N) : Result (Option T × core.array.iter.IntoIter T N) :=
+  ok (l.head?, l.tail)
 
 /-- Panics on a zero size, as Rust's `chunks` does. -/
 @[rust_fun "core::slice::{[@T]}::chunks"]
@@ -271,8 +270,7 @@ def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartim
     (scalars : I) (points : J) : Result (Option Point) := do
   let ss ← collect ii bi.borrow scalars
   let ps ← collect ij ok points
-  if ss.length ≠ ps.length then fail .panic
-  else ok ((ps.mapM id).map (msm ss))
+  if ss.length = ps.length then ok ((ps.mapM id).map (msm ss)) else fail .panic
 
 /-- A list, drained front to back: the points `vartime_multiscalar_mul` wraps in `Some`. -/
 def listIntoIterator (T : Type) : core.iter.traits.collect.IntoIterator (List T) T (List T) where

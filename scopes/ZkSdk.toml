@@ -142,8 +142,7 @@ name = "BatchedGroupedValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::batched_grouped_ciphertext_validity"]
 proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi" }]
-# The batched proofs' `to_bytes` delegate to the grouped proofs', opaque as in `GroupedValidity`
-# (their `chunks_mut().next().unwrap()`).
+# The batched proofs' `to_bytes` call the grouped proofs', opaque as in `GroupedValidity`.
 opaque_extra = [
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",

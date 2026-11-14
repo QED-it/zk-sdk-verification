@@ -7,7 +7,7 @@ Tests: test_canonical_scalar_rewrite_matches_original. Mutations: `!=` -> `<` on
 
 --- a/zk-sdk/src/sigma_proofs/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/mod.rs
-@@ -47,1 +47,21 @@
+@@ -67,1 +67,21 @@
 +) -> Result<Scalar, SigmaProofVerificationError> {
 +    let Some(slice) = optional_slice else {
 +        return Err(SigmaProofVerificationError::Deserialization);
@@ -29,7 +29,7 @@ Tests: test_canonical_scalar_rewrite_matches_original. Mutations: `!=` -> `<` on
 +fn canonical_scalar_from_optional_slice_original(
 +    optional_slice: Option<&[u8]>,
  ) -> Result<Scalar, SigmaProofVerificationError> {
-@@ -53,0 +74,32 @@
+@@ -73,0 +94,32 @@
 +
 +#[cfg(test)]
 +mod scalar_parser_tests {
