@@ -7,7 +7,7 @@ scripts/gap_report.py - summarise one extraction run.
 Reads what scripts/extract.py left in OUT_DIR (run.json, artefacts) and writes:
 
     OUT_DIR/GAPS.md       the inventory, for the team
-    docs/gaps/<scope>.md  the published copy, if the run was complete
+    docs/gaps/<scope>.md  the published copy, unless run.json says why not
 
 TRUST RULE. Every figure comes from an exit code (run.json), a file on disk (the
 llbc, the generated Lean), the llbc's own `has_errors` flag, or the generated Lean
@@ -195,7 +195,7 @@ def format_target(rec: dict) -> str:
 
 
 def main(out_dir=None) -> int:
-    """Render the report; publish it to docs/gaps/<scope>.md if the run was complete."""
+    """Render the report; publish it to docs/gaps/<scope>.md unless run.json says why not."""
     if out_dir is None and len(sys.argv) != 2:
         sys.exit("usage: gap_report.py OUT_DIR")
     out = Path(out_dir or sys.argv[1]).resolve()
@@ -324,8 +324,8 @@ def main(out_dir=None) -> int:
         f"{len(users)} axiom(s), {len(blocked)} hard blocker(s)"
         + (f", {len(inert)} post-patch(es) NOT APPLIED" if inert else "")
     )
-    if run["incomplete"]:
-        print(f"==> not published: {run['incomplete']}")
+    if run["unpublished"]:
+        print(f"==> not published: {run['unpublished']}")
     else:
         dst = ROOT / "docs/gaps" / f"{scope_name}.md"
         dst.parent.mkdir(parents=True, exist_ok=True)

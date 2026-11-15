@@ -197,6 +197,7 @@ python scripts/extract.py                   # every scope
 python scripts/extract.py --scope NAME      # one scope
 python scripts/extract.py --only TARGET     # one target
 python scripts/extract.py --local           # vendor/ as is; no publish
+python scripts/extract.py --no-publish      # docs/gaps/ untouched
 python scripts/extract.py --dry-run         # list and validate, no toolchain needed
 
 # For all commands, use `--help`
@@ -206,7 +207,7 @@ python scripts/extract.py --help
 A run writes its work files (llbcs, logs, `GAPS.md`, each target's Lean in `Model/TARGET/`)
 to the gitignored `extractions/NAME/`, then copies the Lean into `libs/NAME/Model/TARGET/`,
 leaving hand-written files there untouched. A complete run also publishes its inventory to
-`docs/gaps/NAME.md`.
+`docs/gaps/NAME.md`, unless `--no-publish` (as `setup-lean.sh` does).
 
 Aeneas emits the files with their final imports (`ZkSdk.Model.Pedersen.Types`). The
 pipeline's only edits to generated code are the post-extraction patches and one linter

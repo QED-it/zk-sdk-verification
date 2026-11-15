@@ -383,13 +383,13 @@ def remove_generated(dest: Path):
 # --------------------------------------------------------------------------
 
 
-def extract_scope(run: dict, out: Path, root: Path, only: set, local: bool, tools):
+def extract_scope(run: dict, out: Path, root: Path, only: set, args, tools):
     """Extract one scope into `out`, sync each usable model into libs/, write the report."""
     print(f"==> scope {run['scope']} -> {out}")
     # fetch-repos.sh applied them; --local skipped it, so nothing says they are in vendor/.
-    run["pre"] = [] if local else pre_patch_rows(root, run["repos"])
+    run["pre"] = [] if args.local else pre_patch_rows(root, run["repos"])
     # Rewritten at the end: a run that dies midway reports nothing as run, publishes nothing.
-    run["incomplete"] = "the run did not finish"
+    run["unpublished"] = "the run did not finish"
     out.mkdir(parents=True, exist_ok=True)
     write_run(out, run)
 
@@ -427,14 +427,16 @@ def extract_scope(run: dict, out: Path, root: Path, only: set, local: bool, tool
                 print(f"    removed old model from {dest}: {', '.join(removed)}")
             print(f"    not synced to {dest}: {rec['verdict']}")
 
-    # Only a complete run of this scope, on the pinned source, may overwrite its committed
-    # inventory: --local may have extracted vendor/ edits that no patch carries yet.
-    if local:
-        run["incomplete"] = "--local run"
+    # Only a complete run on the pinned source may overwrite the committed inventory (--local
+    # may have extracted vendor/ edits that no patch carries yet); --no-publish opts out.
+    if args.local:
+        run["unpublished"] = "--local run"
+    elif args.no_publish:
+        run["unpublished"] = "--no-publish"
     elif filtered:
-        run["incomplete"] = f"partial run ({filtered} filtered out)"
+        run["unpublished"] = f"partial run ({filtered} filtered out)"
     else:
-        run["incomplete"] = "" if ran else "nothing ran"
+        run["unpublished"] = "" if ran else "nothing ran"
     write_run(out, run)
 
     print()
@@ -471,6 +473,11 @@ def main() -> int:
         help="extract vendor/ as it is, local edits included: skip fetch-repos.sh (no pin "
         "check, no reset, patches/pre/ not re-applied), e.g. to try a pre-patch before "
         "writing it; not published",
+    )
+    ap.add_argument(
+        "--no-publish",
+        action="store_true",
+        help="write the report to OUT_DIR only, leaving docs/gaps/ untouched (setup-lean.sh)",
     )
     ap.add_argument(
         "--dry-run",
@@ -522,7 +529,7 @@ def main() -> int:
 
     tools = (charon, [str(aeneas), *shlex.split(args.aeneas_args)], build_env())
     for r in runs:
-        extract_scope(r, Path(args.out_dir).resolve() / r["scope"], root, only, args.local, tools)
+        extract_scope(r, Path(args.out_dir).resolve() / r["scope"], root, only, args, tools)
     return 0
 
 
