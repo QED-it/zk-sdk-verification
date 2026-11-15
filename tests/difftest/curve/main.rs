@@ -192,9 +192,11 @@ fn point_eq(points: &[RistrettoPoint]) -> bool {
     points.iter().all(|p| points.iter().all(|q| (p == q) == (p.compress() == q.compress())))
 }
 
-/// `ct_eq` agrees with `==`, on every pair of sample points.
+/// `ct_eq` agrees with the canonical encoding, on every pair of sample points.
 fn point_ct_eq(points: &[RistrettoPoint]) -> bool {
-    points.iter().all(|p| points.iter().all(|q| bool::from(p.ct_eq(q)) == (p == q)))
+    points.iter().all(|p| {
+        points.iter().all(|q| bool::from(p.ct_eq(q)) == (p.compress() == q.compress()))
+    })
 }
 
 /// `f` is `Some` of the sum of `a_i * P_i` on every prefix, and panics on unequal lengths.
