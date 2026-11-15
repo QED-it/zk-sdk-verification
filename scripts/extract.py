@@ -134,11 +134,12 @@ def lock_names(root: Path) -> set:
 def parse_scope(scope: Path, root: Path) -> dict:
     """One scope file -> the run.json skeleton: the scope and its targets."""
     data = tomllib.loads(scope.read_text())
-    defaults = data.get("defaults", {})
     targets, seen = [], set()
     pinned = lock_names(root)
 
     for t in data.get("target", []):
+        # A key the target does not set comes from [defaults].
+        t = {"status": "extracting"} | data.get("defaults", {}) | t
         name = t.get("name", "")
         if not name:
             sys.exit(
@@ -167,12 +168,12 @@ def parse_scope(scope: Path, root: Path) -> dict:
                 sys.exit(f"{scope.name} [{name}]: {p!r} must not contain ','")
             args += ["--start-from", p]
         for key in ("opaque", "exclude", "include"):
-            for p in t.get(key, defaults.get(key, [])) + t.get(key + "_extra", []):
+            for p in t.get(key, []) + t.get(key + "_extra", []):
                 args += ["--" + key, p]
 
         targets.append(
             {
-                "status": t.get("status", ""),
+                "status": t["status"],
                 "repo": t["repo"],
                 "crate": t["crate"],
                 "name": name,

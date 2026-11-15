@@ -1,4 +1,4 @@
-# solana-zk-sdk cryptography (repo zk-elgamal-proof, crate zk-sdk).
+# solana-zk-sdk cryptography.
 # Theorem ids are those of docs/zk-sdk-scope.md.
 #
 #     scripts/extract.py --scope ZkSdk
@@ -8,6 +8,8 @@
 description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 
 [defaults]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
@@ -22,10 +24,7 @@ include = ["core::option::Option", "core::result::Result", "core::ops::range::_"
            "core::marker::PhantomData", "core::ops::control_flow::ControlFlow"]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "Pedersen"
-status = "extracting"
 start_from = ["crate::encryption::pedersen"]
 proves = [
   { theorem = "A1.1", item = "Pedersen::with, PedersenCommitment" },
@@ -33,10 +32,7 @@ proves = [
 ]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "ElGamal"
-status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
 # Off every verify call graph and not named by A1.3/A1.4: key files and JSON, seed phrases,
@@ -63,10 +59,7 @@ proves = [
 ]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "Derivation"
-status = "extracting"
 # `ElGamalSecretKey::from_seed`, for its bridge to `deriveKeys`. `--start-from` does not support
 # inherent impls, so `_` stands for its impl block; `from_seed` is the only match.
 start_from = ["crate::encryption::derivation", "crate::encryption::elgamal::_::from_seed"]
@@ -84,10 +77,7 @@ exclude_extra = ["crate::encryption::derivation::derive_confidential_keys"]
 proves = [{ theorem = "A1.5", item = "KDF (deterministic, domain-separated)" }]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "Transcript"
-status = "extracting"
 start_from = ["crate::transcript", "crate::TRANSCRIPT_DOMAIN"]
 proves = [
   { theorem = "A1.6", item = "sponge input is injective on the absorbed sequence" },
@@ -97,54 +87,36 @@ proves = [
 
 # The sigma targets' `opaque_extra` is the proof's own `to_bytes`, as in `GroupedValidity`.
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "CiphertextCiphertextEquality"
-status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
 proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" }]
 opaque_extra = ["crate::sigma_proofs::ciphertext_ciphertext_equality::_::to_bytes"]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "CiphertextCommitmentEquality"
-status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
 proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
 opaque_extra = ["crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes"]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "PercentageWithCap"
-status = "extracting"
 start_from = ["crate::sigma_proofs::percentage_with_cap"]
 proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "PubkeyValidity"
-status = "extracting"
 start_from = ["crate::sigma_proofs::pubkey_validity"]
 proves = [{ theorem = "A2.8", item = "PubkeyValidityProof::verify" }]
 opaque_extra = ["crate::sigma_proofs::pubkey_validity::_::to_bytes"]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "ZeroCiphertext"
-status = "extracting"
 start_from = ["crate::sigma_proofs::zero_ciphertext"]
 proves = [{ theorem = "A2.3", item = "ZeroCiphertextProof::verify" }]
 opaque_extra = ["crate::sigma_proofs::zero_ciphertext::_::to_bytes"]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "BatchedGroupedValidity"
-status = "extracting"
 start_from = ["crate::sigma_proofs::batched_grouped_ciphertext_validity"]
 proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi" }]
 # The batched proofs' `to_bytes` call the grouped proofs', opaque as in `GroupedValidity`.
@@ -154,10 +126,7 @@ opaque_extra = [
 ]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "GroupedValidity"
-status = "extracting"
 start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
 # grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
 # arrives through this call graph, so A2.4/A2.5 carry it.
@@ -173,10 +142,7 @@ opaque_extra = [
 ]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "RangeProof"
-status = "extracting"
 start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
 # range_proof also constructs CompressedRistretto (plain data). Validated 2026-07-19:
 # docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()
