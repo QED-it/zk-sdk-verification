@@ -70,6 +70,9 @@ MODEL_DIR = gap_report.MODEL_DIR
 # Scope and target names both become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
+# A target's `status`; only `extracting` runs. A typo would otherwise skip it quietly.
+STATUSES = ("extracting", "blocked", "out-of-scope")
+
 # Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
 # fetch-repos.sh. Post-extraction: POST_PATCH_DIR/<Scope>/*.patch, applied to the generated
 # Lean of its `Targets:` before it is scanned and synced. Each
@@ -156,6 +159,8 @@ def parse_scope(scope: Path, root: Path) -> dict:
         for k in ("repo", "crate"):
             if k not in t:
                 sys.exit(f"{scope.name} [{name}]: missing key {k!r}")
+        if t["status"] not in STATUSES:
+            sys.exit(f"{scope.name} [{name}]: status {t['status']!r} is not one of {STATUSES}")
         # Extraction reads vendor/<repo>/, so an unpinned one is unpinned source.
         if t["repo"] not in pinned:
             sys.exit(f"{scope.name} [{name}]: repo {t['repo']!r} is not in repos.lock")
