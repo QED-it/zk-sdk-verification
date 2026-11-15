@@ -4,12 +4,12 @@ scripts/gap_report.py - summarise one extraction run.
 
     scripts/gap_report.py OUT_DIR
 
-Reads what scripts/extract.py left in OUT_DIR and writes:
+Reads what scripts/extract.py left in OUT_DIR (run.json, artefacts) and writes:
 
     OUT_DIR/GAPS.md       the inventory, for the team
-    docs/gaps/<scope>.md  the published copy (direct runs; extract.py gates its own)
+    docs/gaps/<scope>.md  the published copy, if the run was complete
 
-TRUST RULE. Every figure comes from an exit code (run.tsv), a file on disk (the
+TRUST RULE. Every figure comes from an exit code (run.json), a file on disk (the
 llbc, the generated Lean), the llbc's own `has_errors` flag, or the generated Lean
 itself (`sorry`, `axiom`). The tools' logs are never read.
 
@@ -19,7 +19,6 @@ extract.py imports this module for the verdict, so it is defined once, here.
 import contextlib
 import json
 import re
-import shutil
 import signal
 import sys
 from collections import defaultdict
@@ -77,16 +76,9 @@ GENERATED = (
     "FunsExternal_Template.lean",
 )
 
-# Handover files, written with a header row and read by name.
-TSV_COLUMNS = {
-    "targets.tsv": ["status", "repo", "crate", "name", "dest"],
-    "proves.tsv": ["name", "theorem", "item"],
-    "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
-    "patches.tsv": ["side", "name", "patch", "gap"],  # side: pre (name=repo) | post
-    "scope.tsv": ["name", "path", "description"],
-}
-
-FLAT = str.maketrans({"\t": " ", "\n": " ", "\r": " "})
+# The handover from extract.py: the scope, its targets with their run and post-patches,
+# the pre-patches, and why the run may not be published.
+RUN_FILE = "run.json"
 
 # Generated Lean. Comments go first, so a doc comment cannot fake a `sorry` or axiom.
 LEAN_COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.DOTALL)
@@ -96,17 +88,8 @@ SORRY = re.compile(r"\bsorry\b")
 AXIOM = re.compile(r"(?<![\w.])axiom\s+([^\s:({\[]+)")
 
 
-def parse_rc(rc):
-    """An exit code as an int, or None if the tool never ran."""
-    try:
-        return int(rc)
-    except (TypeError, ValueError):
-        return None
-
-
 def describe_rc(rc) -> str:
-    """Human form of an exit code."""
-    rc = parse_rc(rc)
+    """Human form of an exit code; None if the tool never ran."""
     if rc is None:
         return "not run"
     if rc >= 0:
@@ -144,30 +127,15 @@ def post_patches(scope: str) -> list[tuple[str, Path]]:
     return pairs
 
 
-def write_tsv(out: Path, name: str, rows):
-    cols = TSV_COLUMNS[name]
-    lines = ["\t".join(cols)]
-    lines += ["\t".join(str(r.get(c, "")).translate(FLAT) for c in cols) for r in rows]
-    (out / name).write_text("\n".join(lines) + "\n")
-
-
-def read_tsv(out: Path, name: str):
-    path = out / name
-    if not path.exists():
-        return []
-    rows = [ln.split("\t") for ln in path.read_text().splitlines() if ln]
-    cols = TSV_COLUMNS[name]
-    if rows and rows[0] == cols:
-        rows = rows[1:]
-    return [dict(zip(cols, r, strict=True)) for r in rows]
-
-
-def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
-    """Everything the report knows about one target. `patches`: its post-patch rows."""
-    status, name = target["status"], target["name"]
-    ran = status == "extracting" and run.get("charon_rc", Verdict.NOT_RUN) != Verdict.NOT_RUN
-    base = out if ran else out / "did-not-run"  # no artefacts this pass; ignore old ones
-    llbc, dest = base / f"{name}.llbc", base / MODEL_DIR / name
+def scan_target(out: Path, target: dict) -> dict:
+    """Everything the report knows about one target, from its run.json entry."""
+    status, name, run = target["status"], target["name"], target.get("run")
+    if status != "extracting" or not run:  # no artefacts this pass; ignore old ones
+        verdict = Verdict.skipped(status) if status != "extracting" else Verdict.NOT_RUN
+        return {"status": status, "verdict": verdict, "charon": "not run", "aeneas": "not run",
+                "lean_files": [], "n_sorry": 0, "axioms": [], "crashed": [], "patched": [],
+                "logs": []}
+    llbc, dest = out / f"{name}.llbc", out / MODEL_DIR / name
 
     lean = sorted(dest.glob("*.lean")) if dest.is_dir() else []
     n_sorry, axioms = 0, set()
@@ -177,7 +145,7 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
             n_sorry += len(SORRY.findall(code))
         axioms |= {(a, f.name) for a in AXIOM.findall(code)}
 
-    rcs = {"Charon": parse_rc(run.get("charon_rc")), "Aeneas": parse_rc(run.get("aeneas_rc"))}
+    rcs = {"Charon": run["charon_rc"], "Aeneas": run["aeneas_rc"]}
     crashed = [f"{t} {describe_rc(rc)}" for t, rc in rcs.items() if rc not in (None, 0, ERROR_EXIT)]
     errored = [t for t, rc in rcs.items() if rc == ERROR_EXIT]
 
@@ -192,11 +160,7 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
             flag = json.loads(llbc.read_bytes()).get("has_errors")
             llbc_errors = flag if isinstance(flag, bool) else None
 
-    if status != "extracting":
-        verdict = Verdict.skipped(status)
-    elif not ran:
-        verdict = Verdict.NOT_RUN
-    elif not llbc.exists():
+    if not llbc.exists():
         verdict = Verdict.NO_LLBC
     elif not lean:
         verdict = Verdict.NO_LEAN
@@ -210,9 +174,7 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
         verdict = Verdict.CLEAN
 
     # Paths only, never read. Aeneas' log is an earlier run's when there is no llbc.
-    logs = [p for p, fresh in ((base / f"charon-{name}.log", ran),
-                               (base / f"aeneas-{name}.log", llbc.exists()))
-            if fresh and p.exists()]
+    logs = [out / f"charon-{name}.log"] + ([out / f"aeneas-{name}.log"] if llbc.exists() else [])
 
     return {
         "status": status,
@@ -224,8 +186,8 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
         "n_sorry": n_sorry,
         "axioms": sorted(axioms),
         "crashed": crashed,
-        "patched": [r["patch"] for r in patches],
-        "logs": logs,
+        "patched": [r["patch"] for r in target.get("post", [])],
+        "logs": [p for p in logs if p.exists()],
     }
 
 
@@ -238,45 +200,23 @@ def format_target(rec: dict) -> str:
     return f"{v}: {len(rec['lean_files'])} Lean file(s)"
 
 
-def publish(out: Path, root: Path, scope_name: str) -> Path:
-    """Copy this run's inventory to docs/gaps/<scope>.md."""
-    dst = root / "docs" / "gaps" / f"{scope_name}.md"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(out / "GAPS.md", dst)
-    print(f"==> published {dst}")
-    return dst
-
-
-def main(out_dir=None, records=None) -> int:
-    """Render the report. `records` skips a re-scan when extract.py already did one."""
-    direct = out_dir is None
-    if direct and len(sys.argv) != 2:
+def main(out_dir=None) -> int:
+    """Render the report; publish it to docs/gaps/<scope>.md if the run was complete."""
+    if out_dir is None and len(sys.argv) != 2:
         sys.exit("usage: gap_report.py OUT_DIR")
     out = Path(out_dir or sys.argv[1]).resolve()
-    if not (out / "targets.tsv").exists():
-        sys.exit(f"{out}: not an extraction directory (no targets.tsv)")
+    if not (out / RUN_FILE).exists():
+        sys.exit(f"{out}: not an extraction directory (no {RUN_FILE})")
 
-    targets = read_tsv(out, "targets.tsv")
-    proves = read_tsv(out, "proves.tsv")
-    runs = {r["name"]: r for r in read_tsv(out, "run.tsv")}
-    scope = (read_tsv(out, "scope.tsv") or [{}])[0]
-    scope_name = scope.get("name", out.name)
-    pre, post = [], defaultdict(list)
-    for r in read_tsv(out, "patches.tsv"):
-        (pre if r["side"] == "pre" else post[r["name"]]).append(r)
-
-    records = dict(records or {})
-    for t in targets:
-        n = t["name"]
-        records.setdefault(n, scan_target(out, t, runs.get(n, {}), post.get(n, ())))
-    recs = {t["name"]: records[t["name"]] for t in targets}  # scope-file order
+    run = json.loads((out / RUN_FILE).read_text())
+    scope_name, targets = run["scope"], run["targets"]
+    recs = {t["name"]: scan_target(out, t) for t in targets}  # scope-file order
 
     L = []
     w = L.append
     w(f"# Translation outcome: {scope_name}")
     w("")
-    w("Generated by `scripts/gap_report.py` from a `scripts/extract.py` run"
-      + (f" of `{scope['path']}`." if scope.get("path") else "."))
+    w(f"Generated by `scripts/gap_report.py` from a `scripts/extract.py` run of `{run['path']}`.")
     w("Built from exit codes and generated files only; the tool logs are not read.")
     w("For what failed and why, open the logs listed in section 4.")
     w("")
@@ -310,11 +250,10 @@ def main(out_dir=None, records=None) -> int:
     w("")
     w("| Theorem | Target | Verdict | Item |")
     w("| --- | --- | --- | --- |")
-    for p in proves:
-        v = recs.get(p["name"], {}).get("verdict", "?")
-        w(f"| {p['theorem']} | `{p['name']}` | {v} | {p['item']} |")
-    mapped = {p["name"] for p in proves}
-    unmapped = [n for n, r in recs.items() if r["status"] == "extracting" and n not in mapped]
+    for t in targets:
+        for p in t["proves"]:
+            w(f"| {p['theorem']} | `{t['name']}` | {recs[t['name']]['verdict']} | {p['item']} |")
+    unmapped = [t["name"] for t in targets if t["status"] == "extracting" and not t["proves"]]
     if unmapped:
         w("")
         w("No `proves` mapping yet: " + ", ".join(f"`{n}`" for n in unmapped) + ".")
@@ -366,32 +305,38 @@ def main(out_dir=None, records=None) -> int:
     w("Pre-patches change the source before Charon. Post-patches change the generated")
     w("Lean before it is scanned.")
     w("")
-    for r in pre:
-        w(f"- pre `{r['name']}`: `{r['patch']}` fixes {r['gap']}")
+    for r in run["pre"]:
+        w(f"- pre `{r['repo']}`: `{r['patch']}` fixes {r['gap']}")
     by_patch = defaultdict(list)
-    for n, rows in post.items():
-        for r in rows:
-            by_patch[(r["patch"], r["gap"])].append(f"`{n}`")
+    for t in targets:
+        for r in t.get("post", []):
+            by_patch[(r["patch"], r["gap"])].append(f"`{t['name']}`")
     for (patch, gap), ns in by_patch.items():
         w(f"- post {', '.join(ns)}: `{patch}` patches `{gap}`")
     # extract.py applies a post-patch only when its target runs: report the rest.
-    applied = {(n, r["patch"]) for n, rows in post.items() for r in rows}
+    applied = {(t["name"], r["patch"]) for t in targets for r in t.get("post", [])}
     inert = [(t, p) for t, p in post_patches(scope_name) if (t, p.name) not in applied]
     for t, p in inert:
         v = recs.get(t, {}).get("verdict", "no such target")
         w(f"- post `{t}`: `{p.name}` **not applied** - target is `{v}`")
-    if not (pre or post or inert):
+    if not (run["pre"] or by_patch or inert):
         w("_None._")
     w("")
 
-    (out / "GAPS.md").write_text("\n".join(L) + "\n")
+    report = "\n".join(L) + "\n"
+    (out / "GAPS.md").write_text(report)
     print(
         f"==> report written [{scope_name}]: {len(recs)} target(s), "
         f"{len(users)} axiom(s), {len(blocked)} hard blocker(s)"
         + (f", {len(inert)} post-patch(es) NOT APPLIED" if inert else "")
     )
-    if direct:
-        publish(out, ROOT, scope_name)
+    if run["incomplete"]:
+        print(f"==> not published: {run['incomplete']}")
+    else:
+        dst = ROOT / "docs/gaps" / f"{scope_name}.md"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(report)
+        print(f"==> published {dst}")
     return 0
 
 

@@ -32,8 +32,8 @@ A scope is one named extraction. One run extracts one scope.
 
 The scope IS the namespace: OUT above means OUT_ROOT/<NAME>/ (OUT_ROOT defaults to
 extractions/), and every artifact of the run lands under it - llbcs, logs, per-target
-Lean, the handover TSVs, the report. Target names, and therefore every artifact path,
-are only unique within a scope.
+Lean, run.json (the handover to gap_report.py), the report. Target names, and therefore
+every artifact path, are only unique within a scope.
 
 Aeneas writes to OUT/Model/<Target>/ with `-subdir`, so its files already import each
 other as <Scope>.Model.<Target>.<Stem>. They are then copied into
@@ -47,6 +47,7 @@ The `gap_report.py` script stays runnable on its own against a finished OUT_DIR.
 """
 
 import argparse
+import json
 import os
 import re
 import shlex
@@ -155,11 +156,11 @@ def lock_names(root: Path) -> set:
     return {ln.split()[0] for ln in lines if ln.strip() and not ln.startswith("#")}
 
 
-def parse_scope(scope: Path, out: Path, root: Path):
-    """One scope file -> its targets, written to targets.tsv, proves.tsv, scope.tsv."""
+def parse_scope(scope: Path, root: Path) -> dict:
+    """One scope file -> the run.json skeleton: the scope and its targets."""
     data = tomllib.loads(scope.read_text())
     defaults = data.get("defaults", {})
-    targets, proves, seen = [], [], set()
+    targets, seen = [], set()
     pinned = lock_names(root)
 
     for t in data.get("target", []):
@@ -203,34 +204,16 @@ def parse_scope(scope: Path, out: Path, root: Path):
                 # Derived, not declared: scope and target name are both module
                 # components, so this path and the module path cannot disagree.
                 "dest": f"{LIB_DIR}/{scope.stem}/{MODEL_DIR}/{name}",
-                "args": args,  # Charon's; not a targets.tsv column
+                "args": args,  # Charon's
+                "proves": [
+                    {"theorem": pr.get("theorem", "?"), "item": pr.get("item", "")}
+                    for pr in t.get("proves", [])
+                ],
             }
         )
-        for pr in t.get("proves", []):
-            proves.append(
-                {
-                    "name": name,
-                    "theorem": pr.get("theorem", "?"),
-                    "item": pr.get("item", ""),
-                }
-            )
 
     check_patch_dirs(root, scope.stem, seen)
-    gap_report.write_tsv(out, "targets.tsv", targets)
-    gap_report.write_tsv(out, "proves.tsv", proves)
-    # Which scope produced this output dir.
-    gap_report.write_tsv(
-        out,
-        "scope.tsv",
-        [
-            {
-                "name": scope.stem,
-                "path": rel(scope, root),
-                "description": data.get("description", ""),
-            }
-        ],
-    )
-    return targets
+    return {"scope": scope.stem, "path": rel(scope, root), "targets": targets}
 
 
 # --- post-extraction patches ----------------------------------------------
@@ -245,9 +228,9 @@ def patch_gap(p: Path, root: Path) -> str:
 
 
 def pre_patch_rows(root: Path, repos) -> list[dict]:
-    """patches.tsv rows for the pre-patches fetch-repos.sh applied to `repos`."""
+    """The pre-patches fetch-repos.sh applied to `repos`."""
     return [
-        {"side": "pre", "name": r, "patch": p.name, "gap": patch_gap(p, root)}
+        {"repo": r, "patch": p.name, "gap": patch_gap(p, root)}
         for r in repos
         for p in sorted((root / PRE_PATCH_DIR / r).glob("*.patch"))
     ]
@@ -273,7 +256,7 @@ def check_patch_dirs(root: Path, scope: str, names: set):
 
 def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[dict]:
     """Apply one target's patches, in sorted order, to the generated Lean in `dest`.
-    Returns one patches.tsv row per patch applied.
+    Returns {patch, gap} per patch applied.
 
     One that does not apply is our own breakage, not a translation gap: the run stops
     rather than scan or sync an unpatched model. No Lean: nothing to patch.
@@ -297,9 +280,7 @@ def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[di
         )
         if r.returncode:
             sys.exit(f"{rel(p, root)} does not apply in {dest}:\n{r.stdout}{r.stderr}")
-        applied.append(
-            {"side": "post", "name": name, "patch": p.name, "gap": patch_gap(p, root)}
-        )
+        applied.append({"patch": p.name, "gap": patch_gap(p, root)})
     return applied
 
 
@@ -338,7 +319,8 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path | None = None):
 
 
 def extract_one(t, root, out, charon, aeneas, env):
-    """Extract one target into OUT. Returns (run.tsv row, console note)."""
+    """Extract one target into OUT; `aeneas` is the command with any extra flags.
+    Returns (the target's run.json `run`, console note)."""
     name = t["name"]
     llbc, dest = out / f"{name}.llbc", out / MODEL_DIR / name
     # Clear both: a stale Lean dir from a previous run would look like success.
@@ -356,49 +338,33 @@ def extract_one(t, root, out, charon, aeneas, env):
         cwd=root / "vendor" / t["repo"] / t["crate"],
     )
 
-    arc, asec = "-", 0
+    arc, asec = None, 0
     if llbc.exists():
         # -split-files also emits *External_Template.lean: the trusted surface.
+        # -subdir: written to `dest`, importing each other by the module path under libs/.
         aeneas_cmd = [
-            str(aeneas),
+            *aeneas,
             "-backend", "lean",
             "-split-files",
             "-use-lean-modules", "false",
             "-no-progress-bar",
             "-print-error-emitters",
             "-print-error-diagnostics",
-        ]
-
-        # Debugging aids, documented in --help.
-        if env.get("AENEAS_SEQUENTIAL") == "1":
-            aeneas_cmd.append("-sequential")
-        if env.get("AENEAS_LOG"):
-            aeneas_cmd += ["-log", env["AENEAS_LOG"]]
-
-        # -subdir: written to `dest`, importing each other by the module path under libs/.
-        aeneas_cmd += [
             str(llbc),
             "-dest", str(out.parent),
             "-subdir", f"{out.name}/{MODEL_DIR}/{name}",
         ]
-
         arc, asec = run_tool(aeneas_cmd, out / f"aeneas-{name}.log", env)
 
     # The verdict comes from gap_report so it is computed in exactly one place.
     rcs = f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
     note = "" if crc == 0 and arc == 0 else f"  [{rcs}]"
-    return run_row(name, crc, csec, arc, asec), note
+    run = {"charon_rc": crc, "charon_secs": csec, "aeneas_rc": arc, "aeneas_secs": asec}
+    return run, note
 
 
-def run_row(name, charon_rc, charon_secs=0, aeneas_rc="-", aeneas_secs=0):
-    """One run.tsv row, built against the schema gap_report defines."""
-    return {
-        "name": name,
-        "charon_rc": charon_rc,
-        "charon_secs": charon_secs,
-        "aeneas_rc": aeneas_rc,
-        "aeneas_secs": aeneas_secs,
-    }
+def write_run(out: Path, run: dict):
+    (out / gap_report.RUN_FILE).write_text(json.dumps(run, indent=1) + "\n")
 
 
 # Aeneas silences its own list of linters; `nameCheck` also fires on generated names, e.g.
@@ -443,12 +409,6 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description="Run Charon + Aeneas over the targets in one "
         f"{SCOPE_DIR}/ scope file.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="debugging (environment variables):\n"
-        "  AENEAS_SEQUENTIAL=1   run Aeneas with -sequential: an ordered log, but it\n"
-        "                        stops at the first crash, hiding later errors\n"
-        "  AENEAS_LOG=L1,L2      run Aeneas with -log L1,L2: trace loggers, no spaces\n"
-        "                        (e.g. Translate,Interp)",
     )
     ap.add_argument(
         "out_dir",
@@ -482,6 +442,13 @@ def main() -> int:
         action="store_true",
         help="validate the scope and the patch layout, then stop (no toolchain needed)",
     )
+    ap.add_argument(
+        "--aeneas-args",
+        default="",
+        metavar="ARGS",
+        help="extra Aeneas flags, for debugging, e.g. --aeneas-args='-sequential -log "
+        "Translate,Interp' (-sequential: an ordered log, but it stops at the first crash)",
+    )
     args = ap.parse_args()
 
     if args.list_scopes:
@@ -492,9 +459,9 @@ def main() -> int:
     # The scope is the namespace: everything this run writes lives under `out`,
     # except a target's in-repo `dest` and docs/gaps/<scope>.md.
     out = Path(args.out_dir).resolve() / scope.stem
-    out.mkdir(parents=True, exist_ok=True)
 
-    targets = parse_scope(scope, out, root)
+    run = parse_scope(scope, root)
+    targets = run["targets"]
 
     only = {n.strip() for n in args.only.split(",") if n.strip()}
     unknown = only - {t["name"] for t in targets}
@@ -532,37 +499,37 @@ def main() -> int:
             return 1
 
     env = build_env()
+    aeneas_cmd = [str(aeneas), *shlex.split(args.aeneas_args)]
 
-    rows, records, ran, filtered = [], {}, 0, 0
     # fetch-repos.sh applied them; --local skipped it, so nothing says they are in vendor/.
-    patched = [] if args.local else pre_patch_rows(root, repos)
+    run["pre"] = [] if args.local else pre_patch_rows(root, repos)
+    # Rewritten at the end: a run that dies midway reports nothing as run, publishes nothing.
+    run["incomplete"] = "the run did not finish"
+    out.mkdir(parents=True, exist_ok=True)
+    write_run(out, run)
 
+    ran = filtered = 0
     for t in targets:
         status, name, dest = t["status"], t["name"], t["dest"]
         # `blocked` and `out-of-scope` are states, not omissions; they stay in the report.
         if status != "extracting":
-            rows.append(run_row(name, gap_report.Verdict.skipped(status)))
             print(f"==> skip ({status}): {name}")
             continue
         if only and name not in only:
-            rows.append(run_row(name, gap_report.Verdict.NOT_RUN))
             print(f"==> not run (--only): {name}")
             filtered += 1
             continue
 
         print(f"==> extract: {name}")
-        row, note = extract_one(t, root, out, charon, aeneas, env)
-        rows.append(row)
+        t["run"], note = extract_one(t, root, out, charon, aeneas_cmd, env)
         ran += 1
         staging = out / MODEL_DIR / name
-        applied = apply_post_patches(root, scope.stem, name, staging)
-        patched += applied
-        if applied:
-            note += "  post: " + ", ".join(r["patch"] for r in applied)
+        t["post"] = apply_post_patches(root, scope.stem, name, staging)
+        if t["post"]:
+            note += "  post: " + ", ".join(r["patch"] for r in t["post"])
 
         # Count this target now, so the run reports as it goes.
-        rec = gap_report.scan_target(out, t, row, applied)
-        records[name] = rec
+        rec = gap_report.scan_target(out, t)
         print(f"    {gap_report.format_target(rec)}{note}")
 
         # Replace the target's model in libs/ with this run's; a failed extraction leaves none.
@@ -575,22 +542,20 @@ def main() -> int:
                 print(f"    removed old model from {dest}: {', '.join(removed)}")
             print(f"    not synced to {dest}: {rec['verdict']}")
 
-    gap_report.write_tsv(out, "run.tsv", rows)
-    gap_report.write_tsv(out, "patches.tsv", patched)
-
-    print()
-    # Records already scanned above; skipped and not-run targets are filled in there.
-    gap_report.main(out, records)
-    print(f"==> models in {out}/{MODEL_DIR}/<target>/")
-    print(f"==> report  {out}/GAPS.md")
-
     # Only a complete run of this scope, on the pinned source, may overwrite its committed
     # inventory: --local may have extracted vendor/ edits that no patch carries yet.
-    if filtered == 0 and ran > 0 and not args.local:
-        gap_report.publish(out, root, scope.stem)
+    if args.local:
+        run["incomplete"] = "--local run"
+    elif filtered:
+        run["incomplete"] = f"partial run ({filtered} filtered out)"
     else:
-        why = f"partial run ({filtered} filtered out)" if filtered else "nothing ran"
-        print(f"==> not published: {'--local run' if args.local else why}")
+        run["incomplete"] = "" if ran else "nothing ran"
+    write_run(out, run)
+
+    print()
+    gap_report.main(out)
+    print(f"==> models in {out}/{MODEL_DIR}/<target>/")
+    print(f"==> report  {out}/GAPS.md")
     return 0
 
 

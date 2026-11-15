@@ -222,8 +222,8 @@ output directory, without re-extracting:
 python scripts/gap_report.py extractions/NAME
 ```
 
-It republishes `docs/gaps/NAME.md` as it goes, so a regenerated report never leaves a stale
-published copy behind. Only the `extract.py` path gates publishing on the run being complete.
+It republishes `docs/gaps/NAME.md` under the same rule as `extract.py`: only if the run was
+complete.
 
 ## Lean guardrails
 
