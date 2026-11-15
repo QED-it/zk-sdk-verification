@@ -14,9 +14,8 @@ The Rust under verification is *translated* to Lean, not re-modelled by hand: Ch
 Rust to LLBC (borrows made explicit), Aeneas turns LLBC into pure Lean functions. The theorems
 are therefore about the source, and re-running the pipeline on a new commit re-derives the
 model instead of inviting drift. Whatever falls outside Aeneas's supported subset is not
-silently lost - it surfaces as a named hole, and each hole is resolved on the record:
-
-![Charon/Aeneas gap-resolution chain](docs/charon_aeneas_gap_resolution_chain.png)
+silently lost - it surfaces as a named hole, and each hole is resolved on the record,
+axiomatized or hand-modelled.
 
 *Axiomatized* items assert properties with no body, backed by differential testing against
 reference vectors; *hand-modelled* items get a Lean definition plus a refinement obligation
