@@ -63,10 +63,7 @@ jobs:
       # Mathlib fetch, so a broken extraction fails fast. Publishes to docs/gaps/; the work
       # dir is extractions/ (gitignored), where the diagnostics upload below looks.
       - name: Extract every scope
-        run: |
-          for f in scopes/*.toml; do
-            python3 scripts/extract.py --scope "$(basename "$f" .toml)"
-          done
+        run: python3 scripts/extract.py
 
       # The gap reports must be what the pinned toolchain emits.
       - name: Check the committed extraction is current

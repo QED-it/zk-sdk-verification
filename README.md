@@ -195,11 +195,11 @@ for the targets it declares.
 | `ZkSdk` | one target per verifier / primitive submodule: the A1-A3 surface |
 
 ```sh
-python scripts/extract.py --list-scopes                       # what exists
-python scripts/extract.py --scope NAME                        # run one (default: ZkSdk)
-python scripts/extract.py --scope NAME --only TARGET          # one target of it
-python scripts/extract.py --scope NAME --local                # vendor/ as is; no publish
-python scripts/extract.py --scope NAME --dry-run              # validate, no toolchain needed
+python scripts/extract.py                   # every scope
+python scripts/extract.py --scope NAME      # one scope
+python scripts/extract.py --only TARGET     # one target
+python scripts/extract.py --local           # vendor/ as is; no publish
+python scripts/extract.py --dry-run         # list and validate, no toolchain needed
 
 # For all commands, use `--help`
 python scripts/extract.py --help

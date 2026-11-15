@@ -17,8 +17,6 @@ export PATH="$HOME/.elan/bin:$PATH"
 lake build Aeneas      # warm the Aeneas Lean library (the slow one-time compile)
 
 # The bridges import the extracted model, so it is a build input. Needs step 1's binaries.
-for f in "$ROOT"/scopes/*.toml; do
-  python3 "$ROOT/scripts/extract.py" --scope "$(basename "$f" .toml)"
-done
+python3 "$ROOT/scripts/extract.py"
 
 lake build             # the spec and the extracted model

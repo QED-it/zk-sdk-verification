@@ -17,12 +17,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-check_scopes() {
-  for f in scopes/*.toml; do
-    python3 scripts/extract.py --scope "$(basename "$f" .toml)" --dry-run >/dev/null
-  done
-}
-
 check_native_decide() {
   if grep -R -n --include='*.lean' --exclude-dir='.lake' 'native_decide' libs; then
     echo "error: native_decide is forbidden in Lean sources" >&2
@@ -45,7 +39,7 @@ done
 for name in ${*:-$ALL}; do
   echo "==> $name"
   case "$name" in
-    scopes) check_scopes ;;
+    scopes) python3 scripts/extract.py --dry-run >/dev/null ;;
     post-patches) python3 scripts/check_post_patches.py ;;
     extraction) git diff --exit-code libs docs/gaps ;;
     native-decide) check_native_decide ;;

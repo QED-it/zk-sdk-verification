@@ -1,11 +1,7 @@
 # Scope files
 
-One file per extraction. `scopes/<name>.toml` is run with:
-
-```sh
-scripts/extract.py --scope <name> [OUT_DIR]   # OUT_DIR defaults to extractions/
-scripts/extract.py --list-scopes              # what exists
-```
+One file per extraction. `scripts/extract.py` runs every scope; `--scope <name>` runs only
+`scopes/<name>.toml`.
 
 `repos.lock` pins **which** repos and commits. A scope file pins **which** crates, modules and items inside them are translated and proven. Anything not reachable from a target's `start_from` - dependencies, std, curve arithmetic, out-of-scope extensions - stays opaque or external and lands in the trusted surface.
 
@@ -17,7 +13,7 @@ Each file is self-contained: there is no inheritance between scope files, so `[d
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `description` | string | One line, shown by `--list-scopes` and in `GAPS.md`. |
+| `description` | string | One line describing the scope. |
 | `[defaults]` | table | `opaque` / `exclude` / `include` applied to every target in this file that does not set its own. |
 | `[[target]]` | array of tables | The units of extraction. One Charon + Aeneas run each. |
 
