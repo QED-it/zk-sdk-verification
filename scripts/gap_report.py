@@ -135,10 +135,10 @@ def post_patches(root: Path, scope: str) -> list[tuple[str, Path]]:
     """(target, patch) per `Targets:` entry, in patch-name order."""
     pairs = []
     for p in sorted((root / POST_PATCHES / scope).glob("*.patch")):
-        m = TARGETS_LINE.search(p.read_text())
-        if not m:
-            sys.exit(f"{p.relative_to(root)}: no `Targets:` line")
-        pairs += [(t.strip(), p) for t in m[1].split(",")]
+        lines = TARGETS_LINE.findall(p.read_text())
+        if len(lines) != 1:
+            sys.exit(f"{p.relative_to(root)}: expected one `Targets:` line, found {len(lines)}")
+        pairs += [(t.strip(), p) for t in lines[0].split(",")]
     return pairs
 
 
