@@ -49,11 +49,10 @@ Traps:
 
 ## Check before you re-extract
 
-Seconds, no toolchain, both in CI. Run them on any patch before paying for an extraction:
+Seconds, no toolchain, in CI. Run it on any patch before paying for an extraction:
 
 ```sh
-python scripts/extract.py --scope ZkSdk --dry-run   # layout, and a `Gap:` line on every patch
-python scripts/check_post_patches.py                # `Ops:` vs the Lean literals
+python scripts/extract.py --dry-run   # layout, a `Gap:` line on every patch, post `Targets:`
 ```
 
 ## Scope-file only

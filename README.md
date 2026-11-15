@@ -181,8 +181,6 @@ until step 2 above has run.
   the generated Lean (one that stops applying aborts the run), then inventory what did not
   translate. Both patch sides are listed in the inventory, each by the `Gap:` line naming what
   it fixes; a post-patched function is marked there rather than reported as having no model.
-- [`scripts/check_post_patches.py`](scripts/check_post_patches.py) - post-patch Lean literals
-  against their `Ops:` line (CI, no toolchain).
 - [`scopes/README.md`](scopes/README.md) - field reference for scope files.
 
 ## Extraction scopes

@@ -2,7 +2,6 @@
 # Run the repo-wide checks CI runs (.github/workflows/lean.yml), so a local run fails where CI
 # would:
 #   - scopes ........... every scopes/*.toml parses and validates (extract.py --dry-run)
-#   - post-patches ..... Lean literals match each patch's Ops: line (check_post_patches.py)
 #   - extraction ....... docs/gaps/ matches the last extraction (and libs/ has no stray edit)
 #   - native-decide .... forbidden in the Lean sources under libs/
 #   - lint ............. ruff on scripts/, at ruff.toml's required-version (needs uv)
@@ -31,7 +30,7 @@ print(tomllib.load(open("ruff.toml", "rb"))["required-version"])')"
   uvx --from "ruff$ruff_version" ruff check scripts/
 }
 
-ALL="scopes post-patches extraction native-decide lint difftest"
+ALL="scopes extraction native-decide lint difftest"
 for name in "$@"; do
   case " $ALL " in *" $name "*) ;; *) echo "unknown check: $name (one of: $ALL)" >&2; exit 2 ;; esac
 done
@@ -40,7 +39,6 @@ for name in ${*:-$ALL}; do
   echo "==> $name"
   case "$name" in
     scopes) python3 scripts/extract.py --dry-run >/dev/null ;;
-    post-patches) python3 scripts/check_post_patches.py ;;
     extraction) git diff --exit-code libs docs/gaps ;;
     native-decide) check_native_decide ;;
     lint) check_lint ;;

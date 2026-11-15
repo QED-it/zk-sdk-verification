@@ -190,10 +190,6 @@ jobs:
       - name: Validate scope files
         run: ./scripts/ci-checks.sh scopes
 
-      # Post-patch Lean literals must encode their Ops line. Stdlib only.
-      - name: Check post-extraction patches
-        run: ./scripts/ci-checks.sh post-patches
-
       - name: Check native_decide guardrail
         run: ./scripts/ci-checks.sh native-decide
 

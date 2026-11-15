@@ -18,7 +18,7 @@ One function per run, or one cluster that shares a single Aeneas/Charon error
 
 Success: that function has a Lean body that typechecks, the rest of the target is
 no worse, and the patch heading is a self-contained record of why the patch
-exists (class, tries, tests, any observable change).
+exists (the failure, tries, tests).
 
 Shared commands: [commands.md](commands.md).
 
@@ -64,9 +64,7 @@ A post patch opens with this block, above the diff:
 Gap: <the function exactly as the Aeneas log names it>
 Targets: <the targets it applies to, comma-separated>
 Error: <Aeneas/Charon failure; include the mismatch if there is one>
-Class: equiv-rewrite | replay | totality | boundary | hand-model | weaken | strengthen
-Observable change: none | <what>
-Ops: <labeled absorbs/squeezes or "n/a">
+Ops: <"n/a": no special check needed; else the labeled absorbs/squeezes to check against the Rust>
 Why not the other side: <the Rust tries and why they were too-strong - this is
   the field that justifies leaving pre>
 Tests: <the CI checks that bind the Lean, and whether `lake build` compiles it>
@@ -79,10 +77,8 @@ rewrite, why it is the same ops, the tests. It carries no other key: pre is the
 preferred side, so there is nothing to justify, `patches/pre/` already says the
 side, and the Lean-side fields describe an extraction it has not been through.
 
-Both `Gap:` and `Ops:` are read by the pipeline, not just by reviewers:
-`extract.py` requires a `Gap:` line on every patch and `gap_report` prints it, and
-`check_post_patches.py` matches `Ops:` against the Lean literals a `replay` adds
-([extract-post](../extract-post/SKILL.md#evidence-typechecking-is-not-an-equivalence-proof)).
+`Gap:` and `Targets:` are read by the pipeline: `extract.py` requires a `Gap:` line on every
+patch and applies a post patch to each target on its `Targets:` line; `gap_report` prints both.
 
 On post, `cargo test` can neither pass nor fail on a patch that edits Lean - say
 what checks it and what does not. See
