@@ -41,9 +41,8 @@ libs/<Scope>/Model/<Target>/, leaving hand-written files there untouched. That
 in-repo path is derived from the scope and target names, not declared; `Model/`
 keeps the generated tree apart from the scope's hand-written layers.
 
-gap_report.py is imported so that verdicts and the blocker set
-are defined once (avoiding code duplication and limiting possible inconsistencies).
-The `gap_report.py` script stays runnable on its own against a finished OUT_DIR.
+gap_report.py is imported so that verdicts and the blocker set are defined once; it stays
+runnable on its own against a finished OUT_DIR.
 """
 
 import argparse
@@ -76,7 +75,7 @@ MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 # Lean of its `Targets:` before it is scanned and synced. Each
 # names what it fixes on a `Gap:` line - for a post-patch, the function as Aeneas prints it.
 PRE_PATCH_DIR = "patches/pre"
-POST_PATCH_DIR = "patches/post"
+POST_PATCH_DIR = gap_report.POST_PATCH_DIR
 GAP_LINE = re.compile(r"^Gap: (.+)$", re.MULTILINE)
 
 
@@ -295,9 +294,9 @@ def run_tool(cmd, log: Path, env: dict, cwd: Path | None = None):
     return rc, int(time.time() - t0)
 
 
-def extract_one(t, root, out, charon, aeneas, env):
-    """Extract one target into OUT; `aeneas` is the command with any extra flags.
-    Returns (the target's run.json `run`, console note)."""
+def extract_one(t, root, out, tools):
+    """Extract one target into OUT. Returns (the target's run.json `run`, console note)."""
+    charon, aeneas, env = tools  # `aeneas`: the command with any --aeneas-args
     name = t["name"]
     llbc, dest = out / f"{name}.llbc", out / MODEL_DIR / name
     # Clear both: a stale Lean dir from a previous run would look like success.
@@ -333,8 +332,7 @@ def extract_one(t, root, out, charon, aeneas, env):
         ]
         arc, asec = run_tool(aeneas_cmd, out / f"aeneas-{name}.log", env)
 
-    # The verdict comes from gap_report so it is computed in exactly one place.
-    rcs = f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
+    rcs =f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
     note = "" if crc == 0 and arc == 0 else f"  [{rcs}]"
     run = {"charon_rc": crc, "charon_secs": csec, "aeneas_rc": arc, "aeneas_secs": asec}
     return run, note
@@ -382,7 +380,6 @@ def remove_generated(dest: Path):
 
 def extract_scope(run: dict, out: Path, root: Path, only: set, local: bool, tools):
     """Extract one scope into `out`, sync each usable model into libs/, write the report."""
-    charon, aeneas, env = tools
     print(f"==> scope {run['scope']} -> {out}")
     # fetch-repos.sh applied them; --local skipped it, so nothing says they are in vendor/.
     run["pre"] = [] if local else pre_patch_rows(root, run["repos"])
@@ -404,7 +401,7 @@ def extract_scope(run: dict, out: Path, root: Path, only: set, local: bool, tool
             continue
 
         print(f"==> extract: {name}")
-        t["run"], note = extract_one(t, root, out, charon, aeneas, env)
+        t["run"], note = extract_one(t, root, out, tools)
         ran += 1
         staging = out / MODEL_DIR / name
         t["post"] = apply_post_patches(root, run["scope"], name, staging)
@@ -460,8 +457,8 @@ def main() -> int:
     ap.add_argument(
         "--only",
         default="",
-        help="comma-separated target names; the others recorded as 'not run', and a scope "
-        "with none of them not run",
+        help="comma-separated target names; the others are recorded as 'not run', and a "
+        "scope with none of them is not run",
     )
     ap.add_argument(
         "--local",
@@ -489,8 +486,7 @@ def main() -> int:
     only = {n.strip() for n in args.only.split(",") if n.strip()}
     unknown = only - {t["name"] for r in runs for t in r["targets"]}
     if unknown:
-        print("--only: no such target(s): " + ", ".join(sorted(unknown)), file=sys.stderr)
-        return 2
+        ap.error("--only: no such target(s): " + ", ".join(sorted(unknown)))
     if only:
         runs = [r for r in runs if only & {t["name"] for t in r["targets"]}]
 
@@ -520,8 +516,6 @@ def main() -> int:
             return 1
 
     tools = (charon, [str(aeneas), *shlex.split(args.aeneas_args)], build_env())
-    # The scope is the namespace: everything a scope writes lives under OUT_ROOT/<scope>/,
-    # except a target's in-repo `dest` and docs/gaps/<scope>.md.
     for r in runs:
         extract_scope(r, Path(args.out_dir).resolve() / r["scope"], root, only, args.local, tools)
     return 0

@@ -176,7 +176,7 @@ until step 2 above has run.
 - [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
 - [`scripts/setup-lean.sh`](scripts/setup-lean.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
-- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
+- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run each scope through Charon + Aeneas,
   apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/` to
   the generated Lean (one that stops applying aborts the run), then inventory what did not
   translate. Both patch sides are listed in the inventory, each by the `Gap:` line naming what
@@ -203,24 +203,21 @@ python scripts/extract.py --dry-run         # list and validate, no toolchain ne
 python scripts/extract.py --help
 ```
 
-A run writes its work files (llbcs, logs, `GAPS.md`) to `extractions/NAME/`, which is
-gitignored, and each target's generated `.lean` to `extractions/NAME/Model/TARGET/`. It
-then copies those into `libs/NAME/Model/TARGET/`, leaving hand-written files there
-untouched. A complete run also publishes its inventory to `docs/gaps/NAME.md`.
+A run writes its work files (llbcs, logs, `GAPS.md`, each target's Lean in `Model/TARGET/`)
+to the gitignored `extractions/NAME/`, then copies the Lean into `libs/NAME/Model/TARGET/`,
+leaving hand-written files there untouched. A complete run also publishes its inventory to
+`docs/gaps/NAME.md`.
 
 Aeneas emits the files with their final imports (`ZkSdk.Model.Pedersen.Types`). The
 pipeline's only edits to generated code are the post-extraction patches and one linter
 option; see `sync_dest` in [`scripts/extract.py`](scripts/extract.py).
 
-[`scripts/gap_report.py`](scripts/gap_report.py) regenerates the report from a finished
-output directory, without re-extracting:
+[`scripts/gap_report.py`](scripts/gap_report.py) regenerates the report of a finished run,
+without re-extracting, and republishes it under the same rule:
 
 ```sh
 python scripts/gap_report.py extractions/NAME
 ```
-
-It republishes `docs/gaps/NAME.md` under the same rule as `extract.py`: only if the run was
-complete.
 
 ## Lean guardrails
 

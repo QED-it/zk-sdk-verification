@@ -38,10 +38,6 @@ class Verdict(StrEnum):
     NOT_RUN = "not-run"  # filtered out by --only
     SKIPPED = "skip"  # written as skip:<scope status>
 
-    @classmethod
-    def skipped(cls, status: str) -> str:
-        return f"{cls.SKIPPED}:{status or 'unset'}"
-
 
 # No usable model came out: not synced.
 HARD_BLOCKERS = frozenset({Verdict.NO_LLBC, Verdict.NO_LEAN, Verdict.SORRY, Verdict.ABORTED})
@@ -63,7 +59,7 @@ VERDICT_HELP = {
 ERROR_EXIT = 1
 
 ROOT = Path(__file__).resolve().parent.parent
-POST_PATCHES = ROOT / "patches/post"  # <scope>/*.patch
+POST_PATCH_DIR = "patches/post"  # <scope>/*.patch
 TARGETS_LINE = re.compile(r"^Targets: (.+)$", re.MULTILINE)
 
 # The files Aeneas generates, in reading order, under OUT/MODEL_DIR/<Target>/. extract.py
@@ -89,7 +85,7 @@ AXIOM = re.compile(r"(?<![\w.])axiom\s+([^\s:({\[]+)")
 
 
 def describe_rc(rc) -> str:
-    """Human form of an exit code; None if the tool never ran."""
+    """Human form of an exit code, or of None: the tool never ran."""
     if rc is None:
         return "not run"
     if rc >= 0:
@@ -119,7 +115,7 @@ def tool_cell(rc, flagged=False) -> str:
 def post_patches(scope: str) -> list[tuple[str, Path]]:
     """(target, patch) per `Targets:` entry, in patch-name order."""
     pairs = []
-    for p in sorted((POST_PATCHES / scope).glob("*.patch")):
+    for p in sorted((ROOT / POST_PATCH_DIR / scope).glob("*.patch")):
         m = TARGETS_LINE.search(p.read_text())
         if not m:
             sys.exit(f"{p.relative_to(ROOT)}: no `Targets:` line")
@@ -130,11 +126,10 @@ def post_patches(scope: str) -> list[tuple[str, Path]]:
 def scan_target(out: Path, target: dict) -> dict:
     """Everything the report knows about one target, from its run.json entry."""
     status, name, run = target["status"], target["name"], target.get("run")
-    if status != "extracting" or not run:  # no artefacts this pass; ignore old ones
-        verdict = Verdict.skipped(status) if status != "extracting" else Verdict.NOT_RUN
-        return {"status": status, "verdict": verdict, "charon": "not run", "aeneas": "not run",
-                "lean_files": [], "n_sorry": 0, "axioms": [], "crashed": [], "patched": [],
-                "logs": []}
+    if not run:  # skipped or filtered out: no artefacts this pass; ignore old ones
+        verdict = Verdict.NOT_RUN if status == "extracting" else f"{Verdict.SKIPPED}:{status}"
+        return {"verdict": verdict, "charon": "not run", "aeneas": "not run", "lean_files": [],
+                "n_sorry": 0, "axioms": [], "crashed": [], "patched": [], "logs": []}
     llbc, dest = out / f"{name}.llbc", out / MODEL_DIR / name
 
     lean = sorted(dest.glob("*.lean")) if dest.is_dir() else []
@@ -177,7 +172,6 @@ def scan_target(out: Path, target: dict) -> dict:
     logs = [out / f"charon-{name}.log"] + ([out / f"aeneas-{name}.log"] if llbc.exists() else [])
 
     return {
-        "status": status,
         "verdict": verdict,
         # Without an llbc the verdict already says so; the flag only matters with one.
         "charon": tool_cell(rcs["Charon"], llbc_errors if llbc.exists() else False),

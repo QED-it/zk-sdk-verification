@@ -13,7 +13,7 @@ Each file is self-contained: there is no inheritance between scope files, so `[d
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `description` | string | One line describing the scope. |
+| `description` | string | Documentation only. One line describing the scope. |
 | `[defaults]` | table | Any per-target key (e.g. `repo`, `crate`, `opaque`), for every target in this file that does not set its own. |
 | `[[target]]` | array of tables | The units of extraction. One Charon + Aeneas run each. |
 

@@ -35,8 +35,8 @@ Side skills (read and follow the one you take):
 4. Try a scope-file cut first (`start_from` / `opaque` / `exclude` / `include`).
 5. Follow [extract-pre](../extract-pre/SKILL.md). Prefer a pre-extraction patch.
 6. If extract-pre stops as too-strong, follow [extract-post](../extract-post/SKILL.md).
-7. Write the patch (heading, then the diff), run the no-toolchain checks ([commands.md](commands.md)), re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
-8. Read `<OUT>/<Scope>/GAPS.md` - an `--only` run does not publish. Check the target: verdict no worse, `sorry` count down or the function's axiom gone from section 3, and your patch listed in section 5 (post: not as **not applied**). Step 9 confirms it is this function.
+7. Write the patch (heading, then the diff), run the no-toolchain check ([commands.md](commands.md)), re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
+8. Read `extractions/<Scope>/GAPS.md` - an `--only` run does not publish. Check the target: verdict no worse, `sorry` count down or the function's axiom gone from section 3, and your patch listed in section 5 (post: not as **not applied**). Step 9 confirms it is this function.
 9. Typecheck ([extract-post/commands.md](../extract-post/commands.md)). Required after either side. The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy ([commands.md](commands.md)). A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Classes

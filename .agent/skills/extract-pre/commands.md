@@ -47,7 +47,7 @@ validates the layout (`patches/pre/<repo in repos.lock>/*.patch`) and that every
 sides, carries a `Gap:` line:
 
 ```sh
-python scripts/extract.py --scope ZkSdk --dry-run
+python scripts/extract.py --dry-run
 ```
 
 Re-extract without `--local` so `fetch-repos.sh` resets the checkout and applies the new
