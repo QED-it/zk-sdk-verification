@@ -111,12 +111,9 @@ def parse_targets(root: Path) -> dict:
         if not name:
             sys.exit(f"{TARGETS_FILE}: target in crate {t.get('crate', '?')!r} has no name")
         where = f"{TARGETS_FILE} [{name}]"
-        # A Lean module component: libs/ZkSdk/Model/<name>/.
         if not MODULE_NAME.fullmatch(name):
-            sys.exit(
-                f"{where}: Unsupported name format. `name` becomes a Lean module component "
-                f"under {LIB_DIR}/{MODEL_DIR}/ - use [A-Z][A-Za-z0-9]*"
-            )
+            sys.exit(f"{where}: name must match [A-Z][A-Za-z0-9]*, as a Lean module component "
+                     f"under {LIB_DIR}/{MODEL_DIR}/")
         if name in seen:
             sys.exit(f"{TARGETS_FILE}: duplicate target name {name!r}")
         seen.add(name)
@@ -342,7 +339,7 @@ def remove_generated(dest: Path):
     return removed
 
 
-# --------------------------------------------------------------------------
+# --- the run --------------------------------------------------------------
 
 
 def extract_targets(run: dict, out: Path, root: Path, only: set, tools) -> tuple[int, int]:

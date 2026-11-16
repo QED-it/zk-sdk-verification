@@ -109,15 +109,11 @@ your platform's package manager. Then build from the pinned commits:
 ./scripts/setup.sh lean         # 2. Mathlib cache, extraction, lake build
 ```
 
-Stage 1 fetches `vendor/`, installs Aeneas's opam deps, builds `vendor/charon/bin/charon`
-and `vendor/aeneas/bin/aeneas`. Stage 2 fetches the Mathlib oleans we and Aeneas import (~1/6
-of Mathlib, via [`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)), extracts every
-target, and builds the spec together with the extracted model, compiling the Aeneas Lean library
-from source once (a long one-time build; it is not covered by the Mathlib cache).
-Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
-
-Stage 2 depends on stage 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
-checkout, and the extraction needs the binaries stage 1 builds.
+Stage 2 needs stage 1: the Aeneas Lean library is a path dependency on `vendor/aeneas`, and
+the extraction runs the binaries. It fetches only the Mathlib oleans we and Aeneas import (~1/6
+of Mathlib, via [`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)) and compiles the
+Aeneas Lean library from source, a long build the Mathlib cache does not cover. Later
+`lake build`s reuse `.lake/`, so this cost is paid once.
 
 Before pushing, run the checks CI runs: `scripts/ci-checks.sh`.
 
@@ -163,9 +159,8 @@ until stage 2 above has run.
   resets each checkout to its pin + patches, discarding local edits in `vendor/`; to try a
   pre-patch before writing it, `extract.py --local` skips it and keeps them. Such a run's
   inventory is marked not for commit: no patch carries those edits yet.
-- [`scripts/setup.sh`](scripts/setup.sh) - builds the translator binaries (Charon + Aeneas) from
-  those pinned commits, then warms the Lean side: Mathlib cache, extraction, the Aeneas Lean
-  library and the libraries. After this, `lake build` is fast.
+- [`scripts/setup.sh`](scripts/setup.sh) - builds Charon + Aeneas from those pinned commits,
+  then the Lean side ([Setup](#setup)).
 - [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run the targets through Charon + Aeneas,
   apply the post-extraction patches in [`patches/post/`](patches/post/) to
   the generated Lean (one that stops applying aborts the run), then inventory what did not

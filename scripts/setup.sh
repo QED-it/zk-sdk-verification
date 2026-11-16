@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Set up from the pinned inputs, in two stages:
-#   toolchain ... vendor/ (fetch-repos.sh), then the Charon + Aeneas binaries; all CI runs
+#   toolchain ... vendor/ (fetch-repos.sh), then the Charon + Aeneas binaries; CI runs only this
 #   lean ........ the Mathlib oleans (fetch-mathlib-cache.sh), every target extracted into
 #                 libs/, then `lake build`: the Aeneas Lean library (the slow one-time compile),
 #                 specs, extracted model and bridges, kernel-checked
@@ -52,7 +52,7 @@ setup_toolchain() {
     exit 1
   }
 
-  echo "==> toolchain 2/5: opam switch $OPAM_SWITCH (opam-repository @ ${OPAM_REPO_SHA:0:7}) + Aeneas deps"
+  echo "==> toolchain 2/5: Aeneas deps in opam switch $OPAM_SWITCH @ ${OPAM_REPO_SHA:0:7}"
   # The switch sees ONLY the pinned opam-repository commit, so dependency resolution
   # cannot drift with upstream publishes. Bumping the pin: update OPAM_REPO_SHA (set-url
   # below picks it up), remove the switch, re-run.
@@ -83,7 +83,7 @@ setup_toolchain() {
   (cd vendor/charon && cargo --version >/dev/null && rustup component add rustfmt)
   "$MAKE" -C vendor/charon build-charon-rust
 
-  echo "==> toolchain 4/5: point Aeneas at the pinned Charon (a symlink: check-charon skips its hash check)"
+  echo "==> toolchain 4/5: symlink vendor/aeneas/charon to the pinned Charon"
   ln -sfn ../charon vendor/aeneas/charon
 
   echo "==> toolchain 5/5: build Aeneas (OCaml)"
@@ -94,8 +94,8 @@ setup_toolchain() {
 setup_lean() {
   echo "==> lean 1/3: fetch the Mathlib oleans we and Aeneas import"
   scripts/fetch-mathlib-cache.sh
-  # The bridges import the extracted model, so it is a build input. Leaves the gap report alone.
   echo "==> lean 2/3: extract every target into libs/"
+  # The bridges import the extracted model, so it is a build input. Leaves the gap report alone.
   python3 scripts/extract.py --no-report
   echo "==> lean 3/3: lake build (the first compiles the Aeneas Lean library: the slow step)"
   lake build

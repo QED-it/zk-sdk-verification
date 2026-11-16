@@ -4,7 +4,7 @@ Run in this order:
 
 | Script | Purpose |
 | --- | --- |
-| `setup.sh` | Once, both stages unless one is named. `toolchain`: clone the `repos.lock` pins into `vendor/` (+ `patches/pre/`), build the Charon (Rust) and Aeneas (OCaml) binaries. `lean`: Mathlib cache, extract every target, then `lake build` compiles the Aeneas Lean library and `libs/` (specs, extracted model, bridges) so every proof there is kernel-checked. |
+| `setup.sh` | Once; both stages unless one is named. `toolchain`: clone the `repos.lock` pins into `vendor/` (+ `patches/pre/`), build Charon (Rust) and Aeneas (OCaml). `lean`: Mathlib cache, extract every target, `lake build` (the Aeneas Lean library, then `libs/`: every proof kernel-checked). |
 | `extract.py` | After changing `targets.toml`, a patch or a `repos.lock` pin: for each target, translate its Rust to Lean (Charon, then Aeneas), apply `patches/post/`, copy a usable model into `libs/ZkSdk/Model/<Target>/`; then write the gap report to `docs/gaps/ZkSdk.md`, marked not for commit after a partial or `--local` run. |
 | `ci-checks.sh` | Before pushing, after any modification or extraction: run every repo-wide check CI runs; exit 1 if any fails. |
 
