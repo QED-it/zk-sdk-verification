@@ -30,10 +30,9 @@ def Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter {T : Type} 
     Array T N → Result (core.array.iter.IntoIter T N) := fun a => ok a.val
 
 @[rust_fun "core::array::iter::{core::iter::traits::iterator::Iterator<core::array::iter::IntoIter<@T, @N>, @T>}::next"]
-def core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next {T : Type} {N : Std.Usize} :
-    core.array.iter.IntoIter T N → Result (Option T × core.array.iter.IntoIter T N)
-  | [] => ok (none, [])
-  | x :: xs => ok (some x, xs)
+def core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next {T : Type} {N : Std.Usize}
+    (l : core.array.iter.IntoIter T N) : Result (Option T × core.array.iter.IntoIter T N) :=
+  ok (l.head?, l.tail)
 
 /-- Panics on a zero size, as Rust's `chunks` does. -/
 @[rust_fun "core::slice::{[@T]}::chunks"]
@@ -47,11 +46,8 @@ def core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next
     (c : core.slice.iter.Chunks T) : Result (Option (Slice T) × core.slice.iter.Chunks T) :=
   if c.rest.val.isEmpty then ok (none, c)
   else
-    let head := Slice.from (c.rest.val.take c.size.val)
-      (by simp only [List.length_take]; have := c.rest.property; omega)
-    let tail := Slice.from (c.rest.val.drop c.size.val)
-      (by simp only [List.length_drop]; have := c.rest.property; omega)
-    ok (some head, ⟨tail, c.size⟩)
+    let head := Slice.from (c.rest.val.take c.size.val) (by scalar_tac)
+    ok (some head, ⟨c.rest.drop c.size, c.size⟩)
 
 @[rust_fun "core::slice::{[@T]}::first"]
 def core.slice.Slice.first {T : Type} (s : Slice T) : Result (Option T) := ok s.val.head?
@@ -274,15 +270,11 @@ def curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartim
     (scalars : I) (points : J) : Result (Option Point) := do
   let ss ← collect ii bi.borrow scalars
   let ps ← collect ij ok points
-  if ss.length ≠ ps.length then fail .panic
-  else ok ((ps.mapM id).map (msm ss))
+  if ss.length = ps.length then ok ((ps.mapM id).map (msm ss)) else fail .panic
 
 /-- A list, drained front to back: the points `vartime_multiscalar_mul` wraps in `Some`. -/
 def listIntoIterator (T : Type) : core.iter.traits.collect.IntoIterator (List T) T (List T) where
-  iteratorInst := {
-    next := fun
-      | [] => ok (none, [])
-      | x :: xs => ok (some x, xs) }
+  iteratorInst := { next := fun l => ok (l.head?, l.tail) }
   into_iter := ok
 
 @[rust_fun "curve25519_dalek::ristretto::{subtle::ConstantTimeEq<curve25519_dalek::ristretto::CompressedRistretto>}::ct_eq"]

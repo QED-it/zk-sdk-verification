@@ -178,7 +178,7 @@ until step 2 above has run.
 - [`scripts/setup-lean.sh`](scripts/setup-lean.sh) - warms the Lean side: fetches the Mathlib olean
   cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
 - [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
-  apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/<Target>/` to
+  apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/` to
   the generated Lean (one that stops applying aborts the run), then inventory what did not
   translate. Both patch sides are listed in the inventory, each by the `Gap:` line naming what
   it fixes; a post-patched function is marked there rather than reported as having no model.

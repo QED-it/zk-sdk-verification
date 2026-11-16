@@ -7,7 +7,7 @@ python scripts/extract.py --scope ZkSdk --only Transcript extractions
 ```
 
 Logs: `extractions/ZkSdk/charon-Transcript.log`, `extractions/ZkSdk/aeneas-Transcript.log`.
-Editable tree: `extractions/ZkSdk/Transcript/` - what `patches/post/ZkSdk/Transcript/*.patch`
+Editable tree: `extractions/ZkSdk/Transcript/` - what each of its post-patches
 was applied to, and what gets scanned and synced.
 
 ## Keep a control

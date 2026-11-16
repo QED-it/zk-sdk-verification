@@ -20,8 +20,8 @@ PIPELINE
           |                  OUT/<target>/*External_Template.lean
           |                                          <- the trusted surface
           v
-  patches/post/<Scope>/<target>/*.patch              applied with `git apply` to
-          |                                          OUT/<target>/, in sorted order;
+  patches/post/<Scope>/*.patch                       applied with `git apply` to
+          |                                          OUT/<target>/ per `Targets:`, sorted;
           |                                          one that fails aborts the run
           v
   scripts/gap_report.py  ->  GAPS.md
@@ -73,8 +73,8 @@ MODEL_DIR = "Model"
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
 # Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
-# fetch-repos.sh. Post-extraction: POST_PATCH_DIR/<Scope>/<Target>/*.patch, applied to the
-# generated Lean before it is scanned and synced; mirrors the target's dest. Each
+# fetch-repos.sh. Post-extraction: POST_PATCH_DIR/<Scope>/*.patch, applied to the generated
+# Lean of its `Targets:` before it is scanned and synced. Each
 # names what it fixes on a `Gap:` line - for a post-patch, the function as Aeneas prints it.
 PRE_PATCH_DIR = "patches/pre"
 POST_PATCH_DIR = "patches/post"
@@ -328,12 +328,12 @@ def check_patch_dirs(root: Path, scope: str, names: set):
     base = root / POST_PATCH_DIR
     scopes = {p.stem for p in scope_files(root)}
     for p in base.rglob("*.patch"):
-        s, t = p.parent.parent, p.parent  # <Scope>/<Target>/*.patch
-        if s.parent != base or s.name not in scopes:
-            sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/<scope>/<target>/*.patch")
-        if s.name == scope and t.name not in names:
-            sys.exit(f"{rel(p, root)}: no target {t.name!r} in {scope}")
+        if p.parent.parent != base or p.parent.name not in scopes:
+            sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/<scope>/*.patch")
         patch_gap(p, root)
+    for t, p in gap_report.post_patches(root, scope):
+        if t not in names:
+            sys.exit(f"{rel(p, root)}: no target {t!r} in {scope}")
 
 
 def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[dict]:
@@ -356,7 +356,7 @@ def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[di
         text=True,
         check=False,
     ).stdout.strip()
-    for p in sorted((root / POST_PATCH_DIR / scope / name).glob("*.patch")):
+    for p in (p for t, p in gap_report.post_patches(root, scope) if t == name):
         r = subprocess.run(
             ["git", "apply", "-p1", *(["--directory", pfx] if pfx else []), str(p)],
             cwd=dest,

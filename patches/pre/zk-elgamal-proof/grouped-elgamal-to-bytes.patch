@@ -1,8 +1,7 @@
 Gap: `GroupedElGamalCiphertext::to_bytes` - its `for_each` model drops the closure's captured buffer
-`to_bytes` appends the handles with `iter().for_each(|h| buf.extend_from_slice(..))`. Aeneas's
-`for_each` returns `()`, so the generated Lean loses `buf` and does not type-check. A `for`
-loop over the same iterator appends the same bytes in the same order. Upstream stays,
-test-only, to compare against.
+Aeneas's `for_each` returns `()`, so the Lean of `iter().for_each(|h| buf.extend_from_slice(..))`
+loses `buf` and does not type-check. A `for` loop over the same iterator appends the same bytes
+in the same order. Upstream stays, test-only, to compare against.
 Tests: test_to_bytes_rewrite_matches_original (N = 0 to 3). Mutation: `self.handles.iter()` ->
 `self.handles.iter().skip(1)` -> it fails.
 
@@ -14,13 +13,11 @@ Tests: test_to_bytes_rewrite_matches_original (N = 0 to 3). Mutation: `self.hand
 +    #[cfg(test)]
 +    fn to_bytes_original(&self) -> Vec<u8> {
          let mut buf = Vec::with_capacity(Self::expected_byte_length());
-@@ -176,1 +178,13 @@
+@@ -176,1 +178,11 @@
 +    pub fn to_bytes(&self) -> Vec<u8> {
 +        let mut buf = Vec::with_capacity(Self::expected_byte_length());
 +        buf.extend_from_slice(&self.commitment.to_bytes());
-+        // Aeneas: a `for` loop, not `iter().for_each(|h| buf.extend..)` - its model of
-+        // `for_each` drops the closure's captured `buf`. Same bytes, same order; tested
-+        // against the original in `test_to_bytes_rewrite_matches_original`.
++        // Aeneas: a `for` loop, as its `for_each` model drops the closure's captured `buf`.
 +        for handle in self.handles.iter() {
 +            buf.extend_from_slice(&handle.to_bytes());
 +        }
@@ -28,23 +25,17 @@ Tests: test_to_bytes_rewrite_matches_original (N = 0 to 3). Mutation: `self.hand
 +    }
 +
      pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
-@@ -258,1 +272,25 @@
+@@ -258,1 +270,19 @@
 +    #[test]
 +    fn test_to_bytes_rewrite_matches_original() {
 +        // Every handle count the sdk uses (2, 3), plus the edges (0, 1).
-+        // Mutation check: `self.handles.iter().skip(1)` drops the first handle and fails here
-+        // for N >= 1.
 +        fn check<const N: usize>() {
 +            let keypairs: Vec<ElGamalKeypair> =
 +                (0..N).map(|_| ElGamalKeypair::new_rand()).collect();
 +            let pubkeys: [&ElGamalPubkey; N] = core::array::from_fn(|i| keypairs[i].pubkey());
 +            for amount in [0_u64, 1, 55, u64::MAX] {
 +                let ciphertext = GroupedElGamal::<N>::encrypt(pubkeys, amount);
-+                assert_eq!(
-+                    ciphertext.to_bytes(),
-+                    ciphertext.to_bytes_original(),
-+                    "N = {N}"
-+                );
++                assert_eq!(ciphertext.to_bytes(), ciphertext.to_bytes_original(), "N = {N}");
 +            }
 +        }
 +        check::<0>();

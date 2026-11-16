@@ -352,13 +352,9 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - pre `zk-elgamal-proof`: `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Aeneas dies on the `Iterator` trait
 - pre `zk-elgamal-proof`: `range-proof-move-closures.patch` fixes `RangeProof::verify` - Aeneas does not terminate
-- pre `zk-elgamal-proof`: `sigma-batched-labels.patch` fixes a literal merlin label in batched grouped validity - "Can't end abstraction ... as it owns the static region"
-- pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in grouped validity - "Can't end abstraction ... as it owns the static region"
+- pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in grouped and batched grouped validity - "Can't end abstraction ... as it owns the static region"
 - pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes grouped validity's `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
-- post `Pedersen`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
-- post `ElGamal`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
-- post `BatchedGroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
-- post `GroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
+- post `Pedersen`, `ElGamal`, `BatchedGroupedValidity`, `GroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
 

@@ -2,8 +2,7 @@
 -- FunsExternal template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
--- Here: the bindings over the traits this target's `Types.lean` declares (`IsIdentity`, the
--- variable-time multiscalar multiplication's default, randomness).
+-- Here: dalek's `IsIdentity` and `vartime_multiscalar_mul` default, over this target's traits.
 -- Opaque (not `axiom`): randomness and the grouped proofs' `to_bytes`.
 import ZkSdk.Model.BatchedGroupedValidity.Types
 import ZkSdk.Model.CommonFunsExternal
@@ -12,19 +11,16 @@ open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
 
 /-! ### Curve -/
 
-/-- `self.ct_eq(&T::identity())`, as dalek's blanket impl. -/
-@[rust_fun
-  "curve25519_dalek::traits::{curve25519_dalek::traits::IsIdentity<@T>}::is_identity"]
+/-- `IsIdentity::is_identity`: `self.ct_eq(&T::identity())`. -/
+@[rust_fun "curve25519_dalek::traits::{curve25519_dalek::traits::IsIdentity<@T>}::is_identity"]
 def curve25519_dalek.traits.IsIdentity.Blanket.is_identity {T : Type}
-    (ct : subtle.ConstantTimeEq T) (id : curve25519_dalek.traits.Identity T) (x : T) :
-    Result Bool := do
-  let i ← id.identity
-  ct.ct_eq x i
+    (ctEqInst : subtle.ConstantTimeEq T) (identityInst : curve25519_dalek.traits.Identity T)
+    (x : T) : Result Bool := do
+  let identity ← identityInst.identity
+  ctEqInst.ct_eq x identity
 
-/-- dalek's default: `optional_multiscalar_mul` on the points wrapped in `Some`, then `expect`,
-    which cannot fail. -/
-@[trait_default, rust_fun
-  "curve25519_dalek::traits::VartimeMultiscalarMul::vartime_multiscalar_mul"]
+/-- dalek's default: `optional_multiscalar_mul` on the points wrapped in `Some`, then `expect`. -/
+@[trait_default, rust_fun "curve25519_dalek::traits::VartimeMultiscalarMul::vartime_multiscalar_mul"]
 def curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default
     {Self I J P Clause1_Item Clause1_IntoIter Clause3_Item Clause3_IntoIter : Type}
     (inst : curve25519_dalek.traits.VartimeMultiscalarMul Self P)
@@ -34,13 +30,10 @@ def curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.defaul
     (bj : core.borrow.Borrow Clause3_Item P) (_ : core.clone.Clone P)
     (scalars : I) (points : J) : Result P := do
   let ps ← collect ij bj.borrow points
-  let r ← inst.optional_multiscalar_mul ii bi (listIntoIterator (Option P)) scalars
-    (ps.map some)
-  match r with
-  | some p => ok p
-  | none => fail .panic
+  let r ← inst.optional_multiscalar_mul ii bi (listIntoIterator (Option P)) scalars (ps.map some)
+  match r with | some p => ok p | none => fail .panic
 
-/-! ### Randomness (the prover's; off the verify path) -/
+/-! ### Randomness (the prover's) and the crate's own opaque items: off the verify path -/
 
 @[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::random"]
 opaque curve25519_dalek.scalar.Scalar.random {R : Type} (_ : rand_core.CryptoRngCore R) :
@@ -68,10 +61,7 @@ opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64 :
 opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
   rand_core.os.OsRng → Result (Std.U32 × rand_core.os.OsRng)
 
-/-! ### The crate's own opaque items -/
-
-/-- The grouped proofs' serialisation, which the batched proofs' `to_bytes` delegate to: off the
-    verify path (`opaque_extra` in `scopes/ZkSdk.toml`). -/
+/-- The grouped proofs' serialisation, called by the batched ones' (`opaque_extra` in the scope). -/
 opaque solana_zk_sdk.sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes :
   sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof →
     Result (Array Std.U8 160#usize)
