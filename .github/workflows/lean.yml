@@ -77,7 +77,7 @@ jobs:
 
       # The gap reports must be what the pinned toolchain emits.
       - name: Check the committed extraction is current
-        run: ./scripts/ci-checks.sh extraction
+        run: python3 scripts/ci_checks.py extraction
 
       # After the fetch: the module list covers the Aeneas backend under vendor/ too.
       - name: Determine Mathlib imports
@@ -151,7 +151,7 @@ jobs:
       # sdk's HKDF-SHA512, and the curve bindings and point axioms against dalek. Needs an
       # extraction.
       - name: Differential-test the transcript model, the HKDF interface and the curve bindings
-        run: ./scripts/ci-checks.sh difftest
+        run: python3 scripts/ci_checks.py difftest
 
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
       # and the gap reports. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
@@ -198,14 +198,14 @@ jobs:
 
       # --dry-run returns before it looks for vendor/ or the binaries.
       - name: Validate targets.toml
-        run: ./scripts/ci-checks.sh targets
+        run: python3 scripts/ci_checks.py targets
 
       - name: Check native_decide guardrail
-        run: ./scripts/ci-checks.sh native-decide
+        run: python3 scripts/ci_checks.py native-decide
 
       # Exact tag: astral-sh stopped publishing floating major tags after v7.
       - uses: astral-sh/setup-uv@v10.1.0
 
       # Rules, line length, target version and the ruff version itself come from ruff.toml.
       - name: Lint Python scripts
-        run: ./scripts/ci-checks.sh lint
+        run: python3 scripts/ci_checks.py lint

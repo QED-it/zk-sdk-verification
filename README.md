@@ -115,7 +115,7 @@ of Mathlib, via [`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)) and 
 Aeneas Lean library from source, a long build the Mathlib cache does not cover. Later
 `lake build`s reuse `.lake/`, so this cost is paid once.
 
-Before pushing, run the checks CI runs: `scripts/ci-checks.sh`.
+Before pushing, run the checks CI runs: `scripts/ci_checks.py`.
 
 ## Layout
 
@@ -201,7 +201,7 @@ python scripts/gap_report.py extractions
 ## Lean guardrails
 
 CI builds Charon + Aeneas, extracts every target and runs `lake build`. Its checks live in
-[`scripts/ci-checks.sh`](scripts/ci-checks.sh), which CI calls at each step and which runs the
+[`scripts/ci_checks.py`](scripts/ci_checks.py), which CI calls at each step and which runs the
 same way locally: `targets.toml`, `docs/gaps/` against a fresh extraction,
 the `native_decide` ban, ruff and the difftests.
 CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
