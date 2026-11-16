@@ -143,7 +143,14 @@ opaque_extra = [
 name = "PercentageWithCap"
 start_from = ["crate::sigma_proofs::percentage_with_cap"]
 proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
-opaque_extra = ["crate::transcript::_"]
+# Off the verify path, in no theorem: the proof's own serialisation, as in `GroupedValidity`, and
+# the prover's constant-time pick between the two branch proofs, whose
+# `CompressedRistretto(bytes)` would build an opaque ADT (the RangeProof Aeneas crash).
+opaque_extra = [
+  "crate::sigma_proofs::percentage_with_cap::_::to_bytes",
+  "crate::sigma_proofs::percentage_with_cap::conditional_select_ristretto",
+  "crate::transcript::_",
+]
 
 [[target]]
 name = "PubkeyValidity"

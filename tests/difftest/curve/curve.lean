@@ -43,8 +43,11 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     let clone := curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone x
     IO.println s!"clone {prScalar (.ok x)}: {prScalar clone}"
     IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
+    -- `-` has two bindings: `-&x` and `-x`.
     let neg := Shared0Scalar.Insts.CoreOpsArithNegScalar.neg x
     IO.println s!"neg {prScalar (.ok x)}: {prScalar neg}"
+    let neg := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg x
+    IO.println s!"neg_val {prScalar (.ok x)}: {prScalar neg}"
     let as_bytes := curve25519_dalek.scalar.Scalar.as_bytes x
     IO.println s!"as_bytes {prScalar (.ok x)}: {prArray as_bytes}"
   -- `add`, `sub`, `mul`, `eq`, `ct_eq`
@@ -55,8 +58,11 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     IO.println s!"add_ref_ref {xy}: {prScalar add}"
     let add := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add x y
     IO.println s!"add_val_val {xy}: {prScalar add}"
+    -- `-` has two bindings: `&x - &y` and `x - y`.
     let sub := Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub x y
     IO.println s!"sub {xy}: {prScalar sub}"
+    let sub := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub x y
+    IO.println s!"sub_val_val {xy}: {prScalar sub}"
     -- `*` has four bindings: `x * &y`, `&x * &y`, `&x * y` and `x * y`.
     let mul := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul x y
     IO.println s!"mul_val_ref {xy}: {prScalar mul}"
@@ -70,6 +76,14 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     IO.println s!"eq {xy}: {pr toString eq}"
     let ct_eq := curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq x y
     IO.println s!"ct_eq {xy}: {pr toString ct_eq}"
+    for c in [false, true] do
+      let sel :=
+        curve25519_dalek.scalar.Scalar.Insts.SubtleConditionallySelectable.conditional_select x y c
+      IO.println s!"conditional_select {xy} {c}: {prScalar sel}"
+  -- `u64::ct_gt`
+  for (a, b) in [(0#u64, 0#u64), (1#u64, 0#u64), (0#u64, 1#u64), (core.num.U64.MAX, 1#u64)] do
+    let gt := U64.Insts.SubtleConstantTimeGreater.ct_gt a b
+    IO.println s!"ct_gt {a.val} {b.val}: {pr toString gt}"
   -- `From<u64>`
   for n in [0#u64, 1#u64, core.num.U64.MAX] do
     let out := prScalar (curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from n)

@@ -1,5 +1,5 @@
 Gap: rand_core::CryptoRngCore
-Targets: Pedersen, ElGamal, CiphertextCiphertextEquality, CiphertextCommitmentEquality, PubkeyValidity, ZeroCiphertext, BatchedGroupedValidity, GroupedValidity
+Targets: Pedersen, ElGamal, CiphertextCiphertextEquality, CiphertextCommitmentEquality, PubkeyValidity, ZeroCiphertext, BatchedGroupedValidity, GroupedValidity, PercentageWithCap
 Error: "Failed to infer universe levels in type of binder `_dyn`": Aeneas c2d2343 prints traits
   over `Type _`, so nothing fixes `_dyn`'s universe.
 Why not the other side: no Rust rewrite changes how Aeneas prints the binder.
