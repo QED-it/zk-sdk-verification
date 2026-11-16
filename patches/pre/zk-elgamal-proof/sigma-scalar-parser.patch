@@ -1,0 +1,64 @@
+Gap: `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
+Its `Option` combinator chain borrows the slice in closures Aeneas cannot end. The same
+checks become explicit control flow: no slice, a wrong length or non-canonical bytes give the
+same error. Upstream stays, test-only, to compare against.
+Tests: test_canonical_scalar_rewrite_matches_original. Mutations: `!=` -> `<` on the length,
+`Ok(scalar)` -> `Ok(Scalar::ZERO)` -> each fails.
+
+--- a/zk-sdk/src/sigma_proofs/mod.rs
++++ b/zk-sdk/src/sigma_proofs/mod.rs
+@@ -67,1 +67,21 @@
++) -> Result<Scalar, SigmaProofVerificationError> {
++    let Some(slice) = optional_slice else {
++        return Err(SigmaProofVerificationError::Deserialization);
++    };
++    if slice.len() != SCALAR_LEN {
++        return Err(SigmaProofVerificationError::Deserialization);
++    }
++    // Copy rather than `slice.try_into()`, which Aeneas does not model.
++    let mut bytes = [0u8; SCALAR_LEN];
++    bytes.copy_from_slice(slice);
++    match Scalar::from_canonical_bytes(bytes).into_option() {
++        Some(scalar) => Ok(scalar),
++        None => Err(SigmaProofVerificationError::Deserialization),
++    }
++}
++
++/// The upstream `canonical_scalar_from_optional_slice`, which the rewrite above must match.
++#[cfg(test)]
++fn canonical_scalar_from_optional_slice_original(
++    optional_slice: Option<&[u8]>,
+ ) -> Result<Scalar, SigmaProofVerificationError> {
+@@ -73,0 +94,32 @@
++
++#[cfg(test)]
++mod scalar_parser_tests {
++    use super::*;
++
++    /// The rewrite and upstream agree on no slice, every length up to 64, and the canonical
++    /// boundary: `ℓ - 1` is accepted, `ℓ` and a set high bit are rejected.
++    #[test]
++    fn test_canonical_scalar_rewrite_matches_original() {
++        let same = |s: Option<&[u8]>| {
++            assert_eq!(
++                canonical_scalar_from_optional_slice(s),
++                canonical_scalar_from_optional_slice_original(s),
++            )
++        };
++        same(None);
++        for len in 0..=2 * SCALAR_LEN {
++            same(Some(&vec![1; len]));
++        }
++        let ell_minus_one = (-Scalar::ONE).to_bytes();
++        let mut ell = ell_minus_one;
++        ell[0] += 1;
++        let mut high_bit = [0; SCALAR_LEN];
++        high_bit[31] = 0x80;
++        for bytes in [[0; SCALAR_LEN], ell_minus_one, ell, high_bit, [0xff; SCALAR_LEN]] {
++            same(Some(&bytes));
++        }
++        assert!(canonical_scalar_from_optional_slice(Some(&ell_minus_one)).is_ok());
++        assert!(canonical_scalar_from_optional_slice(Some(&ell)).is_err());
++        assert!(canonical_scalar_from_optional_slice(Some(&high_bit)).is_err());
++    }
++}

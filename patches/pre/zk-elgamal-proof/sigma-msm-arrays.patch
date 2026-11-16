@@ -1,0 +1,33 @@
+Gap: grouped validity's `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
+Their `vec!` arguments (in `new_direct` and `verify_direct`) become arrays: the same items in the
+same order. Both are needed: arrays in `new_direct` alone still crash Aeneas.
+Tests: the grouped_ciphertext_validity tests (no branches).
+
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
+@@ -102,2 +102,2 @@
+-        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
++        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&pedersen_h(), &G]).compress();
+         let Y_1 = (&y_r * P_first).compress();
+@@ -217,2 +217,2 @@
+-            vec![
++            [
+                 &self.z_r,           // z_r
+@@ -229,2 +229,2 @@
+-            vec![
++            [
+                 &pedersen_h(),    // H
+--- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
++++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
+@@ -115,2 +115,2 @@
+-        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
++        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&pedersen_h(), &G]).compress();
+         let Y_1 = (&y_r * P_first).compress();
+@@ -257,2 +257,2 @@
+-            vec![
++            [
+                 &self.z_r,            // z_r
+@@ -272,2 +272,2 @@
+-            vec![
++            [
+                 &pedersen_h(),    // H

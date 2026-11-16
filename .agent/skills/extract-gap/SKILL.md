@@ -62,6 +62,7 @@ A post patch opens with this block, above the diff:
 
 ```
 Gap: <the function exactly as the Aeneas log names it>
+Targets: <the targets it applies to, comma-separated>
 Error: <Aeneas/Charon failure; include the mismatch if there is one>
 Class: equiv-rewrite | replay | totality | boundary | hand-model | weaken | strengthen
 Observable change: none | <what>

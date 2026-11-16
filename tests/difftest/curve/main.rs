@@ -6,7 +6,7 @@ use {
         constants::RISTRETTO_BASEPOINT_POINT,
         ristretto::{CompressedRistretto, RistrettoPoint},
         scalar::Scalar,
-        traits::{Identity, MultiscalarMul},
+        traits::{Identity, IsIdentity, MultiscalarMul, VartimeMultiscalarMul},
     },
     difftest::hex,
     num_bigint::BigUint,
@@ -55,27 +55,32 @@ fn scalars() -> [Scalar; 5] {
         (pow2_scalar(128), pow2_scalar(252)),
     ];
 
-    // `ZERO`, `default`
+    // `ZERO`, `ONE`, `default`
     println!("ZERO: {}", pr_scalar(Scalar::ZERO));
+    println!("ONE: {}", pr_scalar(Scalar::ONE));
     println!("default: {}", pr_scalar(Scalar::default()));
-    // `zeroize`, `clone`, `invert`, `as_bytes` (`to_bytes` prints every scalar)
+    // `zeroize`, `clone`, `invert`, `neg`, `as_bytes` (`to_bytes` prints every scalar)
     for x in scalars {
         let mut zeroize = x;
         zeroize.zeroize();
         println!("zeroize {}: {}", pr_scalar(x), pr_scalar(zeroize));
         println!("clone {}: {}", pr_scalar(x), pr_scalar(x.clone()));
         println!("invert {}: {}", pr_scalar(x), pr_scalar(x.invert()));
+        println!("neg {}: {}", pr_scalar(x), pr_scalar(-&x));
         println!("as_bytes {}: {}", pr_scalar(x), hex(x.as_bytes()));
     }
     // `add`, `sub`, `mul`, `eq`, `ct_eq`
     for (x, y) in pairs {
         let xy = format!("{} {}", pr_scalar(x), pr_scalar(y));
-        println!("add {xy}: {}", pr_scalar(&x + &y));
+        // `+` has two bindings: `&x + &y` and `x + y`.
+        println!("add_ref_ref {xy}: {}", pr_scalar(&x + &y));
+        println!("add_val_val {xy}: {}", pr_scalar(x + y));
         println!("sub {xy}: {}", pr_scalar(&x - &y));
-        // `*` has three bindings: `x * &y`, `&x * &y` and `&x * y`.
+        // `*` has four bindings: `x * &y`, `&x * &y`, `&x * y` and `x * y`.
         println!("mul_val_ref {xy}: {}", pr_scalar(x * &y));
         println!("mul_ref_ref {xy}: {}", pr_scalar(&x * &y));
         println!("mul_ref_val {xy}: {}", pr_scalar(&x * y));
+        println!("mul_val_val {xy}: {}", pr_scalar(x * y));
         println!("eq {xy}: {}", x == y);
         println!("ct_eq {xy}: {}", bool::from(x.ct_eq(&y)));
     }
@@ -126,9 +131,10 @@ fn points(scalars: &[Scalar]) {
             println!("compressed_ct_eq {cd}: {}", bool::from(c.ct_eq(&d)));
         }
     }
-    // `CompressedRistretto::to_bytes`, `CompressedRistretto::as_bytes`
+    // `CompressedRistretto::{clone, to_bytes, as_bytes}`
     for c in compressed_points {
         let c_hex = hex(c.as_bytes());
+        println!("compressed_clone {c_hex}: {}", hex(c.clone().as_bytes()));
         println!("compressed_to_bytes {c_hex}: {}", hex(&c.to_bytes()));
         println!("compressed_as_bytes {c_hex}: {}", hex(c.as_bytes()));
     }
@@ -145,9 +151,19 @@ fn points(scalars: &[Scalar]) {
     zeroized.zeroize();
     let bindings = [
         ("point_default", RistrettoPoint::default() == zero),
+        ("point_identity", points.iter().all(|&p| p + RistrettoPoint::identity() == p)),
         ("point_zeroize", zeroized.iter().all(|&p| p == zero)),
+        ("point_clone", points.iter().all(|p| p.clone() == *p)),
         ("point_eq", point_eq(&points)),
-        ("multiscalar_mul", msm(scalars, &points)),
+        ("point_ct_eq", point_ct_eq(&points)),
+        ("is_identity", points.iter().all(|p| p.is_identity() == (*p == zero))),
+        ("multiscalar_mul", msm(scalars, &points, |s, p| {
+            Some(RistrettoPoint::multiscalar_mul(s, p))
+        })),
+        ("optional_multiscalar_mul", optional_msm(scalars, &points)),
+        ("vartime_multiscalar_mul", msm(scalars, &points, |s, p| {
+            Some(RistrettoPoint::vartime_multiscalar_mul(s, p))
+        })),
     ];
     for (name, ok) in bindings {
         println!("{name}: {ok}");
@@ -176,17 +192,37 @@ fn point_eq(points: &[RistrettoPoint]) -> bool {
     points.iter().all(|p| points.iter().all(|q| (p == q) == (p.compress() == q.compress())))
 }
 
-/// `multiscalar_mul` is the sum of `a_i * P_i` on every prefix, and panics on unequal lengths.
-fn msm(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
+/// `ct_eq` agrees with the canonical encoding, on every pair of sample points.
+fn point_ct_eq(points: &[RistrettoPoint]) -> bool {
+    points.iter().all(|p| {
+        points.iter().all(|q| bool::from(p.ct_eq(q)) == (p.compress() == q.compress()))
+    })
+}
+
+/// `f` is `Some` of the sum of `a_i * P_i` on every prefix, and panics on unequal lengths.
+fn msm(
+    scalars: &[Scalar],
+    points: &[RistrettoPoint],
+    f: fn(&[Scalar], &[RistrettoPoint]) -> Option<RistrettoPoint>,
+) -> bool {
     let sums = (0..=points.len()).all(|n| {
         let sum: RistrettoPoint = scalars.iter().zip(&points[..n]).map(|(a, p)| a * p).sum();
-        RistrettoPoint::multiscalar_mul(&scalars[..n], &points[..n]) == sum
+        f(&scalars[..n], &points[..n]) == Some(sum)
     });
     // Silence dalek's assert while it panics.
     panic::set_hook(Box::new(|_| {}));
-    let mismatch = panic::catch_unwind(|| RistrettoPoint::multiscalar_mul(&scalars[..1], points));
+    let mismatch = panic::catch_unwind(|| f(&scalars[..1], points));
     let _ = panic::take_hook();
     sums && mismatch.is_err()
+}
+
+/// `optional_multiscalar_mul` is `msm` on all-`Some` points, and `None` on any `None`.
+fn optional_msm(scalars: &[Scalar], points: &[RistrettoPoint]) -> bool {
+    let some = msm(scalars, points, |s, p| {
+        RistrettoPoint::optional_multiscalar_mul(s, p.iter().map(|&q| Some(q)))
+    });
+    let none = RistrettoPoint::optional_multiscalar_mul(&scalars[..2], [Some(points[1]), None]);
+    some && none.is_none()
 }
 
 /// The group laws, on every triple of sample points.
