@@ -1,45 +1,39 @@
 #!/usr/bin/env python3
 """
-scripts/extract.py: Run the source under verification through
-Charon + Aeneas, and regenerate the translation-gap inventory.
+scripts/extract.py: Run the source under verification through Charon + Aeneas, sync the
+model into libs/, and regenerate the translation-gap inventory.
 
-    scripts/extract.py [--scope NAME] [OUT_ROOT] [options]
+    scripts/extract.py [OUT_DIR] [options]
 
 PIPELINE
 --------
   repos.lock                        vendor/ must be at its pins (fetch-repos.sh --locked:
           |                         patches/pre/ re-applied, nothing re-fetched)
           v
-  scopes/<Scope>.toml               the source of truth for WHAT is translated
+  targets.toml                      the source of truth for WHAT is translated
           |
           v
   Charon (rustc driver)  ->  OUT/<target>.llbc       low-level borrow calculus
           |
           v
-  Aeneas -backend lean   ->  OUT/Model/<target>/     pure functional model; its
+  Aeneas -backend lean   ->  OUT/ZkSdk/Model/<target>/
+          |                                          pure functional model; its
           |                                          *External_Template.lean are the
           |                                          trusted surface
           v
-  patches/post/<Scope>/*.patch                       applied with `git apply` to
-          |                                          OUT/Model/<target>/ per `Targets:`,
-          |                                          sorted; one that fails aborts the run
+  patches/post/*.patch                               applied with `git apply` per
+          |                                          `Targets:`, sorted; one that fails
+          |                                          aborts the run
           v
-  scripts/gap_report.py  ->  GAPS.md
+  libs/ZkSdk/Model/<target>/                         a usable model, copied in
+          |
+          v
+  scripts/gap_report.py  ->  docs/gaps/ZkSdk.md      the committed inventory
 
-SCOPES
-------
-A scope is one named extraction. A run extracts every scope, or the one --scope names.
-
-The scope IS the namespace: OUT above means OUT_ROOT/<NAME>/ (OUT_ROOT defaults to
-extractions/), and every artifact of the run lands under it - llbcs, logs, per-target
-Lean, run.json (the handover to gap_report.py), the report. Target names, and therefore
-every artifact path, are only unique within a scope.
-
-Aeneas writes to OUT/Model/<Target>/ with `-subdir`, so its files already import each
-other as <Scope>.Model.<Target>.<Stem>. They are then copied into
-libs/<Scope>/Model/<Target>/, leaving hand-written files there untouched. That
-in-repo path is derived from the scope and target names, not declared; `Model/`
-keeps the generated tree apart from the scope's hand-written layers.
+OUT (default extractions/, gitignored) holds the llbcs, the logs, the staged Lean and
+run.json, the handover to gap_report.py. Aeneas writes with `-subdir ZkSdk/Model/<Target>`,
+so the files import each other as ZkSdk.Model.<Target>.<Stem>, their module path once
+copied into libs/ZkSdk/Model/<Target>/ beside the hand-written fills.
 
 gap_report.py is imported so that verdicts and the blocker set are defined once; it stays
 runnable on its own against a finished OUT_DIR.
@@ -59,24 +53,24 @@ from pathlib import Path
 
 import gap_report
 
-# One file per extraction, each self-contained.
-SCOPE_DIR = "scopes"
+# What is translated: one Charon + Aeneas run per [[target]].
+TARGETS_FILE = "targets.toml"
 
-# Where generated Lean is copied: LIB_DIR/<Scope>/MODEL_DIR/<Target>/. Scope and target
-# are Lean module components, so the module path is <Scope>.Model.<Target>.<Stem>.
+# A target's generated Lean: LIB_DIR/MODEL_DIR/<Target>/ in the repo, OUT/MODEL_DIR/<Target>/
+# in a run. MODEL_DIR is also the module path: ZkSdk.Model.<Target>.<Stem>.
 LIB_DIR = "libs"
 MODEL_DIR = gap_report.MODEL_DIR
 
-# Scope and target names both become Lean module components.
+# Target names become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
 # A target's `status`; only `extracting` runs. A typo would otherwise skip it quietly.
 STATUSES = ("extracting", "blocked", "out-of-scope")
 
 # Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
-# fetch-repos.sh. Post-extraction: POST_PATCH_DIR/<Scope>/*.patch, applied to the generated
-# Lean of its `Targets:` before it is scanned and synced. Each
-# names what it fixes on a `Gap:` line - for a post-patch, the function as Aeneas prints it.
+# fetch-repos.sh. Post-extraction: POST_PATCH_DIR/*.patch, applied to the generated Lean of
+# its `Targets:` before it is scanned and synced. Each names what it fixes on a `Gap:` line -
+# for a post-patch, the function as Aeneas prints it.
 PRE_PATCH_DIR = "patches/pre"
 POST_PATCH_DIR = gap_report.POST_PATCH_DIR
 GAP_LINE = re.compile(r"^Gap: (.+)$", re.MULTILINE)
@@ -98,33 +92,12 @@ def build_env() -> dict:
     return env
 
 
-# --- scope selection ------------------------------------------------------
-
-
-def scope_files(root: Path, name: str | None = None) -> list[Path]:
-    """scopes/NAME.toml, or every scope file when NAME is None."""
-    d = root / SCOPE_DIR
-    files = [d / f"{name}.toml"] if name else sorted(d.glob("*.toml"))
-    if not files:
-        sys.exit(f"no scope files in {SCOPE_DIR}/")
-    for p in files:
-        if not p.is_file():
-            sys.exit(f"no such scope: {rel(p, root)}")
-        # The scope name is a Lean module component: libs/<Scope>/...
-        if not MODULE_NAME.fullmatch(p.stem):
-            sys.exit(
-                f"{p.name}: Unsupported scope name. It becomes a Lean module "
-                f"prefix under {LIB_DIR}/ - use [A-Z][A-Za-z0-9]*"
-            )
-    return files
-
-
 def rel(p: Path, root: Path) -> str:
     """Repo-relative path for printing; absolute if it lies outside the repo."""
     return str(p.relative_to(root)) if root in p.parents else str(p)
 
 
-# --- one scope file -------------------------------------------------------
+# --- targets.toml ---------------------------------------------------------
 
 
 def lock_names(root: Path) -> set:
@@ -133,9 +106,9 @@ def lock_names(root: Path) -> set:
     return {ln.split()[0] for ln in lines if ln.strip() and not ln.startswith("#")}
 
 
-def parse_scope(scope: Path, root: Path) -> dict:
-    """One scope file -> the run.json skeleton: the scope and its targets."""
-    data = tomllib.loads(scope.read_text())
+def parse_targets(root: Path) -> dict:
+    """targets.toml -> the run.json skeleton: its targets and the repos they read."""
+    data = tomllib.loads((root / TARGETS_FILE).read_text())
     targets, seen = [], set()
     pinned = lock_names(root)
 
@@ -144,32 +117,31 @@ def parse_scope(scope: Path, root: Path) -> dict:
         t = {"status": "extracting"} | data.get("defaults", {}) | t
         name = t.get("name", "")
         if not name:
-            sys.exit(
-                f"{scope.name}: target in crate {t.get('crate', '?')!r} has no name"
-            )
-        # A Lean module component, as the scope name is: libs/<Scope>/Model/<name>/.
+            sys.exit(f"{TARGETS_FILE}: target in crate {t.get('crate', '?')!r} has no name")
+        where = f"{TARGETS_FILE} [{name}]"
+        # A Lean module component: libs/ZkSdk/Model/<name>/.
         if not MODULE_NAME.fullmatch(name):
             sys.exit(
-                f"{scope.name} [{name}]: Unsupported name format. `name` becomes a Lean module "
-                f"component under {LIB_DIR}/{scope.stem}/ - use [A-Z][A-Za-z0-9]*"
+                f"{where}: Unsupported name format. `name` becomes a Lean module component "
+                f"under {LIB_DIR}/{MODEL_DIR}/ - use [A-Z][A-Za-z0-9]*"
             )
         if name in seen:
-            sys.exit(f"{scope.name}: duplicate target name {name!r}")
+            sys.exit(f"{TARGETS_FILE}: duplicate target name {name!r}")
         seen.add(name)
         for k in ("repo", "crate"):
             if k not in t:
-                sys.exit(f"{scope.name} [{name}]: missing key {k!r}")
+                sys.exit(f"{where}: missing key {k!r}")
         if t["status"] not in STATUSES:
-            sys.exit(f"{scope.name} [{name}]: status {t['status']!r} is not one of {STATUSES}")
+            sys.exit(f"{where}: status {t['status']!r} is not one of {STATUSES}")
         # Extraction reads vendor/<repo>/, so an unpinned one is unpinned source.
         if t["repo"] not in pinned:
-            sys.exit(f"{scope.name} [{name}]: repo {t['repo']!r} is not in repos.lock")
+            sys.exit(f"{where}: repo {t['repo']!r} is not in repos.lock")
 
         args = []
         for p in t.get("start_from", []):
             # Charon comma-splits this flag's value itself.
             if "," in p:
-                sys.exit(f"{scope.name} [{name}]: {p!r} must not contain ','")
+                sys.exit(f"{where}: {p!r} must not contain ','")
             args += ["--start-from", p]
         for key in ("opaque", "exclude", "include"):
             for p in t.get(key, []) + t.get(key + "_extra", []):
@@ -181,9 +153,8 @@ def parse_scope(scope: Path, root: Path) -> dict:
                 "repo": t["repo"],
                 "crate": t["crate"],
                 "name": name,
-                # Derived, not declared: scope and target name are both module
-                # components, so this path and the module path cannot disagree.
-                "dest": f"{LIB_DIR}/{scope.stem}/{MODEL_DIR}/{name}",
+                # Derived, not declared, so this path and the module path cannot disagree.
+                "dest": f"{LIB_DIR}/{MODEL_DIR}/{name}",
                 "args": args,  # Charon's
                 "proves": [
                     {"theorem": pr.get("theorem", "?"), "item": pr.get("item", "")}
@@ -192,12 +163,12 @@ def parse_scope(scope: Path, root: Path) -> dict:
             }
         )
 
-    check_patch_dirs(root, scope.stem, seen)
+    check_patch_dirs(root, seen, pinned)
     repos = sorted({t["repo"] for t in targets} | {"charon", "aeneas"})
-    return {"scope": scope.stem, "path": rel(scope, root), "repos": repos, "targets": targets}
+    return {"repos": repos, "targets": targets}
 
 
-# --- post-extraction patches ----------------------------------------------
+# --- patches --------------------------------------------------------------
 
 
 def patch_gap(p: Path, root: Path) -> str:
@@ -217,25 +188,24 @@ def pre_patch_rows(root: Path, repos) -> list[dict]:
     ]
 
 
-def check_patch_dirs(root: Path, scope: str, names: set):
+def check_patch_dirs(root: Path, names: set, pinned: set):
     """A misfiled patch would never apply, and never complain. Runs under --dry-run."""
-    base, repos = root / PRE_PATCH_DIR, lock_names(root)
+    base = root / PRE_PATCH_DIR
     for p in base.rglob("*.patch"):
-        if p.parent.parent != base or p.parent.name not in repos:
+        if p.parent.parent != base or p.parent.name not in pinned:
             sys.exit(f"{rel(p, root)}: expected {PRE_PATCH_DIR}/<repo in repos.lock>/*.patch")
         patch_gap(p, root)
     base = root / POST_PATCH_DIR
-    scopes = {p.stem for p in scope_files(root)}
     for p in base.rglob("*.patch"):
-        if p.parent.parent != base or p.parent.name not in scopes:
-            sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/<scope>/*.patch")
+        if p.parent != base:
+            sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/*.patch")
         patch_gap(p, root)
-    for t, p in gap_report.post_patches(scope):
+    for t, p in gap_report.post_patches():
         if t not in names:
-            sys.exit(f"{rel(p, root)}: no target {t!r} in {scope}")
+            sys.exit(f"{rel(p, root)}: no target {t!r} in {TARGETS_FILE}")
 
 
-def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[dict]:
+def apply_post_patches(root: Path, name: str, dest: Path) -> list[dict]:
     """Apply one target's patches, in sorted order, to the generated Lean in `dest`.
     Returns {patch, gap} per patch applied.
 
@@ -247,10 +217,10 @@ def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[di
         return applied
     # `git apply`, not patch(1): one behavior on every platform (GNU and macOS patch
     # disagree over hunk context), all-or-nothing, and no .orig/.rej. Inside a work tree
-    # it drops paths outside the cwd - silently, exit 0 - and OUT_ROOT is in one
+    # it drops paths outside the cwd - silently, exit 0 - and OUT is in one
     # (`extractions/`), so the ceiling keeps git from finding it.
     env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(dest.parent)}
-    for p in (p for t, p in gap_report.post_patches(scope) if t == name):
+    for p in (p for t, p in gap_report.post_patches() if t == name):
         r = subprocess.run(
             ["git", "apply", "-p1", str(p)],
             cwd=dest,
@@ -309,7 +279,7 @@ def extract_one(t, root, out, tools):
     shutil.rmtree(dest, ignore_errors=True)
 
     # `-- --locked`: the crate graph must resolve exactly as the committed Cargo.lock.
-    # `--sysroot=default`: skip Charon's full-MIR sysroot; std is opaque in every scope.
+    # `--sysroot=default`: skip Charon's full-MIR sysroot; std is opaque for every target.
     crc, csec = run_tool(
         [str(charon), "cargo", "--preset=aeneas", "--sysroot=default"]
         + t["args"]
@@ -332,12 +302,12 @@ def extract_one(t, root, out, tools):
             "-print-error-emitters",
             "-print-error-diagnostics",
             str(llbc),
-            "-dest", str(out.parent),
-            "-subdir", f"{out.name}/{MODEL_DIR}/{name}",
+            "-dest", str(out),
+            "-subdir", f"{MODEL_DIR}/{name}",
         ]
         arc, asec = run_tool(aeneas_cmd, out / f"aeneas-{name}.log", env)
 
-    rcs =f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
+    rcs = f"charon {gap_report.describe_rc(crc)}, aeneas {gap_report.describe_rc(arc)}"
     note = "" if crc == 0 and arc == 0 else f"  [{rcs}]"
     run = {"charon_rc": crc, "charon_secs": csec, "aeneas_rc": arc, "aeneas_secs": asec}
     return run, note
@@ -383,16 +353,9 @@ def remove_generated(dest: Path):
 # --------------------------------------------------------------------------
 
 
-def extract_scope(run: dict, out: Path, root: Path, only: set, args, tools):
-    """Extract one scope into `out`, sync each usable model into libs/, write the report."""
-    print(f"==> scope {run['scope']} -> {out}")
-    # fetch-repos.sh applied them; --local skipped it, so nothing says they are in vendor/.
-    run["pre"] = [] if args.local else pre_patch_rows(root, run["repos"])
-    # Rewritten at the end: a run that dies midway reports nothing as run, publishes nothing.
-    run["unpublished"] = "the run did not finish"
-    out.mkdir(parents=True, exist_ok=True)
-    write_run(out, run)
-
+def extract_targets(run: dict, out: Path, root: Path, only: set, tools) -> tuple[int, int]:
+    """Extract each target into `out` and sync each usable model into libs/.
+    Returns (targets run, targets filtered out by --only)."""
     ran = filtered = 0
     for t in run["targets"]:
         status, name, dest = t["status"], t["name"], t["dest"]
@@ -409,7 +372,7 @@ def extract_scope(run: dict, out: Path, root: Path, only: set, args, tools):
         t["run"], note = extract_one(t, root, out, tools)
         ran += 1
         staging = out / MODEL_DIR / name
-        t["post"] = apply_post_patches(root, run["scope"], name, staging)
+        t["post"] = apply_post_patches(root, name, staging)
         if t["post"]:
             note += "  post: " + ", ".join(r["patch"] for r in t["post"])
 
@@ -426,63 +389,42 @@ def extract_scope(run: dict, out: Path, root: Path, only: set, args, tools):
                 # The fills stay and import the model: `lake build` fails with a bad import.
                 print(f"    removed old model from {dest}: {', '.join(removed)}")
             print(f"    not synced to {dest}: {rec['verdict']}")
-
-    # Only a complete run on the pinned source may overwrite the committed inventory (--local
-    # may have extracted vendor/ edits that no patch carries yet); --no-publish opts out.
-    if args.local:
-        run["unpublished"] = "--local run"
-    elif args.no_publish:
-        run["unpublished"] = "--no-publish"
-    elif filtered:
-        run["unpublished"] = f"partial run ({filtered} filtered out)"
-    else:
-        run["unpublished"] = "" if ran else "nothing ran"
-    write_run(out, run)
-
-    print()
-    gap_report.main(out)
-    print(f"==> models in {out}/{MODEL_DIR}/<target>/")
-    print(f"==> report  {out}/GAPS.md")
+    return ran, filtered
 
 
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
 
     ap = argparse.ArgumentParser(
-        description=f"Run Charon + Aeneas over the targets of every {SCOPE_DIR}/ scope file.",
+        description=f"Run Charon + Aeneas over the targets in {TARGETS_FILE}.",
     )
     ap.add_argument(
         "out_dir",
         nargs="?",
         default=str(root / "extractions"),
-        help="output ROOT; each scope writes to OUT_DIR/<scope>/ (default: extractions/, "
-        "gitignored)",
-    )
-    ap.add_argument(
-        "--scope", metavar="NAME", help=f"run only {SCOPE_DIR}/NAME.toml (default: every scope)"
+        help="work dir: llbcs, logs, staged Lean, run.json (default: extractions/, gitignored)",
     )
     ap.add_argument(
         "--only",
         default="",
-        help="comma-separated target names; the others are recorded as 'not run', and a "
-        "scope with none of them is not run",
+        help="comma-separated target names; the others are recorded as 'not run'",
     )
     ap.add_argument(
         "--local",
         action="store_true",
         help="extract vendor/ as it is, local edits included: skip fetch-repos.sh (no pin "
         "check, no reset, patches/pre/ not re-applied), e.g. to try a pre-patch before "
-        "writing it; not published",
+        "writing it; the report is marked not for commit",
     )
     ap.add_argument(
-        "--no-publish",
+        "--no-report",
         action="store_true",
-        help="write the report to OUT_DIR only, leaving docs/gaps/ untouched (setup-lean.sh)",
+        help=f"extract and sync only, leaving {gap_report.REPORT} untouched (setup-lean.sh)",
     )
     ap.add_argument(
         "--dry-run",
         action="store_true",
-        help="validate the scopes and the patch layout, then stop (no toolchain needed)",
+        help=f"validate {TARGETS_FILE} and the patch layout, then stop (no toolchain needed)",
     )
     ap.add_argument(
         "--aeneas-args",
@@ -493,31 +435,26 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    # Every scope is parsed, so validated, before any runs.
-    runs = [parse_scope(p, root) for p in scope_files(root, args.scope)]
+    run = parse_targets(root)
     only = {n.strip() for n in args.only.split(",") if n.strip()}
-    unknown = only - {t["name"] for r in runs for t in r["targets"]}
+    unknown = only - {t["name"] for t in run["targets"]}
     if unknown:
         ap.error("--only: no such target(s): " + ", ".join(sorted(unknown)))
-    if only:
-        runs = [r for r in runs if only & {t["name"] for t in r["targets"]}]
 
-    for r in runs:
-        print(f"==> scope {r['scope']} ({r['path']})")
-        for t in r["targets"]:
-            mark = "" if not only or t["name"] in only else "  (filtered out)"
-            print(f"    [{t['status']:<12}] {t['name']} ({t['crate']}) -> {t['dest']}{mark}")
+    print(f"==> {TARGETS_FILE}")
+    for t in run["targets"]:
+        mark = "" if not only or t["name"] in only else "  (filtered out)"
+        print(f"    [{t['status']:<12}] {t['name']} ({t['crate']}) -> {t['dest']}{mark}")
     print()
 
     if args.dry_run:
-        print(f"==> dry run: {', '.join(r['path'] for r in runs)} valid")
+        print(f"==> dry run: {TARGETS_FILE} valid")
         return 0
 
     # --locked: re-apply patches/pre/, but a checkout off its pin stops the run. A
     # re-fetch here would swap the source mid-run and wipe the binaries checked below.
-    repos = sorted({repo for r in runs for repo in r["repos"]})
-    fetch = root / "scripts/fetch-repos.sh"
-    if not args.local and subprocess.run([str(fetch), "--locked", *repos], check=False).returncode:
+    fetch = [str(root / "scripts/fetch-repos.sh"), "--locked", *run["repos"]]
+    if not args.local and subprocess.run(fetch, check=False).returncode:
         return 1
 
     charon = root / "vendor/charon/bin/charon"
@@ -527,9 +464,31 @@ def main() -> int:
             print(f"missing {p}: run scripts/setup-toolchain.sh first", file=sys.stderr)
             return 1
 
+    out = Path(args.out_dir).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    # fetch-repos.sh applied them; --local skipped it, so nothing says they are in vendor/.
+    run["pre"] = [] if args.local else pre_patch_rows(root, run["repos"])
+    # Rewritten at the end: a report from a run that died midway is not for commit.
+    run["not_for_commit"] = "the run did not finish"
+    write_run(out, run)
+
     tools = (charon, [str(aeneas), *shlex.split(args.aeneas_args)], build_env())
-    for r in runs:
-        extract_scope(r, Path(args.out_dir).resolve() / r["scope"], root, only, args, tools)
+    ran, filtered = extract_targets(run, out, root, only, tools)
+
+    # Only a complete run on the pinned source gives the report to commit: --local may have
+    # extracted vendor/ edits that no patch carries yet. CI's full run checks the committed one.
+    if args.local:
+        run["not_for_commit"] = "--local run"
+    elif filtered:
+        run["not_for_commit"] = f"partial run ({filtered} filtered out)"
+    else:
+        run["not_for_commit"] = "" if ran else "nothing ran"
+    write_run(out, run)
+
+    print()
+    if not args.no_report:
+        gap_report.main(out)
+    print(f"==> models in {out}/{MODEL_DIR}/<target>/")
     return 0
 
 

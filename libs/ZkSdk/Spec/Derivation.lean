@@ -1,6 +1,6 @@
 /-
 `Spec/Derivation.lean` - confidential key derivation (A1.5). Target: `Derivation`
-(`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/derivation.rs`.
+(`targets.toml`). Source: `zk-sdk/src/encryption/derivation.rs`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code is proven. An account's two confidential keys, an ElGamal secret and an AES key,

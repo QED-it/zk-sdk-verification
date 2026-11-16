@@ -3,10 +3,10 @@
 Always `--only` the target. Work files land in `extractions/`.
 
 ```sh
-python scripts/extract.py --scope ZkSdk --only Transcript
+python scripts/extract.py --only Transcript
 ```
 
-Logs: `extractions/ZkSdk/charon-Transcript.log`, `extractions/ZkSdk/aeneas-Transcript.log`.
+Logs: `extractions/charon-Transcript.log`, `extractions/aeneas-Transcript.log`.
 Editable tree: `extractions/ZkSdk/Model/Transcript/` - what each of its post-patches
 was applied to, and what gets scanned and synced.
 
@@ -18,7 +18,7 @@ diagnostic" is measured against, and what you diff to author the patch.
 
 ```sh
 T=Transcript
-python scripts/extract.py --scope ZkSdk --only $T
+python scripts/extract.py --only $T
 mkdir -p extractions/.control && cp -r extractions/ZkSdk/Model/$T extractions/.control/$T
 ```
 
@@ -29,7 +29,7 @@ mkdir -p extractions/.control && cp -r extractions/ZkSdk/Model/$T extractions/.c
 The extract names are mangled. Do not use `Spec/` as an index (`pubkeySep` is not a search key).
 
 1. Start from the Rust item or from the Aeneas/Charon log (`Could not translate ...::name`, plus the `Source:` span).
-2. In `OUT/Model/<Target>/Funs.lean` and `Types.lean`, grep the Rust method name or the `Source: '.../<file>.rs', lines N` comment.
+2. In `extractions/ZkSdk/Model/<Target>/Funs.lean` and `Types.lean`, grep the Rust method name or the `Source: '.../<file>.rs', lines N` comment.
 3. The last Lean path component is usually the Rust method name.
 
 The heading's `Gap:` on a post-patch is neither that comment's `[crate::...::name]` nor the
@@ -39,7 +39,7 @@ greps straight back to the log. Nothing checks it - `gap_report` prints `Gap:` b
 logs - so a near-miss is silent. Copy it, do not retype it.
 
 ```sh
-grep "because of previous error" extractions/ZkSdk/aeneas-$T.log
+grep "because of previous error" extractions/aeneas-$T.log
 ```
 
 Traps:
@@ -55,6 +55,6 @@ Seconds, no toolchain, in CI. Run it on any patch before paying for an extractio
 python scripts/extract.py --dry-run   # layout, a `Gap:` line on every patch, post `Targets:`
 ```
 
-## Scope-file only
+## `targets.toml` only
 
-Edit `scopes/ZkSdk.toml` (`start_from`, `opaque`, `exclude`, `include`, `*_extra`). No patch. Re-extract `--only`.
+Edit `targets.toml` (`start_from`, `opaque`, `exclude`, `include`, `*_extra`). No patch. Re-extract `--only`.

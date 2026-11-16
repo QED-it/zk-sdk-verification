@@ -20,16 +20,16 @@ __pycache__/
 # ruff's cache
 .ruff_cache/
 
-# Aeneas-generated model files, for every scope: extract.py syncs these four names into
-# libs/<Scope>/Model/<Target>/ (scripts/gap_report.py GENERATED), and lakefile.toml globs
-# each scope's whole subtree, so an unignored one would be built. Regenerate with
-# scripts/extract.py --scope <Scope>; the hand-written files that sit with them
-# (TypesExternal.lean, FunsExternal.lean) are committed, as is libs/<Scope>/Bridge/.
-/libs/*/Model/*/Types.lean
-/libs/*/Model/*/Funs.lean
-/libs/*/Model/*/TypesExternal_Template.lean
-/libs/*/Model/*/FunsExternal_Template.lean
+# Aeneas-generated model files: extract.py syncs these four names into
+# libs/ZkSdk/Model/<Target>/ (scripts/gap_report.py GENERATED), and lakefile.toml globs the
+# whole subtree, so an unignored one would be built. Regenerate with scripts/extract.py; the
+# hand-written files that sit with them (TypesExternal.lean, FunsExternal.lean) are committed,
+# as is libs/ZkSdk/Bridge/.
+/libs/ZkSdk/Model/*/Types.lean
+/libs/ZkSdk/Model/*/Funs.lean
+/libs/ZkSdk/Model/*/TypesExternal_Template.lean
+/libs/ZkSdk/Model/*/FunsExternal_Template.lean
 
-# Extraction work dirs: llbcs, logs, this run's GAPS.md.
-# docs/gaps/<Scope>.md is committed: it is the M0 artifact frozen with Solana.
-extractions/*
+# The extraction work dir: llbcs, logs, staged Lean, run.json. The gap report,
+# docs/gaps/ZkSdk.md, is committed: it is the M0 artifact frozen with Solana.
+/extractions/

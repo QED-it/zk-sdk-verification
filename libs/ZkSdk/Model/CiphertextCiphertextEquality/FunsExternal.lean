@@ -61,6 +61,6 @@ opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64 :
 opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
   rand_core.os.OsRng → Result (Std.U32 × rand_core.os.OsRng)
 
-/-- The proof's own serialisation (`opaque_extra` in `scopes/ZkSdk.toml`). -/
+/-- The proof's own serialisation (`opaque_extra` in `targets.toml`). -/
 opaque solana_zk_sdk.sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof.to_bytes :
   sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof → Result (Array Std.U8 224#usize)

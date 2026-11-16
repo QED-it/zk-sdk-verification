@@ -1,6 +1,6 @@
 /-
 `Spec/Transcript.lean` - the sdk's transcript usage (A1.6-A1.8). Target: `Transcript`
-(`scopes/ZkSdk.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
+(`targets.toml`). Source: `zk-sdk/src/transcript.rs`, `TranscriptProtocol`, plus
 `solana_zk_sdk::TRANSCRIPT_DOMAIN`. merlin itself is `Interface/Transcript.lean`.
 
 A1.6 is `encode_injective` (`Interface/Transcript.lean`) and `challengeScalar_query_injective`.

@@ -60,9 +60,9 @@ jobs:
           key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
-      # Mathlib fetch, so a broken extraction fails fast. Publishes to docs/gaps/; the work
+      # Mathlib fetch, so a broken extraction fails fast. Writes docs/gaps/ZkSdk.md; the work
       # dir is extractions/ (gitignored), where the diagnostics upload below looks.
-      - name: Extract every scope
+      - name: Extract every target
         run: python3 scripts/extract.py
 
       # The gap reports must be what the pinned toolchain emits.
@@ -186,9 +186,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # --dry-run returns before it looks for vendor/ or the binaries. Covers every scope.
-      - name: Validate scope files
-        run: ./scripts/ci-checks.sh scopes
+      # --dry-run returns before it looks for vendor/ or the binaries.
+      - name: Validate targets.toml
+        run: ./scripts/ci-checks.sh targets
 
       - name: Check native_decide guardrail
         run: ./scripts/ci-checks.sh native-decide

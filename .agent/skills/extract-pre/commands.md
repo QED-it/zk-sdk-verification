@@ -3,17 +3,16 @@
 Always `--only` the target. Work files land in `extractions/`.
 
 ```sh
-python scripts/extract.py --scope ZkSdk --only Transcript
+python scripts/extract.py --only Transcript
 ```
 
 Edit `vendor/<repo>/...` only after `scripts/fetch-repos.sh` (extract.py runs this). Every
 extract.py run resets `vendor/` to its pin + the committed pre-patches, discarding local
 edits. While trying a strategy, extract with `--local`, which skips `fetch-repos.sh` so the
-edit survives; such a run does not publish `docs/gaps/`, its report stays in
-`extractions/<Scope>/GAPS.md`.
+edit survives; such a run's report, `docs/gaps/ZkSdk.md`, is marked not for commit.
 
 ```sh
-python scripts/extract.py --scope ZkSdk --only Transcript --local
+python scripts/extract.py --only Transcript --local
 ```
 
 ```sh

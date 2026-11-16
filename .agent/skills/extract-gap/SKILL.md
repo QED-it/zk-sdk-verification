@@ -32,11 +32,11 @@ Side skills (read and follow the one you take):
 1. Read the Rust, the Aeneas/Charon log, and the generated `sorry`. Join them via the Aeneas `Source:` comment and the log's name pattern, not via `Spec/` (see [commands.md](commands.md)). Do not open `Spec/` yet.
 2. Write an operational spec from the Rust: inputs, success (state + return), failure (error, state unchanged?).
 3. Classify: language feature, opaque-boundary typing, toolchain crash, or algorithm outside the subset.
-4. Try a scope-file cut first (`start_from` / `opaque` / `exclude` / `include`).
+4. Try a `targets.toml` cut first (`start_from` / `opaque` / `exclude` / `include`).
 5. Follow [extract-pre](../extract-pre/SKILL.md). Prefer a pre-extraction patch.
 6. If extract-pre stops as too-strong, follow [extract-post](../extract-post/SKILL.md).
 7. Write the patch (heading, then the diff), run the no-toolchain check ([commands.md](commands.md)), re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
-8. Read `extractions/<Scope>/GAPS.md` - an `--only` run does not publish. Check the target: verdict no worse, `sorry` count down or the function's axiom gone from section 3, and your patch listed in section 5 (post: not as **not applied**). Step 9 confirms it is this function.
+8. Read `docs/gaps/ZkSdk.md` - after an `--only` run it is marked not for commit; commit only a full run's. Check the target: verdict no worse, `sorry` count down or the function's axiom gone from section 3, and your patch listed in section 5 (post: not as **not applied**). Step 9 confirms it is this function.
 9. Typecheck ([extract-post/commands.md](../extract-post/commands.md)). Required after either side. The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy ([commands.md](commands.md)). A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Classes
@@ -94,7 +94,7 @@ If this heading outgrows a short block, stop and ask about a `docs/gaps/cards/` 
 ## Forbid
 
 - Opening `Spec/` first and copying names into the extract.
-- Extracting the whole `ZkSdk` scope while iterating.
+- Extracting every target while iterating.
 - One giant patch that hides several judgments.
 - Excluding the function to get a green verdict.
 - Iterating on a tens-of-MB llbc: one attempt, then report.

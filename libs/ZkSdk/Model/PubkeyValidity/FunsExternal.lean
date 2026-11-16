@@ -61,6 +61,6 @@ opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64 :
 opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
   rand_core.os.OsRng → Result (Std.U32 × rand_core.os.OsRng)
 
-/-- The proof's own serialisation (`opaque_extra` in `scopes/ZkSdk.toml`). -/
+/-- The proof's own serialisation (`opaque_extra` in `targets.toml`). -/
 opaque solana_zk_sdk.sigma_proofs.pubkey_validity.PubkeyValidityProof.to_bytes :
   sigma_proofs.pubkey_validity.PubkeyValidityProof → Result (Array Std.U8 64#usize)

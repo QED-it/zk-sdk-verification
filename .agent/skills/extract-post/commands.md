@@ -3,24 +3,23 @@
 Always `--only` the target. Work files land in `extractions/`.
 
 ```sh
-python scripts/extract.py --scope ZkSdk --only Transcript
+python scripts/extract.py --only Transcript
 ```
 
-Logs: `extractions/ZkSdk/charon-Transcript.log`, `extractions/ZkSdk/aeneas-Transcript.log`.
+Logs: `extractions/charon-Transcript.log`, `extractions/aeneas-Transcript.log`.
 Editable tree: `extractions/ZkSdk/Model/Transcript/`.
 Control copy: take one before you patch - [../extract-gap/commands.md](../extract-gap/commands.md).
 
 ## Post (Lean)
 
-Edit `extractions/<Scope>/Model/<Target>/Funs.lean` (or other generated names only).
+Edit `extractions/ZkSdk/Model/<Target>/Funs.lean` (or other generated names only).
 Do not add/remove/rename files. Do not touch committed `TypesExternal.lean` / `FunsExternal.lean` via this script; write those by hand under `libs/`.
 
 Diff it against the control, one generated file at a time. `-L` labels the sides so the
-result applies at `-p1`, which is how `extract.py` applies it (`git apply -p1` in `OUT/Model/<Target>`):
+result applies at `-p1`, which is how `extract.py` applies it (`git apply -p1` in `extractions/ZkSdk/Model/<Target>`):
 
 ```sh
-T=Transcript; P=patches/post/ZkSdk/<sorts-after-existing>.patch
-mkdir -p $(dirname $P)
+T=Transcript; P=patches/post/<sorts-after-existing>.patch
 # heading first, then the diff appended below it
 diff -u -L a/Funs.lean -L b/Funs.lean \
   extractions/.control/$T/Funs.lean extractions/ZkSdk/Model/$T/Funs.lean >> $P

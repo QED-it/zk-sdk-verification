@@ -6,10 +6,9 @@ defaultTargets = ["ZkSdk"]
 name = "aeneas"
 path = "vendor/aeneas/backends/lean"
 
-# One library per scope. `.*` builds the root module and every submodule (`.+` would skip
-# the root). The root, libs/<Scope>.lean, imports what can be co-imported; the per-target
-# models and bridges cannot be (each target's TypesExternal declares the dalek type names),
-# so the glob is what builds them.
+# `.*` builds the root module and every submodule (`.+` would skip the root). The root,
+# libs/ZkSdk.lean, imports what can be co-imported; the per-target models and bridges cannot
+# be (each target's TypesExternal declares the dalek type names), so the glob builds them.
 [[lean_lib]]
 name = "ZkSdk"
 srcDir = "libs"

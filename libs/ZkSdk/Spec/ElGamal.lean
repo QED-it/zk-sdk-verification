@@ -1,6 +1,6 @@
 /-
 `Spec/ElGamal.lean` - twisted ElGamal keypairs (A1.3) and encryption (A1.4). Target: `ElGamal`
-(`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/elgamal.rs`.
+(`targets.toml`). Source: `zk-sdk/src/encryption/elgamal.rs`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code is proven. In twisted ElGamal, a secret key is a nonzero scalar `s` and its
