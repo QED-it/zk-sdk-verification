@@ -112,14 +112,14 @@ def tool_cell(rc, flagged=False) -> str:
     return "errors?" if flagged is None else "ok"
 
 
-def post_patches() -> list[tuple[str, Path]]:
+def post_patches(root: Path) -> list[tuple[str, Path]]:
     """(target, patch) per `Targets:` entry, in patch-name order."""
     pairs = []
-    for p in sorted((ROOT / POST_PATCH_DIR).glob("*.patch")):
-        m = TARGETS_LINE.search(p.read_text())
-        if not m:
-            sys.exit(f"{p.relative_to(ROOT)}: no `Targets:` line")
-        pairs += [(t.strip(), p) for t in m[1].split(",")]
+    for p in sorted((root / POST_PATCH_DIR).glob("*.patch")):
+        lines = TARGETS_LINE.findall(p.read_text())
+        if len(lines) != 1:
+            sys.exit(f"{p.relative_to(root)}: expected one `Targets:` line, found {len(lines)}")
+        pairs += [(t.strip(), p) for t in lines[0].split(",")]
     return pairs
 
 
@@ -312,7 +312,7 @@ def main(out_dir=None) -> int:
         w(f"- post {', '.join(ns)}: `{patch}` patches `{gap}`")
     # extract.py applies a post-patch only when its target runs: report the rest.
     applied = {(t["name"], r["patch"]) for t in targets for r in t.get("post", [])}
-    inert = [(t, p) for t, p in post_patches() if (t, p.name) not in applied]
+    inert = [(t, p) for t, p in post_patches(ROOT) if (t, p.name) not in applied]
     for t, p in inert:
         v = recs.get(t, {}).get("verdict", "no such target")
         w(f"- post `{t}`: `{p.name}` **not applied** - target is `{v}`")

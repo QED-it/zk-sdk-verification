@@ -200,7 +200,7 @@ def check_patch_dirs(root: Path, names: set, pinned: set):
         if p.parent != base:
             sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/*.patch")
         patch_gap(p, root)
-    for t, p in gap_report.post_patches():
+    for t, p in gap_report.post_patches(root):
         if t not in names:
             sys.exit(f"{rel(p, root)}: no target {t!r} in {TARGETS_FILE}")
 
@@ -220,7 +220,7 @@ def apply_post_patches(root: Path, name: str, dest: Path) -> list[dict]:
     # it drops paths outside the cwd - silently, exit 0 - and OUT is in one
     # (`extractions/`), so the ceiling keeps git from finding it.
     env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(dest.parent)}
-    for p in (p for t, p in gap_report.post_patches() if t == name):
+    for p in (p for t, p in gap_report.post_patches(root) if t == name):
         r = subprocess.run(
             ["git", "apply", "-p1", str(p)],
             cwd=dest,
