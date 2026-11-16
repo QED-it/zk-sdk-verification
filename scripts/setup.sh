@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Set up from the pinned inputs, in two stages:
-#   toolchain ... vendor/ (fetch-repos.sh), then the Charon + Aeneas binaries; CI runs only this
-#   lean ........ the Mathlib oleans (fetch-mathlib-cache.sh), every target extracted into
+#   toolchain ... vendor/ (fetch.sh repos), then the Charon + Aeneas binaries; CI runs only this
+#   lean ........ the Mathlib oleans (fetch.sh mathlib), every target extracted into
 #                 libs/, then `lake build`: the Aeneas Lean library (the slow one-time compile),
 #                 specs, extracted model and bridges, kernel-checked
 #
@@ -9,7 +9,7 @@
 # Re-run after a repos.lock change; otherwise a plain `lake build` is enough.
 #
 # Reproducibility comes from pinned inputs, all committed:
-#   - source commits ............ repos.lock (fetched shallow by fetch-repos.sh, which verifies
+#   - source commits ............ repos.lock (fetched shallow by fetch.sh repos, which verifies
 #                                 each checkout is at its pinned commit and applies patches/pre/)
 #   - crate graphs .............. upstream Cargo.locks (+ the patch delta), enforced by the
 #                                 extract scripts passing --locked to cargo
@@ -42,7 +42,7 @@ setup_toolchain() {
   MAKE="$(command -v gmake || command -v make)"
 
   echo "==> toolchain 1/5: fetch pinned sources"
-  scripts/fetch-repos.sh
+  scripts/fetch.sh repos
   # Check that Charon is the version Aeneas expects (its charon-pin). Aeneas's own check, in
   # step 5, is skipped because step 4 makes vendor/aeneas/charon a symlink.
   want="$(tail -1 vendor/aeneas/charon-pin)"
@@ -93,7 +93,7 @@ setup_toolchain() {
 
 setup_lean() {
   echo "==> lean 1/3: fetch the Mathlib oleans we and Aeneas import"
-  scripts/fetch-mathlib-cache.sh
+  scripts/fetch.sh mathlib
   echo "==> lean 2/3: extract every target into libs/"
   # The bridges import the extracted model, so it is a build input. Leaves the gap report alone.
   python3 scripts/extract.py --no-report

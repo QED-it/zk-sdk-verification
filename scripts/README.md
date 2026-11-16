@@ -12,6 +12,5 @@ Called by the above (and CI), rarely run by hand:
 
 | Script | Called by |
 | --- | --- |
-| `fetch-repos.sh` | `setup.sh toolchain`, `extract.py` (`--locked`; skipped by `extract.py --local`) |
-| `fetch-mathlib-cache.sh` | `setup.sh lean` |
+| `fetch.sh` | `repos`: `setup.sh toolchain`, `extract.py` (skipped by `extract.py --local`). `mathlib`: `setup.sh lean` |
 | `gap_report.py` | imported by `extract.py`; `gap_report.py OUT_DIR` re-renders the gap report |

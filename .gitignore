@@ -1,7 +1,7 @@
 # cache and other artifacts produced by Lean's Lake build tool
 .lake/
 
-# vendored upstream source, restored from repos.lock via scripts/fetch-repos.sh
+# vendored upstream source, restored from repos.lock via scripts/fetch.sh repos
 /vendor/
 
 # macOS

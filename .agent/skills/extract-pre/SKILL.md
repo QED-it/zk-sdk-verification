@@ -25,7 +25,7 @@ If you do not yet have a classified function, follow extract-gap first.
 1. Confirm the operational spec from the Rust (inputs, success, failure).
 2. At most three distinct strategies, not three tweaks of one rewrite. `--only` that target, with `--local` so the vendor edit survives the extract ([commands.md](commands.md)).
 3. Every pre-patch ships its own tests: `cargo test --locked` green in the crate (see [commands.md](commands.md)) **and** a test that exercises the rewritten item directly. See [Evidence](#evidence-the-suite-is-not-an-equivalence-proof). Any pre-existing failure must be listed in the heading with a reason; only when there is no other path. It must not drop an upstream test or change what one checks; if no strategy manages that, the gap goes to post.
-4. Write `patches/pre/<repo>/<name>.patch` - heading (`Gap:` then prose) then the diff against the copy you took. `Gap:` is one line that completes "`<patch>` fixes ..." in the inventory. Run the `--dry-run` check ([commands.md](commands.md)), then re-extract without `--local` so `fetch-repos.sh` applies it.
+4. Write `patches/pre/<repo>/<name>.patch` - heading (`Gap:` then prose) then the diff against the copy you took. `Gap:` is one line that completes "`<patch>` fixes ..." in the inventory. Run the `--dry-run` check ([commands.md](commands.md)), then re-extract without `--local` so `fetch.sh repos` applies it.
 5. Confirm this function has a Lean body and nothing else went `no-lean`. In `docs/gaps/ZkSdk.md` (marked not for commit after an `--only` or `--local` run): the verdict is no worse, the `sorry` count is down or the function's template axiom is gone from section 3, and section 5 lists the patch as `pre`. The report has no per-function list: grep the generated Lean for the body. Typecheck via [extract-post/commands.md](../extract-post/commands.md) before reporting.
 
 Stop and return to extract-gap for post when the next change trips "too strong".
@@ -70,7 +70,7 @@ Such a helper lives in `patches/pre/<repo>/00-shared-helpers.patch` (sorts first
 its test and mutation check; patches call it, never re-add it. A boundary helper is opaque
 in `[defaults].opaque`: pre-patches apply repo-wide. Worked case: `pedersen_h`.
 
-`fetch-repos.sh` applies the series in order, so a later patch's context includes earlier
+`fetch.sh repos` applies the series in order, so a later patch's context includes earlier
 patches' lines: helpers go at the end of the file and of its test module.
 
 ## Evidence: the suite is not an equivalence proof

@@ -7,7 +7,7 @@ model into libs/, and regenerate the translation-gap inventory.
 
 PIPELINE
 --------
-  repos.lock                        vendor/ must be at its pins (fetch-repos.sh --locked:
+  repos.lock                        vendor/ must be at its pins (fetch.sh repos:
           |                         patches/pre/ re-applied, nothing re-fetched)
           v
   targets.toml                      the source of truth for WHAT is translated
@@ -60,7 +60,7 @@ MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 STATUSES = ("extracting", "blocked", "out-of-scope")
 
 # Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
-# fetch-repos.sh. Post-extraction: POST_PATCH_DIR/*.patch, applied to the generated Lean of
+# fetch.sh repos. Post-extraction: POST_PATCH_DIR/*.patch, applied to the generated Lean of
 # its `Targets:` before it is scanned and synced. Each names what it fixes on a `Gap:` line -
 # for a post-patch, the function as Aeneas prints it.
 PRE_PATCH_DIR = "patches/pre"
@@ -99,7 +99,7 @@ def lock_names(root: Path) -> set:
 
 
 def parse_targets(root: Path) -> dict:
-    """targets.toml -> the run.json skeleton: its targets and the repos they read."""
+    """targets.toml -> the run.json skeleton: its validated targets."""
     data = tomllib.loads((root / TARGETS_FILE).read_text())
     targets, seen = [], set()
     pinned = lock_names(root)
@@ -153,8 +153,7 @@ def parse_targets(root: Path) -> dict:
         )
 
     check_patch_dirs(root, seen, pinned)
-    repos = sorted({t["repo"] for t in targets} | {"charon", "aeneas"})
-    return {"repos": repos, "targets": targets}
+    return {"targets": targets}
 
 
 # --- patches --------------------------------------------------------------
@@ -168,11 +167,11 @@ def patch_gap(p: Path, root: Path) -> str:
     return m[1].strip()
 
 
-def pre_patch_rows(root: Path, repos) -> list[dict]:
-    """The pre-patches fetch-repos.sh applied to `repos`."""
+def pre_patch_rows(root: Path) -> list[dict]:
+    """The pre-patches fetch.sh repos applied."""
     return [
         {"repo": r, "patch": p.name, "gap": patch_gap(p, root)}
-        for r in repos
+        for r in sorted(lock_names(root))
         for p in sorted((root / PRE_PATCH_DIR / r).glob("*.patch"))
     ]
 
@@ -401,7 +400,7 @@ def main() -> int:
     ap.add_argument(
         "--local",
         action="store_true",
-        help="extract vendor/ as it is, local edits included: skip fetch-repos.sh (no pin "
+        help="extract vendor/ as it is, local edits included: skip fetch.sh repos (no pin "
         "check, no reset, patches/pre/ not re-applied), e.g. to try a pre-patch before "
         "writing it; the report is marked not for commit",
     )
@@ -440,9 +439,8 @@ def main() -> int:
         print(f"==> dry run: {TARGETS_FILE} valid")
         return 0
 
-    # --locked: re-apply patches/pre/, but a checkout off its pin stops the run. A
-    # re-fetch here would swap the source mid-run and wipe the binaries checked below.
-    fetch = [str(root / "scripts/fetch-repos.sh"), "--locked", *run["repos"]]
+    # Re-applies patches/pre/; a checkout off its pin stops the run.
+    fetch = [str(root / "scripts/fetch.sh"), "repos"]
     if not args.local and subprocess.run(fetch, check=False).returncode:
         return 1
 
@@ -455,8 +453,8 @@ def main() -> int:
 
     out = Path(args.out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    # fetch-repos.sh applied them; --local skipped it, so nothing says they are in vendor/.
-    run["pre"] = [] if args.local else pre_patch_rows(root, run["repos"])
+    # fetch.sh repos applied them; --local skipped it, so nothing says they are in vendor/.
+    run["pre"] = [] if args.local else pre_patch_rows(root)
     # Rewritten at the end: a report from a run that died midway is not for commit.
     run["not_for_commit"] = "the run did not finish"
     write_run(out, run)

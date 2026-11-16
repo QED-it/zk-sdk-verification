@@ -111,7 +111,7 @@ your platform's package manager. Then build from the pinned commits:
 
 Stage 2 needs stage 1: the Aeneas Lean library is a path dependency on `vendor/aeneas`, and
 the extraction runs the binaries. It fetches only the Mathlib oleans we and Aeneas import (~1/6
-of Mathlib, via [`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)) and compiles the
+of Mathlib, via [`fetch.sh mathlib`](scripts/fetch.sh)) and compiles the
 Aeneas Lean library from source, a long build the Mathlib cache does not cover. Later
 `lake build`s reuse `.lake/`, so this cost is paid once.
 
@@ -148,14 +148,14 @@ until stage 2 above has run.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
-- [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - commit-pinned, shallow checkouts
+- [`repos.lock`](repos.lock) + [`scripts/fetch.sh repos`](scripts/fetch.sh) - commit-pinned, shallow checkouts
   of the source under verification (`zk-elgamal-proof`) and the verification toolchain
   (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
   [`patches/pre/`](patches/pre/) over each checkout - the pre-extraction patches, one file per
   gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
   a build failure, not a drift. Each names what it fixes on a `Gap:` line, listed in the
-  inventory. `--locked` (as for cargo) still patches but never re-fetches:
-  a checkout off its pin is an error. `scripts/extract.py` runs it that way first. Every run
+  inventory. A checkout off its pin is an error, never a re-clone that would delete its builds.
+  `scripts/extract.py` runs it first. Every run
   resets each checkout to its pin + patches, discarding local edits in `vendor/`; to try a
   pre-patch before writing it, `extract.py --local` skips it and keeps them. Such a run's
   inventory is marked not for commit: no patch carries those edits yet.
@@ -204,7 +204,7 @@ CI builds Charon + Aeneas, extracts every target and runs `lake build`. Its chec
 [`scripts/ci_checks.py`](scripts/ci_checks.py), which CI calls at each step and which runs the
 same way locally: `targets.toml`, `docs/gaps/` against a fresh extraction,
 the `native_decide` ban, ruff and the difftests.
-CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
+CI's Mathlib cache is keyed on the same import list `fetch.sh mathlib` derives, so
 ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
 the reviewed axiom whitelist land once the named-assumption surface stabilizes; the whitelist
 is the mechanical form of the trusted base enumerated in
