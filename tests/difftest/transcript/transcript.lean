@@ -24,6 +24,8 @@ def chain (label : Slice Std.U8) : Result (State × List Bool) := do
   let t ← zero_ciphertext_proof_domain_separator t
   let t ← percentage_with_cap_proof_domain_separator t
   let t ← pubkey_proof_domain_separator t
+  -- Continue on a clone: it must carry the state so far.
+  let t ← merlin.transcript.Transcript.Insts.CoreCloneClone.clone t
   let t ← [(0 : Curve.Scalar), 1, -1].foldlM (fun t s => append_scalar t (sl b!"s") s) t
   let (t, oks) ← [cp (.replicate 32 0), cp (.replicate 31 0 ++ [1]), cp (.replicate 32 0xff)]
     |>.foldlM (fun (t, oks) p => do

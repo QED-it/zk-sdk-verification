@@ -21,6 +21,8 @@ fn main() {
         t.zero_ciphertext_proof_domain_separator();
         t.percentage_with_cap_proof_domain_separator();
         t.pubkey_proof_domain_separator();
+        // Continue on a clone: it must carry the state so far.
+        let mut t = t.clone();
         for s in [Scalar::ZERO, Scalar::ONE, -Scalar::ONE] {
             t.append_scalar(b"s", &s);
         }

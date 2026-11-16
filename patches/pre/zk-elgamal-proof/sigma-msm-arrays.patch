@@ -1,7 +1,6 @@
 Gap: the sigma proofs' `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
 Their `vec!` arguments, in provers and verifiers, become arrays: the same items in the same
 order. Both sides are needed: arrays in grouped validity's `new_direct` alone still crash Aeneas.
-`percentage_with_cap` keeps its `vec!` until A2.7 (`no-lean` regardless).
 Tests: the sigma proof tests (no branches).
 
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
@@ -82,3 +81,51 @@ Tests: the sigma proof tests (no branches).
 -            vec![
 +            [
                  P,     // P
+--- a/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
++++ b/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
+@@ -228,13 +228,9 @@
+         let h = pedersen_h();
+-        let Y_delta = RistrettoPoint::multiscalar_mul(
+-            vec![z_x, z_delta, -c_equality],
+-            vec![&G, &h, C_delta],
+-        )
+-        .compress();
++        let Y_delta =
++            RistrettoPoint::multiscalar_mul([z_x, z_delta, -c_equality], [&G, &h, C_delta])
++                .compress();
+ 
+-        let Y_claimed = RistrettoPoint::multiscalar_mul(
+-            vec![z_x, z_claimed, -c_equality],
+-            vec![&G, &h, C_claimed],
+-        )
+-        .compress();
++        let Y_claimed =
++            RistrettoPoint::multiscalar_mul([z_x, z_claimed, -c_equality], [&G, &h, C_claimed])
++                .compress();
+ 
+@@ -329,4 +325,4 @@
+         let Y_max_proof = RistrettoPoint::multiscalar_mul(
+-            vec![z_max_proof, -c_max_proof, c_max_proof * m],
+-            vec![&h, C_percentage, &G],
++            [z_max_proof, -c_max_proof, c_max_proof * m],
++            [&h, C_percentage, &G],
+         )
+@@ -351,6 +347,4 @@
+         // commitment to blinding factors
+-        let Y_delta =
+-            RistrettoPoint::multiscalar_mul(vec![y_x, y_delta], vec![&G, &h]).compress();
+-        let Y_claimed =
+-            RistrettoPoint::multiscalar_mul(vec![y_x, y_claimed], vec![&G, &h]).compress();
++        let Y_delta = RistrettoPoint::multiscalar_mul([y_x, y_delta], [&G, &h]).compress();
++        let Y_claimed = RistrettoPoint::multiscalar_mul([y_x, y_claimed], [&G, &h]).compress();
+ 
+@@ -486,3 +480,3 @@
+         let check = RistrettoPoint::vartime_multiscalar_mul(
+-            vec![
++            [
+                 c_max_proof,
+@@ -500,3 +494,3 @@
+             ],
+-            vec![
++            [
+                 C_max,
