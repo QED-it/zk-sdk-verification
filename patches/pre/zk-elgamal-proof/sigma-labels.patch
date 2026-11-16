@@ -1,12 +1,13 @@
-Gap: a literal merlin label in grouped and batched grouped validity - "Can't end abstraction ... as it owns the static region"
+Gap: a literal merlin label in the sigma proofs - "Can't end abstraction ... as it owns the static region"
 As transcript-dom-sep.patch: each literal label becomes a `const` of the same bytes, defined
-once for both in `sigma_proofs::labels`.
-Tests: the proof-string tests (a fixed upstream proof must verify). Mutations: `b"Y_1"` ->
-`b"Y_X"` in `labels::Y_1`, `b"t"` -> `b"u"` in `labels::T` -> each fails.
+once in `sigma_proofs::labels`. Test code keeps its literals, as does `percentage_with_cap`
+until A2.7 (`no-lean` regardless).
+Tests: the proof-string tests (a fixed upstream proof must verify). Mutations: one byte altered
+in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT}` -> each fails.
 
 --- a/zk-sdk/src/sigma_proofs/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/mod.rs
-@@ -23,1 +23,21 @@
+@@ -23,1 +23,31 @@
 +// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
 +// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
 +mod labels {
@@ -14,9 +15,14 @@ Tests: the proof-string tests (a fixed upstream proof must verify). Mutations: `
 +    pub const Y_1: &[u8] = b"Y_1";
 +    pub const Y_2: &[u8] = b"Y_2";
 +    pub const Y_3: &[u8] = b"Y_3";
++    pub const Y: &[u8] = b"Y";
++    pub const Y_P: &[u8] = b"Y_P";
++    pub const Y_D: &[u8] = b"Y_D";
 +    pub const C: &[u8] = b"c";
 +    pub const Z_R: &[u8] = b"z_r";
 +    pub const Z_X: &[u8] = b"z_x";
++    pub const Z: &[u8] = b"z";
++    pub const Z_S: &[u8] = b"z_s";
 +    pub const W: &[u8] = b"w";
 +    pub const T: &[u8] = b"t";
 +    pub const FIRST_PUBKEY: &[u8] = b"first-pubkey";
@@ -25,6 +31,11 @@ Tests: the proof-string tests (a fixed upstream proof must verify). Mutations: `
 +    pub const GROUPED_CIPHERTEXT: &[u8] = b"grouped-ciphertext";
 +    pub const GROUPED_CIPHERTEXT_LO: &[u8] = b"grouped-ciphertext-lo";
 +    pub const GROUPED_CIPHERTEXT_HI: &[u8] = b"grouped-ciphertext-hi";
++    pub const PUBKEY: &[u8] = b"pubkey";
++    pub const CIPHERTEXT: &[u8] = b"ciphertext";
++    pub const COMMITMENT: &[u8] = b"commitment";
++    pub const FIRST_CIPHERTEXT: &[u8] = b"first-ciphertext";
++    pub const SECOND_CIPHERTEXT: &[u8] = b"second-ciphertext";
 +}
 +
  /// Deserializes an optional slice of bytes to a compressed Ristretto point.
@@ -184,4 +195,179 @@ Tests: the proof-string tests (a fixed upstream proof must verify). Mutations: `
 +        transcript.append_message(labels::THIRD_PUBKEY, &third_pubkey.to_bytes());
 +        transcript.append_message(labels::GROUPED_CIPHERTEXT_LO, &grouped_ciphertext_lo.to_bytes());
 +        transcript.append_message(labels::GROUPED_CIPHERTEXT_HI, &grouped_ciphertext_hi.to_bytes());
+     }
+--- a/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
++++ b/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
+@@ -15,1 +15,2 @@
++            labels,
+             ristretto_point_from_optional_slice,
+@@ -101,7 +102,7 @@
+-        transcript.append_point(b"Y_0", &Y_0);
+-        transcript.append_point(b"Y_1", &Y_1);
+-        transcript.append_point(b"Y_2", &Y_2);
+-        transcript.append_point(b"Y_3", &Y_3);
++        transcript.append_point(labels::Y_0, &Y_0);
++        transcript.append_point(labels::Y_1, &Y_1);
++        transcript.append_point(labels::Y_2, &Y_2);
++        transcript.append_point(labels::Y_3, &Y_3);
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+ 
+@@ -114,5 +115,5 @@
+-        transcript.append_scalar(b"z_s", &z_s);
+-        transcript.append_scalar(b"z_x", &z_x);
+-        transcript.append_scalar(b"z_r", &z_r);
+-        let _w = transcript.challenge_scalar(b"w");
++        transcript.append_scalar(labels::Z_S, &z_s);
++        transcript.append_scalar(labels::Z_X, &z_x);
++        transcript.append_scalar(labels::Z_R, &z_r);
++        let _w = transcript.challenge_scalar(labels::W);
+ 
+@@ -181,12 +182,12 @@
+-        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
+-        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
+-        transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
+-        transcript.validate_and_append_point(b"Y_3", &self.Y_3)?;
++        transcript.validate_and_append_point(labels::Y_0, &self.Y_0)?;
++        transcript.validate_and_append_point(labels::Y_1, &self.Y_1)?;
++        transcript.validate_and_append_point(labels::Y_2, &self.Y_2)?;
++        transcript.validate_and_append_point(labels::Y_3, &self.Y_3)?;
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+ 
+-        transcript.append_scalar(b"z_s", &self.z_s);
+-        transcript.append_scalar(b"z_x", &self.z_x);
+-        transcript.append_scalar(b"z_r", &self.z_r);
+-        let w = transcript.challenge_scalar(b"w"); // w used for batch verification
++        transcript.append_scalar(labels::Z_S, &self.z_s);
++        transcript.append_scalar(labels::Z_X, &self.z_x);
++        transcript.append_scalar(labels::Z_R, &self.z_r);
++        let w = transcript.challenge_scalar(labels::W); // w used for batch verification
+         let ww = &w * &w;
+@@ -267,5 +268,5 @@
+-        transcript.append_message(b"first-pubkey", &first_pubkey.to_bytes());
+-        transcript.append_message(b"second-pubkey", &second_pubkey.to_bytes());
+-        transcript.append_message(b"first-ciphertext", &first_ciphertext.to_bytes());
+-        transcript.append_message(b"second-ciphertext", &second_ciphertext.to_bytes());
++        transcript.append_message(labels::FIRST_PUBKEY, &first_pubkey.to_bytes());
++        transcript.append_message(labels::SECOND_PUBKEY, &second_pubkey.to_bytes());
++        transcript.append_message(labels::FIRST_CIPHERTEXT, &first_ciphertext.to_bytes());
++        transcript.append_message(labels::SECOND_CIPHERTEXT, &second_ciphertext.to_bytes());
+     }
+--- a/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
++++ b/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
+@@ -20,1 +20,2 @@
++            labels,
+             ristretto_point_from_optional_slice,
+@@ -96,6 +97,6 @@
+-        transcript.append_point(b"Y_0", &Y_0);
+-        transcript.append_point(b"Y_1", &Y_1);
+-        transcript.append_point(b"Y_2", &Y_2);
++        transcript.append_point(labels::Y_0, &Y_0);
++        transcript.append_point(labels::Y_1, &Y_1);
++        transcript.append_point(labels::Y_2, &Y_2);
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+ 
+@@ -108,5 +109,5 @@
+-        transcript.append_scalar(b"z_s", &z_s);
+-        transcript.append_scalar(b"z_x", &z_x);
+-        transcript.append_scalar(b"z_r", &z_r);
+-        let _w = transcript.challenge_scalar(b"w");
++        transcript.append_scalar(labels::Z_S, &z_s);
++        transcript.append_scalar(labels::Z_X, &z_x);
++        transcript.append_scalar(labels::Z_R, &z_r);
++        let _w = transcript.challenge_scalar(labels::W);
+ 
+@@ -160,11 +161,11 @@
+-        transcript.validate_and_append_point(b"Y_0", &self.Y_0)?;
+-        transcript.validate_and_append_point(b"Y_1", &self.Y_1)?;
+-        transcript.validate_and_append_point(b"Y_2", &self.Y_2)?;
++        transcript.validate_and_append_point(labels::Y_0, &self.Y_0)?;
++        transcript.validate_and_append_point(labels::Y_1, &self.Y_1)?;
++        transcript.validate_and_append_point(labels::Y_2, &self.Y_2)?;
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+ 
+-        transcript.append_scalar(b"z_s", &self.z_s);
+-        transcript.append_scalar(b"z_x", &self.z_x);
+-        transcript.append_scalar(b"z_r", &self.z_r);
+-        let w = transcript.challenge_scalar(b"w"); // w used for batch verification
++        transcript.append_scalar(labels::Z_S, &self.z_s);
++        transcript.append_scalar(labels::Z_X, &self.z_x);
++        transcript.append_scalar(labels::Z_R, &self.z_r);
++        let w = transcript.challenge_scalar(labels::W); // w used for batch verification
+         let ww = &w * &w;
+@@ -232,4 +233,4 @@
+-        transcript.append_message(b"pubkey", &pubkey.to_bytes());
+-        transcript.append_message(b"ciphertext", &ciphertext.to_bytes());
+-        transcript.append_message(b"commitment", &commitment.to_bytes());
++        transcript.append_message(labels::PUBKEY, &pubkey.to_bytes());
++        transcript.append_message(labels::CIPHERTEXT, &ciphertext.to_bytes());
++        transcript.append_message(labels::COMMITMENT, &commitment.to_bytes());
+     }
+--- a/zk-sdk/src/sigma_proofs/pubkey_validity.rs
++++ b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
+@@ -15,1 +15,2 @@
++            labels,
+             ristretto_point_from_optional_slice,
+@@ -70,3 +71,3 @@
+-        transcript.append_point(b"Y", &Y);
+-        let c = transcript.challenge_scalar(b"c");
++        transcript.append_point(labels::Y, &Y);
++        let c = transcript.challenge_scalar(labels::C);
+ 
+@@ -104,3 +105,3 @@
+-        transcript.validate_and_append_point(b"Y", &self.Y)?;
+-        let c = transcript.challenge_scalar(b"c");
++        transcript.validate_and_append_point(labels::Y, &self.Y)?;
++        let c = transcript.challenge_scalar(labels::C);
+ 
+@@ -126,2 +127,2 @@
+-        transcript.append_message(b"pubkey", &pubkey.to_bytes());
++        transcript.append_message(labels::PUBKEY, &pubkey.to_bytes());
+     }
+--- a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
++++ b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
+@@ -15,1 +15,2 @@
++            labels,
+             ristretto_point_from_optional_slice,
+@@ -72,5 +73,5 @@
+-        transcript.append_point(b"Y_P", &Y_P);
+-        transcript.append_point(b"Y_D", &Y_D);
++        transcript.append_point(labels::Y_P, &Y_P);
++        transcript.append_point(labels::Y_D, &Y_D);
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+ 
+@@ -80,3 +81,3 @@
+-        transcript.append_scalar(b"z", &z);
+-        let _w = transcript.challenge_scalar(b"w");
++        transcript.append_scalar(labels::Z, &z);
++        let _w = transcript.challenge_scalar(labels::W);
+ 
+@@ -116,8 +117,8 @@
+-        transcript.validate_and_append_point(b"Y_P", &self.Y_P)?;
+-        transcript.append_point(b"Y_D", &self.Y_D);
++        transcript.validate_and_append_point(labels::Y_P, &self.Y_P)?;
++        transcript.append_point(labels::Y_D, &self.Y_D);
+ 
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+ 
+-        transcript.append_scalar(b"z", &self.z);
+-        let w = transcript.challenge_scalar(b"w"); // w used for batch verification
++        transcript.append_scalar(labels::Z, &self.z);
++        let w = transcript.challenge_scalar(labels::W); // w used for batch verification
+ 
+@@ -168,3 +169,3 @@
+-        transcript.append_message(b"pubkey", &pubkey.to_bytes());
+-        transcript.append_message(b"ciphertext", &ciphertext.to_bytes());
++        transcript.append_message(labels::PUBKEY, &pubkey.to_bytes());
++        transcript.append_message(labels::CIPHERTEXT, &ciphertext.to_bytes());
      }

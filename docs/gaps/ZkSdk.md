@@ -21,16 +21,16 @@ the number applied to the target's Lean (listed in section 5).
 | `ElGamal` | ok | ok | 0 | 55 | 1 | clean |
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
-| `CiphertextCiphertextEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `CiphertextCommitmentEquality` | ok | exit 2 | 0 | 0 | 0 | no-lean |
+| `CiphertextCiphertextEquality` | ok | ok | 0 | 56 | 1 | clean |
+| `CiphertextCommitmentEquality` | ok | ok | 0 | 56 | 1 | clean |
 | `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `PubkeyValidity` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `ZeroCiphertext` | ok | exit 2 | 0 | 0 | 0 | no-lean |
+| `PubkeyValidity` | ok | ok | 0 | 54 | 1 | clean |
+| `ZeroCiphertext` | ok | ok | 0 | 51 | 1 | clean |
 | `BatchedGroupedValidity` | ok | ok | 0 | 62 | 1 | clean |
 | `GroupedValidity` | ok | ok | 0 | 58 | 1 | clean |
 | `RangeProof` | ok | errors | 2 | 195 | 0 | sorry |
 
-**Hard blockers (no usable model): `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PercentageWithCap`, `PubkeyValidity`, `ZeroCiphertext`, `RangeProof`**
+**Hard blockers (no usable model): `PercentageWithCap`, `RangeProof`**
 
 ## 2. Theorem coverage
 
@@ -47,11 +47,11 @@ names was translated - the second half is not checked here.
 | A1.6 | `Transcript` | clean | sponge input is injective on the absorbed sequence |
 | A1.7 | `Transcript` | clean | validate_and_append_point: identity rejected |
 | A1.8 | `Transcript` | clean | challenge_scalar: near-uniform wide reduction |
-| A2.2 | `CiphertextCiphertextEquality` | no-lean | CiphertextCiphertextEqualityProof::verify |
-| A2.1 | `CiphertextCommitmentEquality` | no-lean | CiphertextCommitmentEqualityProof::verify |
+| A2.2 | `CiphertextCiphertextEquality` | clean | CiphertextCiphertextEqualityProof::verify |
+| A2.1 | `CiphertextCommitmentEquality` | clean | CiphertextCommitmentEqualityProof::verify |
 | A2.7 | `PercentageWithCap` | no-lean | PercentageWithCapProof::verify |
-| A2.8 | `PubkeyValidity` | no-lean | PubkeyValidityProof::verify |
-| A2.3 | `ZeroCiphertext` | no-lean | ZeroCiphertextProof::verify |
+| A2.8 | `PubkeyValidity` | clean | PubkeyValidityProof::verify |
+| A2.3 | `ZeroCiphertext` | clean | ZeroCiphertextProof::verify |
 | A2.6 | `BatchedGroupedValidity` | clean | BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi |
 | A2.4 | `GroupedValidity` | clean | GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
 | A2.5 | `GroupedValidity` | clean | GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
@@ -65,7 +65,9 @@ names was translated - the second half is not checked here.
 Every `axiom` in the generated Lean: assumed, not proved. Template axioms are
 the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 
-- `Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+`all` = every target with Lean: `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`.
+
+- `Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
 - `Array.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Bool.Insts.CoreConvertFromChoice.from` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Mut0I.Insts.CoreIterTraitsIteratorIterator.next` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -74,14 +76,14 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`
 - `Shared0RistrettoPoint.Insts.CoreOpsArithNegRistrettoPoint.neg` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
-- `Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`
-- `Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`
-- `Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `Shared0Scalar.Insts.CoreOpsArithNegScalar.neg` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+- `Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `RangeProof`, `Transcript`
+- `Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul` (FunsExternal_Template.lean) - needed by all but `Derivation`, `RangeProof`, `Transcript`
+- `Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `PubkeyValidity`, `Transcript`
+- `Shared0Scalar.Insts.CoreOpsArithNegScalar.neg` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
 - `Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub` (FunsExternal_Template.lean) - needed by `Pedersen`
-- `Shared0T.Insts.CoreBorrowBorrow.borrow` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
+- `Shared0T.Insts.CoreBorrowBorrow.borrow` (FunsExternal_Template.lean) - needed by all but `Transcript`
 - `SharedARistrettoPoint.Insts.CoreOpsArithMulScalarRistrettoPoint.mul` (FunsExternal_Template.lean) - needed by `ElGamal`
-- `SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul` (FunsExternal_Template.lean) - needed by `Pedersen`
+- `SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul` (FunsExternal_Template.lean) - needed by `Pedersen`, `PubkeyValidity`
 - `SharedAScalar.Insts.CoreOpsArithSubScalarScalar.sub` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `Slice.Insts.AllocSliceConcatTVec.concat` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Slice.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `Derivation`
@@ -95,8 +97,8 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `block_buffer.Eager.Insts.Block_bufferSealedSealed.invariant` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `block_buffer.Eager.Insts.Block_bufferSealedSealed.split_blocks` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `block_buffer.Eager.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `core.array.iter.IntoIter` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
-- `core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+- `core.array.iter.IntoIter` (TypesExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
+- `core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
 - `core.fmt.Formatter.debug_tuple` (FunsExternal_Template.lean) - needed by `Pedersen`
 - `core.fmt.builders.DebugTuple` (TypesExternal_Template.lean) - needed by `Pedersen`
 - `core.fmt.builders.DebugTuple.field` (FunsExternal_Template.lean) - needed by `Pedersen`
@@ -131,42 +133,42 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual` (FunsExternal_Template.lean) - needed by `ElGamal`, `RangeProof`
 - `core.option.Option.Insts.CoreOpsTry_traitTry.branch` (FunsExternal_Template.lean) - needed by `ElGamal`, `RangeProof`
 - `core.option.Option.and_then` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
-- `core.slice.Slice.chunks` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+- `core.slice.Slice.chunks` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
 - `core.slice.Slice.chunks_mut` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.Slice.first` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
-- `core.slice.iter.Chunks` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
-- `core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+- `core.slice.iter.Chunks` (TypesExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
+- `core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
 - `core.slice.iter.ChunksMut` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.iter.ChunksMut.Insts.CoreIterTraitsIteratorIteratorMutASlice.next` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.size_hint` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `curve25519_dalek.ristretto.CompressedRistretto` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `Transcript`
-- `curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`
-- `curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
-- `curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
-- `curve25519_dalek.ristretto.CompressedRistretto.as_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
-- `curve25519_dalek.ristretto.CompressedRistretto.decompress` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `curve25519_dalek.ristretto.CompressedRistretto.from_slice` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`
-- `curve25519_dalek.ristretto.CompressedRistretto.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`
-- `curve25519_dalek.ristretto.RistrettoPoint` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`
+- `curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT` (FunsExternal_Template.lean) - needed by all but `Derivation`, `PubkeyValidity`, `Transcript`, `ZeroCiphertext`
+- `curve25519_dalek.ristretto.CompressedRistretto` (TypesExternal_Template.lean) - needed by all but `Derivation`, `RangeProof`
+- `curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`
+- `curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
+- `curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
+- `curve25519_dalek.ristretto.CompressedRistretto.as_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
+- `curve25519_dalek.ristretto.CompressedRistretto.decompress` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `curve25519_dalek.ristretto.CompressedRistretto.from_slice` (FunsExternal_Template.lean) - needed by all but `Derivation`, `RangeProof`, `Transcript`
+- `curve25519_dalek.ristretto.CompressedRistretto.to_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `RangeProof`, `Transcript`
+- `curve25519_dalek.ristretto.RistrettoPoint` (TypesExternal_Template.lean) - needed by all but `Transcript`
+- `curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`, `ZeroCiphertext`
 - `curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCmpPartialEqRistrettoPoint.eq` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreFmtDebug.fmt` (FunsExternal_Template.lean) - needed by `Pedersen`
 - `curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreOpsArithAddAssignRistrettoPoint.add_assign` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`
-- `curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`
+- `curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`
+- `curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul` (FunsExternal_Template.lean) - needed by all but `Derivation`, `PubkeyValidity`, `Transcript`
+- `curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`, `ZeroCiphertext`
 - `curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConditionallySelectable.conditional_select` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`
+- `curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`
 - `curve25519_dalek.ristretto.RistrettoPoint.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
-- `curve25519_dalek.ristretto.RistrettoPoint.compress` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
+- `curve25519_dalek.ristretto.RistrettoPoint.compress` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `curve25519_dalek.ristretto.RistrettoPoint.from_uniform_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `curve25519_dalek.scalar.Scalar` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`, `Transcript`
-- `curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
-- `curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `RangeProof`
+- `curve25519_dalek.scalar.Scalar` (TypesExternal_Template.lean) - needed by all
+- `curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`
+- `curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from` (FunsExternal_Template.lean) - needed by `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `ElGamal`, `Pedersen`, `RangeProof`
 - `curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Pedersen`
 - `curve25519_dalek.scalar.Scalar.Insts.CoreIterTraitsAccumSum.sum` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddAssignScalar.add_assign` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -182,17 +184,17 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubAssignScalar.sub_assign` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
-- `curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.ONE` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.ZERO` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.as_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`, `Transcript`
-- `curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `Derivation`, `GroupedValidity`, `RangeProof`, `Transcript`
-- `curve25519_dalek.scalar.Scalar.from_canonical_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.invert` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.random` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
+- `curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by all but `Transcript`
+- `curve25519_dalek.scalar.Scalar.ONE` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`
+- `curve25519_dalek.scalar.Scalar.ZERO` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
+- `curve25519_dalek.scalar.Scalar.as_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `PubkeyValidity`
+- `curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide` (FunsExternal_Template.lean) - needed by all but `ElGamal`, `Pedersen`
+- `curve25519_dalek.scalar.Scalar.from_canonical_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `curve25519_dalek.scalar.Scalar.invert` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
+- `curve25519_dalek.scalar.Scalar.random` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.to_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
-- `curve25519_dalek.traits.IsIdentity.Blanket.is_identity` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
-- `curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+- `curve25519_dalek.traits.IsIdentity.Blanket.is_identity` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
+- `curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `GroupedValidity`, `PubkeyValidity`
 - `digest.core_api.wrapper.CoreWrapper` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `digest.core_api.wrapper.CoreWrapper.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `digest.core_api.wrapper.CoreWrapper.Insts.DigestExtendableOutputXofReaderCoreWrapper.finalize_xof` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -206,21 +208,21 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `encryption.discrete_log.DiscreteLog.decode_u32` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `encryption.discrete_log.DiscreteLog.new_for_g` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `encryption.pedersen.PedersenOpening.Insts.CoreFmtDebug.fmt` (FunsExternal_Template.lean) - needed by `Pedersen`
-- `encryption.pedersen.pedersen_h` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
+- `encryption.pedersen.pedersen_h` (FunsExternal_Template.lean) - needed by all but `Transcript`
 - `generic_array.GenericArray` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `generic_array.GenericArrayImplEven` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `generic_array.GenericArrayImplOdd` (TypesExternal_Template.lean) - needed by `RangeProof`
-- `merlin.transcript.Transcript` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
-- `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
+- `merlin.transcript.Transcript` (TypesExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
+- `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
 - `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
-- `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
+- `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
 - `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
-- `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `rand_core.error.Error` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
+- `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `rand_core.error.Error` (TypesExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `range_proof.inner_product.InnerProductProof.new` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.inner_product.InnerProductProof.verification_scalars` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256Core` (TypesExternal_Template.lean) - needed by `RangeProof`
@@ -229,20 +231,24 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `sha3.Shake256Core.Insts.DigestCore_apiUpdateCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.update_blocks` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256ReaderCore` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof.to_bytes` (FunsExternal_Template.lean) - needed by `CiphertextCiphertextEquality`
+- `sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes` (FunsExternal_Template.lean) - needed by `CiphertextCommitmentEquality`
 - `sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+- `sigma_proofs.pubkey_validity.PubkeyValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `PubkeyValidity`
+- `sigma_proofs.zero_ciphertext.ZeroCiphertextProof.to_bytes` (FunsExternal_Template.lean) - needed by `ZeroCiphertext`
 - `solana_signature.Signature` (TypesExternal_Template.lean) - needed by `Derivation`
 - `solana_signature.Signature.Insts.CoreConvertAsRefSliceU8.as_ref` (FunsExternal_Template.lean) - needed by `Derivation`
 - `solana_signature.Signature.Insts.CoreDefaultDefault.default` (FunsExternal_Template.lean) - needed by `Derivation`
-- `solana_zk_sdk_pod.RISTRETTO_POINT_LEN` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
-- `solana_zk_sdk_pod.SCALAR_LEN` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
-- `solana_zk_sdk_pod.UNIT_LEN` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`
+- `solana_zk_sdk_pod.RISTRETTO_POINT_LEN` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
+- `solana_zk_sdk_pod.SCALAR_LEN` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
+- `solana_zk_sdk_pod.UNIT_LEN` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`
 - `solana_zk_sdk_pod.encryption.DECRYPT_HANDLE_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `solana_zk_sdk_pod.encryption.ELGAMAL_CIPHERTEXT_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `solana_zk_sdk_pod.encryption.ELGAMAL_KEYPAIR_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `solana_zk_sdk_pod.encryption.ELGAMAL_PUBKEY_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `solana_zk_sdk_pod.encryption.ELGAMAL_SECRET_KEY_LEN` (FunsExternal_Template.lean) - needed by `Derivation`
-- `solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
+- `solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN` (FunsExternal_Template.lean) - needed by `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `ElGamal`, `Pedersen`, `ZeroCiphertext`
 - `solana_zk_sdk_pod.range_proof.INNER_PRODUCT_PROOF_U128_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `solana_zk_sdk_pod.range_proof.INNER_PRODUCT_PROOF_U256_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `solana_zk_sdk_pod.range_proof.INNER_PRODUCT_PROOF_U64_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -250,12 +256,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `solana_zk_sdk_pod.range_proof.RANGE_PROOF_U128_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `solana_zk_sdk_pod.range_proof.RANGE_PROOF_U256_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `solana_zk_sdk_pod.range_proof.RANGE_PROOF_U64_LEN` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `subtle.Choice` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`, `Transcript`
+- `subtle.Choice` (TypesExternal_Template.lean) - needed by all
 - `subtle.Choice.Insts.CoreConvertFromU8.from` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `subtle.Choice.unwrap_u8` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `subtle.ConditionallySelectable.conditional_assign.default` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `subtle.CtOption` (TypesExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
-- `subtle.CtOption.into_option` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `ElGamal`, `GroupedValidity`, `Pedersen`, `RangeProof`
+- `subtle.CtOption` (TypesExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `subtle.CtOption.into_option` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `typenum.Equal.Insts.TypenumMarker_traitsOrd.to_ordering` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `typenum.Greater.Insts.TypenumMarker_traitsOrd.to_ordering` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `typenum.bit.B0.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -329,16 +335,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 
-**Total: 263 axiom(s).**
+**Total: 267 axiom(s).**
 
 ## 4. Where to look
 
 - `Pedersen` (tool-errors): `charon-Pedersen.log`, `aeneas-Pedersen.log`
-- `CiphertextCiphertextEquality` (no-lean; Aeneas exit 2): `charon-CiphertextCiphertextEquality.log`, `aeneas-CiphertextCiphertextEquality.log`
-- `CiphertextCommitmentEquality` (no-lean; Aeneas exit 2): `charon-CiphertextCommitmentEquality.log`, `aeneas-CiphertextCommitmentEquality.log`
 - `PercentageWithCap` (no-lean; Aeneas exit 2): `charon-PercentageWithCap.log`, `aeneas-PercentageWithCap.log`
-- `PubkeyValidity` (no-lean; Aeneas exit 2): `charon-PubkeyValidity.log`, `aeneas-PubkeyValidity.log`
-- `ZeroCiphertext` (no-lean; Aeneas exit 2): `charon-ZeroCiphertext.log`, `aeneas-ZeroCiphertext.log`
 - `RangeProof` (sorry): `charon-RangeProof.log`, `aeneas-RangeProof.log`
 
 ## 5. Patches
@@ -352,9 +354,9 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
 - pre `zk-elgamal-proof`: `range-proof-cloned.patch` fixes `Iterator::cloned` reachable from range_proof - Aeneas dies on the `Iterator` trait
 - pre `zk-elgamal-proof`: `range-proof-move-closures.patch` fixes `RangeProof::verify` - Aeneas does not terminate
-- pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in grouped and batched grouped validity - "Can't end abstraction ... as it owns the static region"
-- pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes grouped validity's `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
+- pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in the sigma proofs - "Can't end abstraction ... as it owns the static region"
+- pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes the sigma proofs' `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
-- post `Pedersen`, `ElGamal`, `BatchedGroupedValidity`, `GroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
+- post `Pedersen`, `ElGamal`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `PubkeyValidity`, `ZeroCiphertext`, `BatchedGroupedValidity`, `GroupedValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
 
