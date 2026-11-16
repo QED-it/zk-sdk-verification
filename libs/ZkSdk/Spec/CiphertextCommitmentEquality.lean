@@ -135,7 +135,9 @@ def BatchedOfAccepts : Prop :=
   ∀ (t : State) (st : Instance) (π : Proof), Accepts t st π → AcceptsBatched t st π
 
 /-- A2.1, batching rejects what the documented verifier rejects, unless `w` is a root of the
-    nonzero residual polynomial: by `Sigma.BatchRootBound`, at most 2 of the `ℓ` scalars. -/
+    nonzero residual polynomial: by `Sigma.BatchRootBound`, at most 2 of the `ℓ` scalars.
+    It follows from the definitions by cases (every residual is `0`, or one is not); the
+    content is `Sigma.BatchRootBound`, and that the residuals are fixed before `w` is drawn. -/
 def AcceptsOfBatched : Prop :=
   ∀ (t : State) (st : Instance) (π : Proof), AcceptsBatched t st π →
     Accepts t st π ∨
