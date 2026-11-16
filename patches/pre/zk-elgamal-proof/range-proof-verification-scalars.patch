@@ -1,0 +1,169 @@
+Gap: `InnerProductProof::verification_scalars` - "Early returns inside of loops are not supported yet"
+Its challenge loop returns early, through `?`, on a rejected `L` or `R`. The loop now calls
+`round_challenge`, which absorbs `L` and `R` and returns `u`; after the first rejected point the
+loop does nothing, and the error is returned after it. The transcript calls sit in the helper,
+not the loop: a loop body passing a `&'static` label to the transcript makes Aeneas fail
+("Unreachable"). Upstream stays, test-only, to compare against.
+Tests: test_verification_scalars_rewrite_matches_original (an honest proof; `L_i` or `R_i`
+the identity or a random point; a short `R_vec`; two `n`), same result and transcript.
+Mutation: `if rejected.is_none()` -> `if true` -> it fails.
+
+--- a/zk-sdk/src/range_proof/inner_product.rs
++++ b/zk-sdk/src/range_proof/inner_product.rs
+@@ -12,2 +12,3 @@
+     crate::{
++        errors::TranscriptError,
+         range_proof::{
+@@ -240,2 +241,13 @@
+ 
++    /// One round of `verification_scalars`' step 1: absorbs `L` and `R`, and returns `u`.
++    fn round_challenge(
++        L: &CompressedRistretto,
++        R: &CompressedRistretto,
++        transcript: &mut Transcript,
++    ) -> Result<Scalar, TranscriptError> {
++        transcript.validate_and_append_point(labels::L, L)?;
++        transcript.validate_and_append_point(labels::R, R)?;
++        Ok(transcript.challenge_scalar(labels::U))
++    }
++
+     /// Computes the verification scalars for a single inner product proof.
+@@ -266,2 +278,72 @@
+ 
++        // 1. Recompute challenges `u_i` from the proof transcript (`x_i` in the paper).
++        let mut challenges = Vec::with_capacity(lg_n);
++        // After the first rejected point, the loop does nothing; its error is returned after it.
++        let mut rejected = None;
++        for i in 0..lg_n {
++            if rejected.is_none() {
++                match Self::round_challenge(&self.L_vec[i], &self.R_vec[i], transcript) {
++                    Ok(u) => challenges.push(u),
++                    Err(e) => rejected = Some(e),
++                }
++            }
++        }
++        if let Some(e) = rejected {
++            return Err(e.into());
++        }
++
++        // 2. Compute `u_i^-1` for all `i`.
++        let mut challenges_inv = challenges.clone();
++        // This computes `(u_k * ... * u_1)^-1` and stores `u_i^-1` in `challenges_inv`.
++        let allinv = Scalar::batch_invert(&mut challenges_inv);
++
++        // 3. Compute `u_i^2` and `u_i^-2` for all `i`.
++        for i in 0..lg_n {
++            challenges[i] = challenges[i] * challenges[i];
++            challenges_inv[i] = challenges_inv[i] * challenges_inv[i];
++        }
++        let challenges_sq = challenges;
++        let challenges_inv_sq = challenges_inv;
++
++        // 4. Compute `s_i` values inductively, as described in Section 6.2 of the paper.
++        let mut s = Vec::with_capacity(n);
++        s.push(allinv);
++        for i in 1..n {
++            let lg_i = 31_u32.checked_sub((i as u32).leading_zeros()).unwrap() as usize;
++            let k = 1_usize.checked_shl(lg_i as u32).unwrap();
++            // The challenges are stored in "creation order" as [u_lg_n, ..., u_1],
++            // so u_{lg_i+1} is indexed by (lg_n - 1) - lg_i
++            let u_lg_i_sq = challenges_sq[lg_n
++                .checked_sub(1)
++                .and_then(|x| x.checked_sub(lg_i))
++                .unwrap()];
++            s.push(s[i - k] * u_lg_i_sq);
++        }
++
++        Ok((challenges_sq, challenges_inv_sq, s))
++    }
++
++    /// The upstream `verification_scalars`, kept only to test the rewrite above against.
++    #[cfg(test)]
++    #[allow(clippy::type_complexity)]
++    fn verification_scalars_original(
++        &self,
++        n: usize,
++        transcript: &mut Transcript,
++    ) -> Result<(Vec<Scalar>, Vec<Scalar>, Vec<Scalar>), RangeProofVerificationError> {
++        let lg_n = self.L_vec.len();
++        if lg_n != self.R_vec.len() {
++            return Err(RangeProofVerificationError::LRVectorLengthMismatch);
++        }
++        if lg_n == 0 || lg_n >= 32 {
++            // 4 billion multiplications should be enough for anyone
++            // and this check prevents overflow in 1<<lg_n below.
++            return Err(RangeProofVerificationError::InvalidBitSize);
++        }
++        if n != (1_usize.checked_shl(lg_n as u32).unwrap()) {
++            return Err(RangeProofVerificationError::InvalidBitSize);
++        }
++
++        transcript.inner_product_proof_domain_separator(n as u64);
++
+         // 1. Recompute challenges `u_i` from the proof transcript (`x_i` in the paper).
+@@ -550,2 +632,65 @@
+     }
++
++    /// `verification_scalars` against its original on an honest proof and tampered copies:
++    /// same result, same transcript afterwards.
++    #[test]
++    #[allow(non_snake_case)]
++    fn test_verification_scalars_rewrite_matches_original() {
++        let n = 32;
++        let bp_gens = RangeProofGens::new(n).unwrap();
++        let G: Vec<RistrettoPoint> = bp_gens.G(n).cloned().collect();
++        let H: Vec<RistrettoPoint> = bp_gens.H(n).cloned().collect();
++        let Q = RistrettoPoint::hash_from_bytes::<Sha3_512>(b"test point");
++        let a: Vec<_> = (0..n).map(|_| Scalar::random(&mut OsRng)).collect();
++        let b: Vec<_> = (0..n).map(|_| Scalar::random(&mut OsRng)).collect();
++        let G_factors: Vec<Scalar> = iter::repeat_n(Scalar::ONE, n).collect();
++        let H_factors: Vec<Scalar> = util::exp_iter(Scalar::random(&mut OsRng)).take(n).collect();
++        let mut prover_transcript = Transcript::new_zk_elgamal_transcript(b"innerproducttest");
++        let proof = InnerProductProof::new(
++            &Q,
++            &G_factors,
++            &H_factors,
++            G,
++            H,
++            a,
++            b,
++            &mut prover_transcript,
++        )
++        .unwrap();
++        let lg_n = proof.L_vec.len();
++
++        let identity = CompressedRistretto([0; 32]);
++        let random = RistrettoPoint::random(&mut OsRng).compress();
++        let mut cases = vec![("honest".to_string(), proof.clone())];
++        for i in [0, lg_n / 2, lg_n - 1] {
++            for (name, point) in [("identity", identity), ("random", random)] {
++                let mut p = proof.clone();
++                p.L_vec[i] = point;
++                cases.push((format!("L_{i} {name}"), p));
++                let mut p = proof.clone();
++                p.R_vec[i] = point;
++                cases.push((format!("R_{i} {name}"), p));
++            }
++        }
++        let mut p = proof.clone();
++        p.R_vec.pop();
++        cases.push(("R_vec short".to_string(), p));
++
++        for (case, p) in cases {
++            for m in [n, n / 2] {
++                let mut rewrite = Transcript::new_zk_elgamal_transcript(b"innerproducttest");
++                let mut original = Transcript::new_zk_elgamal_transcript(b"innerproducttest");
++                let result = p.verification_scalars(m, &mut rewrite);
++                let expected = p.verification_scalars_original(m, &mut original);
++                assert_eq!(result, expected, "{case}, n = {m}");
++                let (mut r, mut o) = ([0u8; 32], [0u8; 32]);
++                rewrite.challenge_bytes(b"test-observation", &mut r);
++                original.challenge_bytes(b"test-observation", &mut o);
++                assert_eq!(r, o, "{case}, n = {m}");
++                if case == "honest" && m == n {
++                    assert!(result.is_ok(), "an honest proof is rejected");
++                }
++            }
++        }
++    }
+ }

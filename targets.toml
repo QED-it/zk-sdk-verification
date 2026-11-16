@@ -140,7 +140,14 @@ start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inne
 # docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()
 # workaround there, carried by patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
 # Not a default: transparent in Transcript, it would break the Curve binding.
-include_extra = ["curve25519_dalek::ristretto::CompressedRistretto"]
+# Off the verify path, in no theorem: the provers, whose bodies Aeneas drops ("Early returns
+# inside of loops", "Could not match the contexts"), and the parser, whose
+# `CompressedRistretto(bytes)` would need the type included (the opaque-ADT crash, deep-dive).
+opaque_extra = [
+  "crate::range_proof::range::_::new",
+  "crate::range_proof::inner_product::_::new",
+  "crate::range_proof::range::_::from_bytes",
+]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
   { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },
