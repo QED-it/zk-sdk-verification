@@ -44,7 +44,7 @@ does not apply aborts the run - that is our own breakage, not a translation gap.
 Aeneas emitting Lean is not evidence that the Lean elaborates, and a `sorry` count is not
 a typecheck. `lake build` covers you only once the target syncs (`tool-errors` or `clean`): it
 sees `libs/`, and a `sorry` target is never synced there, so `ZkSdk.Model.<Target>` does not exist
-yet. Until then, typecheck the staging tree directly. `lake env lean` only accepts files
+yet. Until then, typecheck the staging tree directly. `lean -o` only accepts files
 under the repo root, so stage under the gitignored `extractions/.typecheck/`.
 
 The `*External_Template.lean` files are the axiomatized boundary: rename them in the
@@ -56,10 +56,10 @@ rm -rf $TC; mkdir -p $TC/$M $TC/out/$M
 cp $S/Funs.lean $S/Types.lean $TC/$M/
 cp $S/TypesExternal_Template.lean $TC/$M/TypesExternal.lean
 cp $S/FunsExternal_Template.lean  $TC/$M/FunsExternal.lean
-# The scratch oleans first: the files import each other as ZkSdk.Model.$T.*, as in libs/.
+# Scratch oleans first, and plain `lean`: `lake env` would put .lake/build's ZkSdk.Model.$T.* ahead.
 export LEAN_PATH="$PWD/$TC/out:$(lake env printenv LEAN_PATH)"
 for m in TypesExternal Types FunsExternal Funs; do
-  lake env lean -o $TC/out/$M/$m.olean $TC/$M/$m.lean || echo "FAILED $m"
+  lean -o $TC/out/$M/$m.olean $TC/$M/$m.lean || echo "FAILED $m"
 done
 ```
 
@@ -76,7 +76,7 @@ not a `sorry` warning, and it aborts the file there, hiding everything below. To
 it, typecheck a copy truncated above the trait impl.
 
 Then prove the body is real rather than merely parseable - append to that truncated copy
-and run `lake env lean` on it:
+and run `lean` on it, with the `LEAN_PATH` above:
 
 ```sh
 #check @<full def name>
