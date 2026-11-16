@@ -64,7 +64,6 @@ A post patch opens with this block, above the diff:
 Gap: <the function exactly as the Aeneas log names it>
 Targets: <the targets it applies to, comma-separated>
 Error: <Aeneas/Charon failure; include the mismatch if there is one>
-Ops: <"n/a": no special check needed; else the labeled absorbs/squeezes to check against the Rust>
 Why not the other side: <the Rust tries and why they were too-strong - this is
   the field that justifies leaving pre>
 Tests: <the CI checks that bind the Lean, and whether `lake build` compiles it>

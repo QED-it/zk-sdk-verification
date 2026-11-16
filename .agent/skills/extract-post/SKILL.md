@@ -41,7 +41,7 @@ typecheck only shows it elaborates.
 What the machine checks: that the patch applies to each target on its `Targets:` line;
 one that does not apply stops the extraction.
 
-What only you check: that `Ops:` *is* the Rust. Read the Rust call, record the
+What only you check: that the body *is* the Rust call. Read the Rust call, record the
 labels, bytes, order, squeeze length and error paths in the heading, and state
 what builds it: a target that syncs (`tool-errors` or `clean`) has its patched Lean
 compiled by CI's `lake build`; a `sorry` target is never synced, so its patched
