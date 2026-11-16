@@ -91,7 +91,6 @@ setup_toolchain() {
   echo "built vendor/charon/bin/charon and vendor/aeneas/bin/aeneas"
 }
 
-# CI's toolchain cache key hashes this file, so an edit here also rebuilds the toolchain (~25m).
 setup_lean() {
   echo "==> lean 1/3: fetch the Mathlib oleans we and Aeneas import"
   scripts/fetch-mathlib-cache.sh

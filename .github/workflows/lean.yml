@@ -25,6 +25,16 @@ jobs:
       - name: Fetch pinned sources
         run: ./scripts/fetch-repos.sh
 
+      # What the binaries are built from: the charon and aeneas pins and pre-patches, and setup.sh
+      # minus its lean stage. A renamed setup_lean deletes nothing: a rebuild, never a stale hit.
+      - name: Toolchain cache key
+        id: toolchain-key
+        run: |
+          hash="$({ awk '$1 == "charon" || $1 == "aeneas"' repos.lock
+                    git ls-files -s patches/pre/charon patches/pre/aeneas
+                    sed '/^setup_lean()/,/^}/d' scripts/setup.sh; } | sha256sum | cut -d ' ' -f 1)"
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
       # The three binaries (~75MB), not their build trees (GBs) or ~/.rustup, restored
       # where the build leaves them - after the fetch, which recreates vendor/.
       - name: Restore the translator binaries
@@ -35,7 +45,7 @@ jobs:
             vendor/charon/bin/charon
             vendor/charon/bin/charon-driver
             vendor/aeneas/bin/aeneas
-          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup.sh') }}
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain-key.outputs.hash }}
 
       # ~25m. opam is not on the runner image; rustup and GNU make are. `charon` runs
       # charon-driver as a sibling of its own path, and pulls its pinned nightly itself.
@@ -57,7 +67,7 @@ jobs:
             vendor/charon/bin/charon
             vendor/charon/bin/charon-driver
             vendor/aeneas/bin/aeneas
-          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup.sh') }}
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain-key.outputs.hash }}
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
       # Mathlib fetch, so a broken extraction fails fast. Writes docs/gaps/ZkSdk.md; the work
