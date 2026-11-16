@@ -331,7 +331,7 @@ def check_patch_dirs(root: Path, scope: str, names: set):
         if p.parent.parent != base or p.parent.name not in scopes:
             sys.exit(f"{rel(p, root)}: expected {POST_PATCH_DIR}/<scope>/*.patch")
         patch_gap(p, root)
-    for t, p in gap_report.post_patches(scope):
+    for t, p in gap_report.post_patches(root, scope):
         if t not in names:
             sys.exit(f"{rel(p, root)}: no target {t!r} in {scope}")
 
@@ -356,7 +356,7 @@ def apply_post_patches(root: Path, scope: str, name: str, dest: Path) -> list[di
         text=True,
         check=False,
     ).stdout.strip()
-    for p in (p for t, p in gap_report.post_patches(scope) if t == name):
+    for p in (p for t, p in gap_report.post_patches(root, scope) if t == name):
         r = subprocess.run(
             ["git", "apply", "-p1", *(["--directory", pfx] if pfx else []), str(p)],
             cwd=dest,
