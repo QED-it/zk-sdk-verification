@@ -29,14 +29,6 @@ PIPELINE
           |
           v
   scripts/gap_report.py  ->  docs/gaps/ZkSdk.md      the committed inventory
-
-OUT (default extractions/, gitignored) holds the llbcs, the logs, the staged Lean and
-run.json, the handover to gap_report.py. Aeneas writes with `-subdir ZkSdk/Model/<Target>`,
-so the files import each other as ZkSdk.Model.<Target>.<Stem>, their module path once
-copied into libs/ZkSdk/Model/<Target>/ beside the hand-written fills.
-
-gap_report.py is imported so that verdicts and the blocker set are defined once; it stays
-runnable on its own against a finished OUT_DIR.
 """
 
 import argparse
