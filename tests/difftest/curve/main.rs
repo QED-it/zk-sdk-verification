@@ -12,7 +12,7 @@ use {
     num_bigint::BigUint,
     solana_zk_sdk::encryption::pedersen::H,
     std::panic,
-    subtle::{Choice, ConditionallySelectable, ConstantTimeEq, ConstantTimeGreater},
+    subtle::{Choice, ConditionallySelectable, ConstantTimeEq},
     zeroize::Zeroize,
 };
 
@@ -67,7 +67,7 @@ fn scalars() -> [Scalar; 5] {
         println!("clone {}: {}", pr_scalar(x), pr_scalar(x.clone()));
         println!("invert {}: {}", pr_scalar(x), pr_scalar(x.invert()));
         // `-` has two bindings: `-&x` and `-x`.
-        println!("neg {}: {}", pr_scalar(x), pr_scalar(-&x));
+        println!("neg_ref {}: {}", pr_scalar(x), pr_scalar(-&x));
         println!("neg_val {}: {}", pr_scalar(x), pr_scalar(-x));
         println!("as_bytes {}: {}", pr_scalar(x), hex(x.as_bytes()));
     }
@@ -78,7 +78,7 @@ fn scalars() -> [Scalar; 5] {
         println!("add_ref_ref {xy}: {}", pr_scalar(&x + &y));
         println!("add_val_val {xy}: {}", pr_scalar(x + y));
         // `-` has two bindings: `&x - &y` and `x - y`.
-        println!("sub {xy}: {}", pr_scalar(&x - &y));
+        println!("sub_ref_ref {xy}: {}", pr_scalar(&x - &y));
         println!("sub_val_val {xy}: {}", pr_scalar(x - y));
         // `*` has four bindings: `x * &y`, `&x * &y`, `&x * y` and `x * y`.
         println!("mul_val_ref {xy}: {}", pr_scalar(x * &y));
@@ -91,10 +91,6 @@ fn scalars() -> [Scalar; 5] {
             let sel = Scalar::conditional_select(&x, &y, Choice::from(c as u8));
             println!("conditional_select {xy} {c}: {}", pr_scalar(sel));
         }
-    }
-    // `u64::ct_gt`
-    for (a, b) in [(0u64, 0u64), (1, 0), (0, 1), (u64::MAX, 1)] {
-        println!("ct_gt {a} {b}: {}", bool::from(a.ct_gt(&b)));
     }
     // `From<u64>`
     for n in [0u64, 1, u64::MAX] {

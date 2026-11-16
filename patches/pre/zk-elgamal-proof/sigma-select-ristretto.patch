@@ -1,0 +1,21 @@
+Gap: nothing - pins the fill of an `opaque_extra` item to the source
+`conditional_select_ristretto` is `opaque_extra` (its `CompressedRistretto(bytes)` builds an opaque
+ADT, which crashes Aeneas). Its fill in `Model/PercentageWithCap/FunsExternal.lean` is a
+definition, `b` on a set choice, else `a`; the function is private, so no difftest reaches it.
+Tests: test_conditional_select_ristretto_is_select. Mutation: swap `a` and `b` in the
+`u8::conditional_select` call -> it fails.
+
+--- a/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
++++ b/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
+@@ -973,2 +973,11 @@
+     }
++
++    #[test]
++    fn test_conditional_select_ristretto_is_select() {
++        // The Lean fill: `b` on a set choice, else `a`.
++        let a = CompressedRistretto(core::array::from_fn(|i| i as u8));
++        let b = CompressedRistretto(core::array::from_fn(|i| 255 - i as u8));
++        assert_eq!(conditional_select_ristretto(&a, &b, Choice::from(0)), a);
++        assert_eq!(conditional_select_ristretto(&a, &b, Choice::from(1)), b);
++    }
+ }

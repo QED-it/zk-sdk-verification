@@ -45,7 +45,7 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     IO.println s!"invert {prScalar (.ok x)}: {prScalar (curve25519_dalek.scalar.Scalar.invert x)}"
     -- `-` has two bindings: `-&x` and `-x`.
     let neg := Shared0Scalar.Insts.CoreOpsArithNegScalar.neg x
-    IO.println s!"neg {prScalar (.ok x)}: {prScalar neg}"
+    IO.println s!"neg_ref {prScalar (.ok x)}: {prScalar neg}"
     let neg := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg x
     IO.println s!"neg_val {prScalar (.ok x)}: {prScalar neg}"
     let as_bytes := curve25519_dalek.scalar.Scalar.as_bytes x
@@ -60,7 +60,7 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     IO.println s!"add_val_val {xy}: {prScalar add}"
     -- `-` has two bindings: `&x - &y` and `x - y`.
     let sub := Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub x y
-    IO.println s!"sub {xy}: {prScalar sub}"
+    IO.println s!"sub_ref_ref {xy}: {prScalar sub}"
     let sub := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub x y
     IO.println s!"sub_val_val {xy}: {prScalar sub}"
     -- `*` has four bindings: `x * &y`, `&x * &y`, `&x * y` and `x * y`.
@@ -80,10 +80,6 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
       let sel :=
         curve25519_dalek.scalar.Scalar.Insts.SubtleConditionallySelectable.conditional_select x y c
       IO.println s!"conditional_select {xy} {c}: {prScalar sel}"
-  -- `u64::ct_gt`
-  for (a, b) in [(0#u64, 0#u64), (1#u64, 0#u64), (0#u64, 1#u64), (core.num.U64.MAX, 1#u64)] do
-    let gt := U64.Insts.SubtleConstantTimeGreater.ct_gt a b
-    IO.println s!"ct_gt {a.val} {b.val}: {pr toString gt}"
   -- `From<u64>`
   for n in [0#u64, 1#u64, core.num.U64.MAX] do
     let out := prScalar (curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from n)

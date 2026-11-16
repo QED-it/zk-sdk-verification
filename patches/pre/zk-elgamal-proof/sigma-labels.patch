@@ -469,16 +469,17 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
  
 @@ -440,8 +440,12 @@
  
-+        transcript.validate_and_append_point(
-+            labels::Y_MAX_PROOF,
-+            &self.percentage_max_proof.Y_max_proof,
-+        )?;
-         transcript
+-        transcript
 -            .validate_and_append_point(b"Y_max_proof", &self.percentage_max_proof.Y_max_proof)?;
 -        transcript
 -            .validate_and_append_point(b"Y_delta", &self.percentage_equality_proof.Y_delta)?;
 -        transcript
 -            .validate_and_append_point(b"Y_claimed", &self.percentage_equality_proof.Y_claimed)?;
++        transcript.validate_and_append_point(
++            labels::Y_MAX_PROOF,
++            &self.percentage_max_proof.Y_max_proof,
++        )?;
++        transcript
 +            .validate_and_append_point(labels::Y_DELTA, &self.percentage_equality_proof.Y_delta)?;
 +        transcript.validate_and_append_point(
 +            labels::Y_CLAIMED,
