@@ -66,6 +66,10 @@ opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
 opaque solana_zk_sdk.sigma_proofs.percentage_with_cap.PercentageWithCapProof.to_bytes :
   sigma_proofs.percentage_with_cap.PercentageWithCapProof → Result (Array Std.U8 256#usize)
 
-/-- The prover's constant-time pick between the two branch proofs (`opaque_extra`). -/
-opaque solana_zk_sdk.sigma_proofs.percentage_with_cap.conditional_select_ristretto :
-  CompressedPoint → CompressedPoint → subtle.Choice → Result CompressedPoint
+/-- The prover's constant-time pick between the two branch proofs (`opaque_extra`): `b` on a set
+choice, else `a`, the bytewise `u8::conditional_select` of the source. Tested against it by
+`sigma-select-ristretto.patch`. -/
+@[rust_fun "solana_zk_sdk::sigma_proofs::percentage_with_cap::conditional_select_ristretto"]
+def solana_zk_sdk.sigma_proofs.percentage_with_cap.conditional_select_ristretto
+    (a b : CompressedPoint) (choice : subtle.Choice) : Result CompressedPoint :=
+  ok (if choice then b else a)
