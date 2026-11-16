@@ -76,7 +76,7 @@ def build_env() -> dict:
     env = dict(os.environ)
     # A fresh `-C metadata` per target: incremental data is never reused, only piled up.
     env["CARGO_INCREMENTAL"] = "0"
-    # Shims first, as in setup-toolchain.sh: Charon shells out to a bare `cargo`, and a
+    # Shims first, as in setup.sh: Charon shells out to a bare `cargo`, and a
     # Homebrew one is stable and ignores the RUSTUP_TOOLCHAIN Charon set.
     env["PATH"] = os.pathsep.join([str(Path.home() / ".cargo/bin"), env.get("PATH", "")])
     # OCaml exception backtraces; the last setting wins.
@@ -411,7 +411,7 @@ def main() -> int:
     ap.add_argument(
         "--no-report",
         action="store_true",
-        help=f"extract and sync only, leaving {gap_report.REPORT} untouched (setup-lean.sh)",
+        help=f"extract and sync only, leaving {gap_report.REPORT} untouched (setup.sh lean)",
     )
     ap.add_argument(
         "--dry-run",
@@ -453,7 +453,7 @@ def main() -> int:
     aeneas = root / "vendor/aeneas/bin/aeneas"
     for p in (charon, aeneas):
         if not p.exists():
-            print(f"missing {p}: run scripts/setup-toolchain.sh first", file=sys.stderr)
+            print(f"missing {p}: run scripts/setup.sh toolchain first", file=sys.stderr)
             return 1
 
     out = Path(args.out_dir).resolve()

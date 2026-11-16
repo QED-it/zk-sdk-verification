@@ -101,31 +101,23 @@ Works on macOS and Linux. Prerequisites, installed once:
 - `python` >= 3.11
 
 System libraries (e.g. `gmp` for zarith) are installed automatically by opam through
-your platform's package manager. Then build from the pinned commits, in two ordered steps.
-
-**1. Build the translator binaries** (Charon + Aeneas; Rust + OCaml):
+your platform's package manager. Then build from the pinned commits:
 
 ```sh
-./scripts/setup-toolchain.sh
+./scripts/setup.sh              # both stages, in order
+./scripts/setup.sh toolchain    # 1. fetch vendor/, build Charon + Aeneas (Rust + OCaml)
+./scripts/setup.sh lean         # 2. Mathlib cache, extraction, lake build
 ```
 
-This fetches `vendor/`, installs Aeneas's opam deps, builds `vendor/charon/bin/charon`
-and `vendor/aeneas/bin/aeneas`.
-
-**2. Warm the Lean side** (Mathlib cache + Aeneas Lean library + spec):
-
-```sh
-./scripts/setup-lean.sh
-```
-
-This fetches the Mathlib oleans we and Aeneas import (~1/6 of Mathlib, via
-[`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)), compiles the Aeneas Lean library from source once
-(a long one-time build; it is not covered by the Mathlib cache), extracts every target, and
-builds the spec together with the extracted model.
+Stage 1 fetches `vendor/`, installs Aeneas's opam deps, builds `vendor/charon/bin/charon`
+and `vendor/aeneas/bin/aeneas`. Stage 2 fetches the Mathlib oleans we and Aeneas import (~1/6
+of Mathlib, via [`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)), extracts every
+target, and builds the spec together with the extracted model, compiling the Aeneas Lean library
+from source once (a long one-time build; it is not covered by the Mathlib cache).
 Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
 
-Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
-checkout, and the extraction needs the binaries step 1 builds. Run them in order.
+Stage 2 depends on stage 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
+checkout, and the extraction needs the binaries stage 1 builds.
 
 Before pushing, run the checks CI runs: `scripts/ci-checks.sh`.
 
@@ -156,7 +148,7 @@ Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}Ex
 `lakefile.toml` declares the `ZkSdk` `lean_lib`, at the repo root. A `Model/` fill
 (`FunsExternal.lean`) may import its target's generated `Types.lean`, so `lake build` needs an
 extraction first: on a fresh clone `ZkSdk` fails with `bad import 'ZkSdk.Model.Transcript.Types'`
-until step 2 above has run.
+until stage 2 above has run.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
@@ -171,9 +163,9 @@ until step 2 above has run.
   resets each checkout to its pin + patches, discarding local edits in `vendor/`; to try a
   pre-patch before writing it, `extract.py --local` skips it and keeps them. Such a run's
   inventory is marked not for commit: no patch carries those edits yet.
-- [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
-- [`scripts/setup-lean.sh`](scripts/setup-lean.sh) - warms the Lean side: fetches the Mathlib olean
-  cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
+- [`scripts/setup.sh`](scripts/setup.sh) - builds the translator binaries (Charon + Aeneas) from
+  those pinned commits, then warms the Lean side: Mathlib cache, extraction, the Aeneas Lean
+  library and the libraries. After this, `lake build` is fast.
 - [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run the targets through Charon + Aeneas,
   apply the post-extraction patches in [`patches/post/`](patches/post/) to
   the generated Lean (one that stops applying aborts the run), then inventory what did not
@@ -189,7 +181,7 @@ surface; its header documents the keys.
 python scripts/extract.py                   # every target
 python scripts/extract.py --only TARGET     # one target
 python scripts/extract.py --local           # vendor/ as is; inventory not for commit
-python scripts/extract.py --no-report       # extract and sync only (setup-lean.sh)
+python scripts/extract.py --no-report       # extract and sync only (setup.sh lean)
 python scripts/extract.py --dry-run         # list and validate, no toolchain needed
 python scripts/extract.py --help
 ```

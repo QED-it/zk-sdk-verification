@@ -35,7 +35,7 @@ jobs:
             vendor/charon/bin/charon
             vendor/charon/bin/charon-driver
             vendor/aeneas/bin/aeneas
-          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup.sh') }}
 
       # ~25m. opam is not on the runner image; rustup and GNU make are. `charon` runs
       # charon-driver as a sibling of its own path, and pulls its pinned nightly itself.
@@ -44,7 +44,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y opam
           opam init --bare --disable-sandboxing -y
-          ./scripts/setup-toolchain.sh
+          ./scripts/setup.sh toolchain
           # bin/ holds copies; the build trees and package stores would crowd out Lean.
           rm -rf vendor/charon/charon/target vendor/aeneas/*/_build ~/.opam ~/.cargo/registry
 
@@ -57,7 +57,7 @@ jobs:
             vendor/charon/bin/charon
             vendor/charon/bin/charon-driver
             vendor/aeneas/bin/aeneas
-          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup.sh') }}
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
       # Mathlib fetch, so a broken extraction fails fast. Writes docs/gaps/ZkSdk.md; the work

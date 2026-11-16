@@ -9,7 +9,7 @@
 #                        bindings against dalek (difftest.py)
 #
 # Usage: ci-checks.sh [check ...] - with names, only those checks (CI runs each where it belongs,
-# so the cheap ones fail fast); with none, all of them. Run after an extraction (setup-lean.sh
+# so the cheap ones fail fast); with none, all of them. Run after an extraction (setup.sh
 # or extract.py); `extraction` also fails on an uncommitted edit under libs/.
 # Stops at the first failing check, with a non-zero exit.
 set -euo pipefail
