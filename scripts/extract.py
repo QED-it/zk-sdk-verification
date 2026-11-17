@@ -69,7 +69,6 @@ TARGET_KEYS = {"name", "repo", "crate", "start_from", "proves", "opaque", "exclu
 # for a post-patch, the function as Aeneas prints it.
 PRE_PATCH_DIR = "patches/pre"
 POST_PATCH_DIR = gap_report.POST_PATCH_DIR
-GAP_LINE = re.compile(r"^Gap: (.+)$", re.MULTILINE)
 
 
 # --- environment ----------------------------------------------------------
@@ -165,18 +164,10 @@ def parse_targets() -> dict:
 # --- patches --------------------------------------------------------------
 
 
-def patch_gap(p: Path) -> str:
-    """What a patch fixes, from its `Gap:` line."""
-    m = GAP_LINE.search(p.read_text())
-    if not m:
-        sys.exit(f"{p.relative_to(ROOT)}: no `Gap:` line naming what it fixes")
-    return m[1].strip()
-
-
 def pre_patch_rows() -> list[dict]:
     """The pre-patches fetch.sh repos applied."""
     return [
-        {"repo": r, "patch": p.name, "gap": patch_gap(p)}
+        {"repo": r, "patch": p.name, "gap": gap_report.patch_header(p, "Gap")}
         for r in sorted(lock_names())
         for p in sorted((ROOT / PRE_PATCH_DIR / r).glob("*.patch"))
     ]
@@ -184,17 +175,12 @@ def pre_patch_rows() -> list[dict]:
 
 def check_patch_dirs(names: set, pinned: set):
     """A misfiled patch would never apply, and never complain. Runs under --dry-run."""
-    base = ROOT / PRE_PATCH_DIR
-    for p in base.rglob("*.patch"):
-        if p.parent.parent != base or p.parent.name not in pinned:
-            sys.exit(f"{p.relative_to(ROOT)}: "
-                     f"expected {PRE_PATCH_DIR}/<repo in repos.lock>/*.patch")
-        patch_gap(p)
-    base = ROOT / POST_PATCH_DIR
-    for p in base.rglob("*.patch"):
-        if p.parent != base:
-            sys.exit(f"{p.relative_to(ROOT)}: expected {POST_PATCH_DIR}/*.patch")
-        patch_gap(p)
+    dirs = {POST_PATCH_DIR} | {f"{PRE_PATCH_DIR}/{r}" for r in pinned}
+    for p in (ROOT / "patches").rglob("*.patch"):
+        if p.parent.relative_to(ROOT).as_posix() not in dirs:
+            sys.exit(f"{p.relative_to(ROOT)}: expected {PRE_PATCH_DIR}/<repo in repos.lock>/ "
+                     f"or {POST_PATCH_DIR}/")
+        gap_report.patch_header(p, "Gap")
     for t, p in gap_report.post_patches():
         if t not in names:
             sys.exit(f"{p.relative_to(ROOT)}: no target {t!r} in {TARGETS_FILE}")
@@ -226,7 +212,7 @@ def apply_post_patches(name: str, dest: Path) -> list[dict]:
         )
         if r.returncode:
             sys.exit(f"{p.relative_to(ROOT)} does not apply in {dest}:\n{r.stdout}{r.stderr}")
-        applied.append({"patch": p.name, "gap": patch_gap(p)})
+        applied.append({"patch": p.name, "gap": gap_report.patch_header(p, "Gap")})
     return applied
 
 

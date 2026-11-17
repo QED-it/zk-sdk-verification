@@ -48,7 +48,6 @@ ERROR_EXIT = 1
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = "docs/gaps/ZkSdk.md"
 POST_PATCH_DIR = "patches/post"
-TARGETS_LINE = re.compile(r"^Targets: (.+)$", re.MULTILINE)
 
 # Aeneas writes these under OUT/MODEL_DIR/<Target>/, also their module path; extract.py syncs them.
 MODEL_DIR = "ZkSdk/Model"
@@ -92,15 +91,18 @@ def tool_cell(rc, flagged=False) -> str:
     return "errors?" if flagged is None else "ok"
 
 
+def patch_header(p: Path, key: str) -> str:
+    """A patch's one `<key>: ...` line: `Gap:` (what it fixes) or, post-patches, `Targets:`."""
+    vals = re.findall(rf"^{key}: (.+)$", p.read_text(), re.MULTILINE)
+    if len(vals) != 1:
+        sys.exit(f"{p.relative_to(ROOT)}: expected one `{key}:` line, found {len(vals)}")
+    return vals[0].strip()
+
+
 def post_patches() -> list[tuple[str, Path]]:
     """(target, patch) per `Targets:` entry, in patch-name order."""
-    pairs = []
-    for p in sorted((ROOT / POST_PATCH_DIR).glob("*.patch")):
-        lines = TARGETS_LINE.findall(p.read_text())
-        if len(lines) != 1:
-            sys.exit(f"{p.relative_to(ROOT)}: expected one `Targets:` line, found {len(lines)}")
-        pairs += [(t.strip(), p) for t in lines[0].split(",")]
-    return pairs
+    return [(t.strip(), p) for p in sorted((ROOT / POST_PATCH_DIR).glob("*.patch"))
+            for t in patch_header(p, "Targets").split(",")]
 
 
 def scan_target(out: Path, target: dict) -> dict:
