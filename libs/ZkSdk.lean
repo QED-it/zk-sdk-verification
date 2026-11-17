@@ -18,4 +18,6 @@ import ZkSdk.Spec.Pedersen
 import ZkSdk.Spec.ElGamal
 import ZkSdk.Spec.Transcript
 import ZkSdk.Spec.Derivation
+import ZkSdk.Spec.Sigma
+import ZkSdk.Spec.ZeroCiphertext
 import ZkSdk.Bridge.Common
