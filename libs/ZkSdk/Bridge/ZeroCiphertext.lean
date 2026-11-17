@@ -143,14 +143,14 @@ theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n �
     drain_array (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
 
 /-- The spec's batched check is the sdk's six-term `multiscalar_mul`. -/
-theorem batch_eq (P C D : Point) (Y : Fin 2 → Point) (c u z : Scalar) :
+theorem batch_eq (P C D : Point) (Y : PointVec 2) (c u z : Scalar) :
     batch u (protocol.lhs ![P, C, D] ![z] - (c • protocol.rhs ![P, C, D] + Y)) =
       msm [z, -c, -1, u * z, -(u * c), -u] [P, H, Y 0, D, C, Y 1] := by
   simp [batch, Fin.sum_univ_two, msm, Matrix.vecHead, Matrix.vecTail]
   module
 
 /-- `c` is drawn after `P`, `C ‖ D`, the domain separator, `Y_P` and `Y_D`. -/
-theorem challengeC_eq (t : State) (P C D : Point) (Y : Fin 2 → Point) :
+theorem challengeC_eq (t : State) (P C D : Point) (Y : PointVec 2) :
     protocol.challengeC t ![P, C, D] Y =
       challengeScalar (appendPoint (appendPoint (appendDomSep
         (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext" (pointBytes C ++ pointBytes D))
@@ -158,7 +158,7 @@ theorem challengeC_eq (t : State) (P C D : Point) (Y : Fin 2 → Point) :
   simp [Protocol.challengeC, protocol, List.finRange_succ]
 
 /-- `u` is drawn after `c` and `z`. -/
-theorem challengeCAndU_eq (t : State) (X : Fin 3 → Point) (Y : Fin 2 → Point) (z : Scalar) :
+theorem challengeCAndU_eq (t : State) (X : PointVec 3) (Y : PointVec 2) (z : Scalar) :
     protocol.challengeCAndU t X Y ![z] =
       ((protocol.challengeC t X Y).1,
         challengeScalar (appendScalar (protocol.challengeC t X Y).2 b!"z" z) b!"w") :=
