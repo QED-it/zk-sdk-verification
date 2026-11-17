@@ -25,7 +25,6 @@ class Verdict(StrEnum):
     NO_LEAN = "no-lean"  # Aeneas produced nothing
     NO_LLBC = "no-llbc"  # Charon produced nothing
     NOT_RUN = "not-run"  # filtered out by --only
-    SKIPPED = "skip"  # written as skip:<status>
 
 
 # No usable model came out: not synced.
@@ -40,7 +39,6 @@ VERDICT_HELP = {
     Verdict.NO_LEAN: "Aeneas produced nothing",
     Verdict.NO_LLBC: "Charon produced nothing",
     Verdict.NOT_RUN: "filtered out by --only",
-    Verdict.SKIPPED: "not attempted, shown as skip:<its status in targets.toml>",
 }
 
 # Aeneas exits 1 on errors; Charon exits 0 and sets the llbc's `has_errors`. Any other
@@ -94,23 +92,23 @@ def tool_cell(rc, flagged=False) -> str:
     return "errors?" if flagged is None else "ok"
 
 
-def post_patches(root: Path) -> list[tuple[str, Path]]:
+def post_patches() -> list[tuple[str, Path]]:
     """(target, patch) per `Targets:` entry, in patch-name order."""
     pairs = []
-    for p in sorted((root / POST_PATCH_DIR).glob("*.patch")):
+    for p in sorted((ROOT / POST_PATCH_DIR).glob("*.patch")):
         lines = TARGETS_LINE.findall(p.read_text())
         if len(lines) != 1:
-            sys.exit(f"{p.relative_to(root)}: expected one `Targets:` line, found {len(lines)}")
+            sys.exit(f"{p.relative_to(ROOT)}: expected one `Targets:` line, found {len(lines)}")
         pairs += [(t.strip(), p) for t in lines[0].split(",")]
     return pairs
 
 
 def scan_target(out: Path, target: dict) -> dict:
-    status, name, run = target["status"], target["name"], target.get("run")
-    if not run:  # skipped or filtered out: ignore old artefacts
-        verdict = Verdict.NOT_RUN if status == "extracting" else f"{Verdict.SKIPPED}:{status}"
-        return {"verdict": verdict, "charon": "not run", "aeneas": "not run", "lean_files": [],
-                "n_sorry": 0, "axioms": [], "crashed": [], "patched": [], "logs": []}
+    name, run = target["name"], target.get("run")
+    if not run:  # filtered out: ignore old artefacts
+        return {"verdict": Verdict.NOT_RUN, "charon": "not run", "aeneas": "not run",
+                "lean_files": [], "n_sorry": 0, "axioms": [], "crashed": [], "patched": [],
+                "logs": []}
     llbc, dest = out / f"{name}.llbc", out / MODEL_DIR / name
 
     lean = sorted(dest.glob("*.lean")) if dest.is_dir() else []
@@ -226,7 +224,7 @@ def main(out_dir=None) -> int:
     for t in targets:
         for p in t["proves"]:
             w(f"| {p['theorem']} | `{t['name']}` | {recs[t['name']]['verdict']} | {p['item']} |")
-    unmapped = [t["name"] for t in targets if t["status"] == "extracting" and not t["proves"]]
+    unmapped = [t["name"] for t in targets if not t["proves"]]
     if unmapped:
         w("")
         w("No `proves` mapping yet: " + ", ".join(f"`{n}`" for n in unmapped) + ".")
@@ -262,9 +260,7 @@ def main(out_dir=None) -> int:
 
     w("## 4. Where to look")
     w("")
-    look = [(n, r) for n, r in recs.items()
-            if r["verdict"] != Verdict.CLEAN and r["verdict"] != Verdict.NOT_RUN
-            and not r["verdict"].startswith(Verdict.SKIPPED)]
+    look = [(n, r) for n, r in recs.items() if r["verdict"] not in (Verdict.CLEAN, Verdict.NOT_RUN)]
     for n, r in look:
         logs = ", ".join(f"`{p.name}`" for p in r["logs"]) or "no log"
         why = "; ".join([r["verdict"], *r["crashed"]])
@@ -288,7 +284,7 @@ def main(out_dir=None) -> int:
         w(f"- post {', '.join(ns)}: `{patch}` patches `{gap}`")
     # extract.py applies a post-patch only when its target runs: report the rest.
     applied = {(t["name"], r["patch"]) for t in targets for r in t.get("post", [])}
-    inert = [(t, p) for t, p in post_patches(ROOT) if (t, p.name) not in applied]
+    inert = [(t, p) for t, p in post_patches() if (t, p.name) not in applied]
     for t, p in inert:
         v = recs.get(t, {}).get("verdict", "no such target")
         w(f"- post `{t}`: `{p.name}` **not applied** - target is `{v}`")

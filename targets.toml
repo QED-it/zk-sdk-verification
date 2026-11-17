@@ -6,15 +6,12 @@
 #   repo, crate     a repo in repos.lock, a crate in it; Charon runs in vendor/<repo>/<crate>
 #   name            unique id of the llbc, logs and report row; also a Lean module component,
 #                   ZkSdk.Model.<name>, so [A-Z][A-Za-z0-9]*
-#   status          extracting (the default, the only one run), blocked or out-of-scope; the
-#                   others stay in the report as states
 #   start_from      Charon --start-from: exactly the items to translate
 #   opaque, exclude, include
 #                   Charon's flags; a target's list replaces [defaults]'s, even when empty.
 #                   include makes items transparent again under a wider opaque pattern
 #   *_extra         appended to whichever list applies
 #   proves          { theorem, item } pairs, listed in the report's theorem coverage
-#   track, reason   documentation only: the plan for an unmapped target, why one is skipped
 
 [defaults]
 repo = "zk-elgamal-proof"
