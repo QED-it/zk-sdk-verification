@@ -8,7 +8,8 @@ A sigma protocol proves knowledge of a witness satisfying linear equations:
 - instance `X ∈ Pointⁿ`: points `X_0, ..., X_{n-1}`, public;
 - witness `w ∈ Scalarᵏ`: scalars `w_0, ..., w_{k-1}`, known to the prover only;
 - equations: `lhs(w) = rhs` in `Pointᵐ`, with `lhs : Scalarᵏ → Pointᵐ` linear and
-  `rhs ∈ Pointᵐ`. Both depend on `X` and public points `H` and `G`, left implicit below.
+  `rhs ∈ Pointᵐ`. Both depend on `X` and on fixed public points (e.g. `H`), left implicit
+  below.
 
 Interactive protocol:
 1. The prover draws nonces `y ∈ Scalarᵏ` uniformly at random and sends the commitments
@@ -18,16 +19,18 @@ Interactive protocol:
 4. The verifier checks `lhs(z) = c·rhs + Y` in `Pointᵐ`. An honest proof passes since `lhs` is
    linear: `lhs(z) = c·lhs(w) + lhs(y) = c·rhs + Y`.
 
-Batching: step 4 is replaced by one check. The verifier draws a second challenge `u ∈ Scalar`
-uniformly at random and checks `Σᵢ uⁱ·Eᵢ = 0` in `Point`, a linear combination of the `m`
-equations `Eᵢ = 0`, where `E = lhs(z) - c·rhs - Y ∈ Pointᵐ`.
+Batching: step 4 is replaced by one check. Let `E = lhs(z) - c·rhs - Y ∈ Pointᵐ`, so that the
+`m` equations are `Eᵢ = 0`. The verifier draws a second challenge `u ∈ Scalar` uniformly at
+random and checks their linear combination `Σᵢ uⁱ·Eᵢ = 0` in `Point`.
 
 Non-interactive (Fiat-Shamir): the challenges are drawn from a transcript instead of by the
-verifier. Points are absorbed as their 32-byte encodings (`compress`), scalars as theirs.
-1. The transcript absorbs the instance `X`, then the protocol's domain separator.
-2. It absorbs the commitments `Y_0, ..., Y_{m-1}`.
+verifier. Points are absorbed as their 32-byte encodings (`compress`), scalars as their
+32-byte encodings.
+1. The transcript absorbs the instance `X` as `context` lists it, then the protocol's domain
+   separator.
+2. It absorbs the commitments `Y_0, ..., Y_{m-1}`, each under its label.
 3. The challenge `c ∈ Scalar` is drawn from it.
-4. It absorbs the responses `z_0, ..., z_{k-1}`.
+4. It absorbs the responses `z_0, ..., z_{k-1}`, each under its label.
 5. The challenge `u ∈ Scalar` is drawn from it.
 
 Reference: Krenn-Orru, "Proposal: Sigma-protocols" (ZKProof), section 4.1, "Basic
@@ -38,7 +41,6 @@ Sigma-Protocols in Prime-Order Groups"
 -/
 import ZkSdk.Spec.Transcript
 import Mathlib.Algebra.Module.Pi
-import Mathlib.Data.Fin.VecNotation
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Algebra.Polynomial.Roots
 
@@ -64,8 +66,8 @@ structure Protocol (n k m : ℕ) where
   rhs : Instance n → Fin m → Point
   /-- The proof's domain separator. -/
   sep : Bytes
-  /-- The instance as the transcript absorbs it: one message per label, the encodings of the
-      listed points concatenated. -/
+  /-- The instance as the transcript absorbs it: one message per entry, its label, then the
+      listed points' encodings concatenated. -/
   context : List (Label × List (Fin n))
   /-- Each commitment's label. -/
   commitmentLabels : Fin m → Label
@@ -74,7 +76,9 @@ structure Protocol (n k m : ℕ) where
 
 /-- A proof: one commitment per equation, one response per witness scalar. -/
 structure Proof (k m : ℕ) where
+  /-- The commitments, one per equation. -/
   Y : Fin m → Point
+  /-- The responses, one per witness scalar. -/
   z : Witness k
 
 /-- A point as a transcript absorbs it: its 32-byte encoding. -/
@@ -108,7 +112,7 @@ def challengeCAndU (t : State) (X : Instance n) (Y : Fin m → Point) (z : Witne
   let (c, t) := P.challengeC t X Y
   -- Absorb the responses.
   let t := (List.finRange k).foldl (fun t j => appendScalar t (P.responseLabels j) (z j)) t
-  -- Draw the challenge `u`.
+  -- Draw the challenge `u` (label `w` in the sdk).
   (c, challengeScalar t b!"w")
 
 /-! ### Prover and verifier -/
@@ -129,15 +133,15 @@ end Protocol
 
 /-! ### Properties -/
 
-/-- Completeness: for a witness, the honest proof verifies. -/
+/-- Completeness: for a witness `w` of `X` (`lhs(w) = rhs`), the honest proof verifies. -/
 theorem completeness {n k m : ℕ} (P : Protocol n k m) (t : State) (X : Instance n)
     (w y : Witness k) (hw : P.lhs X w = P.rhs X) : P.verify t X (P.prove t X w y) := by
   simp [Protocol.verify, Protocol.prove, Protocol.challengeCAndU, hw, batch]
 
 open Polynomial in
 /-- For `E = (E_0, ..., E_{m-1}) ∈ Pointᵐ` not all zero, at most `m - 1` scalars `u` satisfy
-    `Σ_{i<m} uⁱ·Eᵢ = 0`: they are roots of the nonzero polynomial `Σ_{i<m} Eᵢ·Tⁱ`, of degree
-    at most `m - 1` (Schwartz-Zippel, one variable). -/
+    `Σᵢ uⁱ·Eᵢ = 0`: they are roots of the nonzero polynomial `Σᵢ Eᵢ·Tⁱ`, of degree at most
+    `m - 1` (Schwartz-Zippel, one variable). -/
 theorem schwartz_zippel_point {m : ℕ} (E : Fin m → Point) (hE : E ≠ 0) :
     (Finset.univ.filter fun u : Scalar => ∑ i : Fin m, u ^ i.val • E i = 0).card ≤ m - 1 := by
   -- Map points to scalars by a linear `f` with `f(Eⱼ) ≠ 0`, for some `Eⱼ ≠ 0`.
@@ -158,7 +162,7 @@ theorem schwartz_zippel_point {m : ℕ} (E : Fin m → Point) (hE : E ≠ 0) :
   have := (natDegree_lt_iff_degree_lt hp).mpr (degree_sum_fin_lt _)
   omega
 
-/-- Batching correctness: when the equations fail, the batched check passes for at most
+/-- Batching correctness: when `lhs(z) ≠ c·rhs + Y`, the batched check passes for at most
     `m - 1` of the `ℓ` values of `u`. In `verify`, `Y`, `c` and `z` are fixed before `u` is
     drawn. -/
 theorem batchCorrect {n k m : ℕ} (P : Protocol n k m) (X : Instance n) (Y : Fin m → Point)
