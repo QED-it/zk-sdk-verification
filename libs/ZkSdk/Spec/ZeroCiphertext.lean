@@ -51,7 +51,7 @@ theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair 
 
 /-- A2.3, batching: when the equations fail, the batched check passes for at most one of
     the `ℓ` values of `u`. -/
-theorem batchCorrect (X : Instance 3) (Y : Fin 2 → Point) (c : Scalar) (z : Witness 1)
+theorem batchCorrect (X : Fin 3 → Point) (Y : Fin 2 → Point) (c : Scalar) (z : Fin 1 → Scalar)
     (h : protocol.lhs X z ≠ c • protocol.rhs X + Y) :
     (Finset.univ.filter fun u : Scalar =>
       batch u (protocol.lhs X z - (c • protocol.rhs X + Y)) = 0).card ≤ 1 :=

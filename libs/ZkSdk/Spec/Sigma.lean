@@ -51,19 +51,13 @@ namespace ZkSdk.Sigma
 
 open ZkSdk.Curve ZkSdk.Transcript
 
-/-- Public inputs: `n` points. -/
-abbrev Instance (n : ℕ) := Fin n → Point
-
-/-- Private inputs: `k` scalars. -/
-abbrev Witness (k : ℕ) := Fin k → Scalar
-
 /-- A sigma protocol with an instance of `n` points, a witness of `k` scalars and `m`
     equations. -/
 structure Protocol (n k m : ℕ) where
   /-- The left-hand sides of the equations, linear in the witness. -/
-  lhs : Instance n → Witness k →ₗ[Scalar] (Fin m → Point)
+  lhs : (Fin n → Point) → (Fin k → Scalar) →ₗ[Scalar] (Fin m → Point)
   /-- The right-hand sides of the equations. -/
-  rhs : Instance n → Fin m → Point
+  rhs : (Fin n → Point) → Fin m → Point
   /-- The proof's domain separator. -/
   sep : Bytes
   /-- The instance as the transcript absorbs it: one message per entry, its label, then the
@@ -79,7 +73,7 @@ structure Proof (k m : ℕ) where
   /-- The commitments, one per equation. -/
   Y : Fin m → Point
   /-- The responses, one per witness scalar. -/
-  z : Witness k
+  z : Fin k → Scalar
 
 /-- A point as a transcript absorbs it: its 32-byte encoding. -/
 def pointBytes (P : Point) : Bytes := cpBytes (compress P)
@@ -94,7 +88,7 @@ variable {n k m : ℕ} (P : Protocol n k m)
 /-! ### Transcript -/
 
 /-- The challenge `c`, and the transcript after it. -/
-def challengeC (t : State) (X : Instance n) (Y : Fin m → Point) : Scalar × State :=
+def challengeC (t : State) (X : Fin n → Point) (Y : Fin m → Point) : Scalar × State :=
   -- Absorb the instance.
   let t := P.context.foldl (fun t b => absorb t b.1 (b.2.flatMap fun i => pointBytes (X i))) t
   -- Absorb the domain separator.
@@ -106,7 +100,7 @@ def challengeC (t : State) (X : Instance n) (Y : Fin m → Point) : Scalar × St
   challengeScalar t b!"c"
 
 /-- The challenges `c` and `u`, and the transcript after them. -/
-def challengeCAndU (t : State) (X : Instance n) (Y : Fin m → Point) (z : Witness k) :
+def challengeCAndU (t : State) (X : Fin n → Point) (Y : Fin m → Point) (z : Fin k → Scalar) :
     Scalar × Scalar × State :=
   -- Absorb the instance, the domain separator and the commitments, and draw `c`.
   let (c, t) := P.challengeC t X Y
@@ -119,13 +113,13 @@ def challengeCAndU (t : State) (X : Instance n) (Y : Fin m → Point) (z : Witne
 
 /-- The honest proof of `X` from the witness `w` and the nonce `y`: commit to `Y = lhs(y)`,
     draw `c`, answer `z = c·w + y`. -/
-def prove (t : State) (X : Instance n) (w y : Witness k) : Proof k m :=
+def prove (t : State) (X : Fin n → Point) (w y : Fin k → Scalar) : Proof k m :=
   let Y := P.lhs X y
   ⟨Y, (P.challengeC t X Y).1 • w + y⟩
 
 /-- The verifier: draw `c`, then `u` after the responses, and check the batched equations
     at `u`. -/
-def verify (t : State) (X : Instance n) (π : Proof k m) : Prop :=
+def verify (t : State) (X : Fin n → Point) (π : Proof k m) : Prop :=
   let (c, u, _) := P.challengeCAndU t X π.Y π.z
   batch u (P.lhs X π.z - (c • P.rhs X + π.Y)) = 0
 
@@ -134,8 +128,8 @@ end Protocol
 /-! ### Properties -/
 
 /-- Completeness: for a witness `w` of `X` (`lhs(w) = rhs`), the honest proof verifies. -/
-theorem completeness {n k m : ℕ} (P : Protocol n k m) (t : State) (X : Instance n)
-    (w y : Witness k) (hw : P.lhs X w = P.rhs X) : P.verify t X (P.prove t X w y) := by
+theorem completeness {n k m : ℕ} (P : Protocol n k m) (t : State) (X : Fin n → Point)
+    (w y : Fin k → Scalar) (hw : P.lhs X w = P.rhs X) : P.verify t X (P.prove t X w y) := by
   simp [Protocol.verify, Protocol.prove, Protocol.challengeCAndU, hw, batch]
 
 open Polynomial in
@@ -165,8 +159,8 @@ theorem schwartz_zippel_point {m : ℕ} (E : Fin m → Point) (hE : E ≠ 0) :
 /-- Batching correctness: when `lhs(z) ≠ c·rhs + Y`, the batched check passes for at most
     `m - 1` of the `ℓ` values of `u`. In `verify`, `Y`, `c` and `z` are fixed before `u` is
     drawn. -/
-theorem batchCorrect {n k m : ℕ} (P : Protocol n k m) (X : Instance n) (Y : Fin m → Point)
-    (c : Scalar) (z : Witness k) (h : P.lhs X z ≠ c • P.rhs X + Y) :
+theorem batchCorrect {n k m : ℕ} (P : Protocol n k m) (X : Fin n → Point) (Y : Fin m → Point)
+    (c : Scalar) (z : Fin k → Scalar) (h : P.lhs X z ≠ c • P.rhs X + Y) :
     (Finset.univ.filter fun u : Scalar => batch u (P.lhs X z - (c • P.rhs X + Y)) = 0).card
       ≤ m - 1 :=
   schwartz_zippel_point _ fun h0 => h (sub_eq_zero.mp h0)

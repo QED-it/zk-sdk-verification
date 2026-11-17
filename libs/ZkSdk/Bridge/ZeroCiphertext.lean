@@ -158,7 +158,7 @@ theorem challengeC_eq (t : State) (P C D : Point) (Y : Fin 2 → Point) :
   simp [Protocol.challengeC, protocol, List.finRange_succ]
 
 /-- `u` is drawn after `c` and `z`. -/
-theorem challengeCAndU_eq (t : State) (X : Instance 3) (Y : Fin 2 → Point) (z : Scalar) :
+theorem challengeCAndU_eq (t : State) (X : Fin 3 → Point) (Y : Fin 2 → Point) (z : Scalar) :
     protocol.challengeCAndU t X Y ![z] =
       ((protocol.challengeC t X Y).1,
         challengeScalar (appendScalar (protocol.challengeC t X Y).2 b!"z" z) b!"w") :=
