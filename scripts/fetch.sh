@@ -1,17 +1,9 @@
 #!/usr/bin/env bash
-# Fetch the pinned inputs:
-#   repos ..... vendor/: shallow clones of the repos.lock commits, then patches/pre/<name>/*.patch,
-#               the committed pre-extraction fixes, applied in sorted order
-#   mathlib ... the Mathlib oleans our Lean sources and the Aeneas Lean backend import, with their
-#               closure (~1/6 of Mathlib), via `lake exe cache get`
-#
-# Usage:
-#   fetch.sh repos
-#     Clones only a missing checkout: one off its pin is an error, as re-cloning would delete
-#     the builds inside it. Every run resets each checkout and re-applies patches/pre/,
-#     discarding local edits to tracked files in vendor/.
-#   fetch.sh mathlib [--list]
-#     --list: print the module list instead of fetching it (CI keys its cache off this).
+# Usage: fetch.sh repos | mathlib [--list]
+#   repos ..... vendor/: the repos.lock commits, shallow, with patches/pre/<name>/ applied. Clones
+#               only a missing checkout (one off its pin would lose its builds to a re-clone) and
+#               resets the rest, dropping edits to tracked files.
+#   mathlib ... the Mathlib oleans our sources and the Aeneas backend import; --list prints them
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,14 +12,10 @@ AENEAS_LEAN="$VENDOR/aeneas/backends/lean"
 
 usage() { echo "usage: $0 repos | mathlib [--list]" >&2; exit 2; }
 
-# Reset checkout $1, then apply patches/pre/$2/ in sorted order. The reset drops the last run's
-# patches, so a deleted one cannot linger, but keeps untracked build output (target/, bin/).
-# `git apply`, as for the post-patches in extract.py: portable and all-or-nothing, so upstream
-# drift cannot half-patch a checkout. `--index` stages new files too, so `git reset --hard`
-# undoes every patch (here, and in CI's unpatched run).
+# The reset drops the last run's patches but keeps untracked builds. `git apply` is
+# all-or-nothing; --index stages new files too, so `git reset --hard` undoes every patch.
 apply_patches() {
   git -C "$1" reset -q --hard
-  # `|| continue`, not `&&`: the loop's last command, so a false test would `set -e` us out.
   for patch in "$ROOT/patches/pre/$2"/*.patch; do
     [ -f "$patch" ] || continue
     git -C "$1" apply --index -p1 "$patch"
@@ -63,14 +51,14 @@ lean_sources() {
   git -C "$ROOT" ls-files '*.lean' | while IFS= read -r file; do
     printf '%s\n' "$ROOT/$file"
   done
-  # Prune .lake: a build inside the backend would put all of Mathlib's sources there.
+  # After a build, the backend's .lake holds all of Mathlib's sources.
   find "$AENEAS_LEAN" -name .lake -prune -o -name '*.lean' -type f -print
 }
 
 list_mathlib_imports() {
   lean_sources |
     while IFS= read -r file; do
-      # Lean imports, allowing the module-system forms (`public import`, `import all`).
+      # Including the module-system forms `public import` and `import all`.
       awk '
         /^[[:space:]]*([a-z]+[[:space:]]+)*import[[:space:]]/ {
           sub(/[[:space:]]*--.*/, "")
@@ -86,8 +74,6 @@ list_mathlib_imports() {
 
 fetch_mathlib() {
   export PATH="$HOME/.elan/bin:$PATH"
-  # The Aeneas Lean backend (vendor/, from `fetch.sh repos`) imports Mathlib modules of its own.
-  # Without it the list would be incomplete, and so would the fetch and CI's cache key.
   if [ ! -d "$AENEAS_LEAN" ]; then
     echo "error: $AENEAS_LEAN is missing: run scripts/fetch.sh repos first" >&2
     exit 1

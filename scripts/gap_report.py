@@ -1,18 +1,8 @@
 #!/usr/bin/env python3
-"""
-scripts/gap_report.py - summarise one extraction run.
+"""Write docs/gaps/ZkSdk.md from the extraction run in OUT_DIR: gap_report.py OUT_DIR.
 
-    scripts/gap_report.py OUT_DIR
-
-Reads what scripts/extract.py left in OUT_DIR (run.json, artefacts) and writes the committed
-inventory, docs/gaps/ZkSdk.md. A run that is not for commit (partial, --local) says so in
-its header; CI's full run checks the committed copy.
-
-TRUST RULE. Every figure comes from an exit code (run.json), a file on disk (the
-llbc, the generated Lean), the llbc's own `has_errors` flag, or the generated Lean
-itself (`sorry`, `axiom`). The tools' logs are never read.
-
-extract.py imports this module for the verdict, so it is defined once, here.
+Every figure comes from run.json's exit codes, the files on disk or the llbc's `has_errors`;
+the tool logs are never read. extract.py imports the verdict from here.
 """
 
 import contextlib
@@ -53,8 +43,8 @@ VERDICT_HELP = {
     Verdict.SKIPPED: "not attempted, shown as skip:<its status in targets.toml>",
 }
 
-# Exit 1 = Aeneas finished with errors; Charon exits 0 on its errors and sets `has_errors`.
-# Any other non-zero exit blocks: Aeneas 2 = uncaught exception, Charon 101 = build failed.
+# Aeneas exits 1 on errors; Charon exits 0 and sets the llbc's `has_errors`. Any other
+# non-zero exit is a crash (Aeneas 2, Charon 101).
 ERROR_EXIT = 1
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,8 +52,7 @@ REPORT = "docs/gaps/ZkSdk.md"
 POST_PATCH_DIR = "patches/post"
 TARGETS_LINE = re.compile(r"^Targets: (.+)$", re.MULTILINE)
 
-# The files Aeneas generates, in reading order, under OUT/MODEL_DIR/<Target>/. extract.py
-# syncs these. MODEL_DIR is also their module path, ZkSdk.Model.<Target>.<Stem>.
+# Aeneas writes these under OUT/MODEL_DIR/<Target>/, also their module path; extract.py syncs them.
 MODEL_DIR = "ZkSdk/Model"
 GENERATED = (
     "Types.lean",
@@ -72,20 +61,16 @@ GENERATED = (
     "FunsExternal_Template.lean",
 )
 
-# The handover from extract.py: the targets with their run and post-patches, the
-# pre-patches, and why the report may not be for commit.
-RUN_FILE = "run.json"
+RUN_FILE = "run.json"  # extract.py's handover
 
-# Generated Lean. Comments go first, so a doc comment cannot fake a `sorry` or axiom.
+# Stripped first, so a comment cannot fake a `sorry` or axiom.
 LEAN_COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.DOTALL)
 SORRY = re.compile(r"\bsorry\b")
-# Unanchored: catches indented axioms, modifiers and attributes on the same line, and
-# a name Aeneas wrapped onto the next line. `axiom` is a reserved word in Lean.
+# Unanchored: indented, modified or attributed axioms, and a name wrapped onto the next line.
 AXIOM = re.compile(r"(?<![\w.])axiom\s+([^\s:({\[]+)")
 
 
 def describe_rc(rc) -> str:
-    """Human form of an exit code, or of None: the tool never ran."""
     if rc is None:
         return "not run"
     if rc >= 0:
@@ -99,10 +84,7 @@ def describe_rc(rc) -> str:
 
 
 def tool_cell(rc, flagged=False) -> str:
-    """One tool's outcome in the run table.
-
-    `flagged` is Charon's llbc `has_errors`: True, False, or None when unreadable.
-    """
+    """`flagged` is the llbc's `has_errors`: True, False, or None when unreadable."""
     if rc is None:
         return "not run"
     if rc not in (0, ERROR_EXIT):
@@ -124,9 +106,8 @@ def post_patches(root: Path) -> list[tuple[str, Path]]:
 
 
 def scan_target(out: Path, target: dict) -> dict:
-    """Everything the report knows about one target, from its run.json entry."""
     status, name, run = target["status"], target["name"], target.get("run")
-    if not run:  # skipped or filtered out: no artefacts this pass; ignore old ones
+    if not run:  # skipped or filtered out: ignore old artefacts
         verdict = Verdict.NOT_RUN if status == "extracting" else f"{Verdict.SKIPPED}:{status}"
         return {"verdict": verdict, "charon": "not run", "aeneas": "not run", "lean_files": [],
                 "n_sorry": 0, "axioms": [], "crashed": [], "patched": [], "logs": []}
@@ -144,11 +125,8 @@ def scan_target(out: Path, target: dict) -> dict:
     crashed = [f"{t} {describe_rc(rc)}" for t, rc in rcs.items() if rc not in (None, 0, ERROR_EXIT)]
     errored = [t for t, rc in rcs.items() if rc == ERROR_EXIT]
 
-    # Charon can exit 0 and still record errors in the llbc it writes. None = unknown
-    # (unreadable, or no such field after a Charon upgrade): treated as flagged below,
-    # so a lost check shows up as `tool-errors` rather than passing as `clean`.
-    # Broad catch on purpose: the fallback fails closed, and one bad llbc (e.g. a
-    # RecursionError on deep nesting) must not take down the whole report.
+    # None (unreadable, or the field gone after a Charon upgrade) counts as flagged: fails
+    # closed. Broad catch: one bad llbc (a RecursionError, say) must not crash the report.
     llbc_errors = None
     if llbc.exists():
         with contextlib.suppress(Exception):
@@ -168,12 +146,11 @@ def scan_target(out: Path, target: dict) -> dict:
     else:
         verdict = Verdict.CLEAN
 
-    # Paths only, never read. Aeneas' log is an earlier run's when there is no llbc.
+    # Without an llbc, any Aeneas log is an earlier run's.
     logs = [out / f"charon-{name}.log"] + ([out / f"aeneas-{name}.log"] if llbc.exists() else [])
 
     return {
         "verdict": verdict,
-        # Without an llbc the verdict already says so; the flag only matters with one.
         "charon": tool_cell(rcs["Charon"], llbc_errors if llbc.exists() else False),
         "aeneas": tool_cell(rcs["Aeneas"]),
         "lean_files": [f.name for f in lean],
@@ -186,8 +163,8 @@ def scan_target(out: Path, target: dict) -> dict:
 
 
 def format_target(rec: dict) -> str:
-    """One console line for a target."""
-    v = rec["verdict"]  # extract.py appends the exit codes when they are non-zero
+    """One console line; extract.py appends any non-zero exit codes."""
+    v = rec["verdict"]
     if v in HARD_BLOCKERS:
         extra = f" ({rec['n_sorry']} sorry)" if rec["n_sorry"] else ""
         return f"FAIL {v}: {VERDICT_HELP[v]}{extra}"
@@ -195,7 +172,6 @@ def format_target(rec: dict) -> str:
 
 
 def main(out_dir=None) -> int:
-    """Render the report into docs/gaps/ZkSdk.md."""
     if out_dir is None and len(sys.argv) != 2:
         sys.exit("usage: gap_report.py OUT_DIR")
     out = Path(out_dir or sys.argv[1]).resolve()
