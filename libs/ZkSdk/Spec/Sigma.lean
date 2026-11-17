@@ -134,34 +134,28 @@ theorem completeness {n k m : ℕ} (P : Protocol n k m) (t : State) (X : Instanc
     (w y : Witness k) (hw : P.lhs X w = P.rhs X) : P.verify t X (P.prove t X w y) := by
   simp [Protocol.verify, Protocol.prove, Protocol.challengeCAndU, hw, batch]
 
-/-- If some `Eᵢ ≠ 0`, the batch vanishes for at most `m - 1` values of `u`: through a linear
-    form `f` with `f(Eⱼ) ≠ 0`, it is a root of the nonzero `Σᵢ f(Eᵢ)·Tⁱ`, of degree below `m`. -/
-theorem batch_root_bound {m : ℕ} (E : Fin m → Point) (hE : E ≠ 0) :
-    (Finset.univ.filter fun u : Scalar => batch u E = 0).card ≤ m - 1 := by
-  obtain ⟨j, hj⟩ : ∃ j, E j ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hE (funext h)
+open Polynomial in
+/-- For `E = (E_0, ..., E_{m-1}) ∈ Pointᵐ` not all zero, at most `m - 1` scalars `u` satisfy
+    `Σ_{i<m} uⁱ·Eᵢ = 0`: they are roots of the nonzero polynomial `Σ_{i<m} Eᵢ·Tⁱ`, of degree
+    at most `m - 1` (Schwartz-Zippel, one variable). -/
+theorem schwartz_zippel_point {m : ℕ} (E : Fin m → Point) (hE : E ≠ 0) :
+    (Finset.univ.filter fun u : Scalar => ∑ i : Fin m, u ^ i.val • E i = 0).card ≤ m - 1 := by
+  -- Map points to scalars by a linear `f` with `f(Eⱼ) ≠ 0`, for some `Eⱼ ≠ 0`.
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hE
   obtain ⟨f, hf⟩ := Module.Projective.exists_dual_ne_zero Scalar hj
-  set p : Polynomial Scalar := ∑ i : Fin m, Polynomial.C (f (E i)) * Polynomial.X ^ (i : ℕ)
-    with hpdef
-  have hp : p ≠ 0 := by
-    intro h0
-    have := congrArg (fun q => q.coeff j) h0
-    simp [p, Polynomial.finsetSum_coeff, Fin.val_inj] at this
-    exact hf this
-  have hdeg : p.natDegree < m :=
-    (Polynomial.natDegree_lt_iff_degree_lt hp).mpr (Polynomial.degree_sum_fin_lt _)
-  have hroots : (Finset.univ.filter fun u : Scalar => batch u E = 0).val ⊆ p.roots := by
-    intro u hu
-    simp only [Finset.filter_val, Multiset.mem_filter] at hu
-    have hf0 : f (batch u E) = 0 := by rw [hu.2, map_zero]
-    rw [Polynomial.mem_roots hp, Polynomial.IsRoot.def, ← hf0, batch, map_sum, hpdef,
-      Polynomial.eval_finsetSum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
-      map_smul, smul_eq_mul, mul_comm]
-  have := Polynomial.card_le_degree_of_subset_roots hroots
+  -- Define `p = Σᵢ f(Eᵢ)·Tⁱ`, nonzero since its coefficient `j` is `f(Eⱼ)`.
+  let p : Scalar[X] := ∑ i : Fin m, C (f (E i)) * X ^ i.val
+  have hp : p ≠ 0 := fun h0 => hf (by
+    simpa [p, finsetSum_coeff, Fin.val_inj] using congrArg (·.coeff j) h0)
+  -- Show each `u` with `Σᵢ uⁱ·Eᵢ = 0` is a root of `p`: `p(u) = f(Σᵢ uⁱ·Eᵢ) = f(0) = 0`.
+  have hroots := card_le_degree_of_subset_roots (p := p)
+    (Z := Finset.univ.filter fun u : Scalar => ∑ i : Fin m, u ^ i.val • E i = 0) fun u hu => by
+      rw [Finset.filter_val, Multiset.mem_filter] at hu
+      rw [mem_roots hp, IsRoot.def, ← map_zero f, ← hu.2]
+      simp only [p, eval_finsetSum, map_sum, map_smul, eval_mul, eval_C, eval_pow, eval_X,
+        smul_eq_mul, mul_comm]
+  -- Conclude: `p` has degree below `m`, hence at most `m - 1` roots.
+  have := (natDegree_lt_iff_degree_lt hp).mpr (degree_sum_fin_lt _)
   omega
 
 /-- Batching correctness: when the equations fail, the batched check passes for at most
@@ -171,6 +165,6 @@ theorem batchCorrect {n k m : ℕ} (P : Protocol n k m) (X : Instance n) (Y : Fi
     (c : Scalar) (z : Witness k) (h : P.lhs X z ≠ c • P.rhs X + Y) :
     (Finset.univ.filter fun u : Scalar => batch u (P.lhs X z - (c • P.rhs X + Y)) = 0).card
       ≤ m - 1 :=
-  batch_root_bound _ fun h0 => h (sub_eq_zero.mp h0)
+  schwartz_zippel_point _ fun h0 => h (sub_eq_zero.mp h0)
 
 end ZkSdk.Sigma
