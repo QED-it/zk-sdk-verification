@@ -109,11 +109,10 @@ your platform's package manager. Then build from the pinned commits:
 ./scripts/setup.sh lean         # 2. Mathlib cache, extraction, lake build
 ```
 
-Stage 2 needs stage 1: the Aeneas Lean library is a path dependency on `vendor/aeneas`, and
-the extraction runs the binaries. It fetches only the Mathlib oleans we and Aeneas import (~1/6
-of Mathlib, via [`fetch.sh mathlib`](scripts/fetch.sh)) and compiles the
-Aeneas Lean library from source, a long build the Mathlib cache does not cover. Later
-`lake build`s reuse `.lake/`, so this cost is paid once.
+Stage 2 needs stage 1's `vendor/aeneas` (a Lake path dependency) and binaries. It fetches only
+the Mathlib oleans we and Aeneas import ([`fetch.sh mathlib`](scripts/fetch.sh)), then compiles
+the Aeneas Lean library from source: a long build, paid once, as later `lake build`s reuse
+`.lake/`.
 
 Before pushing, run the checks CI runs: `scripts/ci_checks.py`.
 
@@ -129,7 +128,7 @@ libs/ZkSdk/                the Lean library
   Spec/<Target>.lean       one per target, hand-written: theorem statements and proofs
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
-extractions/               work dir: llbcs, logs, ZkSdk/Model/<Target>/ (gitignored)
+extractions/               work dir: llbcs, logs, run.json, ZkSdk/Model/<Target>/ (gitignored)
 docs/gaps/ZkSdk.md         the gap inventory (committed; review it in the diff)
 ```
 
@@ -148,24 +147,19 @@ until stage 2 above has run.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
-- [`repos.lock`](repos.lock) + [`scripts/fetch.sh repos`](scripts/fetch.sh) - commit-pinned, shallow checkouts
-  of the source under verification (`zk-elgamal-proof`) and the verification toolchain
-  (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
-  [`patches/pre/`](patches/pre/) over each checkout - the pre-extraction patches, one file per
-  gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
-  a build failure, not a drift. Each names what it fixes on a `Gap:` line, listed in the
-  inventory. A checkout off its pin is an error, never a re-clone that would delete its builds.
-  `scripts/extract.py` runs it first. Every run
-  resets each checkout to its pin + patches, discarding local edits in `vendor/`; to try a
-  pre-patch before writing it, `extract.py --local` skips it and keeps them. Such a run's
-  inventory is marked not for commit: no patch carries those edits yet.
-- [`scripts/setup.sh`](scripts/setup.sh) - builds Charon + Aeneas from those pinned commits,
-  then the Lean side ([Setup](#setup)).
-- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run the targets through Charon + Aeneas,
-  apply the post-extraction patches in [`patches/post/`](patches/post/) to
-  the generated Lean (one that stops applying aborts the run), then inventory what did not
-  translate. Both patch sides are listed in the inventory, each by the `Gap:` line naming what
-  it fixes; a post-patched function is marked there rather than reported as having no model.
+- [`repos.lock`](repos.lock) + [`scripts/fetch.sh repos`](scripts/fetch.sh) - shallow checkouts
+  of the pinned `zk-elgamal-proof`, `aeneas` and `charon` in `vendor/` (gitignored), with
+  [`patches/pre/`](patches/pre/) applied: one patch per gap, named on its `Gap:` line. A patch
+  that stops applying fails the build; a checkout off its pin is an error. Each run resets
+  `vendor/` to pins + patches; `extract.py --local` skips it, so its inventory is not for commit.
+- [`scripts/setup.sh`](scripts/setup.sh) - builds Charon + Aeneas, then the Lean side
+  ([Setup](#setup)).
+- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) -
+  run the targets through Charon + Aeneas, apply [`patches/post/`](patches/post/) to the
+  generated Lean (one that stops applying aborts the run), then inventory what did not
+  translate, both patch sides included.
+- [`scripts/ci_checks.py`](scripts/ci_checks.py) - the checks CI runs. When to run each script:
+  [`scripts/README.md`](scripts/README.md).
 
 ## Extraction targets
 
@@ -202,8 +196,8 @@ python scripts/gap_report.py extractions
 
 CI builds Charon + Aeneas, extracts every target and runs `lake build`. Its checks live in
 [`scripts/ci_checks.py`](scripts/ci_checks.py), which CI calls at each step and which runs the
-same way locally: `targets.toml`, `docs/gaps/` against a fresh extraction,
-the `native_decide` ban, ruff and the difftests.
+same way locally: `targets.toml`, `libs/` and `docs/gaps/` against a fresh extraction, the
+`native_decide` ban, ruff and the difftests.
 CI's Mathlib cache is keyed on the same import list `fetch.sh mathlib` derives, so
 ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
 the reviewed axiom whitelist land once the named-assumption surface stabilizes; the whitelist
