@@ -59,9 +59,11 @@ MODEL_DIR = gap_report.MODEL_DIR
 # Target names become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
+# Charon's pattern flags, each with an `_extra` list appended to it.
+CHARON_FLAGS = ("opaque", "exclude", "include")
 # What a [[target]] or [defaults] may set; any other key, e.g. a typo, is an error.
-TARGET_KEYS = {"name", "repo", "crate", "start_from", "proves", "opaque", "exclude", "include",
-               "opaque_extra", "exclude_extra", "include_extra"}
+TARGET_KEYS = {"name", "repo", "crate", "start_from", "proves",
+               *CHARON_FLAGS, *(f + "_extra" for f in CHARON_FLAGS)}
 
 # Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
 # fetch.sh repos. Post-extraction: POST_PATCH_DIR/*.patch, applied to the generated Lean of
@@ -111,26 +113,28 @@ def parse_targets() -> dict:
     targets, seen = [], set()
     pinned = lock_names()
 
-    for t in data.get("target", []):
+    for i, t in enumerate(data.get("target", []), 1):
         # A key the target does not set comes from [defaults].
         t = defaults | t
-        name = t.get("name", "")
-        if not name:
-            sys.exit(f"{TARGETS_FILE}: target in crate {t.get('crate', '?')!r} has no name")
-        where = f"{TARGETS_FILE} [{name}]"
+        where = f"{TARGETS_FILE} [{t.get('name', f'target {i}')}]"
         check_keys(where, t, TARGET_KEYS)
+        for k in ("name", "repo", "crate"):
+            if k not in t:
+                sys.exit(f"{where}: missing key {k!r}")
+        name = t["name"]
         if not MODULE_NAME.fullmatch(name):
             sys.exit(f"{where}: name must match [A-Z][A-Za-z0-9]*, as a Lean module component "
                      f"under {LIB_DIR}/{MODEL_DIR}/")
         if name in seen:
             sys.exit(f"{TARGETS_FILE}: duplicate target name {name!r}")
         seen.add(name)
-        for k in ("repo", "crate"):
-            if k not in t:
-                sys.exit(f"{where}: missing key {k!r}")
         # Extraction reads vendor/<repo>/, so an unpinned one is unpinned source.
         if t["repo"] not in pinned:
             sys.exit(f"{where}: repo {t['repo']!r} is not in repos.lock")
+        for pr in t.setdefault("proves", []):
+            # The report reads them after the whole run: checked here instead.
+            if not isinstance(pr, dict) or set(pr) != {"theorem", "item"}:
+                sys.exit(f"{where}: a `proves` entry is {{ theorem = ..., item = ... }}")
 
         args = []
         for p in t.get("start_from", []):
@@ -138,24 +142,12 @@ def parse_targets() -> dict:
             if "," in p:
                 sys.exit(f"{where}: {p!r} must not contain ','")
             args += ["--start-from", p]
-        for key in ("opaque", "exclude", "include"):
+        for key in CHARON_FLAGS:
             for p in t.get(key, []) + t.get(key + "_extra", []):
                 args += ["--" + key, p]
 
-        targets.append(
-            {
-                "repo": t["repo"],
-                "crate": t["crate"],
-                "name": name,
-                # Derived, not declared, so this path and the module path cannot disagree.
-                "dest": f"{LIB_DIR}/{MODEL_DIR}/{name}",
-                "args": args,  # Charon's
-                "proves": [
-                    {"theorem": pr.get("theorem", "?"), "item": pr.get("item", "")}
-                    for pr in t.get("proves", [])
-                ],
-            }
-        )
+        # `dest` is derived, not declared, so it and the module path cannot disagree.
+        targets.append(t | {"dest": f"{LIB_DIR}/{MODEL_DIR}/{name}", "args": args})
 
     check_patch_dirs(seen, pinned)
     return {"targets": targets}
