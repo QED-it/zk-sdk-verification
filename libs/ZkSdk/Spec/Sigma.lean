@@ -171,4 +171,40 @@ theorem batch_correct {n k m : ℕ} (P : Protocol n k m) (X : PointVec n) (Y : P
       ≤ m - 1 :=
   schwartz_zippel_point _ fun h0 => h (sub_eq_zero.mp h0)
 
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.Sigma.completeness' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs in #print axioms ZkSdk.Sigma.completeness
+
+/--
+info: 'ZkSdk.Sigma.schwartz_zippel_point' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Sigma.schwartz_zippel_point
+
+/--
+info: 'ZkSdk.Sigma.batch_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Sigma.batch_correct
+
 end ZkSdk.Sigma
