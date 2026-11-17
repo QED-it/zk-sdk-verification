@@ -174,7 +174,7 @@ def main(out_dir=None) -> int:
         sys.exit("usage: gap_report.py OUT_DIR")
     out = Path(out_dir or sys.argv[1]).resolve()
     if not (out / RUN_FILE).exists():
-        sys.exit(f"{out}: not an extraction directory (no {RUN_FILE})")
+        sys.exit(f"{out}: no {RUN_FILE}: no extraction finished there")
 
     run = json.loads((out / RUN_FILE).read_text())
     targets = run["targets"]

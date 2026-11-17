@@ -307,10 +307,6 @@ def extract_one(t, out, aeneas, env):
     return {"charon_rc": crc, "aeneas_rc": arc}, note
 
 
-def write_run(out: Path, run: dict):
-    (out / gap_report.RUN_FILE).write_text(json.dumps(run, indent=1) + "\n")
-
-
 # Aeneas silences its own list of linters; `nameCheck` also fires on generated names, e.g.
 # the `__N` defs of serde's anonymous consts.
 LINTER_OFF = "set_option linter.style.longLine false\n"
@@ -347,20 +343,16 @@ def remove_generated(dest: Path):
 # --- the run --------------------------------------------------------------
 
 
-def extract_targets(run: dict, out: Path, only: set, aeneas: list, env: dict) -> tuple[int, int]:
-    """Extract each target into `out` and sync each usable model into libs/.
-    Returns (targets run, targets filtered out by --only)."""
-    ran = filtered = 0
+def extract_targets(run: dict, out: Path, only: set, aeneas: list, env: dict):
+    """Extract each target into `out` and sync each usable model into libs/."""
     for t in run["targets"]:
         name, dest = t["name"], t["dest"]
         if only and name not in only:
             print(f"==> not run (--only): {name}")
-            filtered += 1
             continue
 
         print(f"==> extract: {name}")
         t["run"], note = extract_one(t, out, aeneas, env)
-        ran += 1
         staging = out / MODEL_DIR / name
         t["post"] = apply_post_patches(name, staging)
         if t["post"]:
@@ -379,7 +371,6 @@ def extract_targets(run: dict, out: Path, only: set, aeneas: list, env: dict) ->
                 # The fills stay and import the model: `lake build` fails with a bad import.
                 print(f"    removed old model from {dest}: {', '.join(removed)}")
             print(f"    not synced to {dest}: {rec['verdict']}")
-    return ran, filtered
 
 
 def main() -> int:
@@ -451,24 +442,24 @@ def main() -> int:
 
     out = Path(args.out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    # Written once, at the end: a run that dies midway leaves none to report from.
+    run_file = out / gap_report.RUN_FILE
+    run_file.unlink(missing_ok=True)
     # fetch.sh repos applied them; --local skipped it, so nothing says they are in vendor/.
     run["pre"] = [] if args.local else pre_patch_rows()
-    # Rewritten at the end: a report from a run that died midway is not for commit.
-    run["not_for_commit"] = "the run did not finish"
-    write_run(out, run)
-
-    aeneas = [str(AENEAS), *shlex.split(args.aeneas_args)]
-    ran, filtered = extract_targets(run, out, only, aeneas, build_env())
-
     # Only a complete run on the pinned source gives the report to commit: --local may have
     # extracted vendor/ edits that no patch carries yet. CI's full run checks the committed one.
+    filtered = len(run["targets"]) - len(only) if only else 0
     if args.local:
         run["not_for_commit"] = "--local run"
     elif filtered:
         run["not_for_commit"] = f"partial run ({filtered} filtered out)"
     else:
-        run["not_for_commit"] = "" if ran else "nothing ran"
-    write_run(out, run)
+        run["not_for_commit"] = "" if run["targets"] else "nothing ran"
+
+    aeneas = [str(AENEAS), *shlex.split(args.aeneas_args)]
+    extract_targets(run, out, only, aeneas, build_env())
+    run_file.write_text(json.dumps(run, indent=1) + "\n")
 
     print()
     if not args.no_report:
