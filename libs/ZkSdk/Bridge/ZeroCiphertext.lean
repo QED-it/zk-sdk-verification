@@ -24,7 +24,7 @@ open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtoco
 
 namespace ZkSdk.Bridge
 
-/-! ### The context -/
+/-! ### Labels and context -/
 
 /-- The extracted labels are the spec's. -/
 theorem labels :
@@ -113,6 +113,24 @@ theorem labels :
     Array.to_slice_mut, Array.from_slice, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
     challengeScalar, wideLen, List.take_of_length_le, bytesOf_map_u8]
 
+/-! ### The spec's challenges -/
+
+/-- `c` is drawn after `P`, `C ‖ D`, the domain separator, `Y_P` and `Y_D`. -/
+theorem challengeC_eq (t : State) (P C D : Point) (Y : PointVec 2) :
+    protocol.challengeC t ![P, C, D] Y =
+      challengeScalar (appendPoint (appendPoint (appendDomSep
+        (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext" (pointBytes C ++ pointBytes D))
+        Transcript.zeroCiphertext) b!"Y_P" (compress (Y 0))) b!"Y_D" (compress (Y 1))) b!"c" := by
+  simp [Protocol.challengeC, protocol, List.finRange_succ]
+
+/-- `w` is drawn after `c` and `z`. -/
+theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
+    (z : ScalarVec 1) :
+    protocol.challengeCAndW t X Y z =
+      ((protocol.challengeC t X Y).1,
+        challengeScalar (appendScalar (protocol.challengeC t X Y).2 b!"z" (z 0)) b!"w") :=
+  rfl
+
 /-! ### The batched check -/
 
 /-- Draining an array's by-value iterator with enough fuel yields its items. -/
@@ -147,26 +165,11 @@ theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
   simp [batch, Fin.sum_univ_two, msm, protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
-/-- `c` is drawn after `P`, `C ‖ D`, the domain separator, `Y_P` and `Y_D`. -/
-theorem challengeC_eq (t : State) (P C D : Point) (Y : PointVec 2) :
-    protocol.challengeC t ![P, C, D] Y =
-      challengeScalar (appendPoint (appendPoint (appendDomSep
-        (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext" (pointBytes C ++ pointBytes D))
-        Transcript.zeroCiphertext) b!"Y_P" (compress (Y 0))) b!"Y_D" (compress (Y 1))) b!"c" := by
-  simp [Protocol.challengeC, protocol, List.finRange_succ]
-
-/-- `w` is drawn after `c` and `z`. -/
-theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
-    (z : ScalarVec 1) :
-    protocol.challengeCAndW t X Y z =
-      ((protocol.challengeC t X Y).1,
-        challengeScalar (appendScalar (protocol.challengeC t X Y).2 b!"z" (z 0)) b!"w") :=
-  rfl
-
 end ZkSdk.Bridge
 
 /-! ### A2.3 -/
 
+-- Unfold the model's getters, trait shims and error conversions in the two proofs below.
 attribute [local simp] encryption.elgamal.ElGamalPubkey.get_point
   encryption.pedersen.PedersenCommitment.get_point encryption.elgamal.DecryptHandle.get_point
   curve25519_dalek.traits.IsIdentity.Blanket.is_identity
@@ -204,12 +207,14 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
       exact ⟨⟨h0, h1, h2⟩, Y_P, Y_D, hP, hD, hY, hv⟩
   obtain ⟨cP, cD, z⟩ := proof
   unfold sigma_proofs.zero_ciphertext.ZeroCiphertextProof.verify
+  -- Reject an identity input: the guard fails both sides.
   by_cases hP : P = 0
   · simp [hP]
   by_cases hC : ct.commitment = 0
   · simp [hP, hC]
   by_cases hD : ct.handle = 0
   · simp [hP, hC, hD]
+  -- Split on decompressing `Y_P`, then `Y_D`; a failure fails both sides.
   cases hdP : decompress cP with
   | none =>
     by_cases hY : cP = compressedZero <;>
@@ -225,8 +230,10 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
   | some YD =>
   obtain rfl := compress_decompress hdD
   have hid : compress YP = compressedZero ↔ YP = 0 := isIdentity_compress YP
+  -- Reject an identity `Y_P`.
   by_cases hY : YP = 0
   · simp [hP, hC, hD, hY, compress_zero, labels, validateAndAppendPoint, -Prod.mk.eta]
+  -- Run the transcript and the batched check: both sides compute the same `msm`.
   simp only [Protocol.verify, batch_eq]
   simp [hP, hC, hD, hdP, hdD, hY, hid, labels, validateAndAppendPoint,
     challengeCAndW_eq, challengeC_eq, -Prod.mk.eta]
