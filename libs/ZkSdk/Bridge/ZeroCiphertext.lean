@@ -146,7 +146,7 @@ theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n �
 theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
     batch w (protocol.lhs ![P, C, D] ![z] - (c • protocol.rhs ![P, C, D] + Y)) =
       msm [z, -c, -1, w * z, -(w * c), -w] [P, H, Y 0, D, C, Y 1] := by
-  simp [batch, Fin.sum_univ_two, msm, Matrix.vecHead, Matrix.vecTail]
+  simp [batch, Fin.sum_univ_two, msm, protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
 /-- `c` is drawn after `P`, `C ‖ D`, the domain separator, `Y_P` and `Y_D`. -/
@@ -220,7 +220,7 @@ theorem ZkSdk.ZeroCiphertext.correctness
   · simp [hP, hC, hD, hY, compress_zero, labels, validateAndAppendPoint, -Prod.mk.eta]
   simp only [Protocol.verify, batch_eq]
   simp [hP, hC, hD, hdP, hdD, hY, hid, labels, validateAndAppendPoint,
-    challengeCAndW_eq, challengeC_eq, -Prod.mk.eta, -lhs_apply, -rhs_apply]
+    challengeCAndW_eq, challengeC_eq, -Prod.mk.eta]
   constructor
   · rintro ⟨t', h⟩
     split_ifs at h with hm

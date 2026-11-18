@@ -26,17 +26,15 @@ open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 /-- The zero-ciphertext proof: instance `[P, C, D]`, witness `[s]`, constraints
     `[s·P, s·D] = [H, C]`. -/
 def protocol : Protocol 3 1 2 where
+  -- [s·P, s·D]
   lhs := fun X s => ![s 0 • X 0, s 0 • X 2]
+  -- [H, C]
   rhs := fun X => ![H, X 1]
   sep := Transcript.zeroCiphertext
+  -- `C` and `D` are concatenated and absorbed as one message, `C ‖ D`.
   context := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2])]
   commitmentLabels := ![b!"Y_P", b!"Y_D"]
   responseLabels := ![b!"z"]
-
-@[simp] theorem lhs_apply (P C D : Point) (s : Scalar) :
-    protocol.lhs ![P, C, D] ![s] = ![s • P, s • D] := rfl
-
-@[simp] theorem rhs_apply (P C D : Point) : protocol.rhs ![P, C, D] = ![H, C] := rfl
 
 /-- The transcript absorbs all of `[P, C, D]`. -/
 theorem absorbsInstance : protocol.AbsorbsInstance := by decide
@@ -51,7 +49,7 @@ theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair 
     protocol.verify t X (protocol.prove t X ![kp.privateKey] ![y]) := by
   intro ct X
   refine Sigma.completeness protocol t X ![kp.privateKey] ![y] ?_
-  simp [X, ct, encrypt, commit, smul_comm kp.privateKey r, hkp.2]
+  simp [X, ct, protocol, encrypt, commit, smul_comm kp.privateKey r, hkp.2]
 
 /-- A2.3, batching: when the constraints fail, the batched check passes for at most one of
     the `ℓ` values of `w`. -/
