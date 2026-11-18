@@ -4,10 +4,10 @@
 Setting: `Scalar = ℤ/ℓℤ` with `ℓ` prime (`ell`), and `Point` the Ristretto group, of order `ℓ`,
 written additively; `a·P` is the scalar multiplication of `P : Point` by `a : Scalar`.
 
-A sigma protocol proves knowledge of a witness satisfying linear equations:
+A sigma protocol proves knowledge of a witness satisfying linear constraints:
 - instance `X ∈ Pointⁿ`: points `X_0, ..., X_{n-1}`, public;
 - witness `s ∈ Scalarᵏ`: scalars `s_0, ..., s_{k-1}`, known to the prover only;
-- equations: `lhs(X, s) = rhs(X)` in `Pointᵐ`, with `lhs(X, ·) : Scalarᵏ → Pointᵐ` linear and
+- constraints: `lhs(X, s) = rhs(X)` in `Pointᵐ`, with `lhs(X, ·) : Scalarᵏ → Pointᵐ` linear and
   `rhs(X) ∈ Pointᵐ`. Both can also depend on fixed public points (e.g. `H`).
 
 Interactive protocol:
@@ -19,7 +19,7 @@ Interactive protocol:
    `lhs` is linear in its second argument: `lhs(X, z) = c·lhs(X, s) + lhs(X, y) = c·rhs(X) + Y`.
 
 Batching: step 4 is replaced by one check. Let `E = lhs(X, z) - c·rhs(X) - Y ∈ Pointᵐ`, so that the
-`m` equations are `Eᵢ = 0`. The verifier draws a second challenge `w ∈ Scalar` uniformly at
+`m` constraints are `Eᵢ = 0`. The verifier draws a second challenge `w ∈ Scalar` uniformly at
 random and checks their linear combination `Σᵢ wⁱ·Eᵢ = 0` in `Point`.
 
 Non-interactive (Fiat-Shamir): the challenges are drawn from a transcript instead of by the
@@ -56,12 +56,12 @@ abbrev PointVec (n : ℕ) := Fin n → Point
 abbrev ScalarVec (k : ℕ) := Fin k → Scalar
 
 /-- A sigma protocol with an instance of `n` points, a witness of `k` scalars and `m`
-    equations. -/
+    constraints. -/
 structure Protocol (n k m : ℕ) where
-  /-- The left-hand sides of the equations: for each instance `X`, a linear map
+  /-- The left-hand sides of the constraints: for each instance `X`, a linear map
       `s ↦ lhs(X, s)`. Linear in `s` only; `X` can enter arbitrarily. -/
   lhs : PointVec n → (ScalarVec k →ₗ[Scalar] PointVec m)
-  /-- The right-hand sides of the equations, `rhs(X)`. -/
+  /-- The right-hand sides of the constraints, `rhs(X)`. -/
   rhs : PointVec n → PointVec m
   /-- The proof's domain separator. -/
   sep : Bytes
@@ -75,7 +75,7 @@ structure Protocol (n k m : ℕ) where
 
 /-- A proof: the commitments `Y` and the responses `z`. -/
 structure Proof (k m : ℕ) where
-  /-- The commitments, one per equation. -/
+  /-- The commitments, one per constraint. -/
   Y : PointVec m
   /-- The responses, one per witness scalar. -/
   z : ScalarVec k
@@ -83,7 +83,7 @@ structure Proof (k m : ℕ) where
 /-- A point as a transcript absorbs it: its 32-byte encoding. -/
 def pointBytes (P : Point) : Bytes := cpBytes (compress P)
 
-/-- The equations `Eᵢ = 0` checked as one at the challenge `w`: `Σᵢ wⁱ·Eᵢ`. -/
+/-- The constraints `Eᵢ = 0` checked as one at the challenge `w`: `Σᵢ wⁱ·Eᵢ`. -/
 def batch {m : ℕ} (w : Scalar) (E : PointVec m) : Point := ∑ i : Fin m, w ^ i.val • E i
 
 namespace Protocol
@@ -130,7 +130,7 @@ def prove (t : State) (X : PointVec n) (s y : ScalarVec k) : Proof k m :=
   let Y := P.lhs X y
   ⟨Y, (P.challengeC t X Y).1 • s + y⟩
 
-/-- The verifier: draw `c`, then `w` after the responses, and check the batched equations
+/-- The verifier: draw `c`, then `w` after the responses, and check the batched constraints
     at `w`. -/
 def verify (t : State) (X : PointVec n) (π : Proof k m) : Prop :=
   let (c, w, _) := P.challengeCAndW t X π.Y π.z

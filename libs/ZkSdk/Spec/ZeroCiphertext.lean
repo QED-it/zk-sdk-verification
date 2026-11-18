@@ -5,7 +5,7 @@
 Statement: the ciphertext `(C, D)` under the pubkey `P` encrypts `0`.
 - instance `X = [P, C, D]`;
 - witness `[s]`, the secret key of `P`;
-- equations `[s·P, s·D] = [H, C]`.
+- constraints `[s·P, s·D] = [H, C]`.
 Why: `s·P = H` makes `s` the key of `P`, and then `s·D = C` makes the decryption
 `C - s·D = 0·G` (`ElGamal.decrypt`).
 
@@ -23,7 +23,7 @@ namespace ZkSdk.ZeroCiphertext
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 
-/-- The zero-ciphertext proof: instance `[P, C, D]`, witness `[s]`, equations
+/-- The zero-ciphertext proof: instance `[P, C, D]`, witness `[s]`, constraints
     `[s·P, s·D] = [H, C]`. -/
 def protocol : Protocol 3 1 2 where
   lhs := fun X => LinearMap.toSpanSingleton Scalar _ ![X 0, X 2] ∘ₗ LinearMap.proj 0
@@ -55,7 +55,7 @@ theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair 
   refine Sigma.completeness protocol t X ![kp.privateKey] ![y] ?_
   simp [X, ct, encrypt, commit, smul_comm kp.privateKey r, hkp.2]
 
-/-- A2.3, batching: when the equations fail, the batched check passes for at most one of
+/-- A2.3, batching: when the constraints fail, the batched check passes for at most one of
     the `ℓ` values of `w`. -/
 theorem batch_correct (X : PointVec 3) (Y : PointVec 2) (c : Scalar) (z : ScalarVec 1)
     (h : protocol.lhs X z ≠ c • protocol.rhs X + Y) :
