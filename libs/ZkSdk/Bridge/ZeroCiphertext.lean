@@ -12,8 +12,10 @@ of `Scalar::random` (opaque randomness).
 
 A2.3 on the Rust:
 - correctness is `verify_eq_verify`;
-- completeness is `verify_eq_verify`, `new_eq_prove` and the spec's `completeness`: the sdk
-  accepts the proof its `new` returns for an encryption of `0` (randomness and nonce nonzero).
+- completeness holds on the Rust by rewriting the spec's `completeness` with
+  `verify_eq_verify` and `new_eq_prove`: the sdk accepts the proof its `new` returns, for a
+  well-formed keypair (`IsKeypair`), an encryption of `0` with randomness `r ≠ 0`, and a drawn
+  nonce `y ≠ 0`; the commitments decompress since `decompress (compress Y) = some Y`.
 -/
 import ZkSdk.Model.ZeroCiphertext.Funs
 import ZkSdk.Spec.ZeroCiphertext
