@@ -7,7 +7,8 @@ when `Y_P` and `Y_D` decompress and the spec's `ZeroCiphertext.verify` accepts t
 proof. The private lemmas compute each step of `verify`; the transcript ones copy
 `Bridge/Transcript.lean`'s (two targets' models cannot be co-imported).
 
-Not covered: `ZeroCiphertextProof::new` (opaque `Scalar::random`), `from_bytes`, `to_bytes`.
+`new_eq_prove` (A2.3, completeness): for the nonce `Scalar::random` draws (opaque),
+`ZeroCiphertextProof::new` returns the spec's `protocol.prove`, compressed.
 -/
 import ZkSdk.Model.ZeroCiphertext.Funs
 import ZkSdk.Spec.ZeroCiphertext
@@ -150,10 +151,11 @@ private theorem challengeC_eq (t : State) (P C D : Point) (Y : PointVec 2) :
   simp [Protocol.challengeC, protocol, List.finRange_succ]
 
 /-- `w` is drawn after `c` and `z`. -/
-private theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2) (z : Scalar) :
-    protocol.challengeCAndW t X Y ![z] =
+private theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
+    (z : ScalarVec 1) :
+    protocol.challengeCAndW t X Y z =
       ((protocol.challengeC t X Y).1,
-        challengeScalar (appendScalar (protocol.challengeC t X Y).2 b!"z" z) b!"w") :=
+        challengeScalar (appendScalar (protocol.challengeC t X Y).2 b!"z" (z 0)) b!"w") :=
   rfl
 
 end ZkSdk.Bridge.ZeroCiphertext
@@ -231,6 +233,34 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
   · intro hb
     simp [hb]
 
+open ZkSdk.Bridge.ZeroCiphertext in
+/-- A2.3, the prover: for the nonce `y` that `Scalar::random` draws, `ZeroCiphertextProof::new`
+    returns the spec's honest proof `protocol.prove`, compressed. -/
+theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypair)
+    (ct : encryption.elgamal.ElGamalCiphertext) (t : State) (y : Scalar)
+    (hy : curve25519_dalek.scalar.Scalar.random (rand_core.CryptoRngCore.Blanket
+      rand_core.os.OsRng.Insts.Rand_coreCryptoRng rand_core.os.OsRng.Insts.Rand_coreRngCore) ()
+      = ok (y, ())) :
+    let X := ![kp.public, ct.commitment, ct.handle]
+    let π := protocol.prove t X ![kp.secret] ![y]
+    sigma_proofs.zero_ciphertext.ZeroCiphertextProof.new kp ct t =
+      ok (⟨compress (π.Y 0), compress (π.Y 1), π.z 0⟩,
+        (protocol.challengeCAndW t X π.Y π.z).2.2) := by
+  intro X π
+  unfold sigma_proofs.zero_ciphertext.ZeroCiphertextProof.new
+  -- Run the Rust prover: its transcript steps are the spec's.
+  simp [hy, encryption.elgamal.ElGamalKeypair.pubkey,
+    encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
+    labels,
+    Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
+    curve25519_dalek.ristretto.RistrettoPoint.compress,
+    Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
+    curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize,
+    -Prod.mk.eta]
+  -- Unfold the spec prover, rewriting its transcript before `protocol` is unfolded.
+  simp only [π, X, Protocol.prove, challengeCAndW_eq, challengeC_eq]
+  simp [protocol, -Prod.mk.eta]
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
 info: 'ZkSdk.ZeroCiphertext.verify_eq_verify' depends on axioms: [propext,
@@ -250,3 +280,18 @@ info: 'ZkSdk.ZeroCiphertext.verify_eq_verify' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.ZeroCiphertext.verify_eq_verify
+
+/--
+info: 'ZkSdk.ZeroCiphertext.new_eq_prove' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.ZeroCiphertext.new_eq_prove
