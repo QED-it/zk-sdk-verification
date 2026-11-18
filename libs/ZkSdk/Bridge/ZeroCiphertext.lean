@@ -238,31 +238,34 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
   · intro hb
     simp [hb]
 
-/-- A2.3, completeness (the prover): for the nonce `y` that `Scalar::random` draws,
-    `ZeroCiphertextProof::new` returns the spec's honest proof `protocol.prove`, compressed. -/
+/-- A2.3, completeness: `ZeroCiphertextProof::new` is the spec's honest proof
+    `protocol.prove`, compressed, on the nonce `y` drawn by `Scalar::random`. -/
 theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypair)
-    (ct : encryption.elgamal.ElGamalCiphertext) (t : State) (y : Scalar)
-    (hy : curve25519_dalek.scalar.Scalar.random (rand_core.CryptoRngCore.Blanket
-      rand_core.os.OsRng.Insts.Rand_coreCryptoRng rand_core.os.OsRng.Insts.Rand_coreRngCore) ()
-      = ok (y, ())) :
-    let X := ![kp.public, ct.commitment, ct.handle]
-    let π := protocol.prove t X ![kp.secret] ![y]
+    (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
     sigma_proofs.zero_ciphertext.ZeroCiphertextProof.new kp ct t =
-      ok (⟨compress (π.Y 0), compress (π.Y 1), π.z 0⟩,
-        (protocol.challengeCAndW t X π.Y π.z).2.2) := by
-  intro X π
+      (do let (y, _) ← curve25519_dalek.scalar.Scalar.random
+            (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
+              rand_core.os.OsRng.Insts.Rand_coreRngCore) ()
+          let X := ![kp.public, ct.commitment, ct.handle]
+          let π := protocol.prove t X ![kp.secret] ![y]
+          ok (⟨compress (π.Y 0), compress (π.Y 1), π.z 0⟩,
+            (protocol.challengeCAndW t X π.Y π.z).2.2)) := by
   unfold sigma_proofs.zero_ciphertext.ZeroCiphertextProof.new
-  -- Run the Rust prover: its transcript steps are the spec's.
-  simp [hy, encryption.elgamal.ElGamalKeypair.pubkey,
+  simp only [encryption.elgamal.ElGamalKeypair.pubkey,
     encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
-    labels,
+    encryption.elgamal.ElGamalPubkey.get_point, encryption.elgamal.DecryptHandle.get_point,
+    hash_context_eq, zero_ciphertext_proof_domain_separator_eq, bind_ok]
+  -- Compare the two continuations of the draw.
+  congr 1
+  funext ⟨y, _⟩
+  simp [labels,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
     curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize,
     -Prod.mk.eta]
   -- Unfold the spec prover, rewriting its transcript before `protocol` is unfolded.
-  simp only [π, X, Protocol.prove, challengeCAndW_eq, challengeC_eq]
+  simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
   simp [protocol, -Prod.mk.eta]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
