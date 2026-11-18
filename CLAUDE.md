@@ -27,6 +27,8 @@ and re-applies the current `patches/pre/`, but untracked files survive. After sw
 check `git -C vendor/<repo> status --short`: patches are staged; any `??` or unstaged edit is a
 leftover.
 
+New patch hunks carry no leading context and one trailing line, the floor for `git apply`.
+
 ## Documentation
 
 Project documentation lives in the `docs/` folder.

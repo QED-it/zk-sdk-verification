@@ -22,9 +22,12 @@ result applies at `-p1`, which is how `extract.py` applies it (`git apply -p1` i
 T=Transcript; P=patches/post/ZkSdk/<sorts-after-existing>.patch
 mkdir -p $(dirname $P)
 # heading first, then the diff appended below it
-diff -u -L a/Funs.lean -L b/Funs.lean \
+diff -U1 -L a/Funs.lean -L b/Funs.lean \
   extractions/.control/$T/Funs.lean extractions/ZkSdk/$T/Funs.lean >> $P
 ```
+
+Hunks carry no leading context and one trailing line (`git apply`'s floor): delete each
+hunk's leading context line and add one to both starts (not to a side whose count drops to 0).
 
 Names: `[a-z0-9][a-z0-9._-]*`; patches in a directory apply in sorted order, so a new one
 must sort after the existing ones if it builds on them.
