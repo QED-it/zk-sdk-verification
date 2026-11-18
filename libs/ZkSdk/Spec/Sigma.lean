@@ -92,6 +92,14 @@ variable {n k m : ℕ} (P : Protocol n k m)
 
 /-! ### Transcript -/
 
+/-- Every instance point is absorbed: it is listed in some `context` entry, so the challenges
+    depend on the whole instance. -/
+def AbsorbsInstance : Prop := ∀ i : Fin n, ∃ e ∈ P.context, i ∈ e.2
+
+/-- Lets `decide` prove `AbsorbsInstance` for a concrete protocol. -/
+instance : Decidable P.AbsorbsInstance :=
+  inferInstanceAs (Decidable (∀ i : Fin n, ∃ e ∈ P.context, i ∈ e.2))
+
 /-- The challenge `c`, and the transcript after it. -/
 def challengeC (t : State) (X : PointVec n) (Y : PointVec m) : Scalar × State :=
   -- Absorb the instance.

@@ -37,6 +37,9 @@ def protocol : Protocol 3 1 2 where
 
 @[simp] theorem rhs_apply (P C D : Point) : protocol.rhs ![P, C, D] = ![H, C] := rfl
 
+/-- The transcript absorbs all of `[P, C, D]`. -/
+theorem absorbsInstance : protocol.AbsorbsInstance := by decide
+
 /-! ### A2.3 -/
 
 /-- A2.3, completeness: for a well-formed keypair `(P, s)` and an encryption `(C, D)` of `0`
