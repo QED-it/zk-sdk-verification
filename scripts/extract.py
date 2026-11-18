@@ -62,8 +62,9 @@ MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 # What a [[target]] or [defaults] may set; any other key, e.g. a typo, is an error.
 TARGET_KEYS = {"name", "repo", "crate", "start_from", "proves", "opaque", "exclude", "include",
                "opaque_extra", "exclude_extra", "include_extra"}
-+# What a `proves` entry must set, and all it may set.
-+PROVES_KEYS = {"theorem", "item"}
+# What a `proves` entry must set, and all it may set.
+PROVES_KEYS = {"theorem", "item"}
+
 # Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
 # fetch.sh repos. Post-extraction: POST_PATCH_DIR/*.patch, applied to the generated Lean of
 # its `Targets:` before it is scanned and synced. Each names what it fixes on a `Gap:` line -
@@ -148,6 +149,7 @@ def parse_targets() -> dict:
             for k in PROVES_KEYS:
                 if k not in pr:
                     sys.exit(f"{where} proves: missing key {k!r}")
+
         targets.append(
             {
                 "repo": t["repo"],
