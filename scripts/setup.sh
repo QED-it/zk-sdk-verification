@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Usage: setup.sh [toolchain|lean] - with none, both. Re-run after a repos.lock change.
+# Usage: setup.sh [toolchain|lean] - with none, both. After a repos.lock change,
+# rm -rf the bumped vendor/ repos, then re-run.
 #   toolchain ... vendor/ and the Charon + Aeneas binaries; CI runs only this
 #   lean ........ the Mathlib oleans, every target extracted into libs/, then `lake build`
 # Every input is pinned: repos.lock, the upstream Cargo.locks (cargo --locked), lean-toolchain,
