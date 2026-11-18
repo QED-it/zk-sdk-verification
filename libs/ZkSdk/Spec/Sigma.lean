@@ -6,21 +6,21 @@ written additively; `a·P` is the scalar multiplication of `P : Point` by `a : S
 
 A sigma protocol proves knowledge of a witness satisfying linear equations:
 - instance `X ∈ Pointⁿ`: points `X_0, ..., X_{n-1}`, public;
-- witness `w ∈ Scalarᵏ`: scalars `w_0, ..., w_{k-1}`, known to the prover only;
-- equations: `lhs(X, w) = rhs(X)` in `Pointᵐ`, with `lhs(X, ·) : Scalarᵏ → Pointᵐ` linear and
+- witness `s ∈ Scalarᵏ`: scalars `s_0, ..., s_{k-1}`, known to the prover only;
+- equations: `lhs(X, s) = rhs(X)` in `Pointᵐ`, with `lhs(X, ·) : Scalarᵏ → Pointᵐ` linear and
   `rhs(X) ∈ Pointᵐ`. Both can also depend on fixed public points (e.g. `H`).
 
 Interactive protocol:
 1. The prover draws nonces `y ∈ Scalarᵏ` uniformly at random and sends the commitments
    `Y = lhs(X, y) ∈ Pointᵐ`.
 2. The verifier draws a challenge `c ∈ Scalar` uniformly at random and sends it.
-3. The prover sends the responses `z = c·w + y ∈ Scalarᵏ`.
+3. The prover sends the responses `z = c·s + y ∈ Scalarᵏ`.
 4. The verifier checks `lhs(X, z) = c·rhs(X) + Y` in `Pointᵐ`. An honest proof passes since
-   `lhs` is linear in its second argument: `lhs(X, z) = c·lhs(X, w) + lhs(X, y) = c·rhs(X) + Y`.
+   `lhs` is linear in its second argument: `lhs(X, z) = c·lhs(X, s) + lhs(X, y) = c·rhs(X) + Y`.
 
 Batching: step 4 is replaced by one check. Let `E = lhs(X, z) - c·rhs(X) - Y ∈ Pointᵐ`, so that the
-`m` equations are `Eᵢ = 0`. The verifier draws a second challenge `u ∈ Scalar` uniformly at
-random and checks their linear combination `Σᵢ uⁱ·Eᵢ = 0` in `Point`.
+`m` equations are `Eᵢ = 0`. The verifier draws a second challenge `w ∈ Scalar` uniformly at
+random and checks their linear combination `Σᵢ wⁱ·Eᵢ = 0` in `Point`.
 
 Non-interactive (Fiat-Shamir): the challenges are drawn from a transcript instead of by the
 verifier. Points and scalars are absorbed as their 32-byte encodings (`compress` for points).
@@ -29,7 +29,7 @@ verifier. Points and scalars are absorbed as their 32-byte encodings (`compress`
 2. It absorbs the commitments `Y_0, ..., Y_{m-1}`, each under its label.
 3. The challenge `c ∈ Scalar` is drawn from it.
 4. It absorbs the responses `z_0, ..., z_{k-1}`, each under its label.
-5. The challenge `u ∈ Scalar` is drawn from it.
+5. The challenge `w ∈ Scalar` is drawn from it.
 
 Reference: Krenn-Orru, "Proposal: Sigma-protocols" (ZKProof), section 4.1, "Basic
 Sigma-Protocols in Prime-Order Groups"
@@ -59,7 +59,7 @@ abbrev ScalarVec (k : ℕ) := Fin k → Scalar
     equations. -/
 structure Protocol (n k m : ℕ) where
   /-- The left-hand sides of the equations: for each instance `X`, a linear map
-      `w ↦ lhs(X, w)`. Linear in `w` only; `X` can enter arbitrarily. -/
+      `s ↦ lhs(X, s)`. Linear in `s` only; `X` can enter arbitrarily. -/
   lhs : PointVec n → (ScalarVec k →ₗ[Scalar] PointVec m)
   /-- The right-hand sides of the equations, `rhs(X)`. -/
   rhs : PointVec n → PointVec m
@@ -83,8 +83,8 @@ structure Proof (k m : ℕ) where
 /-- A point as a transcript absorbs it: its 32-byte encoding. -/
 def pointBytes (P : Point) : Bytes := cpBytes (compress P)
 
-/-- The equations `Eᵢ = 0` checked as one at the challenge `u`: `Σᵢ uⁱ·Eᵢ`. -/
-def batch {m : ℕ} (u : Scalar) (E : PointVec m) : Point := ∑ i : Fin m, u ^ i.val • E i
+/-- The equations `Eᵢ = 0` checked as one at the challenge `w`: `Σᵢ wⁱ·Eᵢ`. -/
+def batch {m : ℕ} (w : Scalar) (E : PointVec m) : Point := ∑ i : Fin m, w ^ i.val • E i
 
 namespace Protocol
 
@@ -104,45 +104,45 @@ def challengeC (t : State) (X : PointVec n) (Y : PointVec m) : Scalar × State :
   -- Draw the challenge `c`.
   challengeScalar t b!"c"
 
-/-- The challenges `c` and `u`, and the transcript after them. -/
-def challengeCAndU (t : State) (X : PointVec n) (Y : PointVec m) (z : ScalarVec k) :
+/-- The challenges `c` and `w`, and the transcript after them. -/
+def challengeCAndW (t : State) (X : PointVec n) (Y : PointVec m) (z : ScalarVec k) :
     Scalar × Scalar × State :=
   -- Absorb the instance, the domain separator and the commitments, and draw `c`.
   let (c, t) := P.challengeC t X Y
   -- Absorb the responses.
   let t := (List.finRange k).foldl (fun t j => appendScalar t (P.responseLabels j) (z j)) t
-  -- Draw the challenge `u` (label `w` in the sdk).
+  -- Draw the challenge `w`.
   (c, challengeScalar t b!"w")
 
 /-! ### Prover and verifier -/
 
-/-- The honest proof of `X` from the witness `w` and the nonces `y`: commit to `Y = lhs(X, y)`,
-    draw `c`, answer `z = c·w + y`. -/
-def prove (t : State) (X : PointVec n) (w y : ScalarVec k) : Proof k m :=
+/-- The honest proof of `X` from the witness `s` and the nonces `y`: commit to `Y = lhs(X, y)`,
+    draw `c`, answer `z = c·s + y`. -/
+def prove (t : State) (X : PointVec n) (s y : ScalarVec k) : Proof k m :=
   let Y := P.lhs X y
-  ⟨Y, (P.challengeC t X Y).1 • w + y⟩
+  ⟨Y, (P.challengeC t X Y).1 • s + y⟩
 
-/-- The verifier: draw `c`, then `u` after the responses, and check the batched equations
-    at `u`. -/
+/-- The verifier: draw `c`, then `w` after the responses, and check the batched equations
+    at `w`. -/
 def verify (t : State) (X : PointVec n) (π : Proof k m) : Prop :=
-  let (c, u, _) := P.challengeCAndU t X π.Y π.z
-  batch u (P.lhs X π.z - (c • P.rhs X + π.Y)) = 0
+  let (c, w, _) := P.challengeCAndW t X π.Y π.z
+  batch w (P.lhs X π.z - (c • P.rhs X + π.Y)) = 0
 
 end Protocol
 
 /-! ### Properties -/
 
-/-- Completeness: for a witness `w` of `X` (`lhs(X, w) = rhs(X)`), the honest proof verifies. -/
+/-- Completeness: for a witness `s` of `X` (`lhs(X, s) = rhs(X)`), the honest proof verifies. -/
 theorem completeness {n k m : ℕ} (P : Protocol n k m) (t : State) (X : PointVec n)
-    (w y : ScalarVec k) (hw : P.lhs X w = P.rhs X) : P.verify t X (P.prove t X w y) := by
-  simp [Protocol.verify, Protocol.prove, Protocol.challengeCAndU, hw, batch]
+    (s y : ScalarVec k) (hs : P.lhs X s = P.rhs X) : P.verify t X (P.prove t X s y) := by
+  simp [Protocol.verify, Protocol.prove, Protocol.challengeCAndW, hs, batch]
 
 open Polynomial in
-/-- For `E = (E_0, ..., E_{m-1}) ∈ Pointᵐ` not all zero, at most `m - 1` scalars `u` satisfy
-    `Σᵢ uⁱ·Eᵢ = 0`: they are roots of the nonzero polynomial `Σᵢ Eᵢ·Tⁱ`, of degree at most
+/-- For `E = (E_0, ..., E_{m-1}) ∈ Pointᵐ` not all zero, at most `m - 1` scalars `w` satisfy
+    `Σᵢ wⁱ·Eᵢ = 0`: they are roots of the nonzero polynomial `Σᵢ Eᵢ·Tⁱ`, of degree at most
     `m - 1` (Schwartz-Zippel, one variable). -/
 theorem schwartz_zippel_point {m : ℕ} (E : PointVec m) (hE : E ≠ 0) :
-    (Finset.univ.filter fun u : Scalar => ∑ i : Fin m, u ^ i.val • E i = 0).card ≤ m - 1 := by
+    (Finset.univ.filter fun w : Scalar => ∑ i : Fin m, w ^ i.val • E i = 0).card ≤ m - 1 := by
   -- Read `X` as the polynomial indeterminate here (`T` above), not an instance.
   -- Map points to scalars by a linear `f` with `f(Eⱼ) ≠ 0`, for some `Eⱼ ≠ 0`.
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hE
@@ -151,11 +151,11 @@ theorem schwartz_zippel_point {m : ℕ} (E : PointVec m) (hE : E ≠ 0) :
   let p : Scalar[X] := ∑ i : Fin m, C (f (E i)) * X ^ i.val
   have hp : p ≠ 0 := fun h0 => hf (by
     simpa [p, finsetSum_coeff, Fin.val_inj] using congrArg (·.coeff j) h0)
-  -- Show each `u` with `Σᵢ uⁱ·Eᵢ = 0` is a root of `p`: `p(u) = f(Σᵢ uⁱ·Eᵢ) = f(0) = 0`.
+  -- Show each `w` with `Σᵢ wⁱ·Eᵢ = 0` is a root of `p`: `p(w) = f(Σᵢ wⁱ·Eᵢ) = f(0) = 0`.
   have hroots := card_le_degree_of_subset_roots (p := p)
-    (Z := Finset.univ.filter fun u : Scalar => ∑ i : Fin m, u ^ i.val • E i = 0) fun u hu => by
-      rw [Finset.filter_val, Multiset.mem_filter] at hu
-      rw [mem_roots hp, IsRoot.def, ← map_zero f, ← hu.2]
+    (Z := Finset.univ.filter fun w : Scalar => ∑ i : Fin m, w ^ i.val • E i = 0) fun w hw => by
+      rw [Finset.filter_val, Multiset.mem_filter] at hw
+      rw [mem_roots hp, IsRoot.def, ← map_zero f, ← hw.2]
       simp only [p, eval_finsetSum, map_sum, map_smul, eval_mul, eval_C, eval_pow, eval_X,
         smul_eq_mul, mul_comm]
   -- Conclude: `p` has degree below `m`, hence at most `m - 1` roots.
@@ -163,11 +163,11 @@ theorem schwartz_zippel_point {m : ℕ} (E : PointVec m) (hE : E ≠ 0) :
   omega
 
 /-- Batching correctness: when `lhs(X, z) ≠ c·rhs(X) + Y`, the batched check passes for at most
-    `m - 1` of the `ℓ` values of `u`. In `verify`, `Y`, `c` and `z` are fixed before `u` is
+    `m - 1` of the `ℓ` values of `w`. In `verify`, `Y`, `c` and `z` are fixed before `w` is
     drawn. -/
 theorem batch_correct {n k m : ℕ} (P : Protocol n k m) (X : PointVec n) (Y : PointVec m)
     (c : Scalar) (z : ScalarVec k) (h : P.lhs X z ≠ c • P.rhs X + Y) :
-    (Finset.univ.filter fun u : Scalar => batch u (P.lhs X z - (c • P.rhs X + Y)) = 0).card
+    (Finset.univ.filter fun w : Scalar => batch w (P.lhs X z - (c • P.rhs X + Y)) = 0).card
       ≤ m - 1 :=
   schwartz_zippel_point _ fun h0 => h (sub_eq_zero.mp h0)
 

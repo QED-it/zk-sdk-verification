@@ -7,7 +7,7 @@ knows the secret key `s` of `P` (`s·P = H`) with `s·D = C`: decryption `C - s�
 (`ElGamal.decrypt`). Equations: `[s·P, s·D] = [H, C]`.
 
 A2.3 is `completeness` (an encryption of `0` under a well-formed keypair is proven) and
-`batch_correct` (the batched check fails a wrong proof but for at most one `u`), instances of
+`batch_correct` (the batched check fails a wrong proof but for at most one `w`), instances of
 `Sigma.completeness` and `Sigma.batch_correct`.
 -/
 import ZkSdk.Spec.Sigma
@@ -50,11 +50,11 @@ theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair 
   simp [X, ct, encrypt, commit, smul_comm kp.privateKey r, hkp.2]
 
 /-- A2.3, batching: when the equations fail, the batched check passes for at most one of
-    the `ℓ` values of `u`. -/
+    the `ℓ` values of `w`. -/
 theorem batch_correct (X : PointVec 3) (Y : PointVec 2) (c : Scalar) (z : ScalarVec 1)
     (h : protocol.lhs X z ≠ c • protocol.rhs X + Y) :
-    (Finset.univ.filter fun u : Scalar =>
-      batch u (protocol.lhs X z - (c • protocol.rhs X + Y)) = 0).card ≤ 1 :=
+    (Finset.univ.filter fun w : Scalar =>
+      batch w (protocol.lhs X z - (c • protocol.rhs X + Y)) = 0).card ≤ 1 :=
   Sigma.batch_correct protocol X Y c z h
 
 end ZkSdk.ZeroCiphertext
