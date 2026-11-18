@@ -129,7 +129,7 @@ libs/ZkSdk/                the Lean library
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
 extractions/               work dir: llbcs, logs, run.json, ZkSdk/Model/<Target>/ (gitignored)
-docs/gaps/ZkSdk.md         the gap inventory (committed; review it in the diff)
+docs/gap-report.md         the gap inventory (committed; review it in the diff)
 ```
 
 Target names are Lean module components - CamelCase, `[A-Z][A-Za-z0-9]*` - so
@@ -177,7 +177,7 @@ python scripts/extract.py --help
 
 A run writes its work files (llbcs, logs, each target's Lean in `ZkSdk/Model/TARGET/`) to the
 gitignored `extractions/`, copies the Lean into `libs/ZkSdk/Model/TARGET/`, leaving
-hand-written files there untouched, and writes the inventory to `docs/gaps/ZkSdk.md`. A partial
+hand-written files there untouched, and writes the inventory to `docs/gap-report.md`. A partial
 or `--local` run's inventory is marked not for commit; CI checks the committed one against a
 full run.
 
@@ -196,7 +196,7 @@ python scripts/gap_report.py extractions
 
 CI builds Charon + Aeneas, extracts every target and runs `lake build`. Its checks live in
 [`scripts/ci_checks.py`](scripts/ci_checks.py), which CI calls at each step and which runs the
-same way locally: `targets.toml`, `libs/` and `docs/gaps/` against a fresh extraction, the
+same way locally: `targets.toml`, `libs/` and the gap report against a fresh extraction, the
 `native_decide` ban, ruff and the difftests.
 CI's Mathlib cache is keyed on the same import list `fetch.sh mathlib` derives, so
 ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and

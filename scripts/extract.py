@@ -28,7 +28,7 @@ PIPELINE
   libs/ZkSdk/Model/<target>/                         a usable model, copied in
           |
           v
-  scripts/gap_report.py  ->  docs/gaps/ZkSdk.md      the committed inventory
+  scripts/gap_report.py  ->  docs/gap-report.md      the committed inventory
 """
 
 import argparse

@@ -70,12 +70,12 @@ jobs:
           key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain-key.outputs.hash }}
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
-      # Mathlib fetch, so a broken extraction fails fast. Writes docs/gaps/ZkSdk.md; the work
+      # Mathlib fetch, so a broken extraction fails fast. Writes docs/gap-report.md; the work
       # dir is extractions/ (gitignored), where the diagnostics upload below looks.
       - name: Extract every target
         run: python3 scripts/extract.py
 
-      # The gap reports must be what the pinned toolchain emits.
+      # libs/ and the gap report must be what the pinned toolchain emits.
       - name: Check the committed extraction is current
         run: python3 scripts/ci_checks.py extraction
 
@@ -154,7 +154,7 @@ jobs:
         run: python3 scripts/ci_checks.py difftest
 
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
-      # and the gap reports. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
+      # and the gap report. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
       - name: Upload extraction diagnostics
         if: failure()
         uses: actions/upload-artifact@v7
@@ -162,7 +162,7 @@ jobs:
           name: extraction-diagnostics
           path: |
             extractions/**
-            docs/gaps/**
+            docs/gap-report.md
             !extractions/**/*.llbc
             !extractions/**/*.olean
           retention-days: 4
