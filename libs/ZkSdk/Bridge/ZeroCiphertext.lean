@@ -1,20 +1,13 @@
 /-
-`Bridge/ZeroCiphertext.lean` - A2.3 on the extracted code. Per target, built by the lakefile
-glob, not imported from `libs/ZkSdk.lean` (see there).
+`Bridge/ZeroCiphertext.lean` - A2.3 on the extracted code. Built by the lakefile glob, not
+imported from `libs/ZkSdk.lean` (see there).
 
 `verify_eq_verify` (A2.3, correctness): `ZeroCiphertextProof::verify` returns `Ok(())` exactly
-when `Y_P` and `Y_D` decompress and the spec's `ZeroCiphertext.verify` (input guard, `Y_P` not
-the identity, `protocol.verify`) accepts the decompressed proof. The spec
-works on points: the transcript absorbs `compress Y`, the bytes received
-(`compress_decompress`).
+when `Y_P` and `Y_D` decompress and the spec's `ZeroCiphertext.verify` accepts the decompressed
+proof. The private lemmas compute each step of `verify`; the transcript ones copy
+`Bridge/Transcript.lean`'s (two targets' models cannot be co-imported).
 
-The lemmas compute each step of `verify` on the spec side: the context
-(`hash_context_into_transcript`), this target's `TranscriptProtocol` methods (copies of
-`Bridge/Transcript.lean`'s, the two targets' models cannot be co-imported), and the
-`multiscalar_mul`, which is `batch`.
-
-Not covered: `ZeroCiphertextProof::new` draws its nonce with the opaque `Scalar::random`;
-`from_bytes`, `to_bytes`.
+Not covered: `ZeroCiphertextProof::new` (opaque `Scalar::random`), `from_bytes`, `to_bytes`.
 -/
 import ZkSdk.Model.ZeroCiphertext.Funs
 import ZkSdk.Spec.ZeroCiphertext
@@ -26,23 +19,6 @@ open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtoco
 namespace ZkSdk.Bridge.ZeroCiphertext
 
 /-! ### The context -/
-
-/-- `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's. -/
-theorem ciphertext_to_bytes (ct : encryption.elgamal.ElGamalCiphertext) :
-    ct.to_bytes = ok (arrayOf (pointBytes ct.commitment ++ pointBytes ct.handle)
-      (by simp [pointBytes, cpBytes, CompressedPoint.length_eq])) := by
-  simp [encryption.elgamal.ElGamalCiphertext.to_bytes,
-    solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN, core.array.Array.index_mut,
-    core.ops.index.IndexMutSlice, core.slice.index.Slice.index_mut,
-    core.slice.index.SliceIndexRangeToUsizeSlice.index_mut,
-    core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut, core.slice.Slice.copy_from_slice,
-    encryption.pedersen.PedersenCommitment.to_bytes, encryption.elgamal.DecryptHandle.to_bytes,
-    curve25519_dalek.ristretto.RistrettoPoint.compress,
-    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-    cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
-  congr 1
-  simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le,
-    (compress _).length_eq]
 
 /-- The extracted labels are the spec's. -/
 theorem labels :
@@ -61,11 +37,26 @@ theorem labels :
   decide
 
 /-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`. -/
-@[simp] theorem hash_context_eq (P : Point) (ct : encryption.elgamal.ElGamalCiphertext)
+@[simp] private theorem hash_context_eq (P : Point) (ct : encryption.elgamal.ElGamalCiphertext)
     (t : State) :
     sigma_proofs.zero_ciphertext.ZeroCiphertextProof.hash_context_into_transcript P ct t =
       ok (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
         (pointBytes ct.commitment ++ pointBytes ct.handle)) := by
+  -- Compute `ElGamalCiphertext::to_bytes`: the commitment's bytes, then the handle's.
+  have ciphertext_to_bytes : ct.to_bytes = ok (arrayOf (pointBytes ct.commitment ++
+      pointBytes ct.handle) (by simp [pointBytes, cpBytes, CompressedPoint.length_eq])) := by
+    simp [encryption.elgamal.ElGamalCiphertext.to_bytes,
+      solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN, core.array.Array.index_mut,
+      core.ops.index.IndexMutSlice, core.slice.index.Slice.index_mut,
+      core.slice.index.SliceIndexRangeToUsizeSlice.index_mut,
+      core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut, core.slice.Slice.copy_from_slice,
+      encryption.pedersen.PedersenCommitment.to_bytes, encryption.elgamal.DecryptHandle.to_bytes,
+      curve25519_dalek.ristretto.RistrettoPoint.compress,
+      curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
+      cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
+    congr 1
+    simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le,
+      (compress _).length_eq]
   simp [sigma_proofs.zero_ciphertext.ZeroCiphertextProof.hash_context_into_transcript,
     ciphertext_to_bytes, encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
     ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
@@ -75,24 +66,24 @@ theorem labels :
 
 /-! ### This target's `TranscriptProtocol` methods, as in `Bridge/Transcript.lean` -/
 
-@[simp] theorem zero_ciphertext_proof_domain_separator_eq (t : State) :
+@[simp] private theorem zero_ciphertext_proof_domain_separator_eq (t : State) :
     zero_ciphertext_proof_domain_separator t = ok (appendDomSep t Transcript.zeroCiphertext) := by
   simp [zero_ciphertext_proof_domain_separator, merlin.transcript.Transcript.append_message,
     appendDomSep, labels]
 
-@[simp] theorem append_scalar_eq (t : State) (label : Slice Std.U8) (s : Scalar) :
+@[simp] private theorem append_scalar_eq (t : State) (label : Slice Std.U8) (s : Scalar) :
     append_scalar t label s = ok (appendScalar t (bytesOf label.val) s) := by
   simp [append_scalar, curve25519_dalek.scalar.Scalar.as_bytes,
     curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice, lift,
     merlin.transcript.Transcript.append_message, appendScalar]
 
-@[simp] theorem append_point_eq (t : State) (label : Slice Std.U8) (p : CompressedPoint) :
+@[simp] private theorem append_point_eq (t : State) (label : Slice Std.U8) (p : CompressedPoint) :
     append_point t label p = ok (appendPoint t (bytesOf label.val) p) := by
   simp [append_point, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1,
     cpArray, arrayOf, Array.to_slice, lift, merlin.transcript.Transcript.append_message,
     appendPoint, cpBytes]
 
-@[simp] theorem validate_and_append_point_eq (t : State) (label : Slice Std.U8)
+@[simp] private theorem validate_and_append_point_eq (t : State) (label : Slice Std.U8)
     (p : CompressedPoint) :
     validate_and_append_point t label p =
       ok (match validateAndAppendPoint t (bytesOf label.val) p with
@@ -108,7 +99,7 @@ theorem labels :
 
 /-- Stated as an explicit pair so the `let (c, t) := ...` of `verify` reduces under
     `simp [-Prod.mk.eta]`. -/
-@[simp] theorem challenge_scalar_eq (t : State) (label : Slice Std.U8) :
+@[simp] private theorem challenge_scalar_eq (t : State) (label : Slice Std.U8) :
     challenge_scalar t label =
       ok ((challengeScalar t (bytesOf label.val)).1,
         (challengeScalar t (bytesOf label.val)).2) := by
@@ -119,7 +110,7 @@ theorem labels :
 /-! ### The batched check -/
 
 /-- Draining an array's by-value iterator with enough fuel yields its items. -/
-theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n →
+private theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n →
     drain (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N) n l = ok l
   | 0, _, h => by omega
   | n + 1, [], _ => by
@@ -130,7 +121,8 @@ theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n �
       drain_array n l h]
 
 /-- `multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
-@[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n) (ps : Array Point n) :
+@[simp] private theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
+    (ps : Array Point n) :
     curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
       (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
       (Shared0T.Insts.CoreBorrowBorrow _)
@@ -143,14 +135,14 @@ theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n �
     drain_array (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
 
 /-- The spec's batched check is the sdk's six-term `multiscalar_mul`. -/
-theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
+private theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
     batch w (protocol.lhs ![P, C, D] ![z] - (c • protocol.rhs ![P, C, D] + Y)) =
       msm [z, -c, -1, w * z, -(w * c), -w] [P, H, Y 0, D, C, Y 1] := by
   simp [batch, Fin.sum_univ_two, msm, protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
 /-- `c` is drawn after `P`, `C ‖ D`, the domain separator, `Y_P` and `Y_D`. -/
-theorem challengeC_eq (t : State) (P C D : Point) (Y : PointVec 2) :
+private theorem challengeC_eq (t : State) (P C D : Point) (Y : PointVec 2) :
     protocol.challengeC t ![P, C, D] Y =
       challengeScalar (appendPoint (appendPoint (appendDomSep
         (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext" (pointBytes C ++ pointBytes D))
@@ -158,7 +150,7 @@ theorem challengeC_eq (t : State) (P C D : Point) (Y : PointVec 2) :
   simp [Protocol.challengeC, protocol, List.finRange_succ]
 
 /-- `w` is drawn after `c` and `z`. -/
-theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2) (z : Scalar) :
+private theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2) (z : Scalar) :
     protocol.challengeCAndW t X Y ![z] =
       ((protocol.challengeC t X Y).1,
         challengeScalar (appendScalar (protocol.challengeC t X Y).2 b!"z" z) b!"w") :=
