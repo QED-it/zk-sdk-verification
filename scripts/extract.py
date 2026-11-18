@@ -142,7 +142,11 @@ def parse_targets() -> dict:
         for key in ("opaque", "exclude", "include"):
             for p in t.get(key, []) + t.get(key + "_extra", []):
                 args += ["--" + key, p]
-
+        for pr in t.get("proves", []):
+            check_keys(f"{where} proves", pr, PROVES_KEYS)
+            for k in PROVES_KEYS:
+                if k not in pr:
+                    sys.exit(f"{where} proves: missing key {k!r}")
         targets.append(
             {
                 "repo": t["repo"],
