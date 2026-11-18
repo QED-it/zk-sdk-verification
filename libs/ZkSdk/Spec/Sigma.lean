@@ -55,13 +55,19 @@ abbrev PointVec (n : ℕ) := Fin n → Point
 /-- `k` scalars: `Scalarᵏ`. -/
 abbrev ScalarVec (k : ℕ) := Fin k → Scalar
 
+/-- Proves that an `lhs` written componentwise, e.g. `fun X s => ![s 0 • X 0, s 0 • X 2]`, is
+    linear in `s`: the default proof of `Protocol.lhs_linear`. -/
+macro "linear_lhs" : tactic => `(tactic| (
+  intro X; constructor <;> intros <;> ext i <;> fin_cases i <;>
+    simp [add_smul, mul_smul, smul_add] <;> module))
+
 /-- A sigma protocol with an instance of `n` points, a witness of `k` scalars and `m`
     constraints. -/
 structure Protocol (n k m : ℕ) where
   /-- The left-hand sides of the constraints, `lhs(X, s)`. -/
   lhs : PointVec n → ScalarVec k → PointVec m
   /-- `lhs(X, s)` is linear in `s`, required for `completeness`. -/
-  lhs_linear : ∀ X, IsLinearMap Scalar (lhs X)
+  lhs_linear : ∀ X, IsLinearMap Scalar (lhs X) := by linear_lhs
   /-- The right-hand sides of the constraints, `rhs(X)`. -/
   rhs : PointVec n → PointVec m
   /-- The proof's domain separator. -/

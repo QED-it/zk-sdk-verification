@@ -27,8 +27,6 @@ open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
     `[s·P, s·D] = [H, C]`. -/
 def protocol : Protocol 3 1 2 where
   lhs := fun X s => ![s 0 • X 0, s 0 • X 2]
-  lhs_linear := fun X => ⟨fun a b => by ext i; fin_cases i <;> simp [add_smul],
-    fun c a => by ext i; fin_cases i <;> simp [mul_smul]⟩
   rhs := fun X => ![H, X 1]
   sep := Transcript.zeroCiphertext
   context := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2])]
