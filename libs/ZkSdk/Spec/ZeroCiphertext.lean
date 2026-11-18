@@ -38,9 +38,6 @@ def protocol : Protocol 3 1 2 where
   commitmentLabels := ![b!"Y_P", b!"Y_D"]
   responseLabels := ![b!"z"]
 
-/-- The transcript absorbs all of `[P, C, D]`. -/
-theorem absorbsInstance : protocol.AbsorbsInstance := by decide
-
 /-! ### A2.3 -/
 
 /-- A2.3, correctness: the zero-ciphertext verifier the sdk's `ZeroCiphertextProof::verify` is
@@ -75,18 +72,6 @@ theorem batch_correct (X : PointVec 3) (Y : PointVec 2) (c : Scalar) (z : Scalar
   Sigma.batch_correct protocol X Y c z h
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.ZeroCiphertext.absorbsInstance' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.ZeroCiphertext.absorbsInstance
-
 /--
 info: 'ZkSdk.ZeroCiphertext.completeness' depends on axioms: [propext,
  Classical.choice,

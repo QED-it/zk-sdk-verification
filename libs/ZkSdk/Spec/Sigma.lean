@@ -75,6 +75,9 @@ structure Protocol (n k m : ℕ) where
   /-- The instance as the transcript absorbs it: one message per entry, its label, then the
       listed points' encodings concatenated. -/
   context : List (Label × List (Fin n))
+  /-- Every instance point is absorbed: it is listed in some `context` entry, so the challenges
+      depend on the whole instance. Proven by `decide` for a concrete protocol. -/
+  absorbs_instance : ∀ i : Fin n, ∃ e ∈ context, i ∈ e.2 := by decide
   /-- Each commitment's label. -/
   commitmentLabels : Fin m → Label
   /-- Each response's label. -/
@@ -98,14 +101,6 @@ namespace Protocol
 variable {n k m : ℕ} (P : Protocol n k m)
 
 /-! ### Transcript -/
-
-/-- Every instance point is absorbed: it is listed in some `context` entry, so the challenges
-    depend on the whole instance. -/
-def AbsorbsInstance : Prop := ∀ i : Fin n, ∃ e ∈ P.context, i ∈ e.2
-
-/-- Lets `decide` prove `AbsorbsInstance` for a concrete protocol. -/
-instance : Decidable P.AbsorbsInstance :=
-  inferInstanceAs (Decidable (∀ i : Fin n, ∃ e ∈ P.context, i ∈ e.2))
 
 /-- The challenge `c`, and the transcript after it. -/
 def challengeC (t : State) (X : PointVec n) (Y : PointVec m) : Scalar × State :=
