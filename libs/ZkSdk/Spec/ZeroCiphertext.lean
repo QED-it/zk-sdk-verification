@@ -2,9 +2,12 @@
 `Spec/ZeroCiphertext.lean` - A2.3, the zero-ciphertext proof. Target: `ZeroCiphertext`
 (`scopes/ZkSdk.toml`).
 
-The proof shows that the ciphertext `(C, D)` under the pubkey `P` encrypts `0`. The prover
-knows the secret key `s` of `P` (`s·P = H`) with `s·D = C`: decryption `C - s·D` is then `0·G`
-(`ElGamal.decrypt`). Equations: `[s·P, s·D] = [H, C]`.
+Statement: the ciphertext `(C, D)` under the pubkey `P` encrypts `0`.
+- instance `X = [P, C, D]`;
+- witness `[s]`, the secret key of `P`;
+- equations `[s·P, s·D] = [H, C]`.
+Why: `s·P = H` makes `s` the key of `P`, and then `s·D = C` makes the decryption
+`C - s·D = 0·G` (`ElGamal.decrypt`).
 
 A2.3 is `completeness` (an encryption of `0` under a well-formed keypair is proven) and
 `batch_correct` (the batched check fails a wrong proof but for at most one `w`), instances of
