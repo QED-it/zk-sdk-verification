@@ -58,9 +58,10 @@ abbrev ScalarVec (k : ℕ) := Fin k → Scalar
 /-- A sigma protocol with an instance of `n` points, a witness of `k` scalars and `m`
     constraints. -/
 structure Protocol (n k m : ℕ) where
-  /-- The left-hand sides of the constraints: for each instance `X`, a linear map
-      `s ↦ lhs(X, s)`. Linear in `s` only; `X` can enter arbitrarily. -/
-  lhs : PointVec n → (ScalarVec k →ₗ[Scalar] PointVec m)
+  /-- The left-hand sides of the constraints, `lhs(X, s)`. -/
+  lhs : PointVec n → ScalarVec k → PointVec m
+  /-- `lhs(X, s)` is linear in `s`, required for `completeness`. -/
+  lhs_linear : ∀ X, IsLinearMap Scalar (lhs X)
   /-- The right-hand sides of the constraints, `rhs(X)`. -/
   rhs : PointVec n → PointVec m
   /-- The proof's domain separator. -/
@@ -143,7 +144,9 @@ end Protocol
 /-- Completeness: for a witness `s` of `X` (`lhs(X, s) = rhs(X)`), the honest proof verifies. -/
 theorem completeness {n k m : ℕ} (P : Protocol n k m) (t : State) (X : PointVec n)
     (s y : ScalarVec k) (hs : P.lhs X s = P.rhs X) : P.verify t X (P.prove t X s y) := by
-  simp [Protocol.verify, Protocol.prove, Protocol.challengeCAndW, hs, batch]
+  have hl := P.lhs_linear X
+  simp [Protocol.verify, Protocol.prove, Protocol.challengeCAndW, hl.map_add, hl.map_smul, hs,
+    batch]
 
 open Polynomial in
 /-- For `E = (E_0, ..., E_{m-1}) ∈ Pointᵐ` not all zero, at most `m - 1` scalars `w` satisfy

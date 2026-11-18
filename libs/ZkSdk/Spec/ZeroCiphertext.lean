@@ -26,7 +26,9 @@ open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 /-- The zero-ciphertext proof: instance `[P, C, D]`, witness `[s]`, constraints
     `[s·P, s·D] = [H, C]`. -/
 def protocol : Protocol 3 1 2 where
-  lhs := fun X => LinearMap.toSpanSingleton Scalar _ ![X 0, X 2] ∘ₗ LinearMap.proj 0
+  lhs := fun X s => ![s 0 • X 0, s 0 • X 2]
+  lhs_linear := fun X => ⟨fun a b => by ext i; fin_cases i <;> simp [add_smul],
+    fun c a => by ext i; fin_cases i <;> simp [mul_smul]⟩
   rhs := fun X => ![H, X 1]
   sep := Transcript.zeroCiphertext
   context := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2])]
@@ -34,9 +36,7 @@ def protocol : Protocol 3 1 2 where
   responseLabels := ![b!"z"]
 
 @[simp] theorem lhs_apply (P C D : Point) (s : Scalar) :
-    protocol.lhs ![P, C, D] ![s] = ![s • P, s • D] := by
-  ext i
-  fin_cases i <;> rfl
+    protocol.lhs ![P, C, D] ![s] = ![s • P, s • D] := rfl
 
 @[simp] theorem rhs_apply (P C D : Point) : protocol.rhs ![P, C, D] = ![H, C] := rfl
 
