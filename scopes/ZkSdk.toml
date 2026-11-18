@@ -95,7 +95,7 @@ proves = [
   { theorem = "A1.8", item = "challenge_scalar: near-uniform wide reduction" },
 ]
 
-# The sigma targets' `opaque_extra` is the proof's own `to_bytes`, as in `GroupedValidity`.
+# The sigma targets' `opaque_extra` includes the proof's own `to_bytes`, as in `GroupedValidity`.
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"

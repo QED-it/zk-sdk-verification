@@ -383,13 +383,11 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
      }
 --- a/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
 +++ b/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
-@@ -44,3 +44,3 @@
-             errors::{PercentageWithCapProofVerificationError, SigmaProofVerificationError},
+@@ -45,2 +45,2 @@
 -            ristretto_point_from_optional_slice,
 +            labels, ristretto_point_from_optional_slice,
          },
-@@ -178,12 +178,12 @@
-         // the original prover transcript was initially cloned, so update the prover transcript
+@@ -179,11 +179,11 @@
 -        transcript.append_point(b"Y_max_proof", &percentage_max_proof.Y_max_proof);
 -        transcript.append_point(b"Y_delta", &percentage_equality_proof.Y_delta);
 -        transcript.append_point(b"Y_claimed", &percentage_equality_proof.Y_claimed);
@@ -411,8 +409,7 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 +        transcript.append_scalar(labels::Z_CLAIMED, &percentage_equality_proof.z_claimed);
 +        let _w = transcript.challenge_scalar(labels::W);
  
-@@ -257,8 +257,8 @@
-         // simulated and which are generated properly
+@@ -258,7 +258,7 @@
 -        transcript.append_point(b"Y_max_proof", &Y_max_proof);
 -        transcript.append_point(b"Y_delta", &Y_delta);
 -        transcript.append_point(b"Y_claimed", &Y_claimed);
@@ -424,8 +421,7 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 -        let c = transcript.challenge_scalar(b"c");
 +        let c = transcript.challenge_scalar(labels::C);
  
-@@ -277,8 +277,8 @@
-         // update transcript for consistency
+@@ -278,7 +278,7 @@
 -        transcript.append_scalar(b"z_max", &z_max_proof);
 -        transcript.append_scalar(b"c_max_proof", &c_max_proof);
 -        transcript.append_scalar(b"z_x", &z_x);
@@ -439,8 +435,7 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 +        transcript.append_scalar(labels::Z_CLAIMED, &z_claimed);
 +        let _w = transcript.challenge_scalar(labels::W);
  
-@@ -359,8 +359,8 @@
-         // simulated and which are generated properly
+@@ -360,7 +360,7 @@
 -        transcript.append_point(b"Y_max_proof", &Y_max_proof);
 -        transcript.append_point(b"Y_delta", &Y_delta);
 -        transcript.append_point(b"Y_claimed", &Y_claimed);
@@ -452,8 +447,7 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 -        let c = transcript.challenge_scalar(b"c");
 +        let c = transcript.challenge_scalar(labels::C);
  
-@@ -382,8 +382,8 @@
-         // update transcript for consistency
+@@ -383,7 +383,7 @@
 -        transcript.append_scalar(b"z_max", &z_max_proof);
 -        transcript.append_scalar(b"c_max_proof", &c_max_proof);
 -        transcript.append_scalar(b"z_x", &z_x);
@@ -467,8 +461,7 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 +        transcript.append_scalar(labels::Z_CLAIMED, &z_claimed);
 +        let _w = transcript.challenge_scalar(labels::W);
  
-@@ -440,8 +440,12 @@
- 
+@@ -441,7 +441,11 @@
 -        transcript
 -            .validate_and_append_point(b"Y_max_proof", &self.percentage_max_proof.Y_max_proof)?;
 -        transcript
@@ -486,13 +479,11 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 +            &self.percentage_equality_proof.Y_claimed,
 +        )?;
  
-@@ -468,3 +472,3 @@
- 
+@@ -469,2 +473,2 @@
 -        let c = transcript.challenge_scalar(b"c");
 +        let c = transcript.challenge_scalar(labels::C);
          let c_max_proof = self.percentage_max_proof.c_max_proof;
-@@ -472,8 +476,8 @@
- 
+@@ -473,7 +477,7 @@
 -        transcript.append_scalar(b"z_max", &z_max);
 -        transcript.append_scalar(b"c_max_proof", &c_max_proof);
 -        transcript.append_scalar(b"z_x", &z_x);
@@ -506,8 +497,7 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 +        transcript.append_scalar(labels::Z_CLAIMED, &z_claimed);
 +        let w = transcript.challenge_scalar(labels::W);
          let ww = w * w;
-@@ -526,6 +530,9 @@
-     ) {
+@@ -527,5 +531,8 @@
 -        transcript.append_message(b"percentage-commitment", &percentage_commitment.to_bytes());
 -        transcript.append_message(b"delta-commitment", &delta_commitment.to_bytes());
 -        transcript.append_message(b"claimed-commitment", &claimed_commitment.to_bytes());

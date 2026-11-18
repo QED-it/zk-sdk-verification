@@ -4,7 +4,8 @@
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
 -- Here: dalek's `IsIdentity` and the variable-time multiscalar multiplication's default, over
 -- this target's traits.
--- Opaque (not `axiom`): randomness, the proof's own `to_bytes` and `conditional_select_ristretto`.
+-- Opaque (not `axiom`): randomness and the proof's own `to_bytes`. Defined here: the crate's
+-- `conditional_select_ristretto`, opaque to Aeneas.
 import ZkSdk.Model.PercentageWithCap.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
