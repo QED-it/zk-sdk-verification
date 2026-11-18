@@ -157,8 +157,7 @@ def parse_targets() -> dict:
                 "dest": f"{LIB_DIR}/{MODEL_DIR}/{name}",
                 "args": args,  # Charon's
                 "proves": [
-                    {"theorem": pr.get("theorem", "?"), "item": pr.get("item", "")}
-                    for pr in t.get("proves", [])
+                    {"theorem": pr["theorem"], "item": pr["item"]} for pr in t.get("proves", [])
                 ],
             }
         )
