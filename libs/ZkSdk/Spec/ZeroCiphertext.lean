@@ -45,6 +45,7 @@ theorem absorbsInstance : protocol.AbsorbsInstance := by decide
     under `P`, the honest proof verifies. -/
 theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair kp) :
     let ct := encrypt kp.publicKey 0 r
+    -- Instances: X = [P, C, D]
     let X := ![kp.publicKey, ct.commitment, ct.handle]
     protocol.verify t X (protocol.prove t X ![kp.privateKey] ![y]) := by
   intro ct X
@@ -58,5 +59,10 @@ theorem batch_correct (X : PointVec 3) (Y : PointVec 2) (c : Scalar) (z : Scalar
     (Finset.univ.filter fun w : Scalar =>
       batch w (protocol.lhs X z - (c • protocol.rhs X + Y)) = 0).card ≤ 1 :=
   Sigma.batch_correct protocol X Y c z h
+
+/-- A2.3, correctness: the zero-ciphertext verifier the sdk's `verify` is proven equivalent to.
+    The input guard `P, C, D ≠ 0`, the commitment guard `Y_P ≠ 0`, then `protocol.verify`. -/
+def verify (t : State) (X : PointVec 3) (π : Proof 1 2) : Prop :=
+  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ protocol.verify t X π
 
 end ZkSdk.ZeroCiphertext

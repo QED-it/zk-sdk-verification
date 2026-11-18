@@ -2,9 +2,9 @@
 `Bridge/ZeroCiphertext.lean` - A2.3 on the extracted code. Per target, built by the lakefile
 glob, not imported from `libs/ZkSdk.lean` (see there).
 
-`correctness`: `ZeroCiphertextProof::verify` returns `Ok(())` exactly when the input guard
-holds (`P`, `C`, `D` not the identity), `Y_P` and `Y_D` decompress, `Y_P` is not the identity
-(`Y_D` is not checked), and the spec's `protocol.verify` accepts the decompressed proof. The spec
+`verify_eq_verify` (A2.3, correctness): `ZeroCiphertextProof::verify` returns `Ok(())` exactly
+when `Y_P` and `Y_D` decompress and the spec's `ZeroCiphertext.verify` (input guard, `Y_P` not
+the identity, `protocol.verify`) accepts the decompressed proof. The spec
 works on points: the transcript absorbs `compress Y`, the bytes received
 (`compress_decompress`).
 
@@ -184,15 +184,25 @@ attribute [local simp] encryption.elgamal.ElGamalPubkey.get_point
   encryption.pedersen.pedersen_h
 
 open ZkSdk.Bridge.ZeroCiphertext in
-/-- A2.3, correctness: the Rust verifier accepts exactly when the input guard holds, the
-    commitments decompress, `Y_P` is not the identity, and the spec verifier accepts. -/
-theorem ZkSdk.ZeroCiphertext.correctness
+/-- A2.3, correctness: the Rust verifier accepts exactly when the commitments decompress and
+    the spec verifier `ZeroCiphertext.verify` accepts. -/
+theorem ZkSdk.ZeroCiphertext.verify_eq_verify
     (proof : sigma_proofs.zero_ciphertext.ZeroCiphertextProof) (P : Point)
     (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
     (∃ t', proof.verify P ct t = ok (.Ok (), t')) ↔
+      ∃ Y_P Y_D, decompress proof.Y_P = some Y_P ∧ decompress proof.Y_D = some Y_D ∧
+        verify t ![P, ct.commitment, ct.handle] ⟨![Y_P, Y_D], ![proof.z]⟩ := by
+  -- Reorder: the guard on the inputs first, as the Rust checks it first.
+  suffices h : (∃ t', proof.verify P ct t = ok (.Ok (), t')) ↔
       (P ≠ 0 ∧ ct.commitment ≠ 0 ∧ ct.handle ≠ 0) ∧
         ∃ Y_P Y_D, decompress proof.Y_P = some Y_P ∧ decompress proof.Y_D = some Y_D ∧
-          Y_P ≠ 0 ∧ protocol.verify t ![P, ct.commitment, ct.handle] ⟨![Y_P, Y_D], ![proof.z]⟩ := by
+          Y_P ≠ 0 ∧ protocol.verify t ![P, ct.commitment, ct.handle] ⟨![Y_P, Y_D], ![proof.z]⟩ by
+    rw [h]
+    constructor
+    · rintro ⟨⟨h0, h1, h2⟩, Y_P, Y_D, hP, hD, hY, hv⟩
+      exact ⟨Y_P, Y_D, hP, hD, h0, h1, h2, hY, hv⟩
+    · rintro ⟨Y_P, Y_D, hP, hD, h0, h1, h2, hY, hv⟩
+      exact ⟨⟨h0, h1, h2⟩, Y_P, Y_D, hP, hD, hY, hv⟩
   obtain ⟨cP, cD, z⟩ := proof
   unfold sigma_proofs.zero_ciphertext.ZeroCiphertextProof.verify
   by_cases hP : P = 0
@@ -231,7 +241,7 @@ theorem ZkSdk.ZeroCiphertext.correctness
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.ZeroCiphertext.correctness' depends on axioms: [propext,
+info: 'ZkSdk.ZeroCiphertext.verify_eq_verify' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  H,
@@ -247,4 +257,4 @@ info: 'ZkSdk.ZeroCiphertext.correctness' depends on axioms: [propext,
  oracle]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.ZeroCiphertext.correctness
+#print axioms ZkSdk.ZeroCiphertext.verify_eq_verify
