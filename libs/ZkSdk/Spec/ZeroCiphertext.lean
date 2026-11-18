@@ -9,9 +9,11 @@ Statement: the ciphertext `(C, D)` under the pubkey `P` encrypts `0`.
 Why: `s·P = H` makes `s` the key of `P`, and then `s·D = C` makes the decryption
 `C - s·D = 0·G` (`ElGamal.decrypt`).
 
-A2.3 is `completeness` (an encryption of `0` under a well-formed keypair is proven) and
-`batch_correct` (the batched check fails a wrong proof but for at most one `w`), instances of
-`Sigma.completeness` and `Sigma.batch_correct`.
+A2.3 against the spec verifier `verify`:
+- correctness: the sdk's `ZeroCiphertextProof::verify` is equivalent to the spec's `verify`
+  (`verify_eq_verify`, `Bridge/ZeroCiphertext.lean`); `batch_correct` relates its batched
+  check to the constraints: a wrong proof passes it for at most one `w`;
+- completeness: an honest proof of an encryption of `0` passes `verify` (`completeness`).
 -/
 import ZkSdk.Spec.Sigma
 import ZkSdk.Spec.ElGamal
@@ -26,12 +28,12 @@ open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 /-- The zero-ciphertext proof: instance `[P, C, D]`, witness `[s]`, constraints
     `[s·P, s·D] = [H, C]`. -/
 def protocol : Protocol 3 1 2 where
-  -- [s·P, s·D]
+  -- Write `[s·P, s·D]`, with `X = [P, C, D]`.
   lhs := fun X s => ![s 0 • X 0, s 0 • X 2]
-  -- [H, C]
+  -- Write `[H, C]`.
   rhs := fun X => ![H, X 1]
   sep := Transcript.zeroCiphertext
-  -- `C` and `D` are concatenated and absorbed as one message, `C ‖ D`.
+  -- Absorb `C` and `D` as one message, their concatenation `C ‖ D`.
   context := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2])]
   commitmentLabels := ![b!"Y_P", b!"Y_D"]
   responseLabels := ![b!"z"]
@@ -41,29 +43,36 @@ theorem absorbsInstance : protocol.AbsorbsInstance := by decide
 
 /-! ### A2.3 -/
 
-/-- A2.3, completeness: for a well-formed keypair `(P, s)` and an encryption `(C, D)` of `0`
-    under `P`, the honest proof verifies. -/
-theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair kp) :
-    let ct := encrypt kp.publicKey 0 r
-    -- Instances: X = [P, C, D]
-    let X := ![kp.publicKey, ct.commitment, ct.handle]
-    protocol.verify t X (protocol.prove t X ![kp.privateKey] ![y]) := by
-  intro ct X
-  refine Sigma.completeness protocol t X ![kp.privateKey] ![y] ?_
-  simp [X, ct, protocol, encrypt, commit, smul_comm kp.privateKey r, hkp.2]
+/-- A2.3, correctness: the zero-ciphertext verifier the sdk's `ZeroCiphertextProof::verify` is
+    proven equivalent to (`verify_eq_verify`, `Bridge/ZeroCiphertext.lean`). The input guard
+    `P, C, D ≠ 0`, the commitment guard `Y_P ≠ 0` (`Y_D` is not checked), then
+    `protocol.verify`. -/
+def verify (t : State) (X : PointVec 3) (π : Proof 1 2) : Prop :=
+  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ protocol.verify t X π
 
-/-- A2.3, batching: when the constraints fail, the batched check passes for at most one of
-    the `ℓ` values of `w`. -/
+/-- A2.3, completeness: for a well-formed keypair `(P, s)` and an encryption `(C, D)` of `0`
+    under `P`, the honest proof passes `verify`, provided the randomness `r` and the nonce `y`
+    are nonzero (else `C`, `D` or `Y_P` is the identity, which `verify` rejects). -/
+theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair kp)
+    (hr : r ≠ 0) (hy : y ≠ 0) :
+    let ct := encrypt kp.publicKey 0 r
+    -- Name the instance `X = [P, C, D]`.
+    let X := ![kp.publicKey, ct.commitment, ct.handle]
+    verify t X (protocol.prove t X ![kp.privateKey] ![y]) := by
+  intro ct X
+  -- Show `P ≠ 0`: else `H = s·P = 0`.
+  have hP : kp.publicKey ≠ 0 := fun h => H_ne_zero (by rw [← hkp.2, h, smul_zero])
+  refine ⟨hP, ?_, ?_, ?_, Sigma.completeness protocol t X ![kp.privateKey] ![y] ?_⟩
+  all_goals simp [X, ct, protocol, Protocol.prove, encrypt, commit, smul_comm kp.privateKey r,
+    hkp.2, hr, hy, hP, H_ne_zero]
+
+/-- A2.3, correctness (batching): when the constraints fail, the batched check passes for at
+    most one of the `ℓ` values of `w`. -/
 theorem batch_correct (X : PointVec 3) (Y : PointVec 2) (c : Scalar) (z : ScalarVec 1)
     (h : protocol.lhs X z ≠ c • protocol.rhs X + Y) :
     (Finset.univ.filter fun w : Scalar =>
       batch w (protocol.lhs X z - (c • protocol.rhs X + Y)) = 0).card ≤ 1 :=
   Sigma.batch_correct protocol X Y c z h
-
-/-- A2.3, correctness: the zero-ciphertext verifier the sdk's `verify` is proven equivalent to.
-    The input guard `P, C, D ≠ 0`, the commitment guard `Y_P ≠ 0`, then `protocol.verify`. -/
-def verify (t : State) (X : PointVec 3) (π : Proof 1 2) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ protocol.verify t X π
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -84,6 +93,7 @@ info: 'ZkSdk.ZeroCiphertext.completeness' depends on axioms: [propext,
  Quot.sound,
  G,
  H,
+ H_ne_zero,
  Point,
  compress,
  ell_prime,
