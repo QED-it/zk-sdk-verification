@@ -74,25 +74,32 @@ theorem labels :
 
 /-! ### This target's `TranscriptProtocol` methods, as in `Bridge/Transcript.lean` -/
 
-@[simp] theorem zero_ciphertext_proof_domain_separator_eq (t : State) :
-    zero_ciphertext_proof_domain_separator t = ok (appendDomSep t Transcript.zeroCiphertext) := by
+/-- Refinement: `zero_ciphertext_proof_domain_separator` is `zeroCiphertextSep`. -/
+@[simp] theorem zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep (t : State) :
+    zero_ciphertext_proof_domain_separator t = ok (zeroCiphertextSep t) := by
   simp [zero_ciphertext_proof_domain_separator, merlin.transcript.Transcript.append_message,
-    appendDomSep, labels]
+    zeroCiphertextSep, appendDomSep, labels]
 
-@[simp] theorem append_scalar_eq (t : State) (label : Slice Std.U8) (s : Scalar) :
+/-- Refinement: `append_scalar` is `appendScalar`. -/
+@[simp] theorem append_scalar_eq_appendScalar (t : State) (label : Slice Std.U8)
+    (s : Scalar) :
     append_scalar t label s = ok (appendScalar t (bytesOf label.val) s) := by
   simp [append_scalar, curve25519_dalek.scalar.Scalar.as_bytes,
     curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice, lift,
     merlin.transcript.Transcript.append_message, appendScalar]
 
-@[simp] theorem append_point_eq (t : State) (label : Slice Std.U8) (p : CompressedPoint) :
+/-- Refinement: `append_point` is `appendPoint`. -/
+@[simp] theorem append_point_eq_appendPoint (t : State) (label : Slice Std.U8)
+    (p : CompressedPoint) :
     append_point t label p = ok (appendPoint t (bytesOf label.val) p) := by
   simp [append_point, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1,
     cpArray, arrayOf, Array.to_slice, lift, merlin.transcript.Transcript.append_message,
     appendPoint, cpBytes]
 
-@[simp] theorem validate_and_append_point_eq (t : State) (label : Slice Std.U8)
-    (p : CompressedPoint) :
+/-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`; `none` is
+    `Err(ValidationError)` with `t` unchanged, `some t'` is `Ok(())` with `t'`. -/
+@[simp] theorem validate_and_append_point_eq_validateAndAppendPoint (t : State)
+    (label : Slice Std.U8) (p : CompressedPoint) :
     validate_and_append_point t label p =
       ok (match validateAndAppendPoint t (bytesOf label.val) p with
         | none => (.Err .ValidationError, t)
@@ -105,9 +112,10 @@ theorem labels :
     simp [h, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1, cpArray, arrayOf,
       Array.to_slice, lift, merlin.transcript.Transcript.append_message, appendPoint, cpBytes]
 
-/-- Stated as an explicit pair so the `let (c, t) := ...` of `verify` reduces under
+/-- Refinement: `challenge_scalar` is `challengeScalar`. Stated as an explicit pair, unlike in
+    `Bridge/Transcript.lean`, so the `let (c, t) := ...` of `verify` reduces under
     `simp [-Prod.mk.eta]`. -/
-@[simp] theorem challenge_scalar_eq (t : State) (label : Slice Std.U8) :
+@[simp] theorem challenge_scalar_eq_challengeScalar (t : State) (label : Slice Std.U8) :
     challenge_scalar t label =
       ok ((challengeScalar t (bytesOf label.val)).1,
         (challengeScalar t (bytesOf label.val)).2) := by
@@ -185,7 +193,7 @@ attribute [local simp] encryption.elgamal.ElGamalPubkey.get_point
   core.option.Option.ok_or curve25519_dalek.ristretto.CompressedRistretto.decompress
   Shared0Scalar.Insts.CoreOpsArithNegScalar.neg
   Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul curve25519_dalek.scalar.Scalar.ONE
-  encryption.pedersen.pedersen_h
+  encryption.pedersen.pedersen_h zeroCiphertextSep
 
 /-- A2.3, correctness and completeness: the Rust verifier accepts exactly when the commitments
     decompress and the spec verifier `ZeroCiphertext.verify` accepts. With `new_eq_prove` and the
@@ -263,7 +271,8 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypai
   simp only [encryption.elgamal.ElGamalKeypair.pubkey,
     encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
     encryption.elgamal.ElGamalPubkey.get_point, encryption.elgamal.DecryptHandle.get_point,
-    hash_context_eq, zero_ciphertext_proof_domain_separator_eq, bind_ok]
+    hash_context_eq, zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep,
+    zeroCiphertextSep, bind_ok]
   -- Compare the two continuations of the draw.
   congr 1
   funext ⟨y, _⟩
