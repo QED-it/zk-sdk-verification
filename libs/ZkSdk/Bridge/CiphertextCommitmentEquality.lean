@@ -228,7 +228,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   · simp [hD]
   by_cases hC' : C' = 0
   · simp [hC']
-  -- Return `Err` on an identity or undecompressable commitment, in turn.
+  -- Return `Err` on identity commitment bytes, in turn.
   by_cases h0 : c0 = compressedZero
   · simp [hP, hC, hD, hC', h0, labels, validateAndAppendPoint, -Prod.mk.eta]
   by_cases h1 : c1 = compressedZero
@@ -236,6 +236,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   by_cases h2 : c2 = compressedZero
   · simp [hP, hC, hD, hC', h0, h1, h2, labels, validateAndAppendPoint, -Prod.mk.eta]
   simp [hP, hC, hD, hC', h0, h1, h2, labels, validateAndAppendPoint, -Prod.mk.eta]
+  -- Return `Err` on a commitment that does not decompress.
   cases decompress c0 <;> cases decompress c1 <;> cases decompress c2 <;> simp
   -- The batched check passes or fails.
   split_ifs <;> simp
