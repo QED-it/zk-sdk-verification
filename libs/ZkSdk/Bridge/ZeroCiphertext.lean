@@ -12,10 +12,7 @@ of `Scalar::random` (opaque randomness).
 
 A2.3 on the Rust:
 - correctness is `verify_eq_verify`;
-- completeness holds on the Rust by rewriting the spec's `completeness` with
-  `verify_eq_verify` and `new_eq_prove`: the sdk accepts the proof its `new` returns, for a
-  well-formed keypair (`IsKeypair`), an encryption of `0` with randomness `r ≠ 0`, and a drawn
-  nonce `y ≠ 0`; the commitments decompress since `decompress (compress Y) = some Y`.
+- completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
 import ZkSdk.Model.ZeroCiphertext.Funs
 import ZkSdk.Spec.ZeroCiphertext
@@ -186,9 +183,8 @@ attribute [local simp] encryption.elgamal.ElGamalPubkey.get_point
   Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul curve25519_dalek.scalar.Scalar.ONE
   encryption.pedersen.pedersen_h zeroCiphertextSep
 
-/-- A2.3, correctness and completeness: the Rust verifier accepts exactly when the commitments
-    decompress and the spec verifier `ZeroCiphertext.verify` accepts. With `new_eq_prove` and the
-    spec's `completeness`, the Rust verifier accepts the proof `new` returns. -/
+/-- A2.3, correctness: the Rust verifier accepts exactly when the commitments decompress and the
+    spec verifier `ZeroCiphertext.verify` accepts. -/
 theorem ZkSdk.ZeroCiphertext.verify_eq_verify
     (proof : sigma_proofs.zero_ciphertext.ZeroCiphertextProof) (P : Point)
     (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
@@ -226,7 +222,7 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
     challengeCAndW_eq, challengeC_eq, -Prod.mk.eta]
   split_ifs <;> simp_all
 
-/-- A2.3, completeness: `ZeroCiphertextProof::new` is the spec's honest proof
+/-- A2.3, refinement: `ZeroCiphertextProof::new` is the spec's honest proof
     `protocol.prove`, compressed, on the nonce `y` drawn by `Scalar::random`. -/
 theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypair)
     (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
@@ -256,6 +252,29 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypai
   -- Unfold the spec prover, rewriting its transcript before `protocol` is unfolded.
   simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
   simp [protocol, -Prod.mk.eta]
+
+open ZkSdk.ElGamal in
+/-- A2.3, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
+    well-formed keypair, an encryption of `0` with randomness `r ≠ 0` and a drawn nonce `y ≠ 0`. -/
+theorem ZkSdk.ZeroCiphertext.new_verify (kp : encryption.elgamal.ElGamalKeypair) (t : State)
+    (r y : Scalar) (g : rand_core.os.OsRng)
+    (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hr : r ≠ 0) (hy : y ≠ 0)
+    (hrand : curve25519_dalek.scalar.Scalar.random
+      (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
+        rand_core.os.OsRng.Insts.Rand_coreRngCore) () = ok (y, g)) :
+    let ct : encryption.elgamal.ElGamalCiphertext :=
+      ⟨(encrypt kp.public 0 r).1, (encrypt kp.public 0 r).2⟩
+    ∃ proof t₁, sigma_proofs.zero_ciphertext.ZeroCiphertextProof.new kp ct t = ok (proof, t₁) ∧
+      ∃ t₂, proof.verify kp.public ct t = ok (.Ok (), t₂) := by
+  intro ct
+  have hc := ZeroCiphertext.completeness t ⟨kp.public, kp.secret⟩ r y hkp hr hy
+  rw [new_eq_prove, hrand]
+  simp only [bind_ok]
+  refine ⟨_, _, rfl, ?_⟩
+  -- The commitments decompress: `decompress (compress Y) = some Y`.
+  rw [verify_eq_verify]
+  refine ⟨_, _, decompress_compress _, decompress_compress _, ?_⟩
+  convert hc using 2 <;> (ext i; fin_cases i <;> rfl)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -291,3 +310,24 @@ info: 'ZkSdk.ZeroCiphertext.new_eq_prove' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.ZeroCiphertext.new_eq_prove
+
+/--
+info: 'ZkSdk.ZeroCiphertext.new_verify' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ H_ne_zero,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.ZeroCiphertext.new_verify
