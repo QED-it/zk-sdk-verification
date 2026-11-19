@@ -6,7 +6,7 @@
 import ZkSdk.Model.Transcript.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
-open solana_zk_sdk ZkSdk ZkSdk.Bridge
+open solana_zk_sdk ZkSdk ZkSdk.Model
 
 /-! ### dalek's blanket `IsIdentity` -/
 

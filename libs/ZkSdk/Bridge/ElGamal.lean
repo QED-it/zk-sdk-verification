@@ -32,7 +32,7 @@ built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.ElGamal.Funs
 import ZkSdk.Spec.ElGamal
 
-open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve ZkSdk.Bridge
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve ZkSdk.Model
 
 namespace ZkSdk.Bridge
 
@@ -93,6 +93,8 @@ def _root_.Aeneas.Std.Slice.take {α : Type} (s : Slice α) (n : Usize) : Slice 
   simp [core.slice.index.Slice.index, core.slice.index.SliceIndexRangeFromUsizeSlice.index, h]
 
 end ZkSdk.Bridge
+
+open ZkSdk.Bridge
 
 /-! ### Key generation (A1.3)
 
