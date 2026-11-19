@@ -36,7 +36,8 @@ Sigma-Protocols in Prime-Order Groups"
 (https://docs.zkproof.org/pages/standards/accepted-workshop4/proposal-sigma.pdf).
 
 `completeness` and `batch_correct` are the properties every A2 proof built on `Protocol`
-inherits (A2.1-A2.5, A2.8).
+inherits (A2.1-A2.5, A2.8). A2.8 skips steps 4-5: its check still fits, as `batch` ignores `w`
+at `m = 1`, but its final transcript is not `challengeCAndW`'s.
 -/
 import ZkSdk.Spec.Transcript
 import Mathlib.Algebra.Module.Pi
