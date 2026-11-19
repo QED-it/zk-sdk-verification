@@ -126,7 +126,9 @@ targets.toml               what is extracted: one Charon + Aeneas run per target
 libs/ZkSdk/                the Lean library
   Interface/               hand-written: the axiomatized interfaces
   Spec/<Target>.lean       one per target, hand-written: theorem statements and proofs
+  Spec/Sigma.lean          hand-written: the sigma protocol the A2 targets share
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
+  Model/*.lean             hand-written, shared by the targets' fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
 extractions/               work dir: llbcs, logs, run.json, ZkSdk/Model/<Target>/ (gitignored)
 docs/gap-report.md         the gap inventory (committed; review it in the diff)
@@ -139,7 +141,7 @@ A `Spec/` header names its target, the Rust source and the theorem ids it closes
 `Interface/X.lean` and `Spec/X.lean` share namespace `ZkSdk.X`.
 
 Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`,
-`Model/Common*` and `Bridge/` are committed.
+`Model/*.lean` (`Common*`, `Transcript{Protocol,FunsExternal}`) and `Bridge/` are committed.
 `lakefile.toml` declares the `ZkSdk` `lean_lib`, at the repo root. A `Model/` fill
 (`FunsExternal.lean`) may import its target's generated `Types.lean`, so `lake build` needs an
 extraction first: on a fresh clone `ZkSdk` fails with `bad import 'ZkSdk.Model.Transcript.Types'`
