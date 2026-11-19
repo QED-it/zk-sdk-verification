@@ -11,7 +11,7 @@ the spec's proof holds the decompressed points.
 of `Scalar::random` (opaque randomness).
 
 A2.3 on the Rust:
-- correctness is `verify_eq_verify`;
+- correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
 import ZkSdk.Model.ZeroCiphertext.Funs
@@ -222,6 +222,18 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
     challengeCAndW_eq, challengeC_eq, -Prod.mk.eta]
   split_ifs <;> simp_all
 
+/-- A2.3, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
+    `Err` exactly when the spec rejects. -/
+theorem ZkSdk.ZeroCiphertext.verify_total
+    (proof : sigma_proofs.zero_ciphertext.ZeroCiphertextProof) (P : Point)
+    (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
+    ∃ r t', proof.verify P ct t = ok (r, t') := by
+  unfold sigma_proofs.zero_ciphertext.ZeroCiphertextProof.verify
+  simp [labels, validateAndAppendPoint, -Prod.mk.eta]
+  cases decompress proof.Y_P <;> cases decompress proof.Y_D <;> split_ifs <;> simp [-Prod.mk.eta]
+  -- The batched check passes or fails.
+  split_ifs <;> simp
+
 /-- A2.3, refinement: `ZeroCiphertextProof::new` is the spec's honest proof
     `protocol.prove`, compressed, on the nonce `y` drawn by `Scalar::random`. -/
 theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypair)
@@ -295,6 +307,22 @@ info: 'ZkSdk.ZeroCiphertext.verify_eq_verify' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.ZeroCiphertext.verify_eq_verify
+
+/--
+info: 'ZkSdk.ZeroCiphertext.verify_total' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ compress,
+ decompress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.ZeroCiphertext.verify_total
 
 /--
 info: 'ZkSdk.ZeroCiphertext.new_eq_prove' depends on axioms: [propext,
