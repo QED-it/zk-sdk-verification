@@ -35,8 +35,9 @@ Reference: Krenn-Orru, "Proposal: Sigma-protocols" (ZKProof), section 4.1, "Basi
 Sigma-Protocols in Prime-Order Groups"
 (https://docs.zkproof.org/pages/standards/accepted-workshop4/proposal-sigma.pdf).
 
-`completeness` and `batch_correct` are the properties every A2 proof built on `Protocol`
-inherits (A2.1-A2.5, A2.8).
+`completeness`, `batch_complete` and `batch_correct` are the properties every A2 proof built on
+`Protocol` inherits (A2.1-A2.5, A2.8). A2.8 skips steps 4-5: its check still fits, as `batch`
+ignores `w` at `m = 1`, but its final transcript is not `challengeCAndW`'s.
 -/
 import ZkSdk.Spec.Transcript
 import Mathlib.Algebra.Module.Pi
@@ -143,12 +144,19 @@ end Protocol
 
 /-! ### Properties -/
 
+/-- Batching completeness: when `lhs(X, z) = c·rhs(X) + Y`, the batched check passes for every
+    `w`. -/
+theorem batch_complete {n k m : ℕ} (P : Protocol n k m) (X : PointVec n) (Y : PointVec m)
+    (c : Scalar) (z : ScalarVec k) (h : P.lhs X z = c • P.rhs X + Y) (w : Scalar) :
+    batch w (P.lhs X z - (c • P.rhs X + Y)) = 0 := by
+  simp [h, batch]
+
 /-- Completeness: for a witness `s` of `X` (`lhs(X, s) = rhs(X)`), the honest proof verifies. -/
 theorem completeness {n k m : ℕ} (P : Protocol n k m) (t : State) (X : PointVec n)
     (s y : ScalarVec k) (hs : P.lhs X s = P.rhs X) : P.verify t X (P.prove t X s y) := by
   have hl := P.lhs_linear X
-  simp [Protocol.verify, Protocol.prove, Protocol.challengeCAndW, hl.map_add, hl.map_smul, hs,
-    batch]
+  simp only [Protocol.verify, Protocol.challengeCAndW]
+  exact batch_complete P X _ _ _ (by simp [Protocol.prove, hl.map_add, hl.map_smul, hs]) _
 
 open Polynomial in
 /-- For `E = (E_0, ..., E_{m-1}) ∈ Pointᵐ` not all zero, at most `m - 1` scalars `w` satisfy
@@ -185,6 +193,17 @@ theorem batch_correct {n k m : ℕ} (P : Protocol n k m) (X : PointVec n) (Y : P
   schwartz_zippel_point _ fun h0 => h (sub_eq_zero.mp h0)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.Sigma.batch_complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Sigma.batch_complete
+
 /--
 info: 'ZkSdk.Sigma.completeness' depends on axioms: [propext,
  Classical.choice,

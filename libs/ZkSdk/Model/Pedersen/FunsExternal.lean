@@ -6,7 +6,7 @@
 import ZkSdk.Model.Pedersen.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
-open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model
 
 /- The result of a `Debug::fmt`. -/
 local notation "FmtResult" => Result (core.result.Result Unit core.fmt.Error × core.fmt.Formatter)

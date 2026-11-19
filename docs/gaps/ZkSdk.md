@@ -21,13 +21,13 @@ the number applied to the target's Lean (listed in section 5).
 | `ElGamal` | ok | ok | 0 | 55 | 1 | clean |
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
-| `CiphertextCiphertextEquality` | ok | ok | 0 | 56 | 1 | clean |
-| `CiphertextCommitmentEquality` | ok | ok | 0 | 56 | 1 | clean |
+| `CiphertextCiphertextEquality` | ok | ok | 0 | 55 | 1 | clean |
+| `CiphertextCommitmentEquality` | ok | ok | 0 | 55 | 1 | clean |
 | `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
-| `PubkeyValidity` | ok | ok | 0 | 54 | 1 | clean |
-| `ZeroCiphertext` | ok | ok | 0 | 51 | 1 | clean |
-| `BatchedGroupedValidity` | ok | ok | 0 | 62 | 1 | clean |
-| `GroupedValidity` | ok | ok | 0 | 58 | 1 | clean |
+| `PubkeyValidity` | ok | ok | 0 | 53 | 1 | clean |
+| `ZeroCiphertext` | ok | ok | 0 | 50 | 1 | clean |
+| `BatchedGroupedValidity` | ok | ok | 0 | 61 | 1 | clean |
+| `GroupedValidity` | ok | ok | 0 | 56 | 1 | clean |
 | `RangeProof` | ok | errors | 2 | 195 | 0 | sorry |
 
 **Hard blockers (no usable model): `PercentageWithCap`, `RangeProof`**
@@ -145,9 +145,9 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT` (FunsExternal_Template.lean) - needed by all but `Derivation`, `PubkeyValidity`, `Transcript`, `ZeroCiphertext`
 - `curve25519_dalek.ristretto.CompressedRistretto` (TypesExternal_Template.lean) - needed by all but `Derivation`, `RangeProof`
 - `curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`
-- `curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
-- `curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
-- `curve25519_dalek.ristretto.CompressedRistretto.as_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
+- `curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
+- `curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
+- `curve25519_dalek.ristretto.CompressedRistretto.as_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `curve25519_dalek.ristretto.CompressedRistretto.decompress` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `curve25519_dalek.ristretto.CompressedRistretto.from_slice` (FunsExternal_Template.lean) - needed by all but `Derivation`, `RangeProof`, `Transcript`
 - `curve25519_dalek.ristretto.CompressedRistretto.to_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `RangeProof`, `Transcript`
@@ -187,8 +187,8 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by all but `Transcript`
 - `curve25519_dalek.scalar.Scalar.ONE` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.ZERO` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.as_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `PubkeyValidity`
-- `curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide` (FunsExternal_Template.lean) - needed by all but `ElGamal`, `Pedersen`
+- `curve25519_dalek.scalar.Scalar.as_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
+- `curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.from_canonical_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.invert` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
 - `curve25519_dalek.scalar.Scalar.random` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
@@ -213,9 +213,19 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `generic_array.GenericArrayImplEven` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `generic_array.GenericArrayImplOdd` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `merlin.transcript.Transcript` (TypesExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_point` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_scalar` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `GroupedValidity`, `ZeroCiphertext`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.batched_grouped_ciphertext_validity_proof_domain_separator` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.challenge_scalar` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.ciphertext_ciphertext_equality_proof_domain_separator` (FunsExternal_Template.lean) - needed by `CiphertextCiphertextEquality`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.ciphertext_commitment_equality_proof_domain_separator` (FunsExternal_Template.lean) - needed by `CiphertextCommitmentEquality`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.grouped_ciphertext_validity_proof_domain_separator` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.pubkey_proof_domain_separator` (FunsExternal_Template.lean) - needed by `PubkeyValidity`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.zero_ciphertext_proof_domain_separator` (FunsExternal_Template.lean) - needed by `ZeroCiphertext`
 - `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
-- `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`, `RangeProof`, `Transcript`
-- `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
+- `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
+- `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
 - `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `rand_core.error.Error` (TypesExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
@@ -335,7 +345,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 
-**Total: 267 axiom(s).**
+**Total: 277 axiom(s).**
 
 ## 4. Where to look
 

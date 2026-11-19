@@ -10,7 +10,7 @@ import ZkSdk.Model.Derivation.Types
 import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Interface.Kdf
 open Aeneas Aeneas.Std Result
-open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model
 
 /- `hkdf` is noncomputable. -/
 noncomputable section

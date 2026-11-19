@@ -6,9 +6,9 @@
 -- Opaque (not `axiom`): `RistrettoPoint`'s `Debug`.
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
-import ZkSdk.Bridge.Common
+import ZkSdk.Model.Common
 open Aeneas Aeneas.Std Result
-open ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open ZkSdk ZkSdk.Curve ZkSdk.Model
 
 /- `G`, `H`, inversion, point equality, `msm` and `squeeze` are noncomputable. -/
 noncomputable section

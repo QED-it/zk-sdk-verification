@@ -11,18 +11,14 @@ the spec's proof holds the decompressed points.
 of `Scalar::random` (opaque randomness).
 
 A2.3 on the Rust:
-- correctness is `verify_eq_verify`;
-- completeness holds on the Rust by rewriting the spec's `completeness` with
-  `verify_eq_verify` and `new_eq_prove`: the sdk accepts the proof its `new` returns, for a
-  well-formed keypair (`IsKeypair`), an encryption of `0` with randomness `r ≠ 0`, and a drawn
-  nonce `y ≠ 0`; the commitments decompress since `decompress (compress Y) = some Y`.
+- correctness is `verify_eq_verify`, with `verify_total` (no panic);
+- completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
 import ZkSdk.Model.ZeroCiphertext.Funs
 import ZkSdk.Spec.ZeroCiphertext
 
-open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge ZkSdk.Transcript
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
 open ZkSdk.Sigma ZkSdk.ZeroCiphertext
-open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
 namespace ZkSdk.Bridge
 
@@ -36,12 +32,9 @@ theorem labels :
       bytesOf sigma_proofs.labels.Y_D.val = b!"Y_D" ∧
       bytesOf sigma_proofs.labels.C.val = b!"c" ∧
       bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
-      bytesOf sigma_proofs.labels.W.val = b!"w" ∧
-      bytesOf transcript.DOM_SEP.val = domSep ∧
-      bytesOf transcript.ZERO_CIPHERTEXT_PROOF.val = Transcript.zeroCiphertext := by
+      bytesOf sigma_proofs.labels.W.val = b!"w" := by
   unfold sigma_proofs.labels.PUBKEY sigma_proofs.labels.CIPHERTEXT sigma_proofs.labels.Y_P
     sigma_proofs.labels.Y_D sigma_proofs.labels.C sigma_proofs.labels.Z sigma_proofs.labels.W
-    transcript.DOM_SEP transcript.ZERO_CIPHERTEXT_PROOF
   decide
 
 /-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`. -/
@@ -72,57 +65,6 @@ theorem labels :
     curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
     cpArray, merlin.transcript.Transcript.append_message, labels, pointBytes, cpBytes]
 
-/-! ### This target's `TranscriptProtocol` methods, as in `Bridge/Transcript.lean` -/
-
-/-- Refinement: `zero_ciphertext_proof_domain_separator` is `zeroCiphertextSep`. -/
-@[simp] theorem zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep (t : State) :
-    zero_ciphertext_proof_domain_separator t = ok (zeroCiphertextSep t) := by
-  simp [zero_ciphertext_proof_domain_separator, merlin.transcript.Transcript.append_message,
-    zeroCiphertextSep, appendDomSep, labels]
-
-/-- Refinement: `append_scalar` is `appendScalar`. -/
-@[simp] theorem append_scalar_eq_appendScalar (t : State) (label : Slice Std.U8)
-    (s : Scalar) :
-    append_scalar t label s = ok (appendScalar t (bytesOf label.val) s) := by
-  simp [append_scalar, curve25519_dalek.scalar.Scalar.as_bytes,
-    curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice, lift,
-    merlin.transcript.Transcript.append_message, appendScalar]
-
-/-- Refinement: `append_point` is `appendPoint`. -/
-@[simp] theorem append_point_eq_appendPoint (t : State) (label : Slice Std.U8)
-    (p : CompressedPoint) :
-    append_point t label p = ok (appendPoint t (bytesOf label.val) p) := by
-  simp [append_point, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1,
-    cpArray, arrayOf, Array.to_slice, lift, merlin.transcript.Transcript.append_message,
-    appendPoint, cpBytes]
-
-/-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`; `none` is
-    `Err(ValidationError)` with `t` unchanged, `some t'` is `Ok(())` with `t'`. -/
-@[simp] theorem validate_and_append_point_eq_validateAndAppendPoint (t : State)
-    (label : Slice Std.U8) (p : CompressedPoint) :
-    validate_and_append_point t label p =
-      ok (match validateAndAppendPoint t (bytesOf label.val) p with
-        | none => (.Err .ValidationError, t)
-        | some t' => (.Ok (), t')) := by
-  simp only [validate_and_append_point, validateAndAppendPoint, isIdentity,
-    curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity,
-    curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq, liftFun2,
-    curve25519_dalek.traits.IsIdentity.Blanket.is_identity]
-  by_cases h : p = compressedZero <;>
-    simp [h, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1, cpArray, arrayOf,
-      Array.to_slice, lift, merlin.transcript.Transcript.append_message, appendPoint, cpBytes]
-
-/-- Refinement: `challenge_scalar` is `challengeScalar`. Stated as an explicit pair, unlike in
-    `Bridge/Transcript.lean`, so the `let (c, t) := ...` of `verify` reduces under
-    `simp [-Prod.mk.eta]`. -/
-@[simp] theorem challenge_scalar_eq_challengeScalar (t : State) (label : Slice Std.U8) :
-    challenge_scalar t label =
-      ok ((challengeScalar t (bytesOf label.val)).1,
-        (challengeScalar t (bytesOf label.val)).2) := by
-  simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, lift,
-    Array.to_slice_mut, Array.from_slice, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
-    challengeScalar, wideLen, List.take_of_length_le, bytesOf_map_u8]
-
 /-! ### The spec's challenges -/
 
 /-- `c` is drawn after `P`, `C ‖ D`, the domain separator, `Y_P` and `Y_D`. -/
@@ -143,17 +85,6 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
 
 /-! ### The batched check -/
 
-/-- Draining an array's by-value iterator with enough fuel yields its items. -/
-theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n →
-    drain (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N) n l = ok l
-  | 0, _, h => by omega
-  | n + 1, [], _ => by
-    simp [drain, core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next]
-  | n + 1, x :: l, h => by
-    simp only [List.length_cons, Nat.add_lt_add_iff_right] at h
-    simp [drain, core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next,
-      drain_array n l h]
-
 /-- `multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
 @[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
     (ps : Array Point n) :
@@ -165,8 +96,10 @@ theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n �
   simp [curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
     collect, Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter,
     Shared0T.Insts.CoreBorrowBorrow.borrow,
-    drain_array (Usize.max + 1) ss.val (by have := ss.property; scalar_tac),
-    drain_array (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
+    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
+      (Usize.max + 1) ss.val (by have := ss.property; scalar_tac),
+    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
+      (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
 
 /-- The spec's batched check is the sdk's six-term `multiscalar_mul`. -/
 theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
@@ -176,6 +109,8 @@ theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
   module
 
 end ZkSdk.Bridge
+
+open ZkSdk.Bridge
 
 /-! ### A2.3 -/
 
@@ -195,67 +130,58 @@ attribute [local simp] encryption.elgamal.ElGamalPubkey.get_point
   Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul curve25519_dalek.scalar.Scalar.ONE
   encryption.pedersen.pedersen_h zeroCiphertextSep
 
-/-- A2.3, correctness and completeness: the Rust verifier accepts exactly when the commitments
-    decompress and the spec verifier `ZeroCiphertext.verify` accepts. With `new_eq_prove` and the
-    spec's `completeness`, the Rust verifier accepts the proof `new` returns. -/
+/-- A2.3, correctness: the Rust verifier accepts exactly when the commitments decompress and the
+    spec verifier `ZeroCiphertext.verify` accepts. -/
 theorem ZkSdk.ZeroCiphertext.verify_eq_verify
     (proof : sigma_proofs.zero_ciphertext.ZeroCiphertextProof) (P : Point)
     (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
     (∃ t', proof.verify P ct t = ok (.Ok (), t')) ↔
       ∃ Y_P Y_D, decompress proof.Y_P = some Y_P ∧ decompress proof.Y_D = some Y_D ∧
         verify t ![P, ct.commitment, ct.handle] ⟨![Y_P, Y_D], ![proof.z]⟩ := by
-  -- Reorder: the guard on the inputs first, as the Rust checks it first.
-  suffices h : (∃ t', proof.verify P ct t = ok (.Ok (), t')) ↔
-      (P ≠ 0 ∧ ct.commitment ≠ 0 ∧ ct.handle ≠ 0) ∧
-        ∃ Y_P Y_D, decompress proof.Y_P = some Y_P ∧ decompress proof.Y_D = some Y_D ∧
-          Y_P ≠ 0 ∧ protocol.verify t ![P, ct.commitment, ct.handle] ⟨![Y_P, Y_D], ![proof.z]⟩ by
-    rw [h]
-    constructor
-    · rintro ⟨⟨h0, h1, h2⟩, Y_P, Y_D, hP, hD, hY, hv⟩
-      exact ⟨Y_P, Y_D, hP, hD, h0, h1, h2, hY, hv⟩
-    · rintro ⟨Y_P, Y_D, hP, hD, h0, h1, h2, hY, hv⟩
-      exact ⟨⟨h0, h1, h2⟩, Y_P, Y_D, hP, hD, hY, hv⟩
   obtain ⟨cP, cD, z⟩ := proof
   unfold sigma_proofs.zero_ciphertext.ZeroCiphertextProof.verify
   -- Reject an identity input: the guard fails both sides.
   by_cases hP : P = 0
-  · simp [hP]
+  · simp [hP, verify]
   by_cases hC : ct.commitment = 0
-  · simp [hP, hC]
+  · simp [hP, hC, verify]
   by_cases hD : ct.handle = 0
-  · simp [hP, hC, hD]
+  · simp [hP, hC, hD, verify]
   -- Split on decompressing `Y_P`, then `Y_D`; a failure fails both sides.
   cases hdP : decompress cP with
   | none =>
     by_cases hY : cP = compressedZero <;>
-      simp [hP, hC, hD, hdP, hY, labels, validateAndAppendPoint, -Prod.mk.eta]
+      simp [hP, hC, hD, hdP, hY, labels, verify, validateAndAppendPoint, -Prod.mk.eta]
   | some YP =>
   obtain rfl := compress_decompress hdP
-  cases hdD : decompress cD with
-  | none =>
-    have hid : compress YP = compressedZero ↔ YP = 0 := isIdentity_compress YP
-    by_cases hY : YP = 0 <;>
-      simp [hP, hC, hD, hdP, hdD, hY, hid, compress_zero, labels, validateAndAppendPoint,
-        -Prod.mk.eta]
-  | some YD =>
-  obtain rfl := compress_decompress hdD
-  have hid : compress YP = compressedZero ↔ YP = 0 := isIdentity_compress YP
   -- Reject an identity `Y_P`.
   by_cases hY : YP = 0
-  · simp [hP, hC, hD, hY, compress_zero, labels, validateAndAppendPoint, -Prod.mk.eta]
+  · simp [hP, hC, hD, hY, compress_zero, labels, verify, validateAndAppendPoint, -Prod.mk.eta]
+  cases hdD : decompress cD with
+  | none =>
+    simp [hP, hC, hD, hdP, hdD, hY, isIdentity_compress, labels, verify, validateAndAppendPoint,
+      -Prod.mk.eta]
+  | some YD =>
+  obtain rfl := compress_decompress hdD
   -- Run the transcript and the batched check: both sides compute the same `msm`.
-  simp only [Protocol.verify, batch_eq]
-  simp [hP, hC, hD, hdP, hdD, hY, hid, labels, validateAndAppendPoint,
+  simp only [verify, Protocol.verify, batch_eq]
+  simp [hP, hC, hD, hdP, hdD, hY, isIdentity_compress, labels, validateAndAppendPoint,
     challengeCAndW_eq, challengeC_eq, -Prod.mk.eta]
-  constructor
-  · rintro ⟨t', h⟩
-    split_ifs at h with hm
-    · simpa using hm
-    · simp at h
-  · intro hb
-    simp [hb]
+  split_ifs <;> simp_all
 
-/-- A2.3, completeness: `ZeroCiphertextProof::new` is the spec's honest proof
+/-- A2.3, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
+    `Err` exactly when a commitment does not decompress or the spec's `verify` rejects. -/
+theorem ZkSdk.ZeroCiphertext.verify_total
+    (proof : sigma_proofs.zero_ciphertext.ZeroCiphertextProof) (P : Point)
+    (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
+    ∃ r t', proof.verify P ct t = ok (r, t') := by
+  unfold sigma_proofs.zero_ciphertext.ZeroCiphertextProof.verify
+  simp [labels, validateAndAppendPoint, -Prod.mk.eta]
+  cases decompress proof.Y_P <;> cases decompress proof.Y_D <;> split_ifs <;> simp [-Prod.mk.eta]
+  -- The batched check passes or fails.
+  split_ifs <;> simp
+
+/-- A2.3, refinement: `ZeroCiphertextProof::new` is the spec's honest proof
     `protocol.prove`, compressed, on the nonce `y` drawn by `Scalar::random`. -/
 theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypair)
     (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
@@ -271,8 +197,8 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypai
   simp only [encryption.elgamal.ElGamalKeypair.pubkey,
     encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
     encryption.elgamal.ElGamalPubkey.get_point, encryption.elgamal.DecryptHandle.get_point,
-    hash_context_eq, zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep,
-    zeroCiphertextSep, bind_ok]
+    hash_context_eq, TranscriptProtocol.zero_ciphertext_proof_domain_separator, zeroCiphertextSep,
+    bind_ok]
   -- Compare the two continuations of the draw.
   congr 1
   funext ⟨y, _⟩
@@ -285,6 +211,29 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypai
   -- Unfold the spec prover, rewriting its transcript before `protocol` is unfolded.
   simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
   simp [protocol, -Prod.mk.eta]
+
+open ZkSdk.ElGamal in
+/-- A2.3, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
+    well-formed keypair, an encryption of `0` with randomness `r ≠ 0` and a drawn nonce `y ≠ 0`. -/
+theorem ZkSdk.ZeroCiphertext.new_verify (kp : encryption.elgamal.ElGamalKeypair) (t : State)
+    (r y : Scalar) (g : rand_core.os.OsRng)
+    (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hr : r ≠ 0) (hy : y ≠ 0)
+    (hrand : curve25519_dalek.scalar.Scalar.random
+      (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
+        rand_core.os.OsRng.Insts.Rand_coreRngCore) () = ok (y, g)) :
+    let ct : encryption.elgamal.ElGamalCiphertext :=
+      ⟨(encrypt kp.public 0 r).1, (encrypt kp.public 0 r).2⟩
+    ∃ proof t₁, sigma_proofs.zero_ciphertext.ZeroCiphertextProof.new kp ct t = ok (proof, t₁) ∧
+      ∃ t₂, proof.verify kp.public ct t = ok (.Ok (), t₂) := by
+  intro ct
+  have hc := ZeroCiphertext.completeness t ⟨kp.public, kp.secret⟩ r y hkp hr hy
+  rw [new_eq_prove, hrand]
+  simp only [bind_ok]
+  refine ⟨_, _, rfl, ?_⟩
+  -- The commitments decompress: `decompress (compress Y) = some Y`.
+  rw [verify_eq_verify]
+  refine ⟨_, _, decompress_compress _, decompress_compress _, ?_⟩
+  convert hc using 2 <;> (ext i; fin_cases i <;> rfl)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -307,6 +256,22 @@ info: 'ZkSdk.ZeroCiphertext.verify_eq_verify' depends on axioms: [propext,
 #print axioms ZkSdk.ZeroCiphertext.verify_eq_verify
 
 /--
+info: 'ZkSdk.ZeroCiphertext.verify_total' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ compress,
+ decompress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.ZeroCiphertext.verify_total
+
+/--
 info: 'ZkSdk.ZeroCiphertext.new_eq_prove' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
@@ -320,3 +285,24 @@ info: 'ZkSdk.ZeroCiphertext.new_eq_prove' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.ZeroCiphertext.new_eq_prove
+
+/--
+info: 'ZkSdk.ZeroCiphertext.new_verify' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ H_ne_zero,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.ZeroCiphertext.new_verify
