@@ -1,7 +1,7 @@
 Gap: `CiphertextCommitmentEqualityProof::new`'s three `Scalar::random(&mut OsRng)` - Aeneas merges them into one draw
 Each call takes an equal, fresh `OsRng` (modeled as `Unit`), so the extracted `new` used one
 nonce for all three (`simplify_duplicate_calls`). One call to `random_nonces`, opaque in the
-scope, draws them, so the model keeps them independent.
+scope, draws them, so the model keeps them independent. Its array is zeroized with them.
 Tests: the ciphertext-commitment equality tests (no branches).
 
 --- a/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
@@ -18,8 +18,11 @@ Tests: the ciphertext-commitment equality tests (no branches).
 -        let mut y_s = Scalar::random(&mut OsRng);
 -        let mut y_x = Scalar::random(&mut OsRng);
 -        let mut y_r = Scalar::random(&mut OsRng);
-+        let y = random_nonces(&mut OsRng);
++        let mut y = random_nonces(&mut OsRng);
 +        let mut y_s = y[0];
 +        let mut y_x = y[1];
 +        let mut y_r = y[2];
  
+@@ -115,1 +122,2 @@
++        y.zeroize();
+         x.zeroize();

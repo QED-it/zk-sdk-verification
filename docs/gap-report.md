@@ -21,7 +21,7 @@ the number applied to the target's Lean (listed in section 5).
 | `ElGamal` | ok | ok | 0 | 55 | 1 | clean |
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
-| `CiphertextCommitmentEquality` | ok | ok | 0 | 49 | 0 | clean |
+| `CiphertextCommitmentEquality` | ok | ok | 0 | 50 | 0 | clean |
 | `CiphertextCiphertextEquality` | ok | ok | 0 | 55 | 1 | clean |
 | `ZeroCiphertext` | ok | ok | 0 | 50 | 1 | clean |
 | `GroupedValidity` | ok | ok | 0 | 56 | 1 | clean |
@@ -68,7 +68,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 `all` = every target with Lean: `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`.
 
 - `Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
-- `Array.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `Derivation`
+- `Array.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `CiphertextCommitmentEquality`, `Derivation`
 - `Bool.Insts.CoreConvertFromChoice.from` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Mut0I.Insts.CoreIterTraitsIteratorIterator.next` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `Mut0I.Insts.CoreIterTraitsIteratorIterator.size_hint` (FunsExternal_Template.lean) - needed by `RangeProof`

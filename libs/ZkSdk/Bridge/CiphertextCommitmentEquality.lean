@@ -277,8 +277,12 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal
   -- Compare the two continuations of the draw.
   congr 1
   funext ⟨y, _⟩
+  -- Zeroize the nonces' array element by element: it stays of length 3.
+  have hz : ∀ l : List Scalar,
+      l.mapM curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize = ok (l.map fun _ => 0) :=
+    fun l => mapM_ok_map (fun _ => 0) l
   -- Read the three nonces out of the drawn array.
-  simp [labels, Array.index_usize,
+  simp [labels, Array.index_usize, Array.Insts.ZeroizeZeroize.zeroize, hz,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
