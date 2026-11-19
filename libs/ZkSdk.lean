@@ -2,7 +2,8 @@
 
    * `Bytes.lean`  - shared vocabulary, no axioms.
    * `Interface/`  - the trusted surface: every `axiom` of the development.
-   * `Spec/`       - statements and proofs, one file per `scopes/ZkSdk.toml` target.
+   * `Spec/`       - statements and proofs, one file per `scopes/ZkSdk.toml` target, plus
+                     shared specs (`Sigma.lean`).
    * `Model/`      - Charon/Aeneas output, plus the `*External.lean` fills typing it
                      against `Interface/`, over `Common.lean` and `TranscriptProtocol.lean`.
                      Imports nothing from `Bridge/`.

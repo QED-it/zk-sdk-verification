@@ -170,7 +170,7 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
   split_ifs <;> simp_all
 
 /-- A2.3, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
-    `Err` exactly when the spec rejects. -/
+    `Err` exactly when a commitment does not decompress or the spec's `verify` rejects. -/
 theorem ZkSdk.ZeroCiphertext.verify_total
     (proof : sigma_proofs.zero_ciphertext.ZeroCiphertextProof) (P : Point)
     (ct : encryption.elgamal.ElGamalCiphertext) (t : State) :
