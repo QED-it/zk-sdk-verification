@@ -195,56 +195,36 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
     (∃ t', proof.verify P ct t = ok (.Ok (), t')) ↔
       ∃ Y_P Y_D, decompress proof.Y_P = some Y_P ∧ decompress proof.Y_D = some Y_D ∧
         verify t ![P, ct.commitment, ct.handle] ⟨![Y_P, Y_D], ![proof.z]⟩ := by
-  -- Reorder: the guard on the inputs first, as the Rust checks it first.
-  suffices h : (∃ t', proof.verify P ct t = ok (.Ok (), t')) ↔
-      (P ≠ 0 ∧ ct.commitment ≠ 0 ∧ ct.handle ≠ 0) ∧
-        ∃ Y_P Y_D, decompress proof.Y_P = some Y_P ∧ decompress proof.Y_D = some Y_D ∧
-          Y_P ≠ 0 ∧ protocol.verify t ![P, ct.commitment, ct.handle] ⟨![Y_P, Y_D], ![proof.z]⟩ by
-    rw [h]
-    constructor
-    · rintro ⟨⟨h0, h1, h2⟩, Y_P, Y_D, hP, hD, hY, hv⟩
-      exact ⟨Y_P, Y_D, hP, hD, h0, h1, h2, hY, hv⟩
-    · rintro ⟨Y_P, Y_D, hP, hD, h0, h1, h2, hY, hv⟩
-      exact ⟨⟨h0, h1, h2⟩, Y_P, Y_D, hP, hD, hY, hv⟩
   obtain ⟨cP, cD, z⟩ := proof
   unfold sigma_proofs.zero_ciphertext.ZeroCiphertextProof.verify
   -- Reject an identity input: the guard fails both sides.
   by_cases hP : P = 0
-  · simp [hP]
+  · simp [hP, verify]
   by_cases hC : ct.commitment = 0
-  · simp [hP, hC]
+  · simp [hP, hC, verify]
   by_cases hD : ct.handle = 0
-  · simp [hP, hC, hD]
+  · simp [hP, hC, hD, verify]
   -- Split on decompressing `Y_P`, then `Y_D`; a failure fails both sides.
   cases hdP : decompress cP with
   | none =>
     by_cases hY : cP = compressedZero <;>
-      simp [hP, hC, hD, hdP, hY, labels, validateAndAppendPoint, -Prod.mk.eta]
+      simp [hP, hC, hD, hdP, hY, labels, verify, validateAndAppendPoint, -Prod.mk.eta]
   | some YP =>
   obtain rfl := compress_decompress hdP
-  cases hdD : decompress cD with
-  | none =>
-    have hid : compress YP = compressedZero ↔ YP = 0 := isIdentity_compress YP
-    by_cases hY : YP = 0 <;>
-      simp [hP, hC, hD, hdP, hdD, hY, hid, compress_zero, labels, validateAndAppendPoint,
-        -Prod.mk.eta]
-  | some YD =>
-  obtain rfl := compress_decompress hdD
-  have hid : compress YP = compressedZero ↔ YP = 0 := isIdentity_compress YP
   -- Reject an identity `Y_P`.
   by_cases hY : YP = 0
-  · simp [hP, hC, hD, hY, compress_zero, labels, validateAndAppendPoint, -Prod.mk.eta]
+  · simp [hP, hC, hD, hY, compress_zero, labels, verify, validateAndAppendPoint, -Prod.mk.eta]
+  cases hdD : decompress cD with
+  | none =>
+    simp [hP, hC, hD, hdP, hdD, hY, isIdentity_compress, labels, verify, validateAndAppendPoint,
+      -Prod.mk.eta]
+  | some YD =>
+  obtain rfl := compress_decompress hdD
   -- Run the transcript and the batched check: both sides compute the same `msm`.
-  simp only [Protocol.verify, batch_eq]
-  simp [hP, hC, hD, hdP, hdD, hY, hid, labels, validateAndAppendPoint,
+  simp only [verify, Protocol.verify, batch_eq]
+  simp [hP, hC, hD, hdP, hdD, hY, isIdentity_compress, labels, validateAndAppendPoint,
     challengeCAndW_eq, challengeC_eq, -Prod.mk.eta]
-  constructor
-  · rintro ⟨t', h⟩
-    split_ifs at h with hm
-    · simpa using hm
-    · simp at h
-  · intro hb
-    simp [hb]
+  split_ifs <;> simp_all
 
 /-- A2.3, completeness: `ZeroCiphertextProof::new` is the spec's honest proof
     `protocol.prove`, compressed, on the nonce `y` drawn by `Scalar::random`. -/
