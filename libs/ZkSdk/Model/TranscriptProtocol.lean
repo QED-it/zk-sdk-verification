@@ -1,5 +1,5 @@
 /-
-`Bridge/TranscriptProtocol.lean` - the sdk's `TranscriptProtocol` methods the sigma proofs call,
+`Model/TranscriptProtocol.lean` - the sdk's `TranscriptProtocol` methods the sigma proofs call,
 over Aeneas types, as their `Spec/Transcript.lean` counterparts. `Bridge/Transcript.lean` proves
 the extracted methods are these; `Model/TranscriptFunsExternal.lean` binds the sigma targets' to
 them.
@@ -7,11 +7,11 @@ them.
 import ZkSdk.Bridge.Common
 import ZkSdk.Spec.Transcript
 
-open Aeneas Aeneas.Std Result ZkSdk.Curve ZkSdk.Transcript
+open Aeneas Aeneas.Std Result ZkSdk.Bridge ZkSdk.Curve ZkSdk.Transcript
 
 noncomputable section
 
-namespace ZkSdk.Bridge.TranscriptProtocol
+namespace ZkSdk.TranscriptProtocol
 
 @[simp] def append_scalar (t : State) (label : Slice Std.U8) (s : Scalar) : Result State :=
   ok (appendScalar t (bytesOf label.val) s)
@@ -54,4 +54,4 @@ namespace ZkSdk.Bridge.TranscriptProtocol
 @[simp] def pubkey_proof_domain_separator (t : State) : Result State :=
   ok (pubkeySep t)
 
-end ZkSdk.Bridge.TranscriptProtocol
+end ZkSdk.TranscriptProtocol

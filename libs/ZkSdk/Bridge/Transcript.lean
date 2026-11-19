@@ -1,11 +1,11 @@
 -- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so spec
 -- theorems hold on the Rust by rewriting; the methods the sigma targets call are stated against
--- their binding, `Bridge/TranscriptProtocol.lean`. Every method is extracted; its opaque merlin and
+-- their binding, `Model/TranscriptProtocol.lean`. Every method is extracted; its opaque merlin and
 -- dalek calls are bound in `Model/{Common,Transcript/}FunsExternal.lean`, and diffed against
 -- the Rust by the difftest in `tests/difftest/transcript/` (all but the challenge scalar).
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Transcript.Funs
-import ZkSdk.Bridge.TranscriptProtocol
+import ZkSdk.Model.TranscriptProtocol
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Bridge ZkSdk.Transcript
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol

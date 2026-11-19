@@ -22,4 +22,4 @@ import ZkSdk.Spec.Derivation
 import ZkSdk.Spec.Sigma
 import ZkSdk.Spec.ZeroCiphertext
 import ZkSdk.Bridge.Common
-import ZkSdk.Bridge.TranscriptProtocol
+import ZkSdk.Model.TranscriptProtocol

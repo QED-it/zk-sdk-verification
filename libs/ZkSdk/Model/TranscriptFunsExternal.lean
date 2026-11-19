@@ -1,11 +1,11 @@
 -- The sigma targets' `TranscriptProtocol` methods (hand-written; `crate::transcript` is opaque
--- there), aliased to `Bridge/TranscriptProtocol.lean`. `validate_and_append_point` returns the
+-- there), aliased to `Model/TranscriptProtocol.lean`. `validate_and_append_point` returns the
 -- target's own `TranscriptError`, so each target's fill binds it.
-import ZkSdk.Bridge.TranscriptProtocol
+import ZkSdk.Model.TranscriptProtocol
 
 namespace merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
-export ZkSdk.Bridge.TranscriptProtocol (append_scalar append_point challenge_scalar
+export ZkSdk.TranscriptProtocol (append_scalar append_point challenge_scalar
   ciphertext_ciphertext_equality_proof_domain_separator
   ciphertext_commitment_equality_proof_domain_separator zero_ciphertext_proof_domain_separator
   grouped_ciphertext_validity_proof_domain_separator
