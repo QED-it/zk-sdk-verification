@@ -129,4 +129,11 @@ theorem drain_slice {T : Type} (s : Slice T) : ∀ n i, s.length - i < n →
   rw [drain_slice _ _ _ (by simp; omega)]
   simp
 
+/-- Draining a list-backed iterator (e.g. an array's by-value one) with enough fuel yields the
+    list. -/
+theorem drain_list {T : Type} (it : core.iter.traits.iterator.Iterator (List T) T)
+    (hnext : ∀ l, it.next l = ok (l.head?, l.tail)) (n : Nat) (l : List T) (h : l.length < n) :
+    drain it n l = ok l := by
+  induction l generalizing n <;> cases n <;> simp_all [drain]
+
 end ZkSdk.Bridge

@@ -143,17 +143,6 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
 
 /-! ### The batched check -/
 
-/-- Draining an array's by-value iterator with enough fuel yields its items. -/
-theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n →
-    drain (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N) n l = ok l
-  | 0, _, h => by omega
-  | n + 1, [], _ => by
-    simp [drain, core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next]
-  | n + 1, x :: l, h => by
-    simp only [List.length_cons, Nat.add_lt_add_iff_right] at h
-    simp [drain, core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next,
-      drain_array n l h]
-
 /-- `multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
 @[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
     (ps : Array Point n) :
@@ -165,8 +154,10 @@ theorem drain_array {T : Type} {N : Usize} : ∀ n (l : List T), l.length < n �
   simp [curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
     collect, Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter,
     Shared0T.Insts.CoreBorrowBorrow.borrow,
-    drain_array (Usize.max + 1) ss.val (by have := ss.property; scalar_tac),
-    drain_array (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
+    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
+      (Usize.max + 1) ss.val (by have := ss.property; scalar_tac),
+    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
+      (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
 
 /-- The spec's batched check is the sdk's six-term `multiscalar_mul`. -/
 theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
