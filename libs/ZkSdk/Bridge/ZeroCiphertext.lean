@@ -19,7 +19,6 @@ import ZkSdk.Spec.ZeroCiphertext
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge ZkSdk.Transcript
 open ZkSdk.Sigma ZkSdk.ZeroCiphertext
-open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
 namespace ZkSdk.Bridge
 
@@ -33,12 +32,9 @@ theorem labels :
       bytesOf sigma_proofs.labels.Y_D.val = b!"Y_D" ∧
       bytesOf sigma_proofs.labels.C.val = b!"c" ∧
       bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
-      bytesOf sigma_proofs.labels.W.val = b!"w" ∧
-      bytesOf transcript.DOM_SEP.val = domSep ∧
-      bytesOf transcript.ZERO_CIPHERTEXT_PROOF.val = Transcript.zeroCiphertext := by
+      bytesOf sigma_proofs.labels.W.val = b!"w" := by
   unfold sigma_proofs.labels.PUBKEY sigma_proofs.labels.CIPHERTEXT sigma_proofs.labels.Y_P
     sigma_proofs.labels.Y_D sigma_proofs.labels.C sigma_proofs.labels.Z sigma_proofs.labels.W
-    transcript.DOM_SEP transcript.ZERO_CIPHERTEXT_PROOF
   decide
 
 /-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`. -/
@@ -68,57 +64,6 @@ theorem labels :
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
     cpArray, merlin.transcript.Transcript.append_message, labels, pointBytes, cpBytes]
-
-/-! ### This target's `TranscriptProtocol` methods, as in `Bridge/Transcript.lean` -/
-
-/-- Refinement: `zero_ciphertext_proof_domain_separator` is `zeroCiphertextSep`. -/
-@[simp] theorem zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep (t : State) :
-    zero_ciphertext_proof_domain_separator t = ok (zeroCiphertextSep t) := by
-  simp [zero_ciphertext_proof_domain_separator, merlin.transcript.Transcript.append_message,
-    zeroCiphertextSep, appendDomSep, labels]
-
-/-- Refinement: `append_scalar` is `appendScalar`. -/
-@[simp] theorem append_scalar_eq_appendScalar (t : State) (label : Slice Std.U8)
-    (s : Scalar) :
-    append_scalar t label s = ok (appendScalar t (bytesOf label.val) s) := by
-  simp [append_scalar, curve25519_dalek.scalar.Scalar.as_bytes,
-    curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice, lift,
-    merlin.transcript.Transcript.append_message, appendScalar]
-
-/-- Refinement: `append_point` is `appendPoint`. -/
-@[simp] theorem append_point_eq_appendPoint (t : State) (label : Slice Std.U8)
-    (p : CompressedPoint) :
-    append_point t label p = ok (appendPoint t (bytesOf label.val) p) := by
-  simp [append_point, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1,
-    cpArray, arrayOf, Array.to_slice, lift, merlin.transcript.Transcript.append_message,
-    appendPoint, cpBytes]
-
-/-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`; `none` is
-    `Err(ValidationError)` with `t` unchanged, `some t'` is `Ok(())` with `t'`. -/
-@[simp] theorem validate_and_append_point_eq_validateAndAppendPoint (t : State)
-    (label : Slice Std.U8) (p : CompressedPoint) :
-    validate_and_append_point t label p =
-      ok (match validateAndAppendPoint t (bytesOf label.val) p with
-        | none => (.Err .ValidationError, t)
-        | some t' => (.Ok (), t')) := by
-  simp only [validate_and_append_point, validateAndAppendPoint, isIdentity,
-    curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity,
-    curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq, liftFun2,
-    curve25519_dalek.traits.IsIdentity.Blanket.is_identity]
-  by_cases h : p = compressedZero <;>
-    simp [h, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1, cpArray, arrayOf,
-      Array.to_slice, lift, merlin.transcript.Transcript.append_message, appendPoint, cpBytes]
-
-/-- Refinement: `challenge_scalar` is `challengeScalar`. Stated as an explicit pair, unlike in
-    `Bridge/Transcript.lean`, so the `let (c, t) := ...` of `verify` reduces under
-    `simp [-Prod.mk.eta]`. -/
-@[simp] theorem challenge_scalar_eq_challengeScalar (t : State) (label : Slice Std.U8) :
-    challenge_scalar t label =
-      ok ((challengeScalar t (bytesOf label.val)).1,
-        (challengeScalar t (bytesOf label.val)).2) := by
-  simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, lift,
-    Array.to_slice_mut, Array.from_slice, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
-    challengeScalar, wideLen, List.take_of_length_le, bytesOf_map_u8]
 
 /-! ### The spec's challenges -/
 
@@ -250,8 +195,8 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : encryption.elgamal.ElGamalKeypai
   simp only [encryption.elgamal.ElGamalKeypair.pubkey,
     encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
     encryption.elgamal.ElGamalPubkey.get_point, encryption.elgamal.DecryptHandle.get_point,
-    hash_context_eq, zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep,
-    zeroCiphertextSep, bind_ok]
+    hash_context_eq, TranscriptProtocol.zero_ciphertext_proof_domain_separator, zeroCiphertextSep,
+    bind_ok]
   -- Compare the two continuations of the draw.
   congr 1
   funext ⟨y, _⟩

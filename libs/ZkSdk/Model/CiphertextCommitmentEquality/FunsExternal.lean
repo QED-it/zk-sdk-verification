@@ -1,13 +1,19 @@
 -- External-function bridge for the `CiphertextCommitmentEquality` target (hand-written; fills
 -- Aeneas's FunsExternal template).
 --
--- Shared bindings: see `Model/CommonFunsExternal.lean`.
+-- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
 -- Here: dalek's `IsIdentity` and `vartime_multiscalar_mul` default, over this target's traits.
 -- Opaque (not `axiom`): randomness and the proof's own `to_bytes`.
 import ZkSdk.Model.CiphertextCommitmentEquality.Types
 import ZkSdk.Model.CommonFunsExternal
+import ZkSdk.Model.TranscriptFunsExternal
 open Aeneas Aeneas.Std Result
 open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+
+/-- `TranscriptProtocol::validate_and_append_point`, over this target's `TranscriptError`. -/
+@[simp] noncomputable def
+    merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point :=
+  TranscriptProtocol.validate_and_append_point errors.TranscriptError.ValidationError
 
 /-! ### Curve -/
 

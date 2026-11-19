@@ -1,10 +1,11 @@
 -- Each `TranscriptProtocol` method equals its `Spec/Transcript.lean` counterpart, so spec
--- theorems hold on the Rust by rewriting. Every method is extracted; its opaque merlin and
+-- theorems hold on the Rust by rewriting; the methods the sigma targets call are stated against
+-- their binding, `Bridge/TranscriptProtocol.lean`. Every method is extracted; its opaque merlin and
 -- dalek calls are bound in `Model/{Common,Transcript/}FunsExternal.lean`, and diffed against
 -- the Rust by the difftest in `tests/difftest/transcript/` (all but the challenge scalar).
 -- Per target, built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.Transcript.Funs
-import ZkSdk.Spec.Transcript
+import ZkSdk.Bridge.TranscriptProtocol
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Bridge ZkSdk.Transcript
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
@@ -26,30 +27,29 @@ theorem ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal (label : Slic
   rfl
 
 /-- Refinement: `append_scalar` is `appendScalar`. -/
-theorem ZkSdk.Transcript.append_scalar_eq_appendScalar (t : State) (label : Slice Std.U8)
-    (s : Curve.Scalar) :
-    append_scalar t label s = ok (appendScalar t (bytesOf label.val) s) := by
+theorem ZkSdk.Transcript.append_scalar_eq_appendScalar :
+    append_scalar = TranscriptProtocol.append_scalar := by
+  funext t label s
   simp [append_scalar, curve25519_dalek.scalar.Scalar.as_bytes,
     curve25519_dalek.scalar.Scalar.to_bytes, liftFun1, scalarArray, arrayOf, Array.to_slice, lift,
     merlin.transcript.Transcript.append_message, appendScalar]
 
 /-- Refinement: `append_point` is `appendPoint`. -/
-theorem ZkSdk.Transcript.append_point_eq_appendPoint (t : State) (label : Slice Std.U8)
-    (p : Curve.CompressedPoint) :
-    append_point t label p = ok (appendPoint t (bytesOf label.val) p) := by
+theorem ZkSdk.Transcript.append_point_eq_appendPoint :
+    append_point = TranscriptProtocol.append_point := by
+  funext t label p
   simp [append_point, curve25519_dalek.ristretto.CompressedRistretto.as_bytes, liftFun1,
     cpArray, arrayOf, Array.to_slice, lift, merlin.transcript.Transcript.append_message,
     appendPoint, Curve.cpBytes]
 
 /-- Refinement: `validate_and_append_point` is `validateAndAppendPoint`; `none` is
     `Err(ValidationError)` with `t` unchanged, `some t'` is `Ok(())` with `t'`. -/
-theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t : State)
-    (label : Slice Std.U8) (p : Curve.CompressedPoint) :
-    validate_and_append_point t label p =
-      ok (match validateAndAppendPoint t (bytesOf label.val) p with
-        | none => (.Err .ValidationError, t)
-        | some t' => (.Ok (), t')) := by
-  simp only [validate_and_append_point, validateAndAppendPoint, Curve.isIdentity,
+theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint :
+    validate_and_append_point =
+      TranscriptProtocol.validate_and_append_point errors.TranscriptError.ValidationError := by
+  funext t label p
+  simp only [validate_and_append_point, TranscriptProtocol.validate_and_append_point,
+    validateAndAppendPoint, Curve.isIdentity,
     curve25519_dalek.ristretto.CompressedRistretto.Insts.Curve25519_dalekTraitsIdentity.identity,
     curve25519_dalek.ristretto.CompressedRistretto.Insts.SubtleConstantTimeEq.ct_eq, liftFun2,
     curve25519_dalek.traits.IsIdentity.Blanket.is_identity]
@@ -59,9 +59,9 @@ theorem ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint (t 
       Curve.cpBytes]
 
 /-- Refinement: `challenge_scalar` is `challengeScalar`. -/
-theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar (t : State) (label : Slice Std.U8) :
-    challenge_scalar t label =
-      ok (challengeScalar t (bytesOf label.val)) := by
+theorem ZkSdk.Transcript.challenge_scalar_eq_challengeScalar :
+    challenge_scalar = TranscriptProtocol.challenge_scalar := by
+  funext t label
   simp [challenge_scalar, merlin.transcript.Transcript.challenge_bytes, lift,
     Array.to_slice_mut, Array.from_slice, curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide,
     challengeScalar, Curve.wideLen, List.take_of_length_le, bytesOf_map_u8]
@@ -92,52 +92,53 @@ theorem ZkSdk.Transcript.inner_product_proof_domain_separator_eq_innerProductSep
 
 /-- Refinement: `ciphertext_ciphertext_equality_proof_domain_separator` is
     `ciphertextCiphertextEqualitySep`. -/
-theorem ZkSdk.Transcript.ciphertext_ciphertext_equality_proof_domain_separator_eq_ciphertextCiphertextEqualitySep
-    (t : State) :
-    ciphertext_ciphertext_equality_proof_domain_separator t =
-      ok (ciphertextCiphertextEqualitySep t) := by
+theorem ZkSdk.Transcript.ciphertext_ciphertext_equality_proof_domain_separator_eq_ciphertextCiphertextEqualitySep :
+    ciphertext_ciphertext_equality_proof_domain_separator =
+      TranscriptProtocol.ciphertext_ciphertext_equality_proof_domain_separator := by
+  funext t
   simp [ciphertext_ciphertext_equality_proof_domain_separator, Array.to_slice]; rfl
 
 /-- Refinement: `ciphertext_commitment_equality_proof_domain_separator` is
     `ciphertextCommitmentEqualitySep`. -/
-theorem ZkSdk.Transcript.ciphertext_commitment_equality_proof_domain_separator_eq_ciphertextCommitmentEqualitySep
-    (t : State) :
-    ciphertext_commitment_equality_proof_domain_separator t =
-      ok (ciphertextCommitmentEqualitySep t) := by
+theorem ZkSdk.Transcript.ciphertext_commitment_equality_proof_domain_separator_eq_ciphertextCommitmentEqualitySep :
+    ciphertext_commitment_equality_proof_domain_separator =
+      TranscriptProtocol.ciphertext_commitment_equality_proof_domain_separator := by
+  funext t
   simp [ciphertext_commitment_equality_proof_domain_separator, Array.to_slice]; rfl
 
 /-- Refinement: `zero_ciphertext_proof_domain_separator` is `zeroCiphertextSep`. -/
-theorem ZkSdk.Transcript.zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep (t : State) :
-    zero_ciphertext_proof_domain_separator t =
-      ok (zeroCiphertextSep t) := by
+theorem ZkSdk.Transcript.zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep :
+    zero_ciphertext_proof_domain_separator =
+      TranscriptProtocol.zero_ciphertext_proof_domain_separator := by
+  funext t
   simp [zero_ciphertext_proof_domain_separator, Array.to_slice]; rfl
 
 /-- Refinement: `grouped_ciphertext_validity_proof_domain_separator` is `validitySep`. -/
-theorem ZkSdk.Transcript.grouped_ciphertext_validity_proof_domain_separator_eq_validitySep
-    (t : State) (handles : Std.U64) :
-    grouped_ciphertext_validity_proof_domain_separator t handles =
-      ok (validitySep t handles.val) := by
+theorem ZkSdk.Transcript.grouped_ciphertext_validity_proof_domain_separator_eq_validitySep :
+    grouped_ciphertext_validity_proof_domain_separator =
+      TranscriptProtocol.grouped_ciphertext_validity_proof_domain_separator := by
+  funext t handles
   simp [grouped_ciphertext_validity_proof_domain_separator, Array.to_slice]; rfl
 
 /-- Refinement: `batched_grouped_ciphertext_validity_proof_domain_separator` is
     `batchedValiditySep`. -/
-theorem ZkSdk.Transcript.batched_grouped_ciphertext_validity_proof_domain_separator_eq_batchedValiditySep
-    (t : State) (handles : Std.U64) :
-    batched_grouped_ciphertext_validity_proof_domain_separator t handles =
-      ok (batchedValiditySep t handles.val) := by
+theorem ZkSdk.Transcript.batched_grouped_ciphertext_validity_proof_domain_separator_eq_batchedValiditySep :
+    batched_grouped_ciphertext_validity_proof_domain_separator =
+      TranscriptProtocol.batched_grouped_ciphertext_validity_proof_domain_separator := by
+  funext t handles
   simp [batched_grouped_ciphertext_validity_proof_domain_separator, Array.to_slice]; rfl
 
 /-- Refinement: `percentage_with_cap_proof_domain_separator` is `percentageWithCapSep`. -/
-theorem ZkSdk.Transcript.percentage_with_cap_proof_domain_separator_eq_percentageWithCapSep
-    (t : State) :
-    percentage_with_cap_proof_domain_separator t =
-      ok (percentageWithCapSep t) := by
+theorem ZkSdk.Transcript.percentage_with_cap_proof_domain_separator_eq_percentageWithCapSep :
+    percentage_with_cap_proof_domain_separator =
+      TranscriptProtocol.percentage_with_cap_proof_domain_separator := by
+  funext t
   simp [percentage_with_cap_proof_domain_separator, Array.to_slice]; rfl
 
 /-- Refinement: `pubkey_proof_domain_separator` is `pubkeySep`. -/
-theorem ZkSdk.Transcript.pubkey_proof_domain_separator_eq_pubkeySep (t : State) :
-    pubkey_proof_domain_separator t =
-      ok (pubkeySep t) := by
+theorem ZkSdk.Transcript.pubkey_proof_domain_separator_eq_pubkeySep :
+    pubkey_proof_domain_separator = TranscriptProtocol.pubkey_proof_domain_separator := by
+  funext t
   simp [pubkey_proof_domain_separator, Array.to_slice]; rfl
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.

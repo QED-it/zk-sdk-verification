@@ -95,7 +95,8 @@ proves = [
   { theorem = "A1.8", item = "challenge_scalar: near-uniform wide reduction" },
 ]
 
-# The sigma targets' `opaque_extra` is the proof's own `to_bytes`, as in `GroupedValidity`.
+# The sigma targets' `opaque_extra` is the proof's own `to_bytes`, as in `GroupedValidity`, and
+# the transcript, bound to its verified methods in `Model/TranscriptFunsExternal.lean`.
 [[target]]
 repo = "zk-elgamal-proof"
 crate = "zk-sdk"
@@ -103,7 +104,7 @@ name = "CiphertextCiphertextEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
 proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::ciphertext_ciphertext_equality::_::to_bytes"]
+opaque_extra = ["crate::sigma_proofs::ciphertext_ciphertext_equality::_::to_bytes", "crate::transcript::_"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -112,7 +113,7 @@ name = "CiphertextCommitmentEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
 proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes"]
+opaque_extra = ["crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes", "crate::transcript::_"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -121,6 +122,7 @@ name = "PercentageWithCap"
 status = "extracting"
 start_from = ["crate::sigma_proofs::percentage_with_cap"]
 proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
+opaque_extra = ["crate::transcript::_"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -129,7 +131,7 @@ name = "PubkeyValidity"
 status = "extracting"
 start_from = ["crate::sigma_proofs::pubkey_validity"]
 proves = [{ theorem = "A2.8", item = "PubkeyValidityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::pubkey_validity::_::to_bytes"]
+opaque_extra = ["crate::sigma_proofs::pubkey_validity::_::to_bytes", "crate::transcript::_"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -138,7 +140,7 @@ name = "ZeroCiphertext"
 status = "extracting"
 start_from = ["crate::sigma_proofs::zero_ciphertext"]
 proves = [{ theorem = "A2.3", item = "ZeroCiphertextProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::zero_ciphertext::_::to_bytes"]
+opaque_extra = ["crate::sigma_proofs::zero_ciphertext::_::to_bytes", "crate::transcript::_"]
 
 [[target]]
 repo = "zk-elgamal-proof"
@@ -151,6 +153,7 @@ proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidi
 opaque_extra = [
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
+  "crate::transcript::_",
 ]
 
 [[target]]
@@ -170,6 +173,7 @@ proves = [
 opaque_extra = [
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
+  "crate::transcript::_",
 ]
 
 [[target]]
