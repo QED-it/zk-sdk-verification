@@ -21,7 +21,7 @@ the number applied to the target's Lean (listed in section 5).
 | `ElGamal` | ok | ok | 0 | 55 | 1 | clean |
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
-| `CiphertextCommitmentEquality` | ok | ok | 0 | 55 | 1 | clean |
+| `CiphertextCommitmentEquality` | ok | ok | 0 | 49 | 0 | clean |
 | `CiphertextCiphertextEquality` | ok | ok | 0 | 55 | 1 | clean |
 | `ZeroCiphertext` | ok | ok | 0 | 50 | 1 | clean |
 | `GroupedValidity` | ok | ok | 0 | 56 | 1 | clean |
@@ -191,7 +191,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.from_canonical_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.invert` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.random` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `curve25519_dalek.scalar.Scalar.random` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.to_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `curve25519_dalek.traits.IsIdentity.Blanket.is_identity` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
 - `curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `GroupedValidity`, `PubkeyValidity`
@@ -227,12 +227,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
-- `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
-- `rand_core.error.Error` (TypesExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
+- `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
+- `rand_core.error.Error` (TypesExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
 - `range_proof.inner_product.InnerProductProof.new` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.inner_product.InnerProductProof.verification_scalars` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256Core` (TypesExternal_Template.lean) - needed by `RangeProof`
@@ -243,6 +243,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof.to_bytes` (FunsExternal_Template.lean) - needed by `CiphertextCiphertextEquality`
 - `sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes` (FunsExternal_Template.lean) - needed by `CiphertextCommitmentEquality`
+- `sigma_proofs.ciphertext_commitment_equality.random_nonces` (FunsExternal_Template.lean) - needed by `CiphertextCommitmentEquality`
 - `sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `sigma_proofs.pubkey_validity.PubkeyValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `PubkeyValidity`
@@ -345,7 +346,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 
-**Total: 277 axiom(s).**
+**Total: 278 axiom(s).**
 
 ## 4. Where to look
 
@@ -366,7 +367,8 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `range-proof-move-closures.patch` fixes `RangeProof::verify` - Aeneas does not terminate
 - pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in the sigma proofs - "Can't end abstraction ... as it owns the static region"
 - pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes the sigma proofs' `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
+- pre `zk-elgamal-proof`: `sigma-nonces.patch` fixes `CiphertextCommitmentEqualityProof::new`'s three `Scalar::random(&mut OsRng)` - Aeneas merges them into one draw
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
-- post `Pedersen`, `ElGamal`, `CiphertextCommitmentEquality`, `CiphertextCiphertextEquality`, `ZeroCiphertext`, `GroupedValidity`, `BatchedGroupedValidity`, `PubkeyValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
+- post `Pedersen`, `ElGamal`, `CiphertextCiphertextEquality`, `ZeroCiphertext`, `GroupedValidity`, `BatchedGroupedValidity`, `PubkeyValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
 
