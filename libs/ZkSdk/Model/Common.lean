@@ -1,5 +1,5 @@
 /-
-`Bridge/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
+`Model/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
 `Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and the interfaces' encodings,
 and the iterator draining `multiscalar_mul`'s argument pass needs. Dalek-free, so every
 target's model can import it (the fills themselves cannot be co-imported, `libs/ZkSdk.lean`).
@@ -10,7 +10,7 @@ import ZkSdk.Interface.Curve
 
 open Aeneas Aeneas.Std Result
 
-namespace ZkSdk.Bridge
+namespace ZkSdk.Model
 
 /-! ### Bytes -/
 
@@ -136,4 +136,4 @@ theorem drain_list {T : Type} (it : core.iter.traits.iterator.Iterator (List T) 
     drain it n l = ok l := by
   induction l generalizing n <;> cases n <;> simp_all [drain]
 
-end ZkSdk.Bridge
+end ZkSdk.Model

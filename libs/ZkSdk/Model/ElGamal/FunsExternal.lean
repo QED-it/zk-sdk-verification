@@ -7,7 +7,7 @@
 import ZkSdk.Model.ElGamal.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
-open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model
 
 /-! ### `Option`: the `?` operator. -/
 

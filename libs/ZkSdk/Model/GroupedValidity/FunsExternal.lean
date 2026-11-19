@@ -8,7 +8,7 @@ import ZkSdk.Model.GroupedValidity.Types
 import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Model.TranscriptFunsExternal
 open Aeneas Aeneas.Std Result
-open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model
 
 /-- `TranscriptProtocol::validate_and_append_point`, over this target's `TranscriptError`. -/
 @[simp] noncomputable def

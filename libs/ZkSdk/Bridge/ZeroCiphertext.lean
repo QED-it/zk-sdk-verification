@@ -17,7 +17,7 @@ A2.3 on the Rust:
 import ZkSdk.Model.ZeroCiphertext.Funs
 import ZkSdk.Spec.ZeroCiphertext
 
-open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge ZkSdk.Transcript
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
 open ZkSdk.Sigma ZkSdk.ZeroCiphertext
 
 namespace ZkSdk.Bridge
@@ -109,6 +109,8 @@ theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
   module
 
 end ZkSdk.Bridge
+
+open ZkSdk.Bridge
 
 /-! ### A2.3 -/
 

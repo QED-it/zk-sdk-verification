@@ -7,7 +7,7 @@
 import ZkSdk.Model.Transcript.Funs
 import ZkSdk.Model.TranscriptProtocol
 
-open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Bridge ZkSdk.Transcript
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Model ZkSdk.Transcript
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
 /-! ### Core methods: each is its spec counterpart. -/

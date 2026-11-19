@@ -12,7 +12,7 @@ import ZkSdk.Model.Derivation.Funs
 import ZkSdk.Spec.Derivation
 import ZkSdk.Spec.ElGamal
 
-open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge ZkSdk.Derivation
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Derivation
 
 namespace ZkSdk.Bridge
 
@@ -32,6 +32,8 @@ theorem derivation_constants :
   decide
 
 end ZkSdk.Bridge
+
+open ZkSdk.Bridge
 
 /-- A1.5, refinement: `derive_confidential_keys_from_ikm` is `deriveKeys`.
     It errs if `ikm` has fewer than 32 or more than 65535 bytes.

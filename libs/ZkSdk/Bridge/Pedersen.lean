@@ -8,7 +8,7 @@
 import ZkSdk.Model.Pedersen.Funs
 import ZkSdk.Spec.Pedersen
 
-open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve ZkSdk.Model
 
 namespace ZkSdk.Bridge
 

@@ -4,10 +4,10 @@ over Aeneas types, as their `Spec/Transcript.lean` counterparts. `Bridge/Transcr
 the extracted methods are these; `Model/TranscriptFunsExternal.lean` binds the sigma targets' to
 them.
 -/
-import ZkSdk.Bridge.Common
+import ZkSdk.Model.Common
 import ZkSdk.Spec.Transcript
 
-open Aeneas Aeneas.Std Result ZkSdk.Bridge ZkSdk.Curve ZkSdk.Transcript
+open Aeneas Aeneas.Std Result ZkSdk.Model ZkSdk.Curve ZkSdk.Transcript
 
 noncomputable section
 
