@@ -1,10 +1,14 @@
-Gap: nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+Gap: nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function; `random_nonces()`, a prover's nonces in one draw
 Sorts first, so later patches call these and never re-add them. Each is `pub(crate)`, tested,
 and opaque in `[defaults]` when it is an extraction boundary.
 
 `pedersen_h`: the `*H` dereference behind a plain signature; `H`'s `LazyLock` type carries a
 closure, an arrow type Aeneas rejects.
 Tests: test_pedersen_h_is_h (no branches); mutation: return `G` -> it fails.
+
+`random_nonces`: a prover's `N` nonces from one call, as Aeneas merges equal
+`Scalar::random(&mut OsRng)` calls into one draw (sigma-nonces.patch).
+Tests: test_random_nonces_are_distinct (no branches); mutation: one draw, copied -> it fails.
 --- a/zk-sdk/src/encryption/pedersen.rs
 +++ b/zk-sdk/src/encryption/pedersen.rs
 @@ -333,6 +333,12 @@
@@ -31,3 +35,23 @@ Tests: test_pedersen_h_is_h (no branches); mutation: return `G` -> it fails.
 +        assert_ne!(pedersen_h(), G);
 +    }
  }
+--- a/zk-sdk/src/sigma_proofs/mod.rs
++++ b/zk-sdk/src/sigma_proofs/mod.rs
+@@ -51,3 +51,17 @@
+         .and_then(|slice| Scalar::from_canonical_bytes(slice).into_option())
+         .ok_or(SigmaProofVerificationError::Deserialization)
+ }
++
++/// `N` nonces in one call, as Aeneas merges equal `Scalar::random(&mut OsRng)` calls.
++pub(crate) fn random_nonces<const N: usize>() -> [Scalar; N] {
++    std::array::from_fn(|_| Scalar::random(&mut rand::rngs::OsRng))
++}
++
++#[cfg(test)]
++mod random_nonces_tests {
++    #[test]
++    fn test_random_nonces_are_distinct() {
++        let [a, b] = super::random_nonces();
++        assert_ne!(a, b);
++    }
++}

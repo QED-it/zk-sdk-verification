@@ -3,7 +3,7 @@
 --
 -- Here: the `core` iterator, slice and `Option` helpers the sdk calls; the dalek, `subtle` and pod
 -- bindings, against `ZkSdk.Interface.Curve`; merlin's, against `ZkSdk.Interface.Transcript`.
--- Opaque (not `axiom`): `RistrettoPoint`'s `Debug`.
+-- Opaque (not `axiom`): `RistrettoPoint`'s `Debug`, the provers' nonces.
 -- Lemmas: `multiscalar_mul` and `optional_multiscalar_mul` over arrays, for the bridges.
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
@@ -93,6 +93,9 @@ def solana_zk_sdk_pod.RISTRETTO_POINT_LEN : Result Std.Usize := ok 32#usize
 def solana_zk_sdk_pod.SCALAR_LEN : Result Std.Usize := ok 32#usize
 
 def encryption.pedersen.pedersen_h : Result Point := ok H
+
+/-- A prover's `N` nonces, in one draw (`00-shared-helpers.patch`): off the verify path. -/
+opaque sigma_proofs.random_nonces (N : Std.Usize) : Result (Array Scalar N)
 
 /-! ### curve25519_dalek -/
 

@@ -3,7 +3,7 @@
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
 -- Here: dalek's `IsIdentity` and `vartime_multiscalar_mul` default, over this target's traits.
--- Opaque (not `axiom`): randomness and the proof's own `to_bytes`.
+-- Opaque (not `axiom`): the proof's own `to_bytes`.
 import ZkSdk.Model.CiphertextCommitmentEquality.Types
 import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Model.TranscriptFunsExternal
@@ -39,7 +39,7 @@ def curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.defaul
   let r ← inst.optional_multiscalar_mul ii bi (listIntoIterator (Option P)) scalars (ps.map some)
   match r with | some p => ok p | none => fail .panic
 
-/-! ### Randomness (the prover's) and the crate's own opaque items: off the verify path -/
+/-! ### Zeroizing the prover's nonces and the crate's own opaque items: off the verify path -/
 
 /-- Zeroizes each element, as `zeroize`'s array impl does (as in `Model/Derivation/`). -/
 @[rust_fun "zeroize::{zeroize::Zeroize<[@Z; @N]>}::zeroize"]
@@ -47,11 +47,6 @@ def Array.Insts.ZeroizeZeroize.zeroize {Z : Type} {N : Std.Usize} (z : zeroize.Z
     (a : Array Z N) : Result (Array Z N) := do
   let l ← a.val.mapM z.zeroize
   (if h : l.length = N.val then ok (Array.from l h) else fail .panic)
-
-/-- The prover's three nonces (`sigma-nonces.patch`, `opaque_extra` in `scopes/ZkSdk.toml`). -/
-@[rust_fun "solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::random_nonces"]
-opaque sigma_proofs.ciphertext_commitment_equality.random_nonces :
-  rand_core.os.OsRng → Result (Array Scalar 3#usize × rand_core.os.OsRng)
 
 /-- The proof's own serialisation (`opaque_extra` in `targets.toml`). -/
 opaque solana_zk_sdk.sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes :

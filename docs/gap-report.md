@@ -22,10 +22,10 @@ the number applied to the target's Lean (listed in section 5).
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
 | `CiphertextCommitmentEquality` | ok | ok | 0 | 50 | 0 | clean |
-| `CiphertextCiphertextEquality` | ok | ok | 0 | 55 | 1 | clean |
+| `CiphertextCiphertextEquality` | ok | ok | 0 | 50 | 0 | clean |
 | `ZeroCiphertext` | ok | ok | 0 | 50 | 1 | clean |
-| `GroupedValidity` | ok | ok | 0 | 56 | 1 | clean |
-| `BatchedGroupedValidity` | ok | ok | 0 | 61 | 1 | clean |
+| `GroupedValidity` | ok | ok | 0 | 51 | 0 | clean |
+| `BatchedGroupedValidity` | ok | ok | 0 | 56 | 0 | clean |
 | `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
 | `PubkeyValidity` | ok | ok | 0 | 53 | 1 | clean |
 | `RangeProof` | ok | errors | 2 | 195 | 0 | sorry |
@@ -68,7 +68,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 `all` = every target with Lean: `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `Derivation`, `ElGamal`, `GroupedValidity`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `Transcript`, `ZeroCiphertext`.
 
 - `Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`, `RangeProof`, `Transcript`
-- `Array.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `CiphertextCommitmentEquality`, `Derivation`
+- `Array.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `Derivation`, `GroupedValidity`
 - `Bool.Insts.CoreConvertFromChoice.from` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Mut0I.Insts.CoreIterTraitsIteratorIterator.next` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `Mut0I.Insts.CoreIterTraitsIteratorIterator.size_hint` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -191,7 +191,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.scalar.Scalar.from_bytes_mod_order_wide` (FunsExternal_Template.lean) - needed by `Derivation`, `RangeProof`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.from_canonical_bytes` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
 - `curve25519_dalek.scalar.Scalar.invert` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`, `PubkeyValidity`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.random` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
+- `curve25519_dalek.scalar.Scalar.random` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `curve25519_dalek.scalar.Scalar.to_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `curve25519_dalek.traits.IsIdentity.Blanket.is_identity` (FunsExternal_Template.lean) - needed by all but `Derivation`, `ElGamal`, `Pedersen`
 - `curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `GroupedValidity`, `PubkeyValidity`
@@ -227,12 +227,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
-- `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
-- `rand_core.error.Error` (TypesExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
-- `rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes` (FunsExternal_Template.lean) - needed by all but `CiphertextCommitmentEquality`, `Derivation`, `Transcript`
+- `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `rand_core.error.Error` (TypesExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
+- `rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`, `PubkeyValidity`, `RangeProof`, `ZeroCiphertext`
 - `range_proof.inner_product.InnerProductProof.new` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.inner_product.InnerProductProof.verification_scalars` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sha3.Shake256Core` (TypesExternal_Template.lean) - needed by `RangeProof`
@@ -243,10 +243,10 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `sha3.Shake256ReaderCore.Insts.DigestCore_apiXofReaderCoreUIntUIntUIntUIntUIntUIntUIntUIntUTermB1B0B0B0B1B0B0B0GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplEvenU8GenericArrayImplOddU8ArrayU80.read_block` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof.to_bytes` (FunsExternal_Template.lean) - needed by `CiphertextCiphertextEquality`
 - `sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes` (FunsExternal_Template.lean) - needed by `CiphertextCommitmentEquality`
-- `sigma_proofs.ciphertext_commitment_equality.random_nonces` (FunsExternal_Template.lean) - needed by `CiphertextCommitmentEquality`
 - `sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `GroupedValidity`
 - `sigma_proofs.pubkey_validity.PubkeyValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `PubkeyValidity`
+- `sigma_proofs.random_nonces` (FunsExternal_Template.lean) - needed by `BatchedGroupedValidity`, `CiphertextCiphertextEquality`, `CiphertextCommitmentEquality`, `GroupedValidity`
 - `sigma_proofs.zero_ciphertext.ZeroCiphertextProof.to_bytes` (FunsExternal_Template.lean) - needed by `ZeroCiphertext`
 - `solana_signature.Signature` (TypesExternal_Template.lean) - needed by `Derivation`
 - `solana_signature.Signature.Insts.CoreConvertAsRefSliceU8.as_ref` (FunsExternal_Template.lean) - needed by `Derivation`
@@ -359,7 +359,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 Pre-patches change the source before Charon. Post-patches change the generated
 Lean before it is scanned.
 
-- pre `zk-elgamal-proof`: `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function
+- pre `zk-elgamal-proof`: `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function; `random_nonces()`, a prover's nonces in one draw
 - pre `zk-elgamal-proof`: `derivation-hkdf.patch` fixes HKDF-SHA512 in `derive_confidential_keys_from_ikm` and `ElGamalSecretKey::from_seed`, through the generic `Hkdf<Sha512>`
 - pre `zk-elgamal-proof`: `grouped-elgamal-to-bytes.patch` fixes `GroupedElGamalCiphertext::to_bytes` - its `for_each` model drops the closure's captured buffer
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
@@ -367,8 +367,8 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `range-proof-move-closures.patch` fixes `RangeProof::verify` - Aeneas does not terminate
 - pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in the sigma proofs - "Can't end abstraction ... as it owns the static region"
 - pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes the sigma proofs' `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
-- pre `zk-elgamal-proof`: `sigma-nonces.patch` fixes `CiphertextCommitmentEqualityProof::new`'s three `Scalar::random(&mut OsRng)` - Aeneas merges them into one draw
+- pre `zk-elgamal-proof`: `sigma-nonces.patch` fixes the equality and grouped validity provers' `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
-- post `Pedersen`, `ElGamal`, `CiphertextCiphertextEquality`, `ZeroCiphertext`, `GroupedValidity`, `BatchedGroupedValidity`, `PubkeyValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
+- post `Pedersen`, `ElGamal`, `ZeroCiphertext`, `PubkeyValidity`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
 

@@ -248,7 +248,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal
     (t : State) :
     sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.new kp ct C' r
         amount t =
-      (do let (y, _) ← sigma_proofs.ciphertext_commitment_equality.random_nonces ()
+      (do let y ← sigma_proofs.random_nonces 3#usize
           let X := ![kp.public, ct.commitment, ct.handle, C']
           let π := protocol.prove t X ![kp.secret, ofNat amount.val, r]
             ![y.val[0]!, y.val[1]!, y.val[2]!]
@@ -264,7 +264,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal
     ciphertextCommitmentEqualitySep, bind_ok]
   -- Compare the two continuations of the draw.
   congr 1
-  funext ⟨y, _⟩
+  funext y
   -- Zeroize the nonces' array element by element: it stays of length 3.
   have hz : ∀ l : List Scalar,
       l.mapM curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize = ok (l.map fun _ => 0) :=
@@ -287,7 +287,6 @@ open ZkSdk.Pedersen ZkSdk.ElGamal in
     identity (which `verify` rejects). -/
 theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : encryption.elgamal.ElGamalKeypair)
     (t : State) (amount : Std.U64) (r_enc r : Scalar) (y : Array Scalar 3#usize)
-    (g : rand_core.os.OsRng)
     -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
     (hkp : IsKeypair ⟨kp.public, kp.secret⟩)
     -- The input guard: `C = x·G + r_enc·H`, `D = r_enc·P` and `C' = x·G + r·H` are not the
@@ -299,7 +298,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : encryption.elgamal.E
     (hY₀ : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r_enc • kp.public ≠ 0)
     (hY₂ : y.val[1]! • G + y.val[2]! • H ≠ 0)
     -- The nonces `random_nonces` draws.
-    (hrand : sigma_proofs.ciphertext_commitment_equality.random_nonces () = ok (y, g)) :
+    (hrand : sigma_proofs.random_nonces 3#usize = ok y) :
     let x := ofNat amount.val
     let ct : encryption.elgamal.ElGamalCiphertext :=
       ⟨(encrypt kp.public x r_enc).1, (encrypt kp.public x r_enc).2⟩
