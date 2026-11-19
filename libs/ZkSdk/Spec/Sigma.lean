@@ -194,6 +194,17 @@ theorem batch_correct {n k m : ℕ} (P : Protocol n k m) (X : PointVec n) (Y : P
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
+info: 'ZkSdk.Sigma.batch_complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Sigma.batch_complete
+
+/--
 info: 'ZkSdk.Sigma.completeness' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
@@ -227,16 +238,5 @@ info: 'ZkSdk.Sigma.batch_correct' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.Sigma.batch_correct
-
-/--
-info: 'ZkSdk.Sigma.batch_complete' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.Sigma.batch_complete
 
 end ZkSdk.Sigma
