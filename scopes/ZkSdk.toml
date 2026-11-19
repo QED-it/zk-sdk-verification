@@ -12,7 +12,9 @@ description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
           # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
-          "crate::encryption::pedersen::pedersen_h"]
+          "crate::encryption::pedersen::pedersen_h",
+          # the provers' nonces, one draw: same patch
+          "crate::sigma_proofs::random_nonces"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
            # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
@@ -113,12 +115,7 @@ name = "CiphertextCommitmentEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
 proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
-opaque_extra = [
-  "crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes",
-  # The prover's three nonces, one opaque draw: patches/pre/zk-elgamal-proof/sigma-nonces.patch
-  "crate::sigma_proofs::ciphertext_commitment_equality::random_nonces",
-  "crate::transcript::_",
-]
+opaque_extra = ["crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes", "crate::transcript::_"]
 
 [[target]]
 repo = "zk-elgamal-proof"

@@ -29,7 +29,7 @@ Tests: test_canonical_scalar_rewrite_matches_original. Mutations: `!=` -> `<` on
 +fn canonical_scalar_from_optional_slice_original(
 +    optional_slice: Option<&[u8]>,
  ) -> Result<Scalar, SigmaProofVerificationError> {
-@@ -83,0 +104,32 @@
+@@ -97,0 +118,32 @@
 +
 +#[cfg(test)]
 +mod scalar_parser_tests {
