@@ -1,6 +1,6 @@
 /-
 `Spec/Pedersen.lean` - Pedersen commitments (A1.1, A1.2). Target: `Pedersen`
-(`scopes/ZkSdk.toml`). Source: `zk-sdk/src/encryption/pedersen.rs`.
+(`targets.toml`). Source: `zk-sdk/src/encryption/pedersen.rs`.
 
 The protocol-math spec, derived from the design rather than the Rust, against which the
 extracted code is proven. In the Aeneas model of that source:

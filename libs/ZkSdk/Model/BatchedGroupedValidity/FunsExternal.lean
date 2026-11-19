@@ -67,7 +67,7 @@ opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64 :
 opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
   rand_core.os.OsRng → Result (Std.U32 × rand_core.os.OsRng)
 
-/-- The grouped proofs' serialisation, called by the batched ones' (`opaque_extra` in the scope). -/
+/-- The grouped proofs' serialisation, called by the batched ones' (`opaque_extra` in `targets.toml`). -/
 opaque solana_zk_sdk.sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes :
   sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof →
     Result (Array Std.U8 160#usize)

@@ -1,13 +1,13 @@
 # Commands
 
-Always `--only` the target. Always pass the same `OUT_ROOT` (use `extractions`).
+Always `--only` the target. Work files land in `extractions/`.
 
 ```sh
-python scripts/extract.py --scope ZkSdk --only Transcript extractions
+python scripts/extract.py --only Transcript
 ```
 
-Logs: `extractions/ZkSdk/charon-Transcript.log`, `extractions/ZkSdk/aeneas-Transcript.log`.
-Editable tree: `extractions/ZkSdk/Transcript/` - what each of its post-patches
+Logs: `extractions/charon-Transcript.log`, `extractions/aeneas-Transcript.log`.
+Editable tree: `extractions/ZkSdk/Model/Transcript/` - what each of its post-patches
 was applied to, and what gets scanned and synced.
 
 ## Keep a control
@@ -18,8 +18,8 @@ diagnostic" is measured against, and what you diff to author the patch.
 
 ```sh
 T=Transcript
-python scripts/extract.py --scope ZkSdk --only $T extractions
-mkdir -p extractions/.control && cp -r extractions/ZkSdk/$T extractions/.control/$T
+python scripts/extract.py --only $T
+mkdir -p extractions/.control && cp -r extractions/ZkSdk/Model/$T extractions/.control/$T
 ```
 
 `extractions/` is gitignored, so the control never lands in a commit.
@@ -29,7 +29,7 @@ mkdir -p extractions/.control && cp -r extractions/ZkSdk/$T extractions/.control
 The extract names are mangled. Do not use `Spec/` as an index (`pubkeySep` is not a search key).
 
 1. Start from the Rust item or from the Aeneas/Charon log (`Could not translate ...::name`, plus the `Source:` span).
-2. In `OUT/<Target>/Funs.lean` and `Types.lean`, grep the Rust method name or the `Source: '.../<file>.rs', lines N` comment.
+2. In `extractions/ZkSdk/Model/<Target>/Funs.lean` and `Types.lean`, grep the Rust method name or the `Source: '.../<file>.rs', lines N` comment.
 3. The last Lean path component is usually the Rust method name.
 
 The heading's `Gap:` on a post-patch is neither that comment's `[crate::...::name]` nor the
@@ -39,7 +39,7 @@ greps straight back to the log. Nothing checks it - `gap_report` prints `Gap:` b
 logs - so a near-miss is silent. Copy it, do not retype it.
 
 ```sh
-grep "because of previous error" extractions/ZkSdk/aeneas-$T.log
+grep "because of previous error" extractions/aeneas-$T.log
 ```
 
 Traps:
@@ -49,13 +49,12 @@ Traps:
 
 ## Check before you re-extract
 
-Seconds, no toolchain, both in CI. Run them on any patch before paying for an extraction:
+Seconds, no toolchain, in CI. Run it on any patch before paying for an extraction:
 
 ```sh
-python scripts/extract.py --scope ZkSdk --dry-run   # layout, and a `Gap:` line on every patch
-python scripts/check_post_patches.py                # `Ops:` vs the Lean literals
+python scripts/extract.py --dry-run   # layout, a `Gap:` line on every patch, post `Targets:`
 ```
 
-## Scope-file only
+## `targets.toml` only
 
-Edit `scopes/ZkSdk.toml` (`start_from`, `opaque`, `exclude`, `include`, `*_extra`). No patch. Re-extract `--only`.
+Edit `targets.toml` (`start_from`, `opaque`, `exclude`, `include`, `*_extra`). No patch. Re-extract `--only`.

@@ -1,25 +1,13 @@
 #!/usr/bin/env python3
-"""
-scripts/gap_report.py - summarise one extraction run.
+"""Write docs/gap-report.md from the extraction run in OUT_DIR: gap_report.py OUT_DIR.
 
-    scripts/gap_report.py OUT_DIR
-
-Reads what scripts/extract.py left in OUT_DIR and writes:
-
-    OUT_DIR/GAPS.md       the inventory, for the team
-    docs/gaps/<scope>.md  the published copy (direct runs; extract.py gates its own)
-
-TRUST RULE. Every figure comes from an exit code (run.tsv), a file on disk (the
-llbc, the generated Lean), the llbc's own `has_errors` flag, or the generated Lean
-itself (`sorry`, `axiom`). The tools' logs are never read.
-
-extract.py imports this module for the verdict, so it is defined once, here.
+Every figure comes from run.json's exit codes, the files on disk or the llbc's `has_errors`;
+the tool logs are never read. extract.py imports the verdict from here.
 """
 
 import contextlib
 import json
 import re
-import shutil
 import signal
 import sys
 from collections import defaultdict
@@ -28,7 +16,7 @@ from pathlib import Path
 
 
 class Verdict(StrEnum):
-    """Outcome of one target, as printed in GAPS.md."""
+    """Outcome of one target, as printed in the report."""
 
     CLEAN = "clean"  # Lean emitted, both tools exit 0, no sorry
     TOOL_ERRORS = "tool-errors"  # Lean emitted, no sorry, a tool reported errors
@@ -37,14 +25,9 @@ class Verdict(StrEnum):
     NO_LEAN = "no-lean"  # Aeneas produced nothing
     NO_LLBC = "no-llbc"  # Charon produced nothing
     NOT_RUN = "not-run"  # filtered out by --only
-    SKIPPED = "skip"  # written as skip:<scope status>
-
-    @classmethod
-    def skipped(cls, status: str) -> str:
-        return f"{cls.SKIPPED}:{status or 'unset'}"
 
 
-# No usable model came out: not synced, and fails --strict.
+# No usable model came out: not synced.
 HARD_BLOCKERS = frozenset({Verdict.NO_LLBC, Verdict.NO_LEAN, Verdict.SORRY, Verdict.ABORTED})
 
 VERDICT_HELP = {
@@ -56,18 +39,18 @@ VERDICT_HELP = {
     Verdict.NO_LEAN: "Aeneas produced nothing",
     Verdict.NO_LLBC: "Charon produced nothing",
     Verdict.NOT_RUN: "filtered out by --only",
-    Verdict.SKIPPED: "not attempted, shown as skip:<status from the scope file>",
 }
 
-# Exit 1 = Aeneas finished with errors; Charon exits 0 on its errors and sets `has_errors`.
-# Any other non-zero exit blocks: Aeneas 2 = uncaught exception, Charon 101 = build failed.
+# Aeneas exits 1 on errors; Charon exits 0 and sets the llbc's `has_errors`. Any other
+# non-zero exit is a crash (Aeneas 2, Charon 101).
 ERROR_EXIT = 1
 
 ROOT = Path(__file__).resolve().parent.parent
-POST_PATCHES = "patches/post"  # <scope>/*.patch, under the repo root
-TARGETS_LINE = re.compile(r"^Targets: (.+)$", re.MULTILINE)
+REPORT = "docs/gap-report.md"
+POST_PATCH_DIR = "patches/post"
 
-# The files Aeneas generates, in reading order. extract.py syncs these.
+# Aeneas writes these under OUT/MODEL_DIR/<Target>/, also their module path; extract.py syncs them.
+MODEL_DIR = "ZkSdk/Model"
 GENERATED = (
     "Types.lean",
     "Funs.lean",
@@ -75,36 +58,16 @@ GENERATED = (
     "FunsExternal_Template.lean",
 )
 
-# Handover files, written with a header row and read by name.
-TSV_COLUMNS = {
-    "targets.tsv": ["status", "repo", "crate", "name", "dest"],
-    "proves.tsv": ["name", "theorem", "item"],
-    "run.tsv": ["name", "charon_rc", "charon_secs", "aeneas_rc", "aeneas_secs"],
-    "patches.tsv": ["side", "name", "patch", "gap"],  # side: pre (name=repo) | post
-    "scope.tsv": ["name", "path", "description"],
-}
+RUN_FILE = "run.json"  # extract.py's handover
 
-FLAT = str.maketrans({"\t": " ", "\n": " ", "\r": " "})
-
-# Generated Lean. Comments go first, so a doc comment cannot fake a `sorry` or axiom.
+# Stripped first, so a comment cannot fake a `sorry` or axiom.
 LEAN_COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.DOTALL)
 SORRY = re.compile(r"\bsorry\b")
-# Unanchored: catches indented axioms, modifiers and attributes on the same line, and
-# a name Aeneas wrapped onto the next line. `axiom` is a reserved word in Lean.
+# Unanchored: indented, modified or attributed axioms, and a name wrapped onto the next line.
 AXIOM = re.compile(r"(?<![\w.])axiom\s+([^\s:({\[]+)")
 
 
-def parse_rc(rc):
-    """An exit code as an int, or None if the tool never ran."""
-    try:
-        return int(rc)
-    except (TypeError, ValueError):
-        return None
-
-
 def describe_rc(rc) -> str:
-    """Human form of an exit code."""
-    rc = parse_rc(rc)
     if rc is None:
         return "not run"
     if rc >= 0:
@@ -118,10 +81,7 @@ def describe_rc(rc) -> str:
 
 
 def tool_cell(rc, flagged=False) -> str:
-    """One tool's outcome in the run table.
-
-    `flagged` is Charon's llbc `has_errors`: True, False, or None when unreadable.
-    """
+    """`flagged` is the llbc's `has_errors`: True, False, or None when unreadable."""
     if rc is None:
         return "not run"
     if rc not in (0, ERROR_EXIT):
@@ -131,41 +91,27 @@ def tool_cell(rc, flagged=False) -> str:
     return "errors?" if flagged is None else "ok"
 
 
-def post_patches(root: Path, scope: str) -> list[tuple[str, Path]]:
+def patch_header(p: Path, key: str) -> str:
+    """A patch's one `<key>: ...` line: `Gap:` (what it fixes) or, post-patches, `Targets:`."""
+    vals = re.findall(rf"^{key}: (.+)$", p.read_text(), re.MULTILINE)
+    if len(vals) != 1:
+        sys.exit(f"{p.relative_to(ROOT)}: expected one `{key}:` line, found {len(vals)}")
+    return vals[0].strip()
+
+
+def post_patches() -> list[tuple[str, Path]]:
     """(target, patch) per `Targets:` entry, in patch-name order."""
-    pairs = []
-    for p in sorted((root / POST_PATCHES / scope).glob("*.patch")):
-        lines = TARGETS_LINE.findall(p.read_text())
-        if len(lines) != 1:
-            sys.exit(f"{p.relative_to(root)}: expected one `Targets:` line, found {len(lines)}")
-        pairs += [(t.strip(), p) for t in lines[0].split(",")]
-    return pairs
+    return [(t.strip(), p) for p in sorted((ROOT / POST_PATCH_DIR).glob("*.patch"))
+            for t in patch_header(p, "Targets").split(",")]
 
 
-def write_tsv(out: Path, name: str, rows):
-    cols = TSV_COLUMNS[name]
-    lines = ["\t".join(cols)]
-    lines += ["\t".join(str(r.get(c, "")).translate(FLAT) for c in cols) for r in rows]
-    (out / name).write_text("\n".join(lines) + "\n")
-
-
-def read_tsv(out: Path, name: str):
-    path = out / name
-    if not path.exists():
-        return []
-    rows = [ln.split("\t") for ln in path.read_text().splitlines() if ln]
-    cols = TSV_COLUMNS[name]
-    if rows and rows[0] == cols:
-        rows = rows[1:]
-    return [dict(zip(cols, r, strict=True)) for r in rows]
-
-
-def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
-    """Everything the report knows about one target. `patches`: its post-patch rows."""
-    status, name = target["status"], target["name"]
-    ran = status == "extracting" and run.get("charon_rc", Verdict.NOT_RUN) != Verdict.NOT_RUN
-    base = out if ran else out / "did-not-run"  # no artefacts this pass; ignore old ones
-    llbc, dest = base / f"{name}.llbc", base / name
+def scan_target(out: Path, target: dict) -> dict:
+    name, run = target["name"], target.get("run")
+    if not run:  # filtered out: ignore old artefacts
+        return {"verdict": Verdict.NOT_RUN, "charon": "not run", "aeneas": "not run",
+                "lean_files": [], "n_sorry": 0, "axioms": [], "crashed": [], "patched": [],
+                "logs": []}
+    llbc, dest = out / f"{name}.llbc", out / MODEL_DIR / name
 
     lean = sorted(dest.glob("*.lean")) if dest.is_dir() else []
     n_sorry, axioms = 0, set()
@@ -175,26 +121,19 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
             n_sorry += len(SORRY.findall(code))
         axioms |= {(a, f.name) for a in AXIOM.findall(code)}
 
-    rcs = {"Charon": parse_rc(run.get("charon_rc")), "Aeneas": parse_rc(run.get("aeneas_rc"))}
+    rcs = {"Charon": run["charon_rc"], "Aeneas": run["aeneas_rc"]}
     crashed = [f"{t} {describe_rc(rc)}" for t, rc in rcs.items() if rc not in (None, 0, ERROR_EXIT)]
     errored = [t for t, rc in rcs.items() if rc == ERROR_EXIT]
 
-    # Charon can exit 0 and still record errors in the llbc it writes. None = unknown
-    # (unreadable, or no such field after a Charon upgrade): treated as flagged below,
-    # so a lost check shows up as `tool-errors` rather than passing as `clean`.
-    # Broad catch on purpose: the fallback fails closed, and one bad llbc (e.g. a
-    # RecursionError on deep nesting) must not take down the whole report.
+    # None (unreadable, or the field gone after a Charon upgrade) counts as flagged: fails
+    # closed. Broad catch: one bad llbc (a RecursionError, say) must not crash the report.
     llbc_errors = None
     if llbc.exists():
         with contextlib.suppress(Exception):
             flag = json.loads(llbc.read_bytes()).get("has_errors")
             llbc_errors = flag if isinstance(flag, bool) else None
 
-    if status != "extracting":
-        verdict = Verdict.skipped(status)
-    elif not ran:
-        verdict = Verdict.NOT_RUN
-    elif not llbc.exists():
+    if not llbc.exists():
         verdict = Verdict.NO_LLBC
     elif not lean:
         verdict = Verdict.NO_LEAN
@@ -207,77 +146,53 @@ def scan_target(out: Path, target: dict, run: dict, patches=()) -> dict:
     else:
         verdict = Verdict.CLEAN
 
-    # Paths only, never read. Aeneas' log is an earlier run's when there is no llbc.
-    logs = [p for p, fresh in ((base / f"charon-{name}.log", ran),
-                               (base / f"aeneas-{name}.log", llbc.exists()))
-            if fresh and p.exists()]
+    # Without an llbc, any Aeneas log is an earlier run's.
+    logs = [out / f"charon-{name}.log"] + ([out / f"aeneas-{name}.log"] if llbc.exists() else [])
 
     return {
-        "status": status,
         "verdict": verdict,
-        # Without an llbc the verdict already says so; the flag only matters with one.
         "charon": tool_cell(rcs["Charon"], llbc_errors if llbc.exists() else False),
         "aeneas": tool_cell(rcs["Aeneas"]),
         "lean_files": [f.name for f in lean],
         "n_sorry": n_sorry,
         "axioms": sorted(axioms),
         "crashed": crashed,
-        "patched": [r["patch"] for r in patches],
-        "logs": logs,
+        "patched": [r["patch"] for r in target.get("post", [])],
+        "logs": [p for p in logs if p.exists()],
     }
 
 
 def format_target(rec: dict) -> str:
-    """One console line for a target."""
-    v = rec["verdict"]  # extract.py appends the exit codes when they are non-zero
+    """One console line; extract.py appends any non-zero exit codes."""
+    v = rec["verdict"]
     if v in HARD_BLOCKERS:
         extra = f" ({rec['n_sorry']} sorry)" if rec["n_sorry"] else ""
         return f"FAIL {v}: {VERDICT_HELP[v]}{extra}"
     return f"{v}: {len(rec['lean_files'])} Lean file(s)"
 
 
-def publish(out: Path, root: Path, scope_name: str) -> Path:
-    """Copy this run's inventory to docs/gaps/<scope>.md."""
-    dst = root / "docs" / "gaps" / f"{scope_name}.md"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(out / "GAPS.md", dst)
-    print(f"==> published {dst}")
-    return dst
-
-
-def main(out_dir=None, records=None) -> int:
-    """Render the report. `records` skips a re-scan when extract.py already did one."""
-    direct = out_dir is None
-    if direct and len(sys.argv) != 2:
+def main(out_dir=None) -> int:
+    if out_dir is None and len(sys.argv) != 2:
         sys.exit("usage: gap_report.py OUT_DIR")
     out = Path(out_dir or sys.argv[1]).resolve()
-    if not (out / "targets.tsv").exists():
-        sys.exit(f"{out}: not an extraction directory (no targets.tsv)")
+    if not (out / RUN_FILE).exists():
+        sys.exit(f"{out}: no {RUN_FILE}: no extraction finished there")
 
-    targets = read_tsv(out, "targets.tsv")
-    proves = read_tsv(out, "proves.tsv")
-    runs = {r["name"]: r for r in read_tsv(out, "run.tsv")}
-    scope = (read_tsv(out, "scope.tsv") or [{}])[0]
-    scope_name = scope.get("name", out.name)
-    pre, post = [], defaultdict(list)
-    for r in read_tsv(out, "patches.tsv"):
-        (pre if r["side"] == "pre" else post[r["name"]]).append(r)
-
-    records = dict(records or {})
-    for t in targets:
-        n = t["name"]
-        records.setdefault(n, scan_target(out, t, runs.get(n, {}), post.get(n, ())))
-    recs = {t["name"]: records[t["name"]] for t in targets}  # scope-file order
+    run = json.loads((out / RUN_FILE).read_text())
+    targets = run["targets"]
+    recs = {t["name"]: scan_target(out, t) for t in targets}  # targets.toml order
 
     L = []
     w = L.append
-    w(f"# Translation outcome: {scope_name}")
+    w("# Translation outcome")
     w("")
-    w("Generated by `scripts/gap_report.py` from a `scripts/extract.py` run"
-      + (f" of `{scope['path']}`." if scope.get("path") else "."))
+    w("Generated by `scripts/gap_report.py` from a `scripts/extract.py` run of `targets.toml`.")
     w("Built from exit codes and generated files only; the tool logs are not read.")
     w("For what failed and why, open the logs listed in section 4.")
     w("")
+    if run["not_for_commit"]:
+        w(f"**Not for commit: {run['not_for_commit']}.** CI checks this file against a full run.")
+        w("")
 
     w("## 1. Run summary")
     w("")
@@ -308,11 +223,10 @@ def main(out_dir=None, records=None) -> int:
     w("")
     w("| Theorem | Target | Verdict | Item |")
     w("| --- | --- | --- | --- |")
-    for p in proves:
-        v = recs.get(p["name"], {}).get("verdict", "?")
-        w(f"| {p['theorem']} | `{p['name']}` | {v} | {p['item']} |")
-    mapped = {p["name"] for p in proves}
-    unmapped = [n for n, r in recs.items() if r["status"] == "extracting" and n not in mapped]
+    for t in targets:
+        for p in t["proves"]:
+            w(f"| {p['theorem']} | `{t['name']}` | {recs[t['name']]['verdict']} | {p['item']} |")
+    unmapped = [t["name"] for t in targets if not t["proves"]]
     if unmapped:
         w("")
         w("No `proves` mapping yet: " + ", ".join(f"`{n}`" for n in unmapped) + ".")
@@ -348,9 +262,7 @@ def main(out_dir=None, records=None) -> int:
 
     w("## 4. Where to look")
     w("")
-    look = [(n, r) for n, r in recs.items()
-            if r["verdict"] != Verdict.CLEAN and r["verdict"] != Verdict.NOT_RUN
-            and not r["verdict"].startswith(Verdict.SKIPPED)]
+    look = [(n, r) for n, r in recs.items() if r["verdict"] not in (Verdict.CLEAN, Verdict.NOT_RUN)]
     for n, r in look:
         logs = ", ".join(f"`{p.name}`" for p in r["logs"]) or "no log"
         why = "; ".join([r["verdict"], *r["crashed"]])
@@ -364,32 +276,31 @@ def main(out_dir=None, records=None) -> int:
     w("Pre-patches change the source before Charon. Post-patches change the generated")
     w("Lean before it is scanned.")
     w("")
-    for r in pre:
-        w(f"- pre `{r['name']}`: `{r['patch']}` fixes {r['gap']}")
+    for r in run["pre"]:
+        w(f"- pre `{r['repo']}`: `{r['patch']}` fixes {r['gap']}")
     by_patch = defaultdict(list)
-    for n, rows in post.items():
-        for r in rows:
-            by_patch[(r["patch"], r["gap"])].append(f"`{n}`")
+    for t in targets:
+        for r in t.get("post", []):
+            by_patch[(r["patch"], r["gap"])].append(f"`{t['name']}`")
     for (patch, gap), ns in by_patch.items():
         w(f"- post {', '.join(ns)}: `{patch}` patches `{gap}`")
     # extract.py applies a post-patch only when its target runs: report the rest.
-    applied = {(n, r["patch"]) for n, rows in post.items() for r in rows}
-    inert = [(t, p) for t, p in post_patches(ROOT, scope_name) if (t, p.name) not in applied]
+    applied = {(t["name"], r["patch"]) for t in targets for r in t.get("post", [])}
+    inert = [(t, p) for t, p in post_patches() if (t, p.name) not in applied]
     for t, p in inert:
         v = recs.get(t, {}).get("verdict", "no such target")
         w(f"- post `{t}`: `{p.name}` **not applied** - target is `{v}`")
-    if not (pre or post or inert):
+    if not (run["pre"] or by_patch or inert):
         w("_None._")
     w("")
 
-    (out / "GAPS.md").write_text("\n".join(L) + "\n")
+    (ROOT / REPORT).write_text("\n".join(L) + "\n")
     print(
-        f"==> report written [{scope_name}]: {len(recs)} target(s), "
+        f"==> report written to {REPORT}: {len(recs)} target(s), "
         f"{len(users)} axiom(s), {len(blocked)} hard blocker(s)"
         + (f", {len(inert)} post-patch(es) NOT APPLIED" if inert else "")
+        + (f"; not for commit: {run['not_for_commit']}" if run["not_for_commit"] else "")
     )
-    if direct:
-        publish(out, ROOT, scope_name)
     return 0
 
 

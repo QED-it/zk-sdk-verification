@@ -20,10 +20,20 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # aeneas is the lake path dep, zk-elgamal-proof the extraction source. fetch-repos.sh
+      # aeneas is the lake path dep, zk-elgamal-proof the extraction source. fetch.sh repos
       # applies patches/pre/, so a patch broken by upstream fails here.
       - name: Fetch pinned sources
-        run: ./scripts/fetch-repos.sh
+        run: ./scripts/fetch.sh repos
+
+      # What the binaries are built from: the charon and aeneas pins and pre-patches, and setup.sh
+      # minus its lean stage. A renamed setup_lean deletes nothing: a rebuild, never a stale hit.
+      - name: Toolchain cache key
+        id: toolchain-key
+        run: |
+          hash="$({ awk '$1 == "charon" || $1 == "aeneas"' repos.lock
+                    git ls-files -s patches/pre/charon patches/pre/aeneas
+                    sed '/^setup_lean()/,/^}/d' scripts/setup.sh; } | sha256sum | cut -d ' ' -f 1)"
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
 
       # The three binaries (~75MB), not their build trees (GBs) or ~/.rustup, restored
       # where the build leaves them - after the fetch, which recreates vendor/.
@@ -35,7 +45,7 @@ jobs:
             vendor/charon/bin/charon
             vendor/charon/bin/charon-driver
             vendor/aeneas/bin/aeneas
-          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain-key.outputs.hash }}
 
       # ~25m. opam is not on the runner image; rustup and GNU make are. `charon` runs
       # charon-driver as a sibling of its own path, and pulls its pinned nightly itself.
@@ -44,7 +54,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y opam
           opam init --bare --disable-sandboxing -y
-          ./scripts/setup-toolchain.sh
+          ./scripts/setup.sh toolchain
           # bin/ holds copies; the build trees and package stores would crowd out Lean.
           rm -rf vendor/charon/charon/target vendor/aeneas/*/_build ~/.opam ~/.cargo/registry
 
@@ -57,26 +67,23 @@ jobs:
             vendor/charon/bin/charon
             vendor/charon/bin/charon-driver
             vendor/aeneas/bin/aeneas
-          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('repos.lock', 'scripts/setup-toolchain.sh') }}
+          key: toolchain-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain-key.outputs.hash }}
 
       # The bridges import the extracted model, so `lake build` needs it. Before the ~30m
-      # Mathlib fetch, so a broken extraction fails fast. Publishes to docs/gaps/; the work
+      # Mathlib fetch, so a broken extraction fails fast. Writes docs/gap-report.md; the work
       # dir is extractions/ (gitignored), where the diagnostics upload below looks.
-      - name: Extract every scope
-        run: |
-          for f in scopes/*.toml; do
-            python3 scripts/extract.py --scope "$(basename "$f" .toml)" extractions
-          done
+      - name: Extract every target
+        run: python3 scripts/extract.py
 
-      # The gap reports must be what the pinned toolchain emits.
+      # libs/ and the gap report must be what the pinned toolchain emits.
       - name: Check the committed extraction is current
-        run: ./scripts/ci-checks.sh extraction
+        run: python3 scripts/ci_checks.py extraction
 
       # After the fetch: the module list covers the Aeneas backend under vendor/ too.
       - name: Determine Mathlib imports
         id: mathlib-imports
         run: |
-          modules="$(./scripts/fetch-mathlib-cache.sh --list)"
+          modules="$(./scripts/fetch.sh mathlib --list)"
           printf '%s\n' "$modules"
           echo "hash=$(printf '%s\n' "$modules" | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
@@ -120,7 +127,7 @@ jobs:
 
       - name: Fetch Mathlib build cache
         if: steps.lake-deps-cache.outputs.cache-hit != 'true'
-        run: ./scripts/fetch-mathlib-cache.sh
+        run: ./scripts/fetch.sh mathlib
 
       - name: Build proof package
         run: lake build
@@ -144,10 +151,10 @@ jobs:
       # sdk's HKDF-SHA512, and the curve bindings and point axioms against dalek. Needs an
       # extraction.
       - name: Differential-test the transcript model, the HKDF interface and the curve bindings
-        run: ./scripts/ci-checks.sh difftest
+        run: python3 scripts/ci_checks.py difftest
 
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
-      # and the gap reports. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
+      # and the gap report. No .llbc (60MB of regenerable IR) or oleans, so ~1.5MB.
       - name: Upload extraction diagnostics
         if: failure()
         uses: actions/upload-artifact@v7
@@ -155,7 +162,7 @@ jobs:
           name: extraction-diagnostics
           path: |
             extractions/**
-            docs/gaps/**
+            docs/gap-report.md
             !extractions/**/*.llbc
             !extractions/**/*.olean
           retention-days: 4
@@ -171,7 +178,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Fetch the patched sdk
         run: |
-          ./scripts/fetch-repos.sh zk-elgamal-proof
+          ./scripts/fetch.sh repos
           mkdir -p vendor/zk-elgamal-proof/zk-sdk/tests
           cp tests/zk-sdk/*.rs vendor/zk-elgamal-proof/zk-sdk/tests/
       - name: Test the patched sdk
@@ -189,20 +196,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # --dry-run returns before it looks for vendor/ or the binaries. Covers every scope.
-      - name: Validate scope files
-        run: ./scripts/ci-checks.sh scopes
-
-      # Post-patch Lean literals must encode their Ops line. Stdlib only.
-      - name: Check post-extraction patches
-        run: ./scripts/ci-checks.sh post-patches
+      # --dry-run returns before it looks for vendor/ or the binaries.
+      - name: Validate targets.toml
+        run: python3 scripts/ci_checks.py targets
 
       - name: Check native_decide guardrail
-        run: ./scripts/ci-checks.sh native-decide
+        run: python3 scripts/ci_checks.py native-decide
 
       # Exact tag: astral-sh stopped publishing floating major tags after v7.
       - uses: astral-sh/setup-uv@v10.1.0
 
       # Rules, line length, target version and the ruff version itself come from ruff.toml.
       - name: Lint Python scripts
-        run: ./scripts/ci-checks.sh lint
+        run: python3 scripts/ci_checks.py lint
