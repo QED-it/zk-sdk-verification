@@ -41,31 +41,10 @@ def curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.defaul
 
 /-! ### Randomness (the prover's) and the crate's own opaque items: off the verify path -/
 
-@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::random"]
-opaque curve25519_dalek.scalar.Scalar.random {R : Type} (_ : rand_core.CryptoRngCore R) :
-  R → Result (Scalar × R)
-
-@[rust_fun "rand_core::{rand_core::CryptoRngCore<@T>}::as_rngcore"]
-opaque rand_core.CryptoRngCore.Blanket.as_rngcore {T : Type} (_ : rand_core.CryptoRng T)
-    (_ : rand_core.RngCore T) :
-  T → Result (Dyn (fun d => rand_core.RngCore d) × (Dyn (fun d => rand_core.RngCore d) → T))
-
-@[rust_fun "rand_core::os::{rand_core::RngCore<rand_core::os::OsRng>}::try_fill_bytes"]
-opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.try_fill_bytes :
-  rand_core.os.OsRng → Slice Std.U8 →
-    Result (core.result.Result Unit rand_core.error.Error × rand_core.os.OsRng × Slice Std.U8)
-
-@[rust_fun "rand_core::os::{rand_core::RngCore<rand_core::os::OsRng>}::fill_bytes"]
-opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.fill_bytes :
-  rand_core.os.OsRng → Slice Std.U8 → Result (rand_core.os.OsRng × Slice Std.U8)
-
-@[rust_fun "rand_core::os::{rand_core::RngCore<rand_core::os::OsRng>}::next_u64"]
-opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64 :
-  rand_core.os.OsRng → Result (Std.U64 × rand_core.os.OsRng)
-
-@[rust_fun "rand_core::os::{rand_core::RngCore<rand_core::os::OsRng>}::next_u32"]
-opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
-  rand_core.os.OsRng → Result (Std.U32 × rand_core.os.OsRng)
+/-- The prover's three nonces (`sigma-nonces.patch`, `opaque_extra` in `scopes/ZkSdk.toml`). -/
+@[rust_fun "solana_zk_sdk::sigma_proofs::ciphertext_commitment_equality::random_nonces"]
+opaque sigma_proofs.ciphertext_commitment_equality.random_nonces :
+  rand_core.os.OsRng → Result (Array Scalar 3#usize × rand_core.os.OsRng)
 
 /-- The proof's own serialisation (`opaque_extra` in `scopes/ZkSdk.toml`). -/
 opaque solana_zk_sdk.sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes :

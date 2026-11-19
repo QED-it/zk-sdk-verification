@@ -8,7 +8,7 @@ spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2` as compressed bytes an
 do not decompress; the spec's proof holds the decompressed points.
 
 `new_eq_prove`: the Rust `CiphertextCommitmentEqualityProof::new` is the spec's `protocol.prove`,
-on the nonces of `Scalar::random` (opaque randomness).
+on the three nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
 
 A2.1 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
@@ -254,17 +254,16 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   split_ifs <;> simp
 
 /-- A2.1, refinement: `CiphertextCommitmentEqualityProof::new` is the spec's honest proof
-    `protocol.prove`, compressed, on the nonce `y` drawn by `Scalar::random`. -/
+    `protocol.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
 theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal.ElGamalKeypair)
     (ct : encryption.elgamal.ElGamalCiphertext) (C' : Point) (r : Scalar) (amount : Std.U64)
     (t : State) :
     sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.new kp ct C' r
         amount t =
-      (do let (y, _) ← curve25519_dalek.scalar.Scalar.random
-            (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
-              rand_core.os.OsRng.Insts.Rand_coreRngCore) ()
+      (do let (y, _) ← sigma_proofs.ciphertext_commitment_equality.random_nonces ()
           let X := ![kp.public, ct.commitment, ct.handle, C']
-          let π := protocol.prove t X ![kp.secret, ofNat amount.val, r] ![y, y, y]
+          let π := protocol.prove t X ![kp.secret, ofNat amount.val, r]
+            ![y.val[0]!, y.val[1]!, y.val[2]!]
           ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1, π.z 2⟩,
             (protocol.challengeCAndW t X π.Y π.z).2.2)) := by
   unfold sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.new
@@ -278,7 +277,8 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal
   -- Compare the two continuations of the draw.
   congr 1
   funext ⟨y, _⟩
-  simp [labels,
+  -- Read the three nonces out of the drawn array.
+  simp [labels, Array.index_usize,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
@@ -290,16 +290,15 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.1, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
-    well-formed keypair, an encryption and a commitment of the same amount, a drawn nonce
-    `y ≠ 0`, and none of `C`, `D`, `C'`, `Y` the identity. -/
+    well-formed keypair, an encryption and a commitment of the same amount, drawn nonces
+    `y_s ≠ 0`, and none of `C`, `D`, `C'`, `Y` the identity. -/
 theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : encryption.elgamal.ElGamalKeypair)
-    (t : State) (amount : Std.U64) (r₁ r y : Scalar) (g : rand_core.os.OsRng)
-    (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hr₁ : r₁ ≠ 0)
-    (hC : commit (ofNat amount.val) r₁ ≠ 0) (hC' : commit (ofNat amount.val) r ≠ 0) (hy : y ≠ 0)
-    (hY₁ : y • G + y • r₁ • kp.public ≠ 0) (hY₂ : y • G + y • H ≠ 0)
-    (hrand : curve25519_dalek.scalar.Scalar.random
-      (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
-        rand_core.os.OsRng.Insts.Rand_coreRngCore) () = ok (y, g)) :
+    (t : State) (amount : Std.U64) (r₁ r : Scalar) (y : Array Scalar 3#usize)
+    (g : rand_core.os.OsRng) (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hr₁ : r₁ ≠ 0)
+    (hC : commit (ofNat amount.val) r₁ ≠ 0) (hC' : commit (ofNat amount.val) r ≠ 0)
+    (hy_s : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r₁ • kp.public ≠ 0)
+    (hY₂ : y.val[1]! • G + y.val[2]! • H ≠ 0)
+    (hrand : sigma_proofs.ciphertext_commitment_equality.random_nonces () = ok (y, g)) :
     let x := ofNat amount.val
     let ct : encryption.elgamal.ElGamalCiphertext :=
       ⟨(encrypt kp.public x r₁).1, (encrypt kp.public x r₁).2⟩
@@ -307,8 +306,8 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : encryption.elgamal.E
         kp ct (commit x r) r amount t = ok (proof, t₁) ∧
       ∃ t₂, proof.verify kp.public ct (commit x r) t = ok (.Ok (), t₂) := by
   intro x ct
-  have hc := CiphertextCommitmentEquality.completeness t ⟨kp.public, kp.secret⟩ x r₁ r y y y hkp
-    hr₁ hC hC' hy hY₁ hY₂
+  have hc := CiphertextCommitmentEquality.completeness t ⟨kp.public, kp.secret⟩ x r₁ r
+    y.val[0]! y.val[1]! y.val[2]! hkp hr₁ hC hC' hy_s hY₁ hY₂
   rw [new_eq_prove, hrand]
   simp only [bind_ok]
   refine ⟨_, _, rfl, ?_⟩

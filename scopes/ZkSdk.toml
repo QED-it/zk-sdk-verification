@@ -113,7 +113,12 @@ name = "CiphertextCommitmentEquality"
 status = "extracting"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
 proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes", "crate::transcript::_"]
+opaque_extra = [
+  "crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes",
+  # The prover's three nonces, one opaque draw: patches/pre/zk-elgamal-proof/sigma-nonces.patch
+  "crate::sigma_proofs::ciphertext_commitment_equality::random_nonces",
+  "crate::transcript::_",
+]
 
 [[target]]
 repo = "zk-elgamal-proof"
