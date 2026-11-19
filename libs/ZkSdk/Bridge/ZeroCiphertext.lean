@@ -92,14 +92,9 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
       (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
       (Shared0T.Insts.CoreBorrowBorrow _)
       (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) := by
-  simp [curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
-    collect, Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter,
-    Shared0T.Insts.CoreBorrowBorrow.borrow,
-    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
-      (Usize.max + 1) ss.val (by have := ss.property; scalar_tac),
-    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
-      (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
+      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) :=
+  multiscalar_mul_arrays _ _ _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) rfl rfl
+    ss ps
 
 /-- The spec's batched check is the sdk's six-term `multiscalar_mul`. -/
 theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :

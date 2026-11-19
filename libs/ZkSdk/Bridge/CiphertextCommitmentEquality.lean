@@ -102,14 +102,9 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
       (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
       (Shared0T.Insts.CoreBorrowBorrow _)
       (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) := by
-  simp [curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
-    collect, Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter,
-    Shared0T.Insts.CoreBorrowBorrow.borrow,
-    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
-      (Usize.max + 1) ss.val (by have := ss.property; scalar_tac),
-    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
-      (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
+      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) :=
+  multiscalar_mul_arrays _ _ _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) rfl rfl
+    ss ps
 
 /-- `vartime_multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
 @[simp] theorem vartime_multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
@@ -122,20 +117,12 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
       (Shared0T.Insts.CoreBorrowBorrow _)
       curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone ss ps =
       ok (msm ss.val ps.val) := by
-  simp [curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default,
-    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul,
-    collect, Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter,
-    Shared0T.Insts.CoreBorrowBorrow.borrow, listIntoIterator,
-    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
-      (Usize.max + 1) ss.val (by have := ss.property; scalar_tac),
-    drain_list (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator _ n) (fun _ => rfl)
-      (Usize.max + 1) ps.val (by have := ps.property; scalar_tac)]
-  -- Drain the points wrapped in `some`: every one is `some`.
-  rw [drain_list _ (fun _ => rfl) (Usize.max + 1) _ (by have := ps.property; simp; scalar_tac)]
-  have hsome : ∀ l : List Point, l.mapM some = some l := by
-    intro l
-    induction l <;> simp_all [List.mapM_cons]
-  simp [hsome]
+  simp only [curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default,
+    Shared0T.Insts.CoreBorrowBorrow, Shared0T.Insts.CoreBorrowBorrow.borrow,
+    collect_array (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n) (fun _ => rfl)
+      (fun _ => rfl) ps, bind_ok]
+  rw [optional_multiscalar_mul_some (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+    { borrow := ok } (fun _ => rfl) (fun _ => rfl) rfl ss ps.val (by simp [ps.property]), bind_ok]
 
 /-- The spec's batched check is the sdk's eleven-term `vartime_multiscalar_mul`. -/
 theorem batch_eq (P C D C' : Point) (Y : PointVec 3) (c w z_s z_x z_r : Scalar) :
