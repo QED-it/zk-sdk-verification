@@ -17,6 +17,8 @@ import sys
 import tomllib
 from pathlib import Path
 
+import gap_report
+
 ROOT = Path(__file__).resolve().parent.parent
 DIFFTEST = "tests/difftest"
 
@@ -40,8 +42,8 @@ def targets() -> bool:
 
 
 def extraction() -> bool:
-    """libs/ and docs/gaps/ are as committed: the last extraction changed nothing."""
-    return run("git", "diff", "--exit-code", "libs", "docs/gaps")
+    """libs/ and the gap report are as committed: the last extraction changed nothing."""
+    return run("git", "diff", "--exit-code", "libs", gap_report.REPORT)
 
 
 def native_decide() -> bool:

@@ -28,7 +28,7 @@ equivalent.
 2. Replay the Rust call in a post-patch, or fill committed `FunsExternal` / `TypesExternal` if this symbol is the designated boundary.
 3. Write `patches/post/<name>.patch` - heading (the keyed block) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; the inventory prints it and nothing checks it, so a typo is silent.
 4. Run the no-toolchain check ([commands.md](commands.md)), then re-extract `--only` to confirm it applies and the function has a body.
-5. In `docs/gaps/ZkSdk.md` (marked not for commit after an `--only` run): section 5 lists your patch under `post`, not as **not applied**; the target's `Post-patches` count includes it, and its `sorry` count is down by what the patch filled.
+5. In `docs/gap-report.md` (marked not for commit after an `--only` run): section 5 lists your patch under `post`, not as **not applied**; the target's `Post-patches` count includes it, and its `sorry` count is down by what the patch filled.
 6. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Evidence: typechecking is not an equivalence proof

@@ -28,7 +28,7 @@ PIPELINE
   libs/ZkSdk/Model/<target>/                         a usable model, copied in
           |
           v
-  scripts/gap_report.py  ->  docs/gaps/ZkSdk.md      the committed inventory
+  scripts/gap_report.py  ->  docs/gap-report.md      the committed inventory
 """
 
 import argparse
@@ -59,11 +59,11 @@ MODEL_DIR = gap_report.MODEL_DIR
 # Target names become Lean module components.
 MODULE_NAME = re.compile(r"[A-Z][A-Za-z0-9]*")
 
+# Charon's pattern flags, each with an `_extra` list appended to it.
+CHARON_FLAGS = ("opaque", "exclude", "include")
 # What a [[target]] or [defaults] may set; any other key, e.g. a typo, is an error.
-TARGET_KEYS = {"name", "repo", "crate", "start_from", "proves", "opaque", "exclude", "include",
-               "opaque_extra", "exclude_extra", "include_extra"}
-# What a `proves` entry must set, and all it may set.
-PROVES_KEYS = {"theorem", "item"}
+TARGET_KEYS = {"name", "repo", "crate", "start_from", "proves",
+               *CHARON_FLAGS, *(f + "_extra" for f in CHARON_FLAGS)}
 
 # Pre-extraction patches: PRE_PATCH_DIR/<repo>/*.patch, applied to the checkout by
 # fetch.sh repos. Post-extraction: POST_PATCH_DIR/*.patch, applied to the generated Lean of
@@ -71,7 +71,6 @@ PROVES_KEYS = {"theorem", "item"}
 # for a post-patch, the function as Aeneas prints it.
 PRE_PATCH_DIR = "patches/pre"
 POST_PATCH_DIR = gap_report.POST_PATCH_DIR
-GAP_LINE = re.compile(r"^Gap: (.+)$", re.MULTILINE)
 
 
 # --- environment ----------------------------------------------------------
@@ -114,26 +113,28 @@ def parse_targets() -> dict:
     targets, seen = [], set()
     pinned = lock_names()
 
-    for t in data.get("target", []):
+    for i, t in enumerate(data.get("target", []), 1):
         # A key the target does not set comes from [defaults].
         t = defaults | t
-        name = t.get("name", "")
-        if not name:
-            sys.exit(f"{TARGETS_FILE}: target in crate {t.get('crate', '?')!r} has no name")
-        where = f"{TARGETS_FILE} [{name}]"
+        where = f"{TARGETS_FILE} [{t.get('name', f'target {i}')}]"
         check_keys(where, t, TARGET_KEYS)
+        for k in ("name", "repo", "crate"):
+            if k not in t:
+                sys.exit(f"{where}: missing key {k!r}")
+        name = t["name"]
         if not MODULE_NAME.fullmatch(name):
             sys.exit(f"{where}: name must match [A-Z][A-Za-z0-9]*, as a Lean module component "
                      f"under {LIB_DIR}/{MODEL_DIR}/")
         if name in seen:
             sys.exit(f"{TARGETS_FILE}: duplicate target name {name!r}")
         seen.add(name)
-        for k in ("repo", "crate"):
-            if k not in t:
-                sys.exit(f"{where}: missing key {k!r}")
         # Extraction reads vendor/<repo>/, so an unpinned one is unpinned source.
         if t["repo"] not in pinned:
             sys.exit(f"{where}: repo {t['repo']!r} is not in repos.lock")
+        for pr in t.setdefault("proves", []):
+            # The report reads them after the whole run: checked here instead.
+            if not isinstance(pr, dict) or set(pr) != {"theorem", "item"}:
+                sys.exit(f"{where}: a `proves` entry is {{ theorem = ..., item = ... }}")
 
         args = []
         for p in t.get("start_from", []):
@@ -141,28 +142,12 @@ def parse_targets() -> dict:
             if "," in p:
                 sys.exit(f"{where}: {p!r} must not contain ','")
             args += ["--start-from", p]
-        for key in ("opaque", "exclude", "include"):
+        for key in CHARON_FLAGS:
             for p in t.get(key, []) + t.get(key + "_extra", []):
                 args += ["--" + key, p]
-        for pr in t.get("proves", []):
-            check_keys(f"{where} proves", pr, PROVES_KEYS)
-            for k in PROVES_KEYS:
-                if k not in pr:
-                    sys.exit(f"{where} proves: missing key {k!r}")
 
-        targets.append(
-            {
-                "repo": t["repo"],
-                "crate": t["crate"],
-                "name": name,
-                # Derived, not declared, so this path and the module path cannot disagree.
-                "dest": f"{LIB_DIR}/{MODEL_DIR}/{name}",
-                "args": args,  # Charon's
-                "proves": [
-                    {"theorem": pr["theorem"], "item": pr["item"]} for pr in t.get("proves", [])
-                ],
-            }
-        )
+        # `dest` is derived, not declared, so it and the module path cannot disagree.
+        targets.append(t | {"dest": f"{LIB_DIR}/{MODEL_DIR}/{name}", "args": args})
 
     check_patch_dirs(seen, pinned)
     return {"targets": targets}
@@ -171,18 +156,10 @@ def parse_targets() -> dict:
 # --- patches --------------------------------------------------------------
 
 
-def patch_gap(p: Path) -> str:
-    """What a patch fixes, from its `Gap:` line."""
-    m = GAP_LINE.search(p.read_text())
-    if not m:
-        sys.exit(f"{p.relative_to(ROOT)}: no `Gap:` line naming what it fixes")
-    return m[1].strip()
-
-
 def pre_patch_rows() -> list[dict]:
     """The pre-patches fetch.sh repos applied."""
     return [
-        {"repo": r, "patch": p.name, "gap": patch_gap(p)}
+        {"repo": r, "patch": p.name, "gap": gap_report.patch_header(p, "Gap")}
         for r in sorted(lock_names())
         for p in sorted((ROOT / PRE_PATCH_DIR / r).glob("*.patch"))
     ]
@@ -190,17 +167,12 @@ def pre_patch_rows() -> list[dict]:
 
 def check_patch_dirs(names: set, pinned: set):
     """A misfiled patch would never apply, and never complain. Runs under --dry-run."""
-    base = ROOT / PRE_PATCH_DIR
-    for p in base.rglob("*.patch"):
-        if p.parent.parent != base or p.parent.name not in pinned:
-            sys.exit(f"{p.relative_to(ROOT)}: "
-                     f"expected {PRE_PATCH_DIR}/<repo in repos.lock>/*.patch")
-        patch_gap(p)
-    base = ROOT / POST_PATCH_DIR
-    for p in base.rglob("*.patch"):
-        if p.parent != base:
-            sys.exit(f"{p.relative_to(ROOT)}: expected {POST_PATCH_DIR}/*.patch")
-        patch_gap(p)
+    dirs = {POST_PATCH_DIR} | {f"{PRE_PATCH_DIR}/{r}" for r in pinned}
+    for p in (ROOT / "patches").rglob("*.patch"):
+        if p.parent.relative_to(ROOT).as_posix() not in dirs:
+            sys.exit(f"{p.relative_to(ROOT)}: expected {PRE_PATCH_DIR}/<repo in repos.lock>/ "
+                     f"or {POST_PATCH_DIR}/")
+        gap_report.patch_header(p, "Gap")
     for t, p in gap_report.post_patches():
         if t not in names:
             sys.exit(f"{p.relative_to(ROOT)}: no target {t!r} in {TARGETS_FILE}")
@@ -232,7 +204,7 @@ def apply_post_patches(name: str, dest: Path) -> list[dict]:
         )
         if r.returncode:
             sys.exit(f"{p.relative_to(ROOT)} does not apply in {dest}:\n{r.stdout}{r.stderr}")
-        applied.append({"patch": p.name, "gap": patch_gap(p)})
+        applied.append({"patch": p.name, "gap": gap_report.patch_header(p, "Gap")})
     return applied
 
 
@@ -313,10 +285,6 @@ def extract_one(t, out, aeneas, env):
     return {"charon_rc": crc, "aeneas_rc": arc}, note
 
 
-def write_run(out: Path, run: dict):
-    (out / gap_report.RUN_FILE).write_text(json.dumps(run, indent=1) + "\n")
-
-
 # Aeneas silences its own list of linters; `nameCheck` also fires on generated names, e.g.
 # the `__N` defs of serde's anonymous consts.
 LINTER_OFF = "set_option linter.style.longLine false\n"
@@ -353,20 +321,16 @@ def remove_generated(dest: Path):
 # --- the run --------------------------------------------------------------
 
 
-def extract_targets(run: dict, out: Path, only: set, aeneas: list, env: dict) -> tuple[int, int]:
-    """Extract each target into `out` and sync each usable model into libs/.
-    Returns (targets run, targets filtered out by --only)."""
-    ran = filtered = 0
+def extract_targets(run: dict, out: Path, only: set, aeneas: list, env: dict):
+    """Extract each target into `out` and sync each usable model into libs/."""
     for t in run["targets"]:
         name, dest = t["name"], t["dest"]
         if only and name not in only:
             print(f"==> not run (--only): {name}")
-            filtered += 1
             continue
 
         print(f"==> extract: {name}")
         t["run"], note = extract_one(t, out, aeneas, env)
-        ran += 1
         staging = out / MODEL_DIR / name
         t["post"] = apply_post_patches(name, staging)
         if t["post"]:
@@ -385,7 +349,6 @@ def extract_targets(run: dict, out: Path, only: set, aeneas: list, env: dict) ->
                 # The fills stay and import the model: `lake build` fails with a bad import.
                 print(f"    removed old model from {dest}: {', '.join(removed)}")
             print(f"    not synced to {dest}: {rec['verdict']}")
-    return ran, filtered
 
 
 def main() -> int:
@@ -457,24 +420,24 @@ def main() -> int:
 
     out = Path(args.out_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
+    # Written once, at the end: a run that dies midway leaves none to report from.
+    run_file = out / gap_report.RUN_FILE
+    run_file.unlink(missing_ok=True)
     # fetch.sh repos applied them; --local skipped it, so nothing says they are in vendor/.
     run["pre"] = [] if args.local else pre_patch_rows()
-    # Rewritten at the end: a report from a run that died midway is not for commit.
-    run["not_for_commit"] = "the run did not finish"
-    write_run(out, run)
-
-    aeneas = [str(AENEAS), *shlex.split(args.aeneas_args)]
-    ran, filtered = extract_targets(run, out, only, aeneas, build_env())
-
     # Only a complete run on the pinned source gives the report to commit: --local may have
     # extracted vendor/ edits that no patch carries yet. CI's full run checks the committed one.
+    filtered = len(run["targets"]) - len(only) if only else 0
     if args.local:
         run["not_for_commit"] = "--local run"
     elif filtered:
         run["not_for_commit"] = f"partial run ({filtered} filtered out)"
     else:
-        run["not_for_commit"] = "" if ran else "nothing ran"
-    write_run(out, run)
+        run["not_for_commit"] = "" if run["targets"] else "nothing ran"
+
+    aeneas = [str(AENEAS), *shlex.split(args.aeneas_args)]
+    extract_targets(run, out, only, aeneas, build_env())
+    run_file.write_text(json.dumps(run, indent=1) + "\n")
 
     print()
     if not args.no_report:

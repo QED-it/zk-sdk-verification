@@ -9,7 +9,7 @@ python scripts/extract.py --only Transcript
 Edit `vendor/<repo>/...` only after `scripts/fetch.sh repos` (extract.py runs this). Every
 extract.py run resets `vendor/` to its pin + the committed pre-patches, discarding local
 edits. While trying a strategy, extract with `--local`, which skips `fetch.sh repos` so the
-edit survives; such a run's report, `docs/gaps/ZkSdk.md`, is marked not for commit.
+edit survives; such a run's report, `docs/gap-report.md`, is marked not for commit.
 
 ```sh
 python scripts/extract.py --only Transcript --local

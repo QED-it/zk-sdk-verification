@@ -31,5 +31,5 @@ __pycache__/
 /libs/ZkSdk/Model/*/FunsExternal_Template.lean
 
 # The extraction work dir: llbcs, logs, staged Lean, run.json. The gap report,
-# docs/gaps/ZkSdk.md, is committed: it is the M0 artifact frozen with Solana.
+# docs/gap-report.md, is committed: it is the M0 artifact frozen with Solana.
 /extractions/
