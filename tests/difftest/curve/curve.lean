@@ -5,7 +5,7 @@
 import ZkSdk.Model.CommonFunsExternal
 import DiffTest
 set_option autoImplicit false
-open Aeneas Aeneas.Std ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open Aeneas Aeneas.Std ZkSdk ZkSdk.Curve ZkSdk.Model
 
 /-- `f` of an `ok` result, or `fail`. -/
 def pr {α : Type} (f : α → String) (r : Result α) : String :=

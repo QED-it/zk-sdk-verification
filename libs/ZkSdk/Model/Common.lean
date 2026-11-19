@@ -1,5 +1,5 @@
 /-
-`Bridge/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
+`Model/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
 `Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and the interfaces' encodings,
 and the iterator draining `multiscalar_mul`'s argument pass needs. Dalek-free, so every
 target's model can import it (the fills themselves cannot be co-imported, `libs/ZkSdk.lean`).
@@ -10,7 +10,7 @@ import ZkSdk.Interface.Curve
 
 open Aeneas Aeneas.Std Result
 
-namespace ZkSdk.Bridge
+namespace ZkSdk.Model
 
 /-! ### Bytes -/
 
@@ -129,4 +129,11 @@ theorem drain_slice {T : Type} (s : Slice T) : ∀ n i, s.length - i < n →
   rw [drain_slice _ _ _ (by simp; omega)]
   simp
 
-end ZkSdk.Bridge
+/-- Draining a list-backed iterator (e.g. an array's by-value one) with enough fuel yields the
+    list. -/
+theorem drain_list {T : Type} (it : core.iter.traits.iterator.Iterator (List T) T)
+    (hnext : ∀ l, it.next l = ok (l.head?, l.tail)) (n : Nat) (l : List T) (h : l.length < n) :
+    drain it n l = ok l := by
+  induction l generalizing n <;> cases n <;> simp_all [drain]
+
+end ZkSdk.Model
