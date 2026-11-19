@@ -293,21 +293,21 @@ open ZkSdk.Pedersen ZkSdk.ElGamal in
     well-formed keypair, an encryption and a commitment of the same amount, drawn nonces
     `y_s ≠ 0`, and none of `C`, `D`, `C'`, `Y` the identity. -/
 theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : encryption.elgamal.ElGamalKeypair)
-    (t : State) (amount : Std.U64) (r₁ r : Scalar) (y : Array Scalar 3#usize)
-    (g : rand_core.os.OsRng) (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hr₁ : r₁ ≠ 0)
-    (hC : commit (ofNat amount.val) r₁ ≠ 0) (hC' : commit (ofNat amount.val) r ≠ 0)
-    (hy_s : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r₁ • kp.public ≠ 0)
+    (t : State) (amount : Std.U64) (r_enc r : Scalar) (y : Array Scalar 3#usize)
+    (g : rand_core.os.OsRng) (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hr_enc : r_enc ≠ 0)
+    (hC : commit (ofNat amount.val) r_enc ≠ 0) (hC' : commit (ofNat amount.val) r ≠ 0)
+    (hy_s : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r_enc • kp.public ≠ 0)
     (hY₂ : y.val[1]! • G + y.val[2]! • H ≠ 0)
     (hrand : sigma_proofs.ciphertext_commitment_equality.random_nonces () = ok (y, g)) :
     let x := ofNat amount.val
     let ct : encryption.elgamal.ElGamalCiphertext :=
-      ⟨(encrypt kp.public x r₁).1, (encrypt kp.public x r₁).2⟩
+      ⟨(encrypt kp.public x r_enc).1, (encrypt kp.public x r_enc).2⟩
     ∃ proof t₁, sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.new
         kp ct (commit x r) r amount t = ok (proof, t₁) ∧
       ∃ t₂, proof.verify kp.public ct (commit x r) t = ok (.Ok (), t₂) := by
   intro x ct
-  have hc := CiphertextCommitmentEquality.completeness t ⟨kp.public, kp.secret⟩ x r₁ r
-    y.val[0]! y.val[1]! y.val[2]! hkp hr₁ hC hC' hy_s hY₁ hY₂
+  have hc := CiphertextCommitmentEquality.completeness t ⟨kp.public, kp.secret⟩ x r_enc r
+    y.val[0]! y.val[1]! y.val[2]! hkp hC hr_enc hC' hy_s hY₁ hY₂
   rw [new_eq_prove, hrand]
   simp only [bind_ok]
   refine ⟨_, _, rfl, ?_⟩

@@ -52,13 +52,19 @@ def verify (t : State) (X : PointVec 4) (π : Proof 3 3) : Prop :=
     protocol.verify t X π
 
 /-- A2.1, completeness: for a well-formed keypair `(P, s)`, an encryption `(C, D)` of `x` under
-    `P` with randomness `r₁` and a commitment `C'` to `x` with opening `r`, the honest proof
+    `P` with randomness `r_enc` and a commitment `C'` to `x` with opening `r`, the honest proof
     passes `verify`, provided none of `C`, `D`, `C'` and the commitments `Y` is the identity
     (which `verify` rejects). -/
-theorem completeness (t : State) (kp : Keypair) (x r₁ r y_s y_x y_r : Scalar)
-    (hkp : IsKeypair kp) (hr₁ : r₁ ≠ 0) (hC : commit x r₁ ≠ 0) (hC' : commit x r ≠ 0)
-    (hy_s : y_s ≠ 0) (hY₁ : y_x • G + y_s • r₁ • kp.publicKey ≠ 0) (hY₂ : y_x • G + y_r • H ≠ 0) :
-    let ct := encrypt kp.publicKey x r₁
+theorem completeness (t : State) (kp : Keypair) (x r_enc r y_s y_x y_r : Scalar)
+    -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
+    (hkp : IsKeypair kp)
+    -- The input guard: `C = x·G + r_enc·H`, `D = r_enc·P` and `C' = x·G + r·H` are not the
+    -- identity.
+    (hC : commit x r_enc ≠ 0) (hD : r_enc ≠ 0) (hC' : commit x r ≠ 0)
+    -- The commitment guard: `Y_0 = y_s·P`, `Y_1 = y_x·G + y_s·D` and `Y_2 = y_x·G + y_r·H` are
+    -- not the identity.
+    (hY₀ : y_s ≠ 0) (hY₁ : y_x • G + y_s • r_enc • kp.publicKey ≠ 0) (hY₂ : y_x • G + y_r • H ≠ 0) :
+    let ct := encrypt kp.publicKey x r_enc
     -- Name the instance `X = [P, C, D, C']`.
     let X := ![kp.publicKey, ct.commitment, ct.handle, commit x r]
     verify t X (protocol.prove t X ![kp.privateKey, x, r] ![y_s, y_x, y_r]) := by
@@ -67,9 +73,9 @@ theorem completeness (t : State) (kp : Keypair) (x r₁ r y_s y_x y_r : Scalar)
   have hP : kp.publicKey ≠ 0 := fun h => H_ne_zero (by rw [← hkp.2, h, smul_zero])
   refine ⟨hP, ?_, ?_, ?_, ?_, ?_, ?_,
     Sigma.completeness protocol t X ![kp.privateKey, x, r] ![y_s, y_x, y_r] ?_⟩
-  all_goals simp [X, ct, protocol, Protocol.prove, encrypt, hr₁, hC, hC', hy_s, hY₁, hY₂, hP]
-  -- Check the constraints: `s·D = r₁·(s·P) = r₁·H`.
-  simp [hkp.2, commit, smul_comm kp.privateKey r₁]
+  all_goals simp [X, ct, protocol, Protocol.prove, encrypt, hC, hD, hC', hY₀, hY₁, hY₂, hP]
+  -- Check the constraints: `s·D = r_enc·(s·P) = r_enc·H`.
+  simp [hkp.2, commit, smul_comm kp.privateKey r_enc]
 
 /-- A2.1, correctness (batching): when the constraints fail, the batched check passes for at
     most two of the `ℓ` values of `w`. -/
