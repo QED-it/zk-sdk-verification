@@ -265,17 +265,12 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal
   -- Compare the two continuations of the draw.
   congr 1
   funext y
-  -- Zeroize the nonces' array element by element: it stays of length 3.
-  have hz : ∀ l : List Scalar,
-      l.mapM curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize = ok (l.map fun _ => 0) :=
-    fun l => mapM_ok_map (fun _ => 0) l
-  -- Read the three nonces out of the drawn array.
-  simp [labels, Array.index_usize, Array.Insts.ZeroizeZeroize.zeroize, hz,
+  -- Read the three nonces out of the drawn array; zeroizing it succeeds (`zeroizeArray_scalar`).
+  simp [labels, Array.index_usize, Array.Insts.ZeroizeZeroize.zeroize,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
-    curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize, msm,
-    -Prod.mk.eta]
+    curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize, msm, -Prod.mk.eta]
   -- Unfold the spec prover, rewriting its transcript before `protocol` is unfolded.
   simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
   simp [protocol, -Prod.mk.eta]

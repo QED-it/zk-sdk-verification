@@ -63,11 +63,11 @@ set_option linter.dupNamespace false in
 def zeroize.Zeroize.Blanket.zeroize {Z : Type} (d : zeroize.DefaultIsZeroes Z) : Z → Result Z :=
   fun _ => d.coredefaultDefaultInst.default
 
+/-- `zeroize`'s array impl, over this target's `zeroize::Zeroize`: `zeroizeArray`. -/
 @[rust_fun "zeroize::{zeroize::Zeroize<[@Z; @N]>}::zeroize"]
-def Array.Insts.ZeroizeZeroize.zeroize {Z : Type} {N : Std.Usize} (z : zeroize.Zeroize Z)
-    (a : Array Z N) : Result (Array Z N) := do
-  let l ← a.val.mapM z.zeroize
-  (if h : l.length = N.val then ok (Array.from l h) else fail .panic)
+def Array.Insts.ZeroizeZeroize.zeroize {Z : Type} {N : Std.Usize} (z : zeroize.Zeroize Z) :
+    Array Z N → Result (Array Z N) :=
+  zeroizeArray z.zeroize
 
 @[rust_fun "zeroize::{zeroize::Zeroizing<@Z>}::new"]
 def zeroize.Zeroizing.new {Z : Type} (_ : zeroize.Zeroize Z) : Z → Result (zeroize.Zeroizing Z) :=
