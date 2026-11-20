@@ -33,7 +33,8 @@ def protocol : Protocol 1 1 1 where
   lhs := fun _ s => ![s 0 • H]
   -- Write `[P]`, with `X = [P]`.
   rhs := fun X => ![X 0]
-  sep := Transcript.pubkey
+  domSep := Transcript.pubkey
+  handles := none
   context := [(b!"pubkey", [0])]
   commitmentLabels := ![b!"Y"]
   -- Label `z`, which the sdk never absorbs.

@@ -35,7 +35,8 @@ def protocol : Protocol 4 3 3 where
   lhs := fun X s => ![s 0 • X 0, s 1 • G + s 0 • X 2, s 1 • G + s 2 • H]
   -- Write `[H, C, C']`.
   rhs := fun X => ![H, X 1, X 3]
-  sep := Transcript.ciphertextCommitmentEquality
+  domSep := Transcript.ciphertextCommitmentEquality
+  handles := none
   -- Absorb `C` and `D` as one message, their concatenation `C ‖ D`.
   context := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2]), (b!"commitment", [3])]
   commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2"]
