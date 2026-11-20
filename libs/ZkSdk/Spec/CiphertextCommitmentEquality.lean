@@ -1,6 +1,6 @@
 /-
 `Spec/CiphertextCommitmentEquality.lean` - A2.1, the ciphertext-commitment equality proof.
-Target: `CiphertextCommitmentEquality` (`scopes/ZkSdk.toml`).
+Target: `CiphertextCommitmentEquality` (`targets.toml`).
 
 Statement: the ciphertext `(C, D)` under the pubkey `P` and the Pedersen commitment `C'` hold the
 same amount `x`.
