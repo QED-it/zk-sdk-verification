@@ -41,12 +41,11 @@ def curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.defaul
 
 /-! ### Zeroizing the prover's nonces and the crate's own opaque items: off the verify path -/
 
-/-- Zeroizes each element, as `zeroize`'s array impl does (as in `Model/Derivation/`). -/
+/-- `zeroize`'s array impl, over this target's `zeroize::Zeroize`: `zeroizeArray`. -/
 @[rust_fun "zeroize::{zeroize::Zeroize<[@Z; @N]>}::zeroize"]
-def Array.Insts.ZeroizeZeroize.zeroize {Z : Type} {N : Std.Usize} (z : zeroize.Zeroize Z)
-    (a : Array Z N) : Result (Array Z N) := do
-  let l ← a.val.mapM z.zeroize
-  (if h : l.length = N.val then ok (Array.from l h) else fail .panic)
+def Array.Insts.ZeroizeZeroize.zeroize {Z : Type} {N : Std.Usize} (z : zeroize.Zeroize Z) :
+    Array Z N → Result (Array Z N) :=
+  zeroizeArray z.zeroize
 
 /-- The proof's own serialisation (`opaque_extra` in `scopes/ZkSdk.toml`). -/
 opaque solana_zk_sdk.sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes :

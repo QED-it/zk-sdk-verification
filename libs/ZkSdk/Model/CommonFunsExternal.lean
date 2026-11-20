@@ -115,6 +115,21 @@ def curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default : Result Sca
 def curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize : Scalar → Result Scalar :=
   fun _ => ok 0
 
+/-- `zeroize`'s array impl: zeroizes each element with `zero`. Each target's fill binds
+    `Array.Insts.ZeroizeZeroize.zeroize` to it, over its own `zeroize::Zeroize`. -/
+def zeroizeArray {Z : Type} {N : Std.Usize} (zero : Z → Result Z) (a : Array Z N) :
+    Result (Array Z N) := do
+  let l ← a.val.mapM zero
+  (if h : l.length = N.val then ok (Array.from l h) else fail .panic)
+
+/-- Zeroizing an array of scalars succeeds: every element becomes `0`. -/
+@[simp] theorem zeroizeArray_scalar {N : Std.Usize} (a : Array Scalar N) :
+    zeroizeArray curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize a =
+      ok (Array.from (a.val.map fun _ => 0) (by simp [a.property])) := by
+  have hz : curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize = fun _ => ok 0 := rfl
+  simp only [zeroizeArray, hz, mapM_ok_map (fun _ : Scalar => (0 : Scalar)) a.val, bind_ok]
+  simp [a.property]
+
 @[rust_fun "curve25519_dalek::scalar::{core::clone::Clone<curve25519_dalek::scalar::Scalar>}::clone"]
 def curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone : Scalar → Result Scalar := ok
 
