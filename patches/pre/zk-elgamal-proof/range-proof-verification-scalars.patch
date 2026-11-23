@@ -10,12 +10,10 @@ Mutation: `if rejected.is_none()` -> `if true` -> it fails.
 
 --- a/zk-sdk/src/range_proof/inner_product.rs
 +++ b/zk-sdk/src/range_proof/inner_product.rs
-@@ -12,2 +12,3 @@
-     crate::{
+@@ -13,1 +13,2 @@
 +        errors::TranscriptError,
          range_proof::{
-@@ -240,2 +241,13 @@
- 
+@@ -241,1 +242,12 @@
 +    /// One round of `verification_scalars`' step 1: absorbs `L` and `R`, and returns `u`.
 +    fn round_challenge(
 +        L: &CompressedRistretto,
@@ -28,8 +26,7 @@ Mutation: `if rejected.is_none()` -> `if true` -> it fails.
 +    }
 +
      /// Computes the verification scalars for a single inner product proof.
-@@ -266,2 +278,72 @@
- 
+@@ -267,1 +279,71 @@
 +        // 1. Recompute challenges `u_i` from the proof transcript (`x_i` in the paper).
 +        let mut challenges = Vec::with_capacity(lg_n);
 +        // After the first rejected point, the loop does nothing; its error is returned after it.
@@ -101,8 +98,7 @@ Mutation: `if rejected.is_none()` -> `if true` -> it fails.
 +        transcript.inner_product_proof_domain_separator(n as u64);
 +
          // 1. Recompute challenges `u_i` from the proof transcript (`x_i` in the paper).
-@@ -550,2 +632,65 @@
-     }
+@@ -551,1 +633,64 @@
 +
 +    /// `verification_scalars` against its original on an honest proof and tampered copies:
 +    /// same result, same transcript afterwards.

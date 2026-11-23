@@ -8,7 +8,7 @@ the checks, so an honest proof verifies under any value.
 
 --- a/zk-sdk/src/range_proof/mod.rs
 +++ b/zk-sdk/src/range_proof/mod.rs
-@@ -19 +19,24 @@
+@@ -19,1 +19,24 @@
  pub mod util;
 +
 +// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
@@ -35,13 +35,11 @@ the checks, so an honest proof verifies under any value.
 +}
 --- a/zk-sdk/src/range_proof/range.rs
 +++ b/zk-sdk/src/range_proof/range.rs
-@@ -7,3 +7,3 @@
-             inner_product::InnerProductProof,
+@@ -8,2 +8,2 @@
 -            util,
 +            labels, util,
          },
-@@ -140,7 +140,7 @@
-         // 3. Derive challenges y and z.
+@@ -141,6 +141,6 @@
 -        transcript.append_point(b"A", &A);
 -        transcript.append_point(b"S", &S);
 +        transcript.append_point(labels::A, &A);
@@ -52,8 +50,7 @@ the checks, so an honest proof verifies under any value.
 +        let y = transcript.challenge_scalar(labels::Y);
 +        let z = transcript.challenge_scalar(labels::Z);
  
-@@ -192,7 +192,7 @@
- 
+@@ -193,6 +193,6 @@
 -        transcript.append_point(b"T_1", &T_1);
 -        transcript.append_point(b"T_2", &T_2);
 +        transcript.append_point(labels::T_1, &T_1);
@@ -63,30 +60,25 @@ the checks, so an honest proof verifies under any value.
 -        let x = transcript.challenge_scalar(b"x");
 +        let x = transcript.challenge_scalar(labels::X);
  
-@@ -215,4 +215,4 @@
- 
+@@ -216,3 +216,3 @@
 -        transcript.append_scalar(b"t_x", &t_x);
 -        transcript.append_scalar(b"t_x_blinding", &t_x_blinding);
 +        transcript.append_scalar(labels::T_X, &t_x);
 +        transcript.append_scalar(labels::T_X_BLINDING, &t_x_blinding);
  
-@@ -225,3 +225,3 @@
- 
+@@ -226,2 +226,2 @@
 -        transcript.append_scalar(b"e_blinding", &e_blinding);
 +        transcript.append_scalar(labels::E_BLINDING, &e_blinding);
  
-@@ -229,3 +229,3 @@
-         // P = <l(x), G> + <r(x), H'> + <l(x), r(x)>*Q
+@@ -230,2 +230,2 @@
 -        let w = transcript.challenge_scalar(b"w");
 +        let w = transcript.challenge_scalar(labels::W);
          let Q = w * &G;
-@@ -236,3 +236,3 @@
-         // compute challenge `c` for consistency with the verifier
+@@ -237,2 +237,2 @@
 -        let _c = transcript.challenge_scalar(b"c");
 +        let _c = transcript.challenge_scalar(labels::C);
  
-@@ -250,5 +250,5 @@
-         // compute challenge `d` for consistency with the verifier
+@@ -251,4 +251,4 @@
 -        transcript.append_scalar(b"ipp_a", &ipp_proof.a);
 -        transcript.append_scalar(b"ipp_b", &ipp_proof.b);
 -        let _d = transcript.challenge_scalar(b"d");
@@ -94,8 +86,7 @@ the checks, so an honest proof verifies under any value.
 +        transcript.append_scalar(labels::IPP_B, &ipp_proof.b);
 +        let _d = transcript.challenge_scalar(labels::D);
  
-@@ -305,7 +305,7 @@
-         // append proof data to transcript and derive appropriate challenge scalars
+@@ -306,6 +306,6 @@
 -        transcript.validate_and_append_point(b"A", &self.A)?;
 -        transcript.validate_and_append_point(b"S", &self.S)?;
 +        transcript.validate_and_append_point(labels::A, &self.A)?;
@@ -106,8 +97,7 @@ the checks, so an honest proof verifies under any value.
 +        let y = transcript.challenge_scalar(labels::Y);
 +        let z = transcript.challenge_scalar(labels::Z);
  
-@@ -314,12 +314,12 @@
- 
+@@ -315,11 +315,11 @@
 -        transcript.validate_and_append_point(b"T_1", &self.T_1)?;
 -        transcript.validate_and_append_point(b"T_2", &self.T_2)?;
 +        transcript.validate_and_append_point(labels::T_1, &self.T_1)?;
@@ -126,13 +116,11 @@ the checks, so an honest proof verifies under any value.
 -        let w = transcript.challenge_scalar(b"w");
 +        let w = transcript.challenge_scalar(labels::W);
  
-@@ -327,3 +327,3 @@
-         // It is now unused, but is kept here for backward compatibility.
+@@ -328,2 +328,2 @@
 -        let _c = transcript.challenge_scalar(b"c");
 +        let _c = transcript.challenge_scalar(labels::C);
  
-@@ -336,7 +336,7 @@
- 
+@@ -337,6 +337,6 @@
 -        transcript.append_scalar(b"ipp_a", &a);
 -        transcript.append_scalar(b"ipp_b", &b);
 +        transcript.append_scalar(labels::IPP_A, &a);
@@ -144,13 +132,11 @@ the checks, so an honest proof verifies under any value.
  
 --- a/zk-sdk/src/range_proof/inner_product.rs
 +++ b/zk-sdk/src/range_proof/inner_product.rs
-@@ -14,3 +14,3 @@
-             errors::{RangeProofGenerationError, RangeProofVerificationError},
+@@ -15,2 +15,2 @@
 -            util,
 +            labels, util,
          },
-@@ -145,6 +145,6 @@
- 
+@@ -146,5 +146,5 @@
 -            transcript.append_point(b"L", &L);
 -            transcript.append_point(b"R", &R);
 +            transcript.append_point(labels::L, &L);
@@ -159,8 +145,7 @@ the checks, so an honest proof verifies under any value.
 -            let u = transcript.challenge_scalar(b"u");
 +            let u = transcript.challenge_scalar(labels::U);
              let u_inv = u.invert();
-@@ -208,6 +208,6 @@
- 
+@@ -209,5 +209,5 @@
 -            transcript.append_point(b"L", &L);
 -            transcript.append_point(b"R", &R);
 +            transcript.append_point(labels::L, &L);
@@ -169,8 +154,7 @@ the checks, so an honest proof verifies under any value.
 -            let u = transcript.challenge_scalar(b"u");
 +            let u = transcript.challenge_scalar(labels::U);
              let u_inv = u.invert();
-@@ -269,5 +269,5 @@
-         for (L, R) in self.L_vec.iter().zip(self.R_vec.iter()) {
+@@ -270,4 +270,4 @@
 -            transcript.validate_and_append_point(b"L", L)?;
 -            transcript.validate_and_append_point(b"R", R)?;
 -            challenges.push(transcript.challenge_scalar(b"u"));

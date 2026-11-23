@@ -7,16 +7,14 @@ they fail.
 
 --- a/zk-sdk/src/range_proof/range.rs
 +++ b/zk-sdk/src/range_proof/range.rs
-@@ -368,2 +368,7 @@
- 
+@@ -369,1 +369,6 @@
 +        // The generators as owned points: borrowed from `bp_gens` in the chain below, they make
 +        // Aeneas fail (range-proof-verify-generators.patch).
 +        let G_points: Vec<Option<RistrettoPoint>> = bp_gens.G(nm).map(|&x| Some(x)).collect();
 +        let H_points: Vec<Option<RistrettoPoint>> = bp_gens.H(nm).map(|&x| Some(x)).collect();
 +
          // 4. Perform the final "mega-check"
-@@ -390,4 +395,4 @@
-                 .chain(self.ipp_proof.R_vec.iter().map(|R| R.decompress()))
+@@ -391,3 +396,3 @@
 -                .chain(bp_gens.G(nm).map(|&x| Some(x)))
 -                .chain(bp_gens.H(nm).map(|&x| Some(x)))
 +                .chain(G_points)
