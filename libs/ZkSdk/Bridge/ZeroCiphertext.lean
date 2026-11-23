@@ -1,6 +1,6 @@
 /-
 `Bridge/ZeroCiphertext.lean` - the extracted zero-ciphertext proof against
-`Spec/ZeroCiphertext.lean`. Per target, built by the lakefile glob, not imported from
+`Spec/Sigma/ZeroCiphertext.lean`. Per target, built by the lakefile glob, not imported from
 `libs/ZkSdk.lean` (see there).
 
 `verify_eq_verify`: the Rust `ZeroCiphertextProof::verify` is equivalent to the spec's `verify`.
@@ -15,7 +15,7 @@ A2.3 on the Rust:
 - completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
 import ZkSdk.Model.ZeroCiphertext.Funs
-import ZkSdk.Spec.ZeroCiphertext
+import ZkSdk.Spec.Sigma.ZeroCiphertext
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
 open ZkSdk.Sigma

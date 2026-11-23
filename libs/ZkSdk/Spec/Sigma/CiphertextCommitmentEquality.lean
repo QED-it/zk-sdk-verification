@@ -1,5 +1,5 @@
 /-
-`Spec/CiphertextCommitmentEquality.lean` - A2.1, the ciphertext-commitment equality proof.
+`Spec/Sigma/CiphertextCommitmentEquality.lean` - A2.1, the ciphertext-commitment equality proof.
 Target: `CiphertextCommitmentEquality` (`targets.toml`).
 
 Statement: the ciphertext `(C, D)` under the pubkey `P` and the Pedersen commitment `C'` hold the
@@ -18,7 +18,7 @@ A2.1 against the spec verifier `verify`:
 - completeness: an honest proof for an encryption and a commitment of the same amount passes
   `verify` (`completeness`).
 -/
-import ZkSdk.Spec.Sigma
+import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal
 
 /- Everything downstream of `compress` and the transcript `oracle` is noncomputable. -/

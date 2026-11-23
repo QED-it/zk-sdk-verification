@@ -1,5 +1,5 @@
 /-
-`Spec/ZeroCiphertext.lean` - A2.3, the zero-ciphertext proof. Target: `ZeroCiphertext`
+`Spec/Sigma/ZeroCiphertext.lean` - A2.3, the zero-ciphertext proof. Target: `ZeroCiphertext`
 (`targets.toml`).
 
 Statement: the ciphertext `(C, D)` under the pubkey `P` encrypts `0`.
@@ -15,7 +15,7 @@ A2.3 against the spec verifier `verify`:
   check to the constraints: a wrong proof passes it for at most one `w`;
 - completeness: an honest proof of an encryption of `0` passes `verify` (`completeness`).
 -/
-import ZkSdk.Spec.Sigma
+import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal
 
 /- Everything downstream of `compress` and the transcript `oracle` is noncomputable. -/

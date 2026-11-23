@@ -126,7 +126,8 @@ targets.toml               what is extracted: one Charon + Aeneas run per target
 libs/ZkSdk/                the Lean library
   Interface/               hand-written: the axiomatized interfaces
   Spec/<Target>.lean       one per target, hand-written: theorem statements and proofs
-  Spec/Sigma.lean          hand-written: the sigma protocol the A2 targets share
+  Spec/Sigma/Protocol.lean hand-written: the sigma protocol the A2 targets share
+  Spec/Sigma/<Target>.lean the same, for the sigma targets (A2)
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
   Model/*.lean             hand-written, shared by the targets' fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs

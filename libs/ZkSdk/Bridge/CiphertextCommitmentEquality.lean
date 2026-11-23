@@ -1,6 +1,6 @@
 /-
 `Bridge/CiphertextCommitmentEquality.lean` - the extracted ciphertext-commitment equality proof
-against `Spec/CiphertextCommitmentEquality.lean`. Per target, built by the lakefile glob, not
+against `Spec/Sigma/CiphertextCommitmentEquality.lean`. Per target, built by the lakefile glob, not
 imported from `libs/ZkSdk.lean` (see there).
 
 `verify_eq_verify`: the Rust `CiphertextCommitmentEqualityProof::verify` is equivalent to the
@@ -15,7 +15,7 @@ A2.1 on the Rust:
 - completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
 import ZkSdk.Model.CiphertextCommitmentEquality.Funs
-import ZkSdk.Spec.CiphertextCommitmentEquality
+import ZkSdk.Spec.Sigma.CiphertextCommitmentEquality
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
 open ZkSdk.Sigma
