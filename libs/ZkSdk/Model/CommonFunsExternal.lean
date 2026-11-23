@@ -4,7 +4,7 @@
 -- Here: the `core` iterator, slice and `Option` helpers the sdk calls; the dalek, `subtle` and pod
 -- bindings, against `ZkSdk.Interface.Curve`; merlin's, against `ZkSdk.Interface.Transcript`.
 -- Opaque (not `axiom`): `RistrettoPoint`'s `Debug`, the provers' nonces.
--- The array zeroize every target's fill binds (`zeroizeArray`), with its lemma on scalars.
+-- Shared: the array zeroize every target's fill binds (`zeroizeArray`), with its lemma on scalars.
 -- Lemmas: `multiscalar_mul` and `optional_multiscalar_mul` over arrays, for the bridges.
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
