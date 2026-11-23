@@ -109,7 +109,7 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
           (spec.protocol.challengeC t X Y).2 b!"z_s" (z 0)) b!"z_x" (z 1)) b!"z_r" (z 2)) b!"w") :=
   rfl
 
-/-! ### The batched check -/
+/-! ### Multiscalar multiplications -/
 
 /-- `multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
 @[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
@@ -139,6 +139,8 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
       (fun _ => rfl) ps, bind_ok]
   rw [optional_multiscalar_mul_some (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
     { borrow := ok } (fun _ => rfl) (fun _ => rfl) rfl ss ps.val (by simp [ps.property]), bind_ok]
+
+/-! ### The batched check -/
 
 /-- The spec's batched check is the sdk's eleven-term `vartime_multiscalar_mul`. -/
 theorem batch_eq (P C D C' : Point) (Y : PointVec 3) (c w z_s z_x z_r : Scalar) :
