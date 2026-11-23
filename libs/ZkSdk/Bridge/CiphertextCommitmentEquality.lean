@@ -18,9 +18,26 @@ import ZkSdk.Model.CiphertextCommitmentEquality.Funs
 import ZkSdk.Spec.CiphertextCommitmentEquality
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
-open ZkSdk.Sigma ZkSdk.CiphertextCommitmentEquality
+open ZkSdk.Sigma
 
 namespace ZkSdk.Bridge
+
+/-! ### Names
+
+Aliases, not new definitions: the extracted Rust items are `rust_extraction.*`, the spec's
+`spec.*`. -/
+
+namespace rust_extraction
+export sigma_proofs.ciphertext_commitment_equality (CiphertextCommitmentEqualityProof)
+export sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof
+  (verify new hash_context_into_transcript)
+export encryption.elgamal (ElGamalCiphertext ElGamalKeypair)
+export sigma_proofs (random_nonces)
+end rust_extraction
+
+namespace spec
+export ZkSdk.CiphertextCommitmentEquality (protocol verify completeness)
+end spec
 
 /-! ### Labels and context -/
 
@@ -43,10 +60,9 @@ theorem labels :
   decide
 
 /-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`, then `C'`. -/
-@[simp] theorem hash_context_eq (P : Point) (ct : encryption.elgamal.ElGamalCiphertext)
+@[simp] theorem hash_context_eq (P : Point) (ct : rust_extraction.ElGamalCiphertext)
     (C' : Point) (t : State) :
-    sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.hash_context_into_transcript
-        P ct C' t =
+    rust_extraction.hash_context_into_transcript P ct C' t =
       ok (absorb (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
         (pointBytes ct.commitment ++ pointBytes ct.handle)) b!"commitment" (pointBytes C')) := by
   -- Compute `ElGamalCiphertext::to_bytes`: the commitment's bytes, then the handle's.
@@ -64,7 +80,7 @@ theorem labels :
     congr 1
     simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le,
       (compress _).length_eq]
-  simp [sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.hash_context_into_transcript,
+  simp [rust_extraction.hash_context_into_transcript,
     ciphertext_to_bytes, encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
     ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
     encryption.pedersen.PedersenCommitment.to_bytes,
@@ -76,21 +92,21 @@ theorem labels :
 
 /-- `c` is drawn after `P`, `C ‖ D`, `C'`, the domain separator, `Y_0`, `Y_1` and `Y_2`. -/
 theorem challengeC_eq (t : State) (P C D C' : Point) (Y : PointVec 3) :
-    protocol.challengeC t ![P, C, D, C'] Y =
+    spec.protocol.challengeC t ![P, C, D, C'] Y =
       challengeScalar (appendPoint (appendPoint (appendPoint (appendDomSep
         (absorb (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
           (pointBytes C ++ pointBytes D)) b!"commitment" (pointBytes C'))
         Transcript.ciphertextCommitmentEquality) b!"Y_0" (compress (Y 0))) b!"Y_1"
           (compress (Y 1))) b!"Y_2" (compress (Y 2))) b!"c" := by
-  simp [Protocol.challengeC, protocol, List.finRange_succ]
+  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
 
 /-- `w` is drawn after `c`, `z_s`, `z_x` and `z_r`. -/
 theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
     (z : ScalarVec 3) :
-    protocol.challengeCAndW t X Y z =
-      ((protocol.challengeC t X Y).1,
-        challengeScalar (appendScalar (appendScalar (appendScalar (protocol.challengeC t X Y).2
-          b!"z_s" (z 0)) b!"z_x" (z 1)) b!"z_r" (z 2)) b!"w") :=
+    spec.protocol.challengeCAndW t X Y z =
+      ((spec.protocol.challengeC t X Y).1,
+        challengeScalar (appendScalar (appendScalar (appendScalar
+          (spec.protocol.challengeC t X Y).2 b!"z_s" (z 0)) b!"z_x" (z 1)) b!"z_r" (z 2)) b!"w") :=
   rfl
 
 /-! ### The batched check -/
@@ -126,11 +142,11 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
 
 /-- The spec's batched check is the sdk's eleven-term `vartime_multiscalar_mul`. -/
 theorem batch_eq (P C D C' : Point) (Y : PointVec 3) (c w z_s z_x z_r : Scalar) :
-    batch w (protocol.lhs ![P, C, D, C'] ![z_s, z_x, z_r] -
-        (c • protocol.rhs ![P, C, D, C'] + Y)) =
+    batch w (spec.protocol.lhs ![P, C, D, C'] ![z_s, z_x, z_r] -
+        (c • spec.protocol.rhs ![P, C, D, C'] + Y)) =
       msm [z_s, -c, -1, w * z_x, w * z_s, -w * c, -w, w * w * z_x, w * w * z_r, -(w * w) * c,
         -(w * w)] [P, H, Y 0, G, D, C, Y 1, G, H, C', Y 2] := by
-  simp [batch, Fin.sum_univ_three, msm, protocol, Matrix.vecHead, Matrix.vecTail]
+  simp [batch, Fin.sum_univ_three, msm, spec.protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
 end ZkSdk.Bridge
@@ -157,68 +173,68 @@ attribute [local simp] encryption.elgamal.ElGamalPubkey.get_point
   curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT ciphertextCommitmentEqualitySep
 
 /-- A2.1, correctness: the Rust verifier accepts exactly when the commitments decompress and the
-    spec verifier `CiphertextCommitmentEquality.verify` accepts. -/
+    spec verifier `spec.verify` accepts. -/
 theorem ZkSdk.CiphertextCommitmentEquality.verify_eq_verify
-    (proof : sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof)
-    (P : Point) (ct : encryption.elgamal.ElGamalCiphertext) (C' : Point) (t : State) :
-    (∃ t', proof.verify P ct C' t = ok (.Ok (), t')) ↔
+    (proof : rust_extraction.CiphertextCommitmentEqualityProof)
+    (P : Point) (ct : rust_extraction.ElGamalCiphertext) (C' : Point) (t : State) :
+    (∃ t', rust_extraction.verify proof P ct C' t = ok (.Ok (), t')) ↔
       ∃ Y_0 Y_1 Y_2, decompress proof.Y_0 = some Y_0 ∧ decompress proof.Y_1 = some Y_1 ∧
         decompress proof.Y_2 = some Y_2 ∧
-        verify t ![P, ct.commitment, ct.handle, C'] ⟨![Y_0, Y_1, Y_2],
+        spec.verify t ![P, ct.commitment, ct.handle, C'] ⟨![Y_0, Y_1, Y_2],
           ![proof.z_s, proof.z_x, proof.z_r]⟩ := by
   obtain ⟨c0, c1, c2, zs, zx, zr⟩ := proof
-  unfold sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.verify
+  unfold rust_extraction.verify
   -- Reject an identity input: the guard fails both sides.
   by_cases hP : P = 0
-  · simp [hP, verify]
+  · simp [hP, spec.verify]
   by_cases hC : ct.commitment = 0
-  · simp [hP, hC, verify]
+  · simp [hP, hC, spec.verify]
   by_cases hD : ct.handle = 0
-  · simp [hP, hC, hD, verify]
+  · simp [hP, hC, hD, spec.verify]
   by_cases hC' : C' = 0
-  · simp [hP, hC, hD, hC', verify]
+  · simp [hP, hC, hD, hC', spec.verify]
   -- Bytes that do not decompress are not the identity's, so they pass `validate_and_append_point`.
   have hz : ∀ c, decompress c = none → c ≠ compressedZero := fun c h hc => by
     simp [hc, ← compress_zero, decompress_compress] at h
   -- Split on decompressing `Y_0`, `Y_1`, `Y_2` in turn; a failure fails both sides.
   rcases hd0 : decompress c0 with _ | Y0
   · by_cases h1 : c1 = compressedZero <;> by_cases h2 : c2 = compressedZero <;>
-      simp [hP, hC, hD, hC', hd0, hz _ hd0, h1, h2, labels, verify, validateAndAppendPoint,
-        -Prod.mk.eta]
+      simp [hP, hC, hD, hC', hd0, hz _ hd0, h1, h2, labels, spec.verify,
+        validateAndAppendPoint, -Prod.mk.eta]
   obtain rfl := compress_decompress hd0
   -- Reject an identity `Y_0`.
   by_cases h0 : Y0 = 0
-  · simp [hP, hC, hD, hC', h0, compress_zero, labels, verify, validateAndAppendPoint,
+  · simp [hP, hC, hD, hC', h0, compress_zero, labels, spec.verify, validateAndAppendPoint,
       -Prod.mk.eta]
   rcases hd1 : decompress c1 with _ | Y1
   · by_cases h2 : c2 = compressedZero <;>
-      simp [hP, hC, hD, hC', hd0, h0, hd1, hz _ hd1, h2, isIdentity_compress, labels, verify,
-        validateAndAppendPoint, -Prod.mk.eta]
+      simp [hP, hC, hD, hC', hd0, h0, hd1, hz _ hd1, h2, isIdentity_compress, labels,
+        spec.verify, validateAndAppendPoint, -Prod.mk.eta]
   obtain rfl := compress_decompress hd1
   by_cases h1 : Y1 = 0
-  · simp [hP, hC, hD, hC', h0, h1, compress_zero, isIdentity_compress, labels, verify,
+  · simp [hP, hC, hD, hC', h0, h1, compress_zero, isIdentity_compress, labels, spec.verify,
       validateAndAppendPoint, -Prod.mk.eta]
   rcases hd2 : decompress c2 with _ | Y2
-  · simp [hP, hC, hD, hC', hd0, h0, hd1, h1, hd2, hz _ hd2, isIdentity_compress, labels, verify,
-      validateAndAppendPoint, -Prod.mk.eta]
+  · simp [hP, hC, hD, hC', hd0, h0, hd1, h1, hd2, hz _ hd2, isIdentity_compress, labels,
+      spec.verify, validateAndAppendPoint, -Prod.mk.eta]
   obtain rfl := compress_decompress hd2
   by_cases h2 : Y2 = 0
-  · simp [hP, hC, hD, hC', h0, h1, h2, compress_zero, isIdentity_compress, labels, verify,
+  · simp [hP, hC, hD, hC', h0, h1, h2, compress_zero, isIdentity_compress, labels, spec.verify,
       validateAndAppendPoint, -Prod.mk.eta]
   -- Run the transcript and the batched check: both sides compute the same `msm`.
-  simp only [verify, Protocol.verify, batch_eq]
+  simp only [spec.verify, Protocol.verify, batch_eq]
   simp [hP, hC, hD, hC', hd0, hd1, hd2, h0, h1, h2, isIdentity_compress, labels,
     validateAndAppendPoint, challengeCAndW_eq, challengeC_eq, -Prod.mk.eta]
   split_ifs <;> simp_all
 
 /-- A2.1, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
-    `Err` exactly when a commitment does not decompress or the spec's `verify` rejects. -/
+    `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
 theorem ZkSdk.CiphertextCommitmentEquality.verify_total
-    (proof : sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof)
-    (P : Point) (ct : encryption.elgamal.ElGamalCiphertext) (C' : Point) (t : State) :
-    ∃ r t', proof.verify P ct C' t = ok (r, t') := by
+    (proof : rust_extraction.CiphertextCommitmentEqualityProof)
+    (P : Point) (ct : rust_extraction.ElGamalCiphertext) (C' : Point) (t : State) :
+    ∃ r t', rust_extraction.verify proof P ct C' t = ok (r, t') := by
   obtain ⟨c0, c1, c2, zs, zx, zr⟩ := proof
-  unfold sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.verify
+  unfold rust_extraction.verify
   -- Return `Err` on an identity input.
   by_cases hP : P = 0
   · simp [hP]
@@ -242,19 +258,18 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   split_ifs <;> simp
 
 /-- A2.1, refinement: `CiphertextCommitmentEqualityProof::new` is the spec's honest proof
-    `protocol.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
-theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal.ElGamalKeypair)
-    (ct : encryption.elgamal.ElGamalCiphertext) (C' : Point) (r : Scalar) (amount : Std.U64)
+    `spec.protocol.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
+theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
+    (ct : rust_extraction.ElGamalCiphertext) (C' : Point) (r : Scalar) (amount : Std.U64)
     (t : State) :
-    sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.new kp ct C' r
-        amount t =
-      (do let y ← sigma_proofs.random_nonces 3#usize
+    rust_extraction.new kp ct C' r amount t =
+      (do let y ← rust_extraction.random_nonces 3#usize
           let X := ![kp.public, ct.commitment, ct.handle, C']
-          let π := protocol.prove t X ![kp.secret, ofNat amount.val, r]
+          let π := spec.protocol.prove t X ![kp.secret, ofNat amount.val, r]
             ![y.val[0]!, y.val[1]!, y.val[2]!]
           ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1, π.z 2⟩,
-            (protocol.challengeCAndW t X π.Y π.z).2.2)) := by
-  unfold sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.new
+            (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
+  unfold rust_extraction.new
   simp only [encryption.elgamal.ElGamalKeypair.pubkey,
     encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
     encryption.elgamal.ElGamalPubkey.get_point, encryption.elgamal.DecryptHandle.get_point,
@@ -271,16 +286,16 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : encryption.elgamal
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
     curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize, msm, -Prod.mk.eta]
-  -- Unfold the spec prover, rewriting its transcript before `protocol` is unfolded.
+  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
   simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
-  simp [protocol, -Prod.mk.eta]
+  simp [spec.protocol, -Prod.mk.eta]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.1, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
     well-formed keypair, an encryption and a commitment of the same amount, and drawn nonces
     `y = [y_s, y_x, y_r]`, provided none of `C`, `D`, `C'` and the commitments `Y` is the
-    identity (which `verify` rejects). -/
-theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : encryption.elgamal.ElGamalKeypair)
+    identity (which `spec.verify` rejects). -/
+theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : rust_extraction.ElGamalKeypair)
     (t : State) (amount : Std.U64) (r_enc r : Scalar) (y : Array Scalar 3#usize)
     -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
     (hkp : IsKeypair ⟨kp.public, kp.secret⟩)
@@ -293,15 +308,14 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : encryption.elgamal.E
     (hY₀ : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r_enc • kp.public ≠ 0)
     (hY₂ : y.val[1]! • G + y.val[2]! • H ≠ 0)
     -- The nonces `random_nonces` draws.
-    (hrand : sigma_proofs.random_nonces 3#usize = ok y) :
+    (hrand : rust_extraction.random_nonces 3#usize = ok y) :
     let x := ofNat amount.val
-    let ct : encryption.elgamal.ElGamalCiphertext :=
+    let ct : rust_extraction.ElGamalCiphertext :=
       ⟨(encrypt kp.public x r_enc).1, (encrypt kp.public x r_enc).2⟩
-    ∃ proof t₁, sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.new
-        kp ct (commit x r) r amount t = ok (proof, t₁) ∧
-      ∃ t₂, proof.verify kp.public ct (commit x r) t = ok (.Ok (), t₂) := by
+    ∃ proof t₁, rust_extraction.new kp ct (commit x r) r amount t = ok (proof, t₁) ∧
+      ∃ t₂, rust_extraction.verify proof kp.public ct (commit x r) t = ok (.Ok (), t₂) := by
   intro x ct
-  have hc := CiphertextCommitmentEquality.completeness t ⟨kp.public, kp.secret⟩ x r_enc r
+  have hc := spec.completeness t ⟨kp.public, kp.secret⟩ x r_enc r
     y.val[0]! y.val[1]! y.val[2]! hkp hC hD hC' hY₀ hY₁ hY₂
   rw [new_eq_prove, hrand]
   simp only [bind_ok]
