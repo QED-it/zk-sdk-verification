@@ -1,15 +1,21 @@
 -- External-function bridge for the `PercentageWithCap` target (hand-written; fills Aeneas's
 -- FunsExternal template).
 --
--- Shared bindings: see `Model/CommonFunsExternal.lean`.
+-- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
 -- Here: dalek's `IsIdentity` and the variable-time multiscalar multiplication's default, over
 -- this target's traits.
 -- Opaque (not `axiom`): randomness and the proof's own `to_bytes`. `conditional_select_ristretto`
 -- is a definition.
 import ZkSdk.Model.PercentageWithCap.Types
 import ZkSdk.Model.CommonFunsExternal
+import ZkSdk.Model.TranscriptFunsExternal
 open Aeneas Aeneas.Std Result
-open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model
+
+/-- `TranscriptProtocol::validate_and_append_point`, over this target's `TranscriptError`. -/
+@[simp] noncomputable def
+    merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point :=
+  TranscriptProtocol.validate_and_append_point errors.TranscriptError.ValidationError
 
 /-! ### Curve -/
 
