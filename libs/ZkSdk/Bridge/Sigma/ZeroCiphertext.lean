@@ -1,5 +1,5 @@
 /-
-`Bridge/ZeroCiphertext.lean` - the extracted zero-ciphertext proof against
+`Bridge/Sigma/ZeroCiphertext.lean` - the extracted zero-ciphertext proof against
 `Spec/Sigma/ZeroCiphertext.lean`. Per target, built by the lakefile glob, not imported from
 `libs/ZkSdk.lean` (see there).
 

@@ -11,7 +11,7 @@ Why: `s·P = H` makes `s` the key of `P`, and then `s·D = C` makes the decrypti
 
 A2.3 against the spec verifier `verify`:
 - correctness: the sdk's `ZeroCiphertextProof::verify` is equivalent to the spec's `verify`
-  (`verify_eq_verify`, `Bridge/ZeroCiphertext.lean`); `batch_correct` relates its batched
+  (`verify_eq_verify`, `Bridge/Sigma/ZeroCiphertext.lean`); `batch_correct` relates its batched
   check to the constraints: a wrong proof passes it for at most one `w`;
 - completeness: an honest proof of an encryption of `0` passes `verify` (`completeness`).
 -/
@@ -41,7 +41,7 @@ def protocol : Protocol 3 1 2 where
 /-! ### A2.3 -/
 
 /-- A2.3, correctness: the zero-ciphertext verifier the sdk's `ZeroCiphertextProof::verify` is
-    proven equivalent to (`verify_eq_verify`, `Bridge/ZeroCiphertext.lean`). The input guard
+    proven equivalent to (`verify_eq_verify`, `Bridge/Sigma/ZeroCiphertext.lean`). The input guard
     `P, C, D ≠ 0`, the commitment guard `Y_P ≠ 0` (`Y_D` is not checked), then
     `protocol.verify`. -/
 def verify (t : State) (X : PointVec 3) (π : Proof 1 2) : Prop :=

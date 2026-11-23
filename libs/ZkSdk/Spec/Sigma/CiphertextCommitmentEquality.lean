@@ -13,7 +13,7 @@ Why: `s·P = H` makes `s` the key of `P`, then `x·G + s·D = C` makes the decry
 
 A2.1 against the spec verifier `verify`:
 - correctness: the sdk's `CiphertextCommitmentEqualityProof::verify` is equivalent to the spec's
-  `verify` (`verify_eq_verify`, `Bridge/CiphertextCommitmentEquality.lean`); `batch_correct`
+  `verify` (`verify_eq_verify`, `Bridge/Sigma/CiphertextCommitmentEquality.lean`); `batch_correct`
   relates its batched check to the constraints: a wrong proof passes it for at most two `w`;
 - completeness: an honest proof for an encryption and a commitment of the same amount passes
   `verify` (`completeness`).
@@ -45,7 +45,7 @@ def protocol : Protocol 4 3 3 where
 
 /-- A2.1, correctness: the ciphertext-commitment equality verifier the sdk's
     `CiphertextCommitmentEqualityProof::verify` is proven equivalent to (`verify_eq_verify`,
-    `Bridge/CiphertextCommitmentEquality.lean`). The input guard `P, C, D, C' ≠ 0`, the
+    `Bridge/Sigma/CiphertextCommitmentEquality.lean`). The input guard `P, C, D, C' ≠ 0`, the
     commitment guard `Y_0, Y_1, Y_2 ≠ 0`, then `protocol.verify`. -/
 def verify (t : State) (X : PointVec 4) (π : Proof 3 3) : Prop :=
   X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧
