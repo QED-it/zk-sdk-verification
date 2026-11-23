@@ -81,13 +81,6 @@ theorem expected_byte_length_two :
     h1, h2, lift]
   scalar_tac
 
-/-- Cloning bytes succeeds and returns them. -/
-theorem clone_u8 (l : List Std.U8) :
-    List.clone (liftFun1 core.clone.impls.CloneU8.clone) l = ok ⟨l, rfl⟩ := by
-  induction l with
-  | nil => rfl
-  | cons a l ih => simp_all [List.clone, List.mapM_with_length, liftFun1, pure]
-
 /-- `GroupedElGamalCiphertext::to_bytes` for two handles: the commitment's bytes, then each
     handle's. -/
 theorem grouped_ciphertext_to_bytes
@@ -116,10 +109,6 @@ theorem grouped_ciphertext_to_bytes
       curve25519_dalek.ristretto.CompressedRistretto.to_bytes, clone_u8, liftFun1, lift,
       Array.to_slice, cpArray, arrayOf]
   rfl
-
-/-- `bytesOf` distributes over concatenation. -/
-theorem bytesOf_append (a b : List Std.U8) : bytesOf (a ++ b) = bytesOf a ++ bytesOf b := by
-  simp [bytesOf]
 
 /-- `hash_context_into_transcript` absorbs `P₁`, `P₂`, then `C ‖ D₁ ‖ D₂`. -/
 @[simp] theorem hash_context_eq (P₁ P₂ : Point)
