@@ -50,8 +50,13 @@ def verify (t : State) (X : PointVec 3) (π : Proof 1 2) : Prop :=
 /-- A2.3, completeness: for a well-formed keypair `(P, s)` and an encryption `(C, D)` of `0`
     under `P`, the honest proof passes `verify`, provided the randomness `r` and the nonce `y`
     are nonzero (else `C`, `D` or `Y_P` is the identity, which `verify` rejects). -/
-theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair kp)
-    (hr : r ≠ 0) (hy : y ≠ 0) :
+theorem completeness (t : State) (kp : Keypair) (r y : Scalar)
+    -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
+    (hkp : IsKeypair kp)
+    -- The input guard: `C = r·H` and `D = r·P` are not the identity, as `r ≠ 0` and `P ≠ 0`.
+    (hr : r ≠ 0)
+    -- The commitment guard: `Y_P = y·P` is not the identity, as `y ≠ 0` and `P ≠ 0`.
+    (hy : y ≠ 0) :
     let ct := encrypt kp.publicKey 0 r
     -- Name the instance `X = [P, C, D]`.
     let X := ![kp.publicKey, ct.commitment, ct.handle]

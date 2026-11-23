@@ -31,6 +31,7 @@ namespace rust_extraction
 export sigma_proofs.zero_ciphertext (ZeroCiphertextProof)
 export sigma_proofs.zero_ciphertext.ZeroCiphertextProof (verify new hash_context_into_transcript)
 export encryption.elgamal (ElGamalCiphertext ElGamalKeypair)
+export curve25519_dalek.scalar.Scalar (random)
 end rust_extraction
 
 namespace spec
@@ -52,27 +53,28 @@ theorem labels :
     sigma_proofs.labels.Y_D sigma_proofs.labels.C sigma_proofs.labels.Z sigma_proofs.labels.W
   decide
 
+/-- `ElGamalCiphertext::to_bytes`: the commitment's bytes, then the handle's. -/
+theorem ciphertext_to_bytes (ct : rust_extraction.ElGamalCiphertext) :
+    ct.to_bytes = ok (arrayOf (pointBytes ct.commitment ++ pointBytes ct.handle)
+      (by simp [pointBytes, cpBytes, CompressedPoint.length_eq])) := by
+  simp [encryption.elgamal.ElGamalCiphertext.to_bytes,
+    solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN, core.array.Array.index_mut,
+    core.ops.index.IndexMutSlice, core.slice.index.Slice.index_mut,
+    core.slice.index.SliceIndexRangeToUsizeSlice.index_mut,
+    core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut, core.slice.Slice.copy_from_slice,
+    encryption.pedersen.PedersenCommitment.to_bytes, encryption.elgamal.DecryptHandle.to_bytes,
+    curve25519_dalek.ristretto.RistrettoPoint.compress,
+    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
+    cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
+  congr 1
+  simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le, (compress _).length_eq]
+
 /-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`. -/
 @[simp] theorem hash_context_eq (P : Point) (ct : rust_extraction.ElGamalCiphertext)
     (t : State) :
     rust_extraction.hash_context_into_transcript P ct t =
       ok (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
         (pointBytes ct.commitment ++ pointBytes ct.handle)) := by
-  -- Compute `ElGamalCiphertext::to_bytes`: the commitment's bytes, then the handle's.
-  have ciphertext_to_bytes : ct.to_bytes = ok (arrayOf (pointBytes ct.commitment ++
-      pointBytes ct.handle) (by simp [pointBytes, cpBytes, CompressedPoint.length_eq])) := by
-    simp [encryption.elgamal.ElGamalCiphertext.to_bytes,
-      solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN, core.array.Array.index_mut,
-      core.ops.index.IndexMutSlice, core.slice.index.Slice.index_mut,
-      core.slice.index.SliceIndexRangeToUsizeSlice.index_mut,
-      core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut, core.slice.Slice.copy_from_slice,
-      encryption.pedersen.PedersenCommitment.to_bytes, encryption.elgamal.DecryptHandle.to_bytes,
-      curve25519_dalek.ristretto.RistrettoPoint.compress,
-      curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-      cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
-    congr 1
-    simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le,
-      (compress _).length_eq]
   simp [rust_extraction.hash_context_into_transcript,
     ciphertext_to_bytes, encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
     ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
@@ -198,7 +200,7 @@ theorem ZkSdk.ZeroCiphertext.verify_total
 theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
     (ct : rust_extraction.ElGamalCiphertext) (t : State) :
     rust_extraction.new kp ct t =
-      (do let (y, _) ← curve25519_dalek.scalar.Scalar.random
+      (do let (y, _) ← rust_extraction.random
             (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
               rand_core.os.OsRng.Insts.Rand_coreRngCore) ()
           let X := ![kp.public, ct.commitment, ct.handle]
@@ -226,11 +228,18 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
 
 open ZkSdk.ElGamal in
 /-- A2.3, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
-    well-formed keypair, an encryption of `0` with randomness `r ≠ 0` and a drawn nonce `y ≠ 0`. -/
+    well-formed keypair, an encryption of `0` with randomness `r ≠ 0` and a drawn nonce `y ≠ 0`
+    (else `C`, `D` or `Y_P` is the identity, which `spec.verify` rejects). -/
 theorem ZkSdk.ZeroCiphertext.new_verify (kp : rust_extraction.ElGamalKeypair) (t : State)
     (r y : Scalar) (g : rand_core.os.OsRng)
-    (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hr : r ≠ 0) (hy : y ≠ 0)
-    (hrand : curve25519_dalek.scalar.Scalar.random
+    -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
+    (hkp : IsKeypair ⟨kp.public, kp.secret⟩)
+    -- The input guard: `C = r·H` and `D = r·P` are not the identity, as `r ≠ 0` and `P ≠ 0`.
+    (hr : r ≠ 0)
+    -- The commitment guard: `Y_P = y·P` is not the identity, as `y ≠ 0` and `P ≠ 0`.
+    (hy : y ≠ 0)
+    -- The nonce `Scalar::random` draws.
+    (hrand : rust_extraction.random
       (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
         rand_core.os.OsRng.Insts.Rand_coreRngCore) () = ok (y, g)) :
     let ct : rust_extraction.ElGamalCiphertext :=

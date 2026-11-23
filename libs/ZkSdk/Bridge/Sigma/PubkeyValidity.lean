@@ -207,15 +207,15 @@ theorem ZkSdk.PubkeyValidity.new_verify (kp : rust_extraction.ElGamalKeypair) (t
     (y : Scalar) (g : rand_core.os.OsRng)
     -- `s ≠ 0` is `IsKeypair`'s first conjunct.
     (hkp : IsKeypair ⟨kp.public, kp.secret⟩)
-    -- The commitment guard: `Y = y·H` is not the identity.
-    (hY : y ≠ 0)
+    -- The commitment guard: `Y = y·H` is not the identity, as `y ≠ 0` and `H ≠ 0`.
+    (hy : y ≠ 0)
     -- The nonce `Scalar::random` draws.
     (hrand : rust_extraction.random
       (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
         rand_core.os.OsRng.Insts.Rand_coreRngCore) () = ok (y, g)) :
     ∃ proof t₁, rust_extraction.new kp t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof kp.public t = ok (.Ok (), t₂) := by
-  have hc := spec.completeness t ⟨kp.public, kp.secret⟩ y hkp hY
+  have hc := spec.completeness t ⟨kp.public, kp.secret⟩ y hkp hy
   rw [new_eq_prove kp t hkp.1, hrand]
   simp only [bind_ok]
   refine ⟨_, _, rfl, ?_⟩

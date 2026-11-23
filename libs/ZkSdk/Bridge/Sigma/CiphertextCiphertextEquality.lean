@@ -321,8 +321,9 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify (kp : rust_extraction.ElGa
     (P₂ : Point) (t : State) (amount : Std.U64) (r_enc r : Scalar) (y : Array Scalar 3#usize)
     -- `P₁ ≠ 0` follows from `IsKeypair` (`s·P₁ = H ≠ 0`).
     (hkp : IsKeypair ⟨kp.public, kp.secret⟩)
-    -- The input guard: `P₂`, `C₁ = x·G + r_enc·H` and `D₁ = r_enc·P₁` are not the identity.
-    (hP₂ : P₂ ≠ 0) (hC₁ : commit (ofNat amount.val) r_enc ≠ 0) (hD₁ : r_enc ≠ 0)
+    -- The input guard: `P₂` and `C₁ = x·G + r_enc·H` are not the identity, nor is
+    -- `D₁ = r_enc·P₁`, as `r_enc ≠ 0` and `P₁ ≠ 0`.
+    (hP₂ : P₂ ≠ 0) (hC₁ : commit (ofNat amount.val) r_enc ≠ 0) (hr_enc : r_enc ≠ 0)
     -- The commitment guard: `Y_1 = y_x·G + y_s·D₁` and `Y_2 = y_x·G + y_r·H` are not the
     -- identity, nor are `Y_0 = y_s·P₁` and `Y_3 = y_r·P₂`, as `y_s, y_r ≠ 0` and `P₁, P₂ ≠ 0`.
     (hy_s : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r_enc • kp.public ≠ 0)
@@ -337,7 +338,7 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify (kp : rust_extraction.ElGa
       ∃ t₂, rust_extraction.verify proof kp.public P₂ ct₁ ct₂ t = ok (.Ok (), t₂) := by
   intro x ct₁ ct₂
   have hc := spec.completeness t ⟨kp.public, kp.secret⟩ P₂ x r_enc r
-    y.val[0]! y.val[1]! y.val[2]! hkp hP₂ hC₁ hD₁ hy_s hY₁ hY₂ hy_r
+    y.val[0]! y.val[1]! y.val[2]! hkp hP₂ hC₁ hr_enc hy_s hY₁ hY₂ hy_r
   rw [new_eq_prove, hrand]
   simp only [bind_ok]
   refine ⟨_, _, rfl, ?_⟩

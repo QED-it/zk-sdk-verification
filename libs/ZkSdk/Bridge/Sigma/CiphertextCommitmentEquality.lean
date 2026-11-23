@@ -302,9 +302,9 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : rust_extraction.ElGa
     (t : State) (amount : Std.U64) (r_enc r : Scalar) (y : Array Scalar 3#usize)
     -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
     (hkp : IsKeypair ⟨kp.public, kp.secret⟩)
-    -- The input guard: `C = x·G + r_enc·H`, `D = r_enc·P` and `C' = x·G + r·H` are not the
-    -- identity.
-    (hC : commit (ofNat amount.val) r_enc ≠ 0) (hD : r_enc ≠ 0)
+    -- The input guard: `C = x·G + r_enc·H` and `C' = x·G + r·H` are not the identity, nor is
+    -- `D = r_enc·P`, as `r_enc ≠ 0` and `P ≠ 0`.
+    (hC : commit (ofNat amount.val) r_enc ≠ 0) (hr_enc : r_enc ≠ 0)
     (hC' : commit (ofNat amount.val) r ≠ 0)
     -- The commitment guard: `Y_1 = y_x·G + y_s·D` and `Y_2 = y_x·G + y_r·H` are not the
     -- identity, nor is `Y_0 = y_s·P`, as `y_s ≠ 0` and `P ≠ 0`.
@@ -319,7 +319,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : rust_extraction.ElGa
       ∃ t₂, rust_extraction.verify proof kp.public ct (commit x r) t = ok (.Ok (), t₂) := by
   intro x ct
   have hc := spec.completeness t ⟨kp.public, kp.secret⟩ x r_enc r
-    y.val[0]! y.val[1]! y.val[2]! hkp hC hD hC' hy_s hY₁ hY₂
+    y.val[0]! y.val[1]! y.val[2]! hkp hC hr_enc hC' hy_s hY₁ hY₂
   rw [new_eq_prove, hrand]
   simp only [bind_ok]
   refine ⟨_, _, rfl, ?_⟩

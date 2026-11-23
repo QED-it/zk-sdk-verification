@@ -58,9 +58,9 @@ def verify (t : State) (X : PointVec 4) (π : Proof 3 3) : Prop :=
 theorem completeness (t : State) (kp : Keypair) (x r_enc r y_s y_x y_r : Scalar)
     -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
     (hkp : IsKeypair kp)
-    -- The input guard: `C = x·G + r_enc·H`, `D = r_enc·P` and `C' = x·G + r·H` are not the
-    -- identity.
-    (hC : commit x r_enc ≠ 0) (hD : r_enc ≠ 0) (hC' : commit x r ≠ 0)
+    -- The input guard: `C = x·G + r_enc·H` and `C' = x·G + r·H` are not the identity, nor is
+    -- `D = r_enc·P`, as `r_enc ≠ 0` and `P ≠ 0`.
+    (hC : commit x r_enc ≠ 0) (hr_enc : r_enc ≠ 0) (hC' : commit x r ≠ 0)
     -- The commitment guard: `Y_1 = y_x·G + y_s·D` and `Y_2 = y_x·G + y_r·H` are not the
     -- identity, nor is `Y_0 = y_s·P`, as `y_s ≠ 0` and `P ≠ 0`.
     (hy_s : y_s ≠ 0) (hY₁ : y_x • G + y_s • r_enc • kp.publicKey ≠ 0)
@@ -74,7 +74,7 @@ theorem completeness (t : State) (kp : Keypair) (x r_enc r y_s y_x y_r : Scalar)
   have hP : kp.publicKey ≠ 0 := fun h => H_ne_zero (by rw [← hkp.2, h, smul_zero])
   refine ⟨hP, ?_, ?_, ?_, ?_, ?_, ?_,
     Sigma.completeness protocol t X ![kp.privateKey, x, r] ![y_s, y_x, y_r] ?_⟩
-  all_goals simp [X, ct, protocol, Protocol.prove, encrypt, hC, hD, hC', hy_s, hY₁, hY₂, hP]
+  all_goals simp [X, ct, protocol, Protocol.prove, encrypt, hC, hr_enc, hC', hy_s, hY₁, hY₂, hP]
   -- Check the constraints: `s·D = r_enc·(s·P) = r_enc·H`.
   simp [hkp.2, commit, smul_comm kp.privateKey r_enc]
 

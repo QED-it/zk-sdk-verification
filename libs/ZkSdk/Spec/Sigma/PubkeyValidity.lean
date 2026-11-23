@@ -53,8 +53,8 @@ def verify (t : State) (X : PointVec 1) (π : Proof 1 1) : Prop :=
 theorem completeness (t : State) (kp : Keypair) (y : Scalar)
     -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
     (hkp : IsKeypair kp)
-    -- The commitment guard: `Y = y·H` is not the identity.
-    (hY : y ≠ 0) :
+    -- The commitment guard: `Y = y·H` is not the identity, as `y ≠ 0` and `H ≠ 0`.
+    (hy : y ≠ 0) :
     -- Name the instance `X = [P]`.
     let X := ![kp.publicKey]
     verify t X (protocol.prove t X ![kp.privateKey⁻¹] ![y]) := by
@@ -62,7 +62,7 @@ theorem completeness (t : State) (kp : Keypair) (y : Scalar)
   -- Show `P ≠ 0`: else `H = s·P = 0`.
   have hP : kp.publicKey ≠ 0 := fun h => H_ne_zero (by rw [← hkp.2, h, smul_zero])
   refine ⟨hP, ?_, Sigma.completeness protocol t X ![kp.privateKey⁻¹] ![y] ?_⟩
-  · simp [protocol, Protocol.prove, hY, H_ne_zero]
+  · simp [protocol, Protocol.prove, hy, H_ne_zero]
   -- Check the constraint: `s⁻¹·H = s⁻¹·(s·P) = P`.
   ext i
   fin_cases i
