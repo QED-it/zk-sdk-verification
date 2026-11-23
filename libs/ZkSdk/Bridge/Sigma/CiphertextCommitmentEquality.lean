@@ -59,27 +59,28 @@ theorem labels :
     sigma_proofs.labels.Z_S sigma_proofs.labels.Z_X sigma_proofs.labels.Z_R sigma_proofs.labels.W
   decide
 
+/-- `ElGamalCiphertext::to_bytes`: the commitment's bytes, then the handle's. -/
+theorem ciphertext_to_bytes (ct : rust_extraction.ElGamalCiphertext) :
+    ct.to_bytes = ok (arrayOf (pointBytes ct.commitment ++ pointBytes ct.handle)
+      (by simp [pointBytes, cpBytes, CompressedPoint.length_eq])) := by
+  simp [encryption.elgamal.ElGamalCiphertext.to_bytes,
+    solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN, core.array.Array.index_mut,
+    core.ops.index.IndexMutSlice, core.slice.index.Slice.index_mut,
+    core.slice.index.SliceIndexRangeToUsizeSlice.index_mut,
+    core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut, core.slice.Slice.copy_from_slice,
+    encryption.pedersen.PedersenCommitment.to_bytes, encryption.elgamal.DecryptHandle.to_bytes,
+    curve25519_dalek.ristretto.RistrettoPoint.compress,
+    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
+    cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
+  congr 1
+  simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le, (compress _).length_eq]
+
 /-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`, then `C'`. -/
 @[simp] theorem hash_context_eq (P : Point) (ct : rust_extraction.ElGamalCiphertext)
     (C' : Point) (t : State) :
     rust_extraction.hash_context_into_transcript P ct C' t =
       ok (absorb (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
         (pointBytes ct.commitment ++ pointBytes ct.handle)) b!"commitment" (pointBytes C')) := by
-  -- Compute `ElGamalCiphertext::to_bytes`: the commitment's bytes, then the handle's.
-  have ciphertext_to_bytes : ct.to_bytes = ok (arrayOf (pointBytes ct.commitment ++
-      pointBytes ct.handle) (by simp [pointBytes, cpBytes, CompressedPoint.length_eq])) := by
-    simp [encryption.elgamal.ElGamalCiphertext.to_bytes,
-      solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN, core.array.Array.index_mut,
-      core.ops.index.IndexMutSlice, core.slice.index.Slice.index_mut,
-      core.slice.index.SliceIndexRangeToUsizeSlice.index_mut,
-      core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut, core.slice.Slice.copy_from_slice,
-      encryption.pedersen.PedersenCommitment.to_bytes, encryption.elgamal.DecryptHandle.to_bytes,
-      curve25519_dalek.ristretto.RistrettoPoint.compress,
-      curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-      cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
-    congr 1
-    simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le,
-      (compress _).length_eq]
   simp [rust_extraction.hash_context_into_transcript,
     ciphertext_to_bytes, encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
     ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
