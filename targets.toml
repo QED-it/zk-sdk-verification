@@ -165,3 +165,21 @@ proves = [
   { theorem = "A3.3", item = "RangeProof::verify (bit-length vector enforcement)" },
   { theorem = "A3.4", item = "verify_u64 / verify_u128 batched entry points" },
 ]
+
+[[target]]
+name = "BatchedRangeProof"
+# The u64 and u128 entry points (A3.4 names these two), over an opaque `RangeProof::verify`
+# (A3.1's subject) and transcript. Off the verify path, in no theorem: the provers, which reach
+# `build_batched_range_proof_context` ("Breaks to outer loops") and a `try_fold` Aeneas dies on.
+start_from = ["crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64",
+              "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128"]
+proves = [
+  { theorem = "A3.3", item = "BatchedRangeProofU{64,128}Data::verify_proof (bit-length sum)" },
+  { theorem = "A3.4", item = "BatchedRangeProofU{64,128}Data::verify_proof (same verify, sizes 64/128)" },
+]
+opaque_extra = [
+  "crate::range_proof::_",
+  "crate::transcript::_",
+  "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64::build_batched_range_proof_u64_data",
+  "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128::build_batched_range_proof_u128_data",
+]

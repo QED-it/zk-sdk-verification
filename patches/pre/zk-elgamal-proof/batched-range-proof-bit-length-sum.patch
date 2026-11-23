@@ -1,0 +1,42 @@
+Gap: the batched range proofs' bit-length sum, `try_fold(0, checked_add)` - Aeneas dies: "Internal error" in `try_fold`'s signature
+The `u64` and `u128` entry points sum the bit lengths in a loop instead: the same `checked_add`
+in the same order, `None` once it overflows. No early return, which Aeneas also rejects in loops.
+Tests: test_batched_range_proof_u{64,128}_instruction_correctness. Mutations: `Some(acc) =>
+Some(acc)` (no sum), `i += 2` (skip lengths) -> each fails.
+
+--- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u128.rs
++++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u128.rs
+@@ -58,5 +58,11 @@
+-        let batched_bit_length = bit_lengths
+-            .iter()
+-            .try_fold(0_usize, |acc, &x| acc.checked_add(x))
+-            .ok_or(ProofVerificationError::ProofContext)?;
++        let mut sum = Some(0_usize);
++        let mut i = 0;
++        while i < bit_lengths.len() {
++            sum = match sum {
++                Some(acc) => acc.checked_add(bit_lengths[i]),
++                None => None,
++            };
++            i += 1;
++        }
++        let batched_bit_length = sum.ok_or(ProofVerificationError::ProofContext)?;
+ 
+--- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u64.rs
++++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u64.rs
+@@ -58,5 +58,11 @@
+-        let batched_bit_length = bit_lengths
+-            .iter()
+-            .try_fold(0_usize, |acc, &x| acc.checked_add(x))
+-            .ok_or(ProofVerificationError::ProofContext)?;
++        let mut sum = Some(0_usize);
++        let mut i = 0;
++        while i < bit_lengths.len() {
++            sum = match sum {
++                Some(acc) => acc.checked_add(bit_lengths[i]),
++                None => None,
++            };
++            i += 1;
++        }
++        let batched_bit_length = sum.ok_or(ProofVerificationError::ProofContext)?;
+ 
