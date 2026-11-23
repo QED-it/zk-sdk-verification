@@ -2,6 +2,7 @@ Gap: the equality and grouped validity provers' `Scalar::random(&mut OsRng)` cal
 Each call takes an equal, fresh `OsRng` (modeled as `Unit`), so the extracted `new` used one
 nonce for all (`simplify_duplicate_calls`). One call to the opaque `random_nonces`
 (00-shared-helpers.patch) draws them, so they stay independent. Its array is zeroized with them.
+Its model is a function of `N` alone: fine for one `new` call, not for two.
 Tests: the helper's, and each proof's own (no branches).
 
 --- a/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
