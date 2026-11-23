@@ -7,6 +7,10 @@ imported from `libs/ZkSdk.lean` (see there).
 the spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2`, `Y_3` as compressed bytes and
 rejects any that do not decompress; the spec's proof holds the decompressed points.
 
+`hash_context_eq`: the challenges are bound to the grouped ciphertext the verifier is given:
+`GroupedElGamalCiphertext::to_bytes` is the concatenated encodings `C ‖ D₁ ‖ D₂ ‖ D₃`
+(`grouped_ciphertext_to_bytes`).
+
 `new_eq_prove`: the Rust `GroupedCiphertext3HandlesValidityProof::new` is the spec's
 `protocol.prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
 
