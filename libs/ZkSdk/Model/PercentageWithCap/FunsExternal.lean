@@ -4,7 +4,8 @@
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
 -- Here: dalek's `IsIdentity` and the variable-time multiscalar multiplication's default, over
 -- this target's traits.
--- Opaque (not `axiom`): randomness, the proof's own `to_bytes` and `conditional_select_ristretto`.
+-- Opaque (not `axiom`): randomness and the proof's own `to_bytes`. `conditional_select_ristretto`
+-- is a definition.
 import ZkSdk.Model.PercentageWithCap.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
@@ -68,7 +69,6 @@ opaque solana_zk_sdk.sigma_proofs.percentage_with_cap.PercentageWithCapProof.to_
 
 /-- The prover's constant-time pick between the two branch proofs (`opaque_extra`): `b` on a set
 choice, else `a`, the bytewise `u8::conditional_select` of the source. -/
-@[rust_fun "solana_zk_sdk::sigma_proofs::percentage_with_cap::conditional_select_ristretto"]
 def solana_zk_sdk.sigma_proofs.percentage_with_cap.conditional_select_ristretto
     (a b : CompressedPoint) (choice : subtle.Choice) : Result CompressedPoint :=
   ok (if choice then b else a)
