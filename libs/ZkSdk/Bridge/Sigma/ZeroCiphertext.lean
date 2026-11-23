@@ -100,7 +100,7 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
 
 /-! ### Multiscalar multiplications -/
 
-/-- `multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
+/-- `multiscalar_mul_arrays` on this target's instances. -/
 @[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
     (ps : Array Point n) :
     curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul

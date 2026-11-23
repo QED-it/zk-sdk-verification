@@ -111,7 +111,7 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
 
 /-! ### Multiscalar multiplications -/
 
-/-- `multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
+/-- `multiscalar_mul_arrays` on this target's instances. -/
 @[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
     (ps : Array Point n) :
     curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
@@ -305,9 +305,9 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : rust_extraction.ElGa
     -- identity.
     (hC : commit (ofNat amount.val) r_enc ≠ 0) (hD : r_enc ≠ 0)
     (hC' : commit (ofNat amount.val) r ≠ 0)
-    -- The commitment guard: `Y_0 = y_s·P`, `Y_1 = y_x·G + y_s·D` and `Y_2 = y_x·G + y_r·H` are
-    -- not the identity.
-    (hY₀ : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r_enc • kp.public ≠ 0)
+    -- The commitment guard: `Y_1 = y_x·G + y_s·D` and `Y_2 = y_x·G + y_r·H` are not the
+    -- identity, nor is `Y_0 = y_s·P`, as `y_s ≠ 0` and `P ≠ 0`.
+    (hy_s : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r_enc • kp.public ≠ 0)
     (hY₂ : y.val[1]! • G + y.val[2]! • H ≠ 0)
     -- The nonces `random_nonces` draws.
     (hrand : rust_extraction.random_nonces 3#usize = ok y) :
@@ -318,7 +318,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : rust_extraction.ElGa
       ∃ t₂, rust_extraction.verify proof kp.public ct (commit x r) t = ok (.Ok (), t₂) := by
   intro x ct
   have hc := spec.completeness t ⟨kp.public, kp.secret⟩ x r_enc r
-    y.val[0]! y.val[1]! y.val[2]! hkp hC hD hC' hY₀ hY₁ hY₂
+    y.val[0]! y.val[1]! y.val[2]! hkp hC hD hC' hy_s hY₁ hY₂
   rw [new_eq_prove, hrand]
   simp only [bind_ok]
   refine ⟨_, _, rfl, ?_⟩

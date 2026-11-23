@@ -4,6 +4,7 @@
 -- Here: the `core` iterator, slice and `Option` helpers the sdk calls; the dalek, `subtle` and pod
 -- bindings, against `ZkSdk.Interface.Curve`; merlin's, against `ZkSdk.Interface.Transcript`.
 -- Opaque (not `axiom`): `RistrettoPoint`'s `Debug`, the provers' nonces.
+-- The array zeroize every target's fill binds (`zeroizeArray`), with its lemma on scalars.
 -- Lemmas: `multiscalar_mul` and `optional_multiscalar_mul` over arrays, for the bridges.
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
@@ -114,21 +115,6 @@ def curve25519_dalek.scalar.Scalar.Insts.CoreDefaultDefault.default : Result Sca
 @[rust_fun "curve25519_dalek::scalar::{zeroize::Zeroize<curve25519_dalek::scalar::Scalar>}::zeroize"]
 def curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize : Scalar → Result Scalar :=
   fun _ => ok 0
-
-/-- `zeroize`'s array impl: zeroizes each element with `zero`. Each target's fill binds
-    `Array.Insts.ZeroizeZeroize.zeroize` to it, over its own `zeroize::Zeroize`. -/
-def zeroizeArray {Z : Type} {N : Std.Usize} (zero : Z → Result Z) (a : Array Z N) :
-    Result (Array Z N) := do
-  let l ← a.val.mapM zero
-  (if h : l.length = N.val then ok (Array.from l h) else fail .panic)
-
-/-- Zeroizing an array of scalars succeeds: every element becomes `0`. -/
-@[simp] theorem zeroizeArray_scalar {N : Std.Usize} (a : Array Scalar N) :
-    zeroizeArray curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize a =
-      ok (Array.from (a.val.map fun _ => 0) (by simp [a.property])) := by
-  have hz : curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize = fun _ => ok 0 := rfl
-  simp only [zeroizeArray, hz, mapM_ok_map (fun _ : Scalar => (0 : Scalar)) a.val, bind_ok]
-  simp [a.property]
 
 @[rust_fun "curve25519_dalek::scalar::{core::clone::Clone<curve25519_dalek::scalar::Scalar>}::clone"]
 def curve25519_dalek.scalar.Scalar.Insts.CoreCloneClone.clone : Scalar → Result Scalar := ok
@@ -352,6 +338,22 @@ def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
   let out := ZkSdk.Transcript.squeeze t (bytesOf label.val) dest.val.length
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by simp [dest.property]))
 
+/-! ### zeroize over arrays -/
+
+/-- `zeroize`'s array impl: zeroizes each element with `zero`. Each target's fill binds
+    `Array.Insts.ZeroizeZeroize.zeroize` to it, over its own `zeroize::Zeroize`. -/
+def zeroizeArray {Z : Type} {N : Std.Usize} (zero : Z → Result Z) (a : Array Z N) :
+    Result (Array Z N) := do
+  let l ← a.val.mapM zero
+  (if h : l.length = N.val then ok (Array.from l h) else fail .panic)
+
+/-- Zeroizing an array of scalars succeeds: every element becomes `0`. -/
+@[simp] theorem zeroizeArray_scalar {N : Std.Usize} (a : Array Scalar N) :
+    zeroizeArray curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize a =
+      ok (Array.from (a.val.map fun _ => 0) (by simp [a.property])) := by
+  have hz : curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize = fun _ => ok 0 := rfl
+  simp only [zeroizeArray, hz, mapM_ok_map (fun _ : Scalar => (0 : Scalar)) a.val, bind_ok]
+  simp [a.property]
 
 /-! ### Lemmas: `multiscalar_mul` over arrays, for every target's bridge -/
 
