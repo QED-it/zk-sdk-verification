@@ -20,7 +20,7 @@ import ZkSdk.Spec.Sigma.ZeroCiphertext
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
 open ZkSdk.Sigma
 
-namespace ZkSdk.Bridge
+namespace ZkSdk.Bridge.ZeroCiphertext
 
 /-! ### Names
 
@@ -92,9 +92,9 @@ theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
   simp [batch, Fin.sum_univ_two, msm, spec.protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
-end ZkSdk.Bridge
+end ZkSdk.Bridge.ZeroCiphertext
 
-open ZkSdk.Bridge
+open ZkSdk.Bridge.ZeroCiphertext
 
 /-! ### A2.3 -/
 

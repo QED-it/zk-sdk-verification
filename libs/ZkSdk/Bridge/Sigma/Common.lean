@@ -7,6 +7,8 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, trait shims and conversions in the
   proofs of `verify` and `new`; each bridge adds its proof's error conversions and separator.
+
+A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
 import ZkSdk.Model.Sigma.Funs
 import ZkSdk.Spec.Sigma.Protocol

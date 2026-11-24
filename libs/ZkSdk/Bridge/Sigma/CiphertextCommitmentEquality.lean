@@ -20,7 +20,7 @@ import ZkSdk.Spec.Sigma.CiphertextCommitmentEquality
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
 open ZkSdk.Sigma
 
-namespace ZkSdk.Bridge
+namespace ZkSdk.Bridge.CiphertextCommitmentEquality
 
 /-! ### Names
 
@@ -105,9 +105,9 @@ theorem batch_eq (P C D C' : Point) (Y : PointVec 3) (c w z_s z_x z_r : Scalar) 
   simp [batch, Fin.sum_univ_three, msm, spec.protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
-end ZkSdk.Bridge
+end ZkSdk.Bridge.CiphertextCommitmentEquality
 
-open ZkSdk.Bridge
+open ZkSdk.Bridge.CiphertextCommitmentEquality
 
 /-! ### A2.1 -/
 
