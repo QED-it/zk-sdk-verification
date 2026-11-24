@@ -41,6 +41,7 @@ end spec
 
 /-! ### Context -/
 
+open ZkSdk.Bridge.Encode in
 /-- `hash_context_into_transcript` absorbs `P₁`, `P₂`, then `C₁ ‖ D₁`, then `C₂ ‖ D₂`. -/
 @[simp] theorem hash_context_eq (P₁ P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (t : State) :
@@ -48,12 +49,7 @@ end spec
       ok (absorb (absorb (absorb (absorb t b!"first-pubkey" (pointBytes P₁)) b!"second-pubkey"
         (pointBytes P₂)) b!"first-ciphertext" (pointBytes ct₁.commitment ++ pointBytes ct₁.handle))
         b!"second-ciphertext" (pointBytes ct₂.commitment ++ pointBytes ct₂.handle)) := by
-  simp [rust_extraction.hash_context_into_transcript,
-    ciphertext_to_bytes, encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
-    ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
-    curve25519_dalek.ristretto.RistrettoPoint.compress,
-    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-    cpArray, merlin.transcript.Transcript.append_message, labels, pointBytes, cpBytes]
+  simp [rust_extraction.hash_context_into_transcript]
 
 /-! ### The spec's challenges -/
 
@@ -186,14 +182,7 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_eq_prove (kp : rust_extraction.El
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
   simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
   -- Unfold the Rust prover, reading the three nonces out of the drawn array.
-  simp [encryption.elgamal.ElGamalKeypair.pubkey,
-    encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
-    encryption.pedersen.PedersenOpening.get_scalar,
-    curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from, Array.index_usize,
-    Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
-    curve25519_dalek.ristretto.RistrettoPoint.compress,
-    Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
-    curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize, msm, spec.protocol]
+  simp [Array.index_usize, msm, spec.protocol]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.2, completeness on the Rust: the sdk accepts the proof its `new` returns, for a

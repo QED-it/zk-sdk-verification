@@ -40,16 +40,12 @@ end spec
 
 /-! ### Context -/
 
+open ZkSdk.Bridge.Encode in
 /-- `hash_context_into_transcript` absorbs `P`. -/
 @[simp] theorem hash_context_eq (P : Point) (t : State) :
     rust_extraction.hash_context_into_transcript P t =
       ok (absorb t b!"pubkey" (pointBytes P)) := by
-  simp [rust_extraction.hash_context_into_transcript,
-    encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
-    ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
-    curve25519_dalek.ristretto.RistrettoPoint.compress,
-    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-    cpArray, merlin.transcript.Transcript.append_message, labels, pointBytes, cpBytes]
+  simp [rust_extraction.hash_context_into_transcript]
 
 /-! ### The spec's challenge -/
 
@@ -136,16 +132,9 @@ theorem ZkSdk.PubkeyValidity.new_eq_prove (kp : rust_extraction.ElGamalKeypair) 
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
   simp only [Protocol.prove, challengeC_eq]
   -- Unfold the Rust prover, passing its assertion `s ≠ 0`.
-  simp [encryption.elgamal.ElGamalKeypair.pubkey,
-    encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
-    curve25519_dalek.scalar.Scalar.ZERO, core.cmp.impls.PartialEqShared.ne,
+  simp [curve25519_dalek.scalar.Scalar.ZERO, core.cmp.impls.PartialEqShared.ne,
     core.cmp.PartialEq.ne.default, curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq,
-    hs, massert, curve25519_dalek.scalar.Scalar.invert,
-    Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
-    curve25519_dalek.ristretto.RistrettoPoint.compress,
-    SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul,
-    Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
-    curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize, spec.protocol]
+    hs, massert, curve25519_dalek.scalar.Scalar.invert, spec.protocol]
 
 open ZkSdk.ElGamal in
 /-- A2.8, completeness on the Rust: the sdk accepts the proof its `new` returns, for a

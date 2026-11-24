@@ -7,9 +7,10 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
-- `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, trait shims, conversions and labels, and
-  the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge adds its
-  proof's error conversions and separator.
+- `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in the proofs of `hash_context_eq`;
+- `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
+  labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
+  adds its proof's error conversions and separator.
 
 A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
@@ -108,7 +109,18 @@ end ZkSdk.Bridge
 
 /-! ### Unfolding the model
 
-Scoped, so a bridge's lemmas before its `open ZkSdk.Bridge.Unfold` see none of it. -/
+Scoped, so a bridge's lemmas see neither set unless they open it. -/
+
+namespace ZkSdk.Bridge.Encode
+
+attribute [scoped simp] encryption.elgamal.ElGamalPubkey.to_bytes
+  encryption.pedersen.PedersenCommitment.to_bytes ciphertext_to_bytes core.convert.IntoFrom.into
+  ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from
+  curve25519_dalek.ristretto.RistrettoPoint.compress
+  curve25519_dalek.ristretto.CompressedRistretto.to_bytes liftFun1 lift Array.to_slice cpArray
+  merlin.transcript.Transcript.append_message labels pointBytes cpBytes
+
+end ZkSdk.Bridge.Encode
 
 namespace ZkSdk.Bridge.Unfold
 
@@ -124,5 +136,13 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.get_point
   Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul curve25519_dalek.scalar.Scalar.ONE
   encryption.pedersen.pedersen_h encryption.pedersen.G
   curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT labels Transcript.validateAndAppendPoint
+  encryption.elgamal.ElGamalKeypair.pubkey encryption.elgamal.ElGamalKeypair.impl.secret
+  encryption.elgamal.ElGamalSecretKey.get_scalar encryption.pedersen.PedersenOpening.get_scalar
+  curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from
+  Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul
+  SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul
+  Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add
+  curve25519_dalek.ristretto.RistrettoPoint.compress
+  curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize
 
 end ZkSdk.Bridge.Unfold

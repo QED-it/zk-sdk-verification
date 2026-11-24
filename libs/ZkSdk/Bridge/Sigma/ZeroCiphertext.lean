@@ -39,18 +39,14 @@ end spec
 
 /-! ### Context -/
 
+open ZkSdk.Bridge.Encode in
 /-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`. -/
 @[simp] theorem hash_context_eq (P : Point) (ct : rust_extraction.ElGamalCiphertext)
     (t : State) :
     rust_extraction.hash_context_into_transcript P ct t =
       ok (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
         (pointBytes ct.commitment ++ pointBytes ct.handle)) := by
-  simp [rust_extraction.hash_context_into_transcript,
-    ciphertext_to_bytes, encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
-    ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
-    curve25519_dalek.ristretto.RistrettoPoint.compress,
-    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-    cpArray, merlin.transcript.Transcript.append_message, labels, pointBytes, cpBytes]
+  simp [rust_extraction.hash_context_into_transcript]
 
 /-! ### The spec's challenges -/
 
@@ -147,12 +143,7 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
   unfold rust_extraction.new
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
   simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
-  simp [encryption.elgamal.ElGamalKeypair.pubkey,
-    encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
-    Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
-    curve25519_dalek.ristretto.RistrettoPoint.compress,
-    Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
-    curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize, spec.protocol]
+  simp [spec.protocol]
 
 open ZkSdk.ElGamal in
 /-- A2.3, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
