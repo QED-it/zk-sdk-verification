@@ -187,14 +187,10 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_eq_verify
   obtain ⟨c0, c1, c2, zs, zx, zr⟩ := proof
   unfold rust_extraction.verify
   -- Reject an identity input: the guard fails both sides.
-  by_cases hP : P = 0
-  · simp [hP, spec.verify]
-  by_cases hC : ct.commitment = 0
-  · simp [hP, hC, spec.verify]
-  by_cases hD : ct.handle = 0
-  · simp [hP, hC, hD, spec.verify]
-  by_cases hC' : C' = 0
-  · simp [hP, hC, hD, hC', spec.verify]
+  by_cases hX : P = 0 ∨ ct.commitment = 0 ∨ ct.handle = 0 ∨ C' = 0
+  · rcases hX with h | h | h | h <;> simp [h, spec.verify]
+  simp only [not_or] at hX
+  obtain ⟨hP, hC, hD, hC'⟩ := hX
   -- Bytes that do not decompress are not the identity's, so they pass `validate_and_append_point`.
   have hz : ∀ c, decompress c = none → c ≠ compressedZero := fun c h hc => by
     simp [hc, ← compress_zero, decompress_compress] at h
@@ -238,24 +234,12 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   obtain ⟨c0, c1, c2, zs, zx, zr⟩ := proof
   unfold rust_extraction.verify
   -- Return `Err` on an identity input.
-  by_cases hP : P = 0
-  · simp [hP]
-  by_cases hC : ct.commitment = 0
-  · simp [hC]
-  by_cases hD : ct.handle = 0
-  · simp [hD]
-  by_cases hC' : C' = 0
-  · simp [hC']
-  -- Return `Err` on identity commitment bytes, in turn.
-  by_cases h0 : c0 = compressedZero
-  · simp [hP, hC, hD, hC', h0, labels, validateAndAppendPoint, -Prod.mk.eta]
-  by_cases h1 : c1 = compressedZero
-  · simp [hP, hC, hD, hC', h0, h1, labels, validateAndAppendPoint, -Prod.mk.eta]
-  by_cases h2 : c2 = compressedZero
-  · simp [hP, hC, hD, hC', h0, h1, h2, labels, validateAndAppendPoint, -Prod.mk.eta]
-  simp [hP, hC, hD, hC', h0, h1, h2, labels, validateAndAppendPoint, -Prod.mk.eta]
-  -- Return `Err` on a commitment that does not decompress.
-  cases decompress c0 <;> cases decompress c1 <;> cases decompress c2 <;> simp
+  by_cases hX : P = 0 ∨ ct.commitment = 0 ∨ ct.handle = 0 ∨ C' = 0
+  · rcases hX with h | h | h | h <;> simp [h]
+  simp only [not_or] at hX
+  simp [hX, labels, validateAndAppendPoint, -Prod.mk.eta]
+  -- Return `Err` on identity commitment bytes or a commitment that does not decompress.
+  cases decompress c0 <;> cases decompress c1 <;> cases decompress c2 <;> split_ifs <;> simp
   -- The batched check passes or fails.
   split_ifs <;> simp
 
