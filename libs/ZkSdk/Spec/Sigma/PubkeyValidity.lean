@@ -1,6 +1,6 @@
 /-
 `Spec/Sigma/PubkeyValidity.lean` - A2.8, the pubkey validity proof.
-Target: `PubkeyValidity` (`targets.toml`).
+Target: `Sigma` (`targets.toml`).
 
 Statement: the prover knows the secret key `s` of the pubkey `P`.
 - instance `X = [P]`;

@@ -1,6 +1,6 @@
 /-
 `Spec/Sigma/CiphertextCommitmentEquality.lean` - A2.1, the ciphertext-commitment equality proof.
-Target: `CiphertextCommitmentEquality` (`targets.toml`).
+Target: `Sigma` (`targets.toml`).
 
 Statement: the ciphertext `(C, D)` under the pubkey `P` and the Pedersen commitment `C'` hold the
 same amount `x`.

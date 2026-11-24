@@ -1,6 +1,6 @@
 /-
 `Spec/Sigma/CiphertextCiphertextEquality.lean` - A2.2, the ciphertext-ciphertext equality proof.
-Target: `CiphertextCiphertextEquality` (`targets.toml`).
+Target: `Sigma` (`targets.toml`).
 
 Statement: the ciphertext `(C₁, D₁)` under the pubkey `P₁` and the ciphertext `(C₂, D₂)` under
 the pubkey `P₂` hold the same amount `x`.

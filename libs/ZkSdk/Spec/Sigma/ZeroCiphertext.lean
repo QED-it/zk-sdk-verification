@@ -1,6 +1,6 @@
 /-
-`Spec/Sigma/ZeroCiphertext.lean` - A2.3, the zero-ciphertext proof. Target: `ZeroCiphertext`
-(`targets.toml`).
+`Spec/Sigma/ZeroCiphertext.lean` - A2.3, the zero-ciphertext proof.
+Target: `Sigma` (`targets.toml`).
 
 Statement: the ciphertext `(C, D)` under the pubkey `P` encrypts `0`.
 - instance `X = [P, C, D]`;
