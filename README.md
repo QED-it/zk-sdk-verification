@@ -130,7 +130,7 @@ libs/ZkSdk/                the Lean library
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
   Model/*.lean             hand-written, shared by the targets' fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
-  Bridge/Sigma/            one per sigma proof (A2), over the one Model/Sigma/
+  Bridge/Sigma/            one per sigma proof (A2), and their Common.lean
 extractions/               work dir: llbcs, logs, run.json, ZkSdk/Model/<Target>/ (gitignored)
 docs/gap-report.md         the gap inventory (committed; review it in the diff)
 ```
