@@ -1,10 +1,10 @@
--- External-function bridge for the `GroupedValidity` target (hand-written; fills Aeneas's
--- FunsExternal template).
+-- External-function bridge for the `Sigma` target (hand-written; fills Aeneas's FunsExternal
+-- template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
 -- Here: dalek's `IsIdentity` and `vartime_multiscalar_mul` default, over this target's traits.
 -- Opaque (not `axiom`): randomness and the proofs' own `to_bytes`.
-import ZkSdk.Model.GroupedValidity.Types
+import ZkSdk.Model.Sigma.Types
 import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Model.TranscriptFunsExternal
 open Aeneas Aeneas.Std Result
@@ -67,7 +67,17 @@ opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64 :
 opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
   rand_core.os.OsRng → Result (Std.U32 × rand_core.os.OsRng)
 
-/-- The proofs' own serialisation (`opaque_extra` in `targets.toml`). -/
+/-- The proofs' own serialisation (`opaque_extra` in `targets.toml`); the batched proofs'
+    `to_bytes` call the grouped ones'. -/
+opaque solana_zk_sdk.sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes :
+  sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof → Result (Array Std.U8 192#usize)
+
+opaque solana_zk_sdk.sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof.to_bytes :
+  sigma_proofs.ciphertext_ciphertext_equality.CiphertextCiphertextEqualityProof → Result (Array Std.U8 224#usize)
+
+opaque solana_zk_sdk.sigma_proofs.zero_ciphertext.ZeroCiphertextProof.to_bytes :
+  sigma_proofs.zero_ciphertext.ZeroCiphertextProof → Result (Array Std.U8 96#usize)
+
 opaque solana_zk_sdk.sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes :
   sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof →
     Result (Array Std.U8 160#usize)
@@ -75,3 +85,6 @@ opaque solana_zk_sdk.sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedC
 opaque solana_zk_sdk.sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes :
   sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof →
     Result (Array Std.U8 192#usize)
+
+opaque solana_zk_sdk.sigma_proofs.pubkey_validity.PubkeyValidityProof.to_bytes :
+  sigma_proofs.pubkey_validity.PubkeyValidityProof → Result (Array Std.U8 64#usize)

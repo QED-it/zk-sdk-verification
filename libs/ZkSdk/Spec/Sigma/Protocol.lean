@@ -1,5 +1,5 @@
 /-
-`Spec/Sigma.lean` - the sigma protocol shared by the A2 proofs.
+`Spec/Sigma/Protocol.lean` - the sigma protocol shared by the A2 proofs.
 
 Setting: `Scalar = ℤ/ℓℤ` with `ℓ` prime (`ell`), and `Point` the Ristretto group, of order `ℓ`,
 written additively; `a·P` is the scalar multiplication of `P : Point` by `a : Scalar`.
