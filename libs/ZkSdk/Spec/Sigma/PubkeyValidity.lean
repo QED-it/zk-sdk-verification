@@ -72,32 +72,6 @@ theorem batch_correct (X : PointVec 1) (Y : PointVec 1) (c : Scalar) (z : Scalar
       batch w (protocol.lhs X z - (c • protocol.rhs X + Y)) = 0).card = 0 :=
   Nat.le_zero.mp (Sigma.batch_correct protocol X Y c z h)
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.PubkeyValidity.completeness' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- H,
- H_ne_zero,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs in #print axioms ZkSdk.PubkeyValidity.completeness
-
-/--
-info: 'ZkSdk.PubkeyValidity.batch_correct' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.PubkeyValidity.batch_correct
+#guard_axioms ZkSdk.PubkeyValidity.completeness ZkSdk.PubkeyValidity.batch_correct
 
 end ZkSdk.PubkeyValidity

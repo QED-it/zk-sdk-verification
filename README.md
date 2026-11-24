@@ -202,7 +202,7 @@ CI builds Charon + Aeneas, extracts every target and runs `lake build`. Its chec
 same way locally: `targets.toml`, `libs/` and the gap report against a fresh extraction, the
 `native_decide` ban, ruff and the difftests.
 CI's Mathlib cache is keyed on the same import list `fetch.sh mathlib` derives, so
-ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
-the reviewed axiom whitelist land once the named-assumption surface stabilizes; the whitelist
-is the mechanical form of the trusted base enumerated in
-[`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).
+ordinary proof changes reuse the cache while import changes refresh it. `lake build` fails on a
+delivered theorem that depends on a `sorry` or on an axiom outside `Interface/`
+(`#guard_axioms`, `libs/ZkSdk/Interface/AxiomGuard.lean`): the mechanical form of the trusted
+base enumerated in [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md).

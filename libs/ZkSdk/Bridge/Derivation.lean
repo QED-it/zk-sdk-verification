@@ -149,43 +149,6 @@ theorem ZkSdk.Derivation.from_seed_eq_elgamalSecret (seed : Slice Std.U8) :
     hel' _ h64]
   rw [Array.from_slice_val _ _ (by simp [el.2]), Slice.from_val, bytesOf_map_u8]
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys' depends on axioms:
- [propext,
- Classical.choice,
- Quot.sound,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- Kdf.sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys
-
-/--
-info: 'ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm' depends on axioms:
- [propext,
- Classical.choice,
- Quot.sound,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- Kdf.sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm
-
-/--
-info: 'ZkSdk.Derivation.from_seed_eq_elgamalSecret' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- ell_prime,
- Kdf.sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Derivation.from_seed_eq_elgamalSecret
+#guard_axioms ZkSdk.Derivation.derive_confidential_keys_from_ikm_eq_deriveKeys
+  ZkSdk.Derivation.derive_confidential_keys_from_signature_eq_from_ikm
+  ZkSdk.Derivation.from_seed_eq_elgamalSecret

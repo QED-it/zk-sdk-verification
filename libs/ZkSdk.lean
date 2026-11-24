@@ -1,7 +1,8 @@
 /- The `ZkSdk` library, one directory per layer (`docs/zk-sdk-scope.md`, Method):
 
    * `Bytes.lean`  - shared vocabulary, no axioms.
-   * `Interface/`  - the trusted surface: every `axiom` of the development.
+   * `Interface/`  - the trusted surface: every `axiom` of the development, and
+                     `#guard_axioms`, which fails a theorem on any other.
    * `Spec/`       - statements and proofs, one file per `targets.toml` target; in
                      `Sigma/`, one per sigma proof, with their shared `Sigma/Protocol.lean`.
    * `Model/`      - Charon/Aeneas output, plus the `*External.lean` fills typing it

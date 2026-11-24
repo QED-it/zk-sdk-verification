@@ -134,32 +134,7 @@ theorem usagesSeparated_iff {keyInfo₁ keyInfo₂ : Bytes} :
 theorem usagesSeparated_ae_elgamal : UsagesSeparated aeInfo elgamalInfo :=
   usagesSeparated_iff.mpr (by decide)
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Derivation.versionsSeparated_iff' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Kdf.sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Derivation.versionsSeparated_iff
-
-/--
-info: 'ZkSdk.Derivation.deriveKeys_hmac' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime,
- Kdf.sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Derivation.deriveKeys_hmac
-
-/-- info: 'ZkSdk.Derivation.usagesSeparated_iff' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs in #print axioms ZkSdk.Derivation.usagesSeparated_iff
-
-/--
-info: 'ZkSdk.Derivation.usagesSeparated_ae_elgamal' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs in #print axioms ZkSdk.Derivation.usagesSeparated_ae_elgamal
+#guard_axioms ZkSdk.Derivation.versionsSeparated_iff ZkSdk.Derivation.deriveKeys_hmac
+  ZkSdk.Derivation.usagesSeparated_iff ZkSdk.Derivation.usagesSeparated_ae_elgamal
 
 end ZkSdk.Derivation

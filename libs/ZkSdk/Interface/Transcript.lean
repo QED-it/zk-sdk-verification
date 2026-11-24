@@ -10,6 +10,7 @@ bytes as uniform (A1.8).
 References: merlin https://merlin.cool, STROBE https://eprint.iacr.org/2017/003.
 -/
 import ZkSdk.Bytes
+import ZkSdk.Interface.AxiomGuard
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Fintype.Vector
 -- `Fintype UInt8`, via `FinEnum`.
@@ -151,21 +152,7 @@ theorem squeezeProbability_eq (len : Nat) (E : Bytes → Prop) [DecidablePred E]
   · exact fun n hn => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hn).2⟩
   all_goals intro x hx; simp_all [leBytes_leNat, leNat_leBytes, leNat_lt, Nat.mod_eq_of_lt]
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/-- info: 'ZkSdk.Transcript.decode_encode' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.decode_encode
-
-/-- info: 'ZkSdk.Transcript.encode_injective' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.encode_injective
-
-/--
-info: 'ZkSdk.Transcript.squeezeProbability_eq' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.squeezeProbability_eq
+#guard_axioms ZkSdk.Transcript.decode_encode ZkSdk.Transcript.encode_injective
+  ZkSdk.Transcript.squeezeProbability_eq
 
 end ZkSdk.Transcript

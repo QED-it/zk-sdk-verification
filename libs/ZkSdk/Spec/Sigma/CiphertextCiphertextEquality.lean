@@ -89,34 +89,7 @@ theorem batch_correct (X : PointVec 6) (Y : PointVec 4) (c : Scalar) (z : Scalar
       batch w (protocol.lhs X z - (c • protocol.rhs X + Y)) = 0).card ≤ 3 :=
   Sigma.batch_correct protocol X Y c z h
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.CiphertextCiphertextEquality.completeness' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- H_ne_zero,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs in #print axioms ZkSdk.CiphertextCiphertextEquality.completeness
-
-/--
-info: 'ZkSdk.CiphertextCiphertextEquality.batch_correct' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.CiphertextCiphertextEquality.batch_correct
+#guard_axioms ZkSdk.CiphertextCiphertextEquality.completeness
+  ZkSdk.CiphertextCiphertextEquality.batch_correct
 
 end ZkSdk.CiphertextCiphertextEquality

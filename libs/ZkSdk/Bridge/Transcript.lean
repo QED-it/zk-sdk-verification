@@ -141,137 +141,17 @@ theorem ZkSdk.Transcript.pubkey_proof_domain_separator_eq_pubkeySep :
   funext t
   simp [pubkey_proof_domain_separator, Array.to_slice]; rfl
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-
-/--
-info: 'ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain
-
-/--
-info: 'ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal
-
-/--
-info: 'ZkSdk.Transcript.append_scalar_eq_appendScalar' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.append_scalar_eq_appendScalar
-
-/--
-info: 'ZkSdk.Transcript.append_point_eq_appendPoint' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.append_point_eq_appendPoint
-
-/--
-info: 'ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint'
-depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint
-
-/--
-info: 'ZkSdk.Transcript.challenge_scalar_eq_challengeScalar' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.challenge_scalar_eq_challengeScalar
-
-/--
-info: 'ZkSdk.Transcript.range_proof_domain_separator_eq_rangeProofSep' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.range_proof_domain_separator_eq_rangeProofSep
-
-/--
-info: 'ZkSdk.Transcript.inner_product_proof_domain_separator_eq_innerProductSep'
-depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.inner_product_proof_domain_separator_eq_innerProductSep
-
-/--
-info: 'ZkSdk.Transcript.ciphertext_ciphertext_equality_proof_domain_separator_eq_ciphertextCiphertextEqualitySep'
-depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms
+#guard_axioms ZkSdk.Transcript.TRANSCRIPT_DOMAIN_eq_transcriptDomain
+  ZkSdk.Transcript.new_zk_elgamal_transcript_eq_newZkElgamal
+  ZkSdk.Transcript.append_scalar_eq_appendScalar ZkSdk.Transcript.append_point_eq_appendPoint
+  ZkSdk.Transcript.validate_and_append_point_eq_validateAndAppendPoint
+  ZkSdk.Transcript.challenge_scalar_eq_challengeScalar
+  ZkSdk.Transcript.range_proof_domain_separator_eq_rangeProofSep
+  ZkSdk.Transcript.inner_product_proof_domain_separator_eq_innerProductSep
   ZkSdk.Transcript.ciphertext_ciphertext_equality_proof_domain_separator_eq_ciphertextCiphertextEqualitySep
-
-/--
-info: 'ZkSdk.Transcript.ciphertext_commitment_equality_proof_domain_separator_eq_ciphertextCommitmentEqualitySep'
-depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms
   ZkSdk.Transcript.ciphertext_commitment_equality_proof_domain_separator_eq_ciphertextCommitmentEqualitySep
-
-/--
-info: 'ZkSdk.Transcript.zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep'
-depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep
-
-/--
-info: 'ZkSdk.Transcript.grouped_ciphertext_validity_proof_domain_separator_eq_validitySep'
-depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.grouped_ciphertext_validity_proof_domain_separator_eq_validitySep
-
-/--
-info: 'ZkSdk.Transcript.batched_grouped_ciphertext_validity_proof_domain_separator_eq_batchedValiditySep'
-depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms
+  ZkSdk.Transcript.zero_ciphertext_proof_domain_separator_eq_zeroCiphertextSep
+  ZkSdk.Transcript.grouped_ciphertext_validity_proof_domain_separator_eq_validitySep
   ZkSdk.Transcript.batched_grouped_ciphertext_validity_proof_domain_separator_eq_batchedValiditySep
-
-/--
-info: 'ZkSdk.Transcript.percentage_with_cap_proof_domain_separator_eq_percentageWithCapSep'
-depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.percentage_with_cap_proof_domain_separator_eq_percentageWithCapSep
-
-/--
-info: 'ZkSdk.Transcript.pubkey_proof_domain_separator_eq_pubkeySep' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.pubkey_proof_domain_separator_eq_pubkeySep
+  ZkSdk.Transcript.percentage_with_cap_proof_domain_separator_eq_percentageWithCapSep
+  ZkSdk.Transcript.pubkey_proof_domain_separator_eq_pubkeySep
