@@ -136,14 +136,11 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_eq_verify
   · rcases hX with h | h | h | h <;> simp [h, spec.verify]
   simp only [not_or] at hX
   obtain ⟨hP, hC, hD, hC'⟩ := hX
-  -- Bytes that do not decompress are not the identity's, so they pass `validate_and_append_point`.
-  have hz : ∀ c, decompress c = none → c ≠ compressedZero := fun c h hc => by
-    simp [hc, ← compress_zero, decompress_compress] at h
   -- Split on decompressing `Y_0`, `Y_1`, `Y_2` in turn; a failure fails both sides.
   rcases hd0 : decompress c0 with _ | Y0
   · by_cases h1 : c1 = compressedZero <;> by_cases h2 : c2 = compressedZero <;>
-      simp [hP, hC, hD, hC', hd0, hz _ hd0, h1, h2, labels, spec.verify,
-        validateAndAppendPoint, -Prod.mk.eta]
+      simp [hP, hC, hD, hC', hd0, Bridge.ne_compressedZero_of_decompress_eq_none hd0, h1, h2,
+        labels, spec.verify, validateAndAppendPoint, -Prod.mk.eta]
   obtain rfl := compress_decompress hd0
   -- Reject an identity `Y_0`.
   by_cases h0 : Y0 = 0
@@ -151,14 +148,15 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_eq_verify
       -Prod.mk.eta]
   rcases hd1 : decompress c1 with _ | Y1
   · by_cases h2 : c2 = compressedZero <;>
-      simp [hP, hC, hD, hC', hd0, h0, hd1, hz _ hd1, h2, isIdentity_compress, labels,
-        spec.verify, validateAndAppendPoint, -Prod.mk.eta]
+      simp [hP, hC, hD, hC', hd0, h0, hd1, Bridge.ne_compressedZero_of_decompress_eq_none hd1,
+        h2, isIdentity_compress, labels, spec.verify, validateAndAppendPoint, -Prod.mk.eta]
   obtain rfl := compress_decompress hd1
   by_cases h1 : Y1 = 0
   · simp [hP, hC, hD, hC', h0, h1, compress_zero, isIdentity_compress, labels, spec.verify,
       validateAndAppendPoint, -Prod.mk.eta]
   rcases hd2 : decompress c2 with _ | Y2
-  · simp [hP, hC, hD, hC', hd0, h0, hd1, h1, hd2, hz _ hd2, isIdentity_compress, labels,
+  · simp [hP, hC, hD, hC', hd0, h0, hd1, h1, hd2,
+      Bridge.ne_compressedZero_of_decompress_eq_none hd2, isIdentity_compress, labels,
       spec.verify, validateAndAppendPoint, -Prod.mk.eta]
   obtain rfl := compress_decompress hd2
   by_cases h2 : Y2 = 0

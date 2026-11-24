@@ -5,6 +5,7 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `multiscalar_mul_array`, `vartime_multiscalar_mul_array`: dalek's multiscalar multiplications
   over two arrays are the interface's `msm`;
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
+- `ne_compressedZero_of_decompress_eq_none`: bytes that do not decompress are not the identity's;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, trait shims and conversions in the
   proofs of `verify` and `new`; each bridge adds its proof's error conversions and separator.
 
@@ -65,6 +66,12 @@ theorem ciphertext_to_bytes (ct : encryption.elgamal.ElGamalCiphertext) :
     cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
   congr 1
   simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le, (compress _).length_eq]
+
+/-- Bytes that do not decompress are not the identity's, so they pass
+    `validate_and_append_point`. -/
+theorem ne_compressedZero_of_decompress_eq_none {c : CompressedPoint} (h : decompress c = none) :
+    c ≠ compressedZero := fun hc => by
+  simp [hc, ← compress_zero, decompress_compress] at h
 
 end ZkSdk.Bridge
 

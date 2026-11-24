@@ -73,8 +73,7 @@ theorem completeness (t : State) (kp : Keypair) (P₂ : Point) (x r_enc r y_s y_
     let X := ![kp.publicKey, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle]
     verify t X (protocol.prove t X ![kp.privateKey, x, r] ![y_s, y_x, y_r]) := by
   intro ct₁ ct₂ X
-  -- Show `P₁ ≠ 0`: else `H = s·P₁ = 0`.
-  have hP₁ : kp.publicKey ≠ 0 := fun h => H_ne_zero (by rw [← hkp.2, h, smul_zero])
+  have hP₁ := hkp.publicKey_ne_zero
   refine ⟨hP₁, hP₂, ?_, ?_, ?_, ?_, ?_, ?_,
     Sigma.completeness protocol t X ![kp.privateKey, x, r] ![y_s, y_x, y_r] ?_⟩
   all_goals simp [X, ct₁, ct₂, protocol, Protocol.prove, encrypt, hC₁, hD₁, hy_s, hY₁, hY₂, hy_r,

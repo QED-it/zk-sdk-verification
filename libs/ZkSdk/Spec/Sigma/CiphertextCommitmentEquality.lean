@@ -70,8 +70,7 @@ theorem completeness (t : State) (kp : Keypair) (x r_enc r y_s y_x y_r : Scalar)
     let X := ![kp.publicKey, ct.commitment, ct.handle, commit x r]
     verify t X (protocol.prove t X ![kp.privateKey, x, r] ![y_s, y_x, y_r]) := by
   intro ct X
-  -- Show `P ≠ 0`: else `H = s·P = 0`.
-  have hP : kp.publicKey ≠ 0 := fun h => H_ne_zero (by rw [← hkp.2, h, smul_zero])
+  have hP := hkp.publicKey_ne_zero
   refine ⟨hP, ?_, ?_, ?_, ?_, ?_, ?_,
     Sigma.completeness protocol t X ![kp.privateKey, x, r] ![y_s, y_x, y_r] ?_⟩
   all_goals simp [X, ct, protocol, Protocol.prove, encrypt, hC, hD, hC', hy_s, hY₁, hY₂, hP]

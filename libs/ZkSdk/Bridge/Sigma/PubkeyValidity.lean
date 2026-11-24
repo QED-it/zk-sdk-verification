@@ -103,12 +103,10 @@ theorem ZkSdk.PubkeyValidity.verify_eq_verify
   -- Reject an identity input: the guard fails both sides.
   by_cases hP : P = 0
   · simp [hP, spec.verify]
-  -- Bytes that do not decompress are not the identity's, so they pass `validate_and_append_point`.
-  have hz : ∀ c, decompress c = none → c ≠ compressedZero := fun c h hc => by
-    simp [hc, ← compress_zero, decompress_compress] at h
   -- Split on decompressing `Y`; a failure fails both sides.
   rcases hd0 : decompress c0 with _ | Y0
-  · simp [hP, hd0, hz _ hd0, labels, spec.verify, validateAndAppendPoint, -Prod.mk.eta]
+  · simp [hP, hd0, Bridge.ne_compressedZero_of_decompress_eq_none hd0, labels, spec.verify,
+      validateAndAppendPoint, -Prod.mk.eta]
   obtain rfl := compress_decompress hd0
   -- Reject an identity `Y`.
   by_cases h0 : Y0 = 0
