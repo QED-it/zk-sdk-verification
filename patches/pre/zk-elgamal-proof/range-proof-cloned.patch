@@ -14,7 +14,7 @@ Semantics-preserving and upstreamable: a freeze-agenda candidate.
 diff --git a/zk-sdk/src/range_proof/range.rs b/zk-sdk/src/range_proof/range.rs
 --- a/zk-sdk/src/range_proof/range.rs
 +++ b/zk-sdk/src/range_proof/range.rs
-@@ -239,8 +239,8 @@
+@@ -240,8 +240,8 @@
              &Q,
              &G_factors,
              &H_factors,
@@ -25,7 +25,7 @@ diff --git a/zk-sdk/src/range_proof/range.rs b/zk-sdk/src/range_proof/range.rs
              l_vec,
              r_vec,
              transcript,
-@@ -372,8 +372,8 @@
+@@ -373,8 +373,8 @@
                  .chain(iter::once(d * x * x))
                  .chain(iter::once(-self.e_blinding - d * self.t_x_blinding))
                  .chain(iter::once(basepoint_scalar))

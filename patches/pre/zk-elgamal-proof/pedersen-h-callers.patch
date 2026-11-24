@@ -17,7 +17,7 @@ diff --git a/zk-sdk/src/encryption/elgamal.rs b/zk-sdk/src/encryption/elgamal.rs
          },
          errors::ElGamalError,
      },
-@@ -394,7 +394,7 @@ impl ElGamalPubkey {
+@@ -392,7 +392,7 @@ impl ElGamalPubkey {
          let s = &secret.0;
          assert!(s != &Scalar::ZERO);
  
