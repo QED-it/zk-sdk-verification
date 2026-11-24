@@ -7,10 +7,7 @@ the helper with its former arguments, so the first test covers it.
 
 --- a/zk-sdk/src/encryption/derivation.rs
 +++ b/zk-sdk/src/encryption/derivation.rs
-@@ -118,6 +118,15 @@
-     derive_confidential_keys_from_ikm(signature.as_ref())
- }
-
+@@ -121,1 +121,10 @@
 +pub(crate) fn hkdf_sha512(
 +    salt: &[u8],
 +    ikm: &[u8],
@@ -21,30 +18,18 @@ the helper with its former arguments, so the first test covers it.
 +}
 +
  /// Derives the confidential-balances key pair from raw input key material.
- ///
- /// This is the universal entry point used by non-`Signer` adapters (WebAuthn
-@@ -133,15 +142,13 @@
-         return Err(ElGamalError::SeedLengthTooLong);
-     }
- 
+@@ -136,5 +145,3 @@
 -    let hkdf = Hkdf::<Sha512>::new(Some(HKDF_SALT), ikm);
 -
      let mut ae_bytes = Zeroizing::new([0u8; AE_KEY_LEN]);
 -    hkdf.expand(AE_HKDF_INFO, ae_bytes.as_mut_slice())
 +    hkdf_sha512(HKDF_SALT, ikm, AE_HKDF_INFO, ae_bytes.as_mut_slice())
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
-     let ae_key = AeKey::from(*ae_bytes);
- 
-     let mut elgamal_wide = Zeroizing::new([0u8; 64]);
+@@ -144,2 +151,2 @@
 -    hkdf.expand(ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
 +    hkdf_sha512(HKDF_SALT, ikm, ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
-     let elgamal_secret = ElGamalSecretKey::from(Scalar::from_bytes_mod_order_wide(&elgamal_wide));
- 
-@@ -321,4 +328,28 @@
-         let null_signer = NullSigner::new(&solana_address::Address::default());
-         assert!(derive_confidential_keys(&null_signer, &[0x11u8; 32]).is_err());
-     }
+@@ -324,1 +331,25 @@
 +
 +    #[test]
 +    fn test_hkdf_sha512_matches_successive_expands() {
@@ -72,21 +57,13 @@ the helper with its former arguments, so the first test covers it.
  }
 --- a/zk-sdk/src/encryption/elgamal.rs
 +++ b/zk-sdk/src/encryption/elgamal.rs
-@@ -31,10 +31,8 @@
-         ristretto::{CompressedRistretto, RistrettoPoint},
-         scalar::Scalar,
-     },
+@@ -34,5 +34,3 @@
 -    hkdf::Hkdf,
      rand::rngs::OsRng,
      serde::{Deserialize, Serialize},
 -    sha2::Sha512,
      sha3::{Digest, Sha3_512},
-     solana_derivation_path::DerivationPath,
-     solana_seed_derivable::SeedDerivable,
-@@ -542,10 +540,14 @@
-             return Err(ElGamalError::SeedLengthTooLong);
-         }
- 
+@@ -545,5 +543,9 @@
 -        let hkdf = Hkdf::<Sha512>::new(Some(HKDF_SALT), seed);
          let mut wide = Zeroizing::new([0u8; 64]);
 -        hkdf.expand(ELGAMAL_HKDF_INFO, wide.as_mut_slice())
@@ -99,5 +76,3 @@ the helper with its former arguments, so the first test covers it.
 +        )
 +        .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
  
-         Ok(ElGamalSecretKey(Scalar::from_bytes_mod_order_wide(&wide)))
-     }

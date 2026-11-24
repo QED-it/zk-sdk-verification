@@ -11,10 +11,7 @@ Tests: test_pedersen_h_is_h (no branches); mutation: return `G` -> it fails.
 Tests: test_random_nonces_are_distinct (no branches); mutation: one draw, copied -> it fails.
 --- a/zk-sdk/src/encryption/pedersen.rs
 +++ b/zk-sdk/src/encryption/pedersen.rs
-@@ -333,6 +333,12 @@
-     RHS = PedersenCommitment,
-     Output = PedersenCommitment
- );
+@@ -336,1 +336,7 @@
 +
 +/// The generator `H`, by value: the `LazyLock` dereference as a plain function.
 +#[inline]
@@ -22,12 +19,7 @@ Tests: test_random_nonces_are_distinct (no branches); mutation: one draw, copied
 +    *H
 +}
  
- #[cfg(test)]
- mod tests {
-@@ -476,4 +482,10 @@
- 
-         assert_eq!(PedersenCommitment::from_bytes(&invalid_bytes), None);
-     }
+@@ -479,1 +485,7 @@
 +
 +    #[test]
 +    fn test_pedersen_h_is_h() {
@@ -37,10 +29,7 @@ Tests: test_random_nonces_are_distinct (no branches); mutation: one draw, copied
  }
 --- a/zk-sdk/src/sigma_proofs/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/mod.rs
-@@ -51,3 +51,17 @@
-         .and_then(|slice| Scalar::from_canonical_bytes(slice).into_option())
-         .ok_or(SigmaProofVerificationError::Deserialization)
- }
+@@ -53,0 +54,14 @@
 +
 +/// `N` nonces in one call, as Aeneas merges equal `Scalar::random(&mut OsRng)` calls.
 +pub(crate) fn random_nonces<const N: usize>() -> [Scalar; N] {
