@@ -7,7 +7,7 @@
    * `Model/`      - Charon/Aeneas output, plus the `*External.lean` fills typing it
                      against `Interface/`, over `Common.lean` and `TranscriptProtocol.lean`.
                      Imports nothing from `Bridge/`.
-   * `Bridge/`     - the model-to-spec proofs, one file per target.
+   * `Bridge/`     - the model-to-spec proofs, one file per target; the sigma ones in `Sigma/`.
 
    Imported here: everything but the per-target models and bridges. Each target's
    `TypesExternal` declares the dalek type names, so no two share an environment; the

@@ -283,14 +283,9 @@ open ZkSdk.Pedersen ZkSdk.ElGamal in
     identity (which `spec.verify` rejects). -/
 theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : rust_extraction.ElGamalKeypair)
     (t : State) (amount : Std.U64) (r_enc r : Scalar) (y : Array Scalar 3#usize)
-    -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
-    (hkp : IsKeypair ⟨kp.public, kp.secret⟩)
-    -- The input guard: `C = x·G + r_enc·H`, `D = r_enc·P` and `C' = x·G + r·H` are not the
-    -- identity.
-    (hC : commit (ofNat amount.val) r_enc ≠ 0) (hD : r_enc ≠ 0)
-    (hC' : commit (ofNat amount.val) r ≠ 0)
-    -- The commitment guard: `Y_1 = y_x·G + y_s·D` and `Y_2 = y_x·G + y_r·H` are not the
-    -- identity, nor is `Y_0 = y_s·P`, as `y_s ≠ 0` and `P ≠ 0`.
+    -- `spec.completeness`'s hypotheses, at `x = amount`.
+    (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hC : commit (ofNat amount.val) r_enc ≠ 0)
+    (hD : r_enc ≠ 0) (hC' : commit (ofNat amount.val) r ≠ 0)
     (hy_s : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r_enc • kp.public ≠ 0)
     (hY₂ : y.val[1]! • G + y.val[2]! • H ≠ 0)
     -- The nonces `random_nonces` draws.
