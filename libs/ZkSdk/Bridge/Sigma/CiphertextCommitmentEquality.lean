@@ -1,6 +1,6 @@
 /-
 `Bridge/Sigma/CiphertextCommitmentEquality.lean` - the extracted ciphertext-commitment equality
-proof against `Spec/Sigma/CiphertextCommitmentEquality.lean`. Per target, built by the lakefile
+proof against `Spec/Sigma/CiphertextCommitmentEquality.lean`. Per proof, built by the lakefile
 glob, not imported from `libs/ZkSdk.lean` (see there).
 
 `verify_eq_verify`: the Rust `CiphertextCommitmentEqualityProof::verify` is equivalent to the

@@ -1,6 +1,6 @@
 /-
 `Bridge/Sigma/ZeroCiphertext.lean` - the extracted zero-ciphertext proof against
-`Spec/Sigma/ZeroCiphertext.lean`. Per target, built by the lakefile glob, not imported from
+`Spec/Sigma/ZeroCiphertext.lean`. Per proof, built by the lakefile glob, not imported from
 `libs/ZkSdk.lean` (see there).
 
 `verify_eq_verify`: the Rust `ZeroCiphertextProof::verify` is equivalent to the spec's `verify`.
