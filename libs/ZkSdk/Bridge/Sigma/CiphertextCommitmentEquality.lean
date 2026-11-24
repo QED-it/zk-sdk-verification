@@ -282,8 +282,8 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : rust_extraction.El
   -- Compare the two continuations of the draw.
   congr 1
   funext y
-  -- Read the three nonces out of the drawn array; zeroizing it succeeds (`zeroizeArray_scalar`).
-  simp [labels, Array.index_usize, Array.Insts.ZeroizeZeroize.zeroize,
+  -- Read the three nonces out of the drawn array.
+  simp [labels, Array.index_usize,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
