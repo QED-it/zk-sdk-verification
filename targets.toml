@@ -94,12 +94,12 @@ proves = [
 ]
 
 # The sigma proofs that emit Lean, in one model: shared items are declared once, so one fill binds
-# them and the bridges share lemmas. grouped_elgamal gets no target: to_bytes is its only
-# verify-reachable function, and A2.4-A2.6 carry it.
+# them and the bridges share lemmas. No target for `grouped_elgamal`: its only function `verify`
+# reaches is `GroupedElGamalCiphertext::to_bytes`, extracted here and proven inside A2.4-A2.6.
 # `opaque_extra`: the proofs' own `to_bytes`, off the verify path, in no theorem (the batched
-# proofs' call the grouped ones'; the grouped ones' `chunks_mut().next().unwrap()` emits a `&mut`
-# unwrap Aeneas's Lean library lacks), and the transcript, bound to its verified methods in
-# `Model/TranscriptFunsExternal.lean`.
+# proofs' `to_bytes` call the grouped ones'; the grouped ones' `chunks_mut().next().unwrap()`
+# emits a `&mut` unwrap Aeneas's Lean library lacks), and the transcript, bound to its verified
+# methods in `Model/TranscriptFunsExternal.lean`.
 [[target]]
 name = "Sigma"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality",

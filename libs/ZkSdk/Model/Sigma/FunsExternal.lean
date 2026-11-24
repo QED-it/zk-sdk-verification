@@ -67,8 +67,8 @@ opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u64 :
 opaque rand_core.os.OsRng.Insts.Rand_coreRngCore.next_u32 :
   rand_core.os.OsRng → Result (Std.U32 × rand_core.os.OsRng)
 
-/-- The proofs' own serialisation (`opaque_extra` in `targets.toml`); the batched proofs' call the
-    grouped ones'. -/
+/-- The proofs' own serialisation (`opaque_extra` in `targets.toml`); the batched proofs'
+    `to_bytes` call the grouped ones'. -/
 opaque solana_zk_sdk.sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes :
   sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof → Result (Array Std.U8 192#usize)
 
