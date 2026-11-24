@@ -62,8 +62,6 @@ theorem completeness (t : State) (kp : Keypair) (y : Scalar)
   refine ⟨hkp.publicKey_ne_zero, ?_, Sigma.completeness protocol t X ![kp.privateKey⁻¹] ![y] ?_⟩
   · simp [protocol, Protocol.prove, hy, H_ne_zero]
   -- Check the constraint: `s⁻¹·H = s⁻¹·(s·P) = P`.
-  ext i
-  fin_cases i
   simp [X, protocol, ← hkp.2, smul_smul, inv_mul_cancel₀ hkp.1]
 
 /-- A2.8, correctness (batching): when the constraint fails, the check passes for no `w`: with

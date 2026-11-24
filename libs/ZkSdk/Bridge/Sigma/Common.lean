@@ -5,9 +5,11 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `multiscalar_mul_array`, `vartime_multiscalar_mul_array`: dalek's multiscalar multiplications
   over two arrays are the interface's `msm`;
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
-- `ne_compressedZero_of_decompress_eq_none`: bytes that do not decompress are not the identity's;
-- `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, trait shims and conversions in the
-  proofs of `verify` and `new`; each bridge adds its proof's error conversions and separator.
+- `labels`: the extracted labels are the spec's;
+- `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
+- `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, trait shims, conversions and labels, and
+  the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge adds its
+  proof's error conversions and separator.
 
 A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
@@ -67,11 +69,40 @@ theorem ciphertext_to_bytes (ct : encryption.elgamal.ElGamalCiphertext) :
   congr 1
   simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le, (compress _).length_eq]
 
-/-- Bytes that do not decompress are not the identity's, so they pass
-    `validate_and_append_point`. -/
-theorem ne_compressedZero_of_decompress_eq_none {c : CompressedPoint} (h : decompress c = none) :
-    c ≠ compressedZero := fun hc => by
-  simp [hc, ← compress_zero, decompress_compress] at h
+/-- The identity's bytes, which `validate_and_append_point` rejects, decompress to it. -/
+theorem decompress_compressedZero : decompress compressedZero = some 0 := by
+  rw [← compress_zero, decompress_compress]
+
+/-- Bytes do not decompress, or are a point's encoding. -/
+theorem decompress_cases (c : CompressedPoint) : decompress c = none ∨ ∃ Y, compress Y = c := by
+  cases h : decompress c
+  exacts [.inl rfl, .inr ⟨_, compress_decompress h⟩]
+
+/-! ### Labels -/
+
+/-- The extracted labels are the spec's. -/
+theorem labels :
+    bytesOf sigma_proofs.labels.PUBKEY.val = b!"pubkey" ∧
+      bytesOf sigma_proofs.labels.FIRST_PUBKEY.val = b!"first-pubkey" ∧
+      bytesOf sigma_proofs.labels.SECOND_PUBKEY.val = b!"second-pubkey" ∧
+      bytesOf sigma_proofs.labels.CIPHERTEXT.val = b!"ciphertext" ∧
+      bytesOf sigma_proofs.labels.FIRST_CIPHERTEXT.val = b!"first-ciphertext" ∧
+      bytesOf sigma_proofs.labels.SECOND_CIPHERTEXT.val = b!"second-ciphertext" ∧
+      bytesOf sigma_proofs.labels.COMMITMENT.val = b!"commitment" ∧
+      bytesOf sigma_proofs.labels.Y.val = b!"Y" ∧
+      bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
+      bytesOf sigma_proofs.labels.Y_D.val = b!"Y_D" ∧
+      bytesOf sigma_proofs.labels.Y_0.val = b!"Y_0" ∧
+      bytesOf sigma_proofs.labels.Y_1.val = b!"Y_1" ∧
+      bytesOf sigma_proofs.labels.Y_2.val = b!"Y_2" ∧
+      bytesOf sigma_proofs.labels.Y_3.val = b!"Y_3" ∧
+      bytesOf sigma_proofs.labels.C.val = b!"c" ∧
+      bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
+      bytesOf sigma_proofs.labels.Z_S.val = b!"z_s" ∧
+      bytesOf sigma_proofs.labels.Z_X.val = b!"z_x" ∧
+      bytesOf sigma_proofs.labels.Z_R.val = b!"z_r" ∧
+      bytesOf sigma_proofs.labels.W.val = b!"w" := by
+  decide +kernel
 
 end ZkSdk.Bridge
 
@@ -92,6 +123,6 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.get_point
   Shared0Scalar.Insts.CoreOpsArithNegScalar.neg
   Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul curve25519_dalek.scalar.Scalar.ONE
   encryption.pedersen.pedersen_h encryption.pedersen.G
-  curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT
+  curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT labels Transcript.validateAndAppendPoint
 
 end ZkSdk.Bridge.Unfold

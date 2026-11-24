@@ -37,20 +37,7 @@ namespace spec
 export ZkSdk.ZeroCiphertext (protocol verify completeness)
 end spec
 
-/-! ### Labels and context -/
-
-/-- The extracted labels are the spec's. -/
-theorem labels :
-    bytesOf sigma_proofs.labels.PUBKEY.val = b!"pubkey" ∧
-      bytesOf sigma_proofs.labels.CIPHERTEXT.val = b!"ciphertext" ∧
-      bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
-      bytesOf sigma_proofs.labels.Y_D.val = b!"Y_D" ∧
-      bytesOf sigma_proofs.labels.C.val = b!"c" ∧
-      bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
-      bytesOf sigma_proofs.labels.W.val = b!"w" := by
-  unfold sigma_proofs.labels.PUBKEY sigma_proofs.labels.CIPHERTEXT sigma_proofs.labels.Y_P
-    sigma_proofs.labels.Y_D sigma_proofs.labels.C sigma_proofs.labels.Z sigma_proofs.labels.W
-  decide
+/-! ### Context -/
 
 /-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`. -/
 @[simp] theorem hash_context_eq (P : Point) (ct : rust_extraction.ElGamalCiphertext)
@@ -105,6 +92,8 @@ attribute [local simp]
   sigma_proofs.errors.ZeroCiphertextProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
   sigma_proofs.errors.ZeroCiphertextProofVerificationError.Insts.CoreConvertFromTranscriptError.from
   zeroCiphertextSep
+-- Keep `challenge_scalar`'s pair explicit (`Model/TranscriptProtocol.lean`).
+attribute [-simp] Prod.mk.eta
 
 /-- A2.3, correctness: the Rust verifier accepts exactly when the commitments decompress and the
     spec verifier `spec.verify` accepts. -/
@@ -116,34 +105,20 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
         spec.verify t ![P, ct.commitment, ct.handle] ⟨![Y_P, Y_D], ![proof.z]⟩ := by
   obtain ⟨cP, cD, z⟩ := proof
   unfold rust_extraction.verify
-  -- Reject an identity input: the guard fails both sides.
-  by_cases hP : P = 0
-  · simp [hP, spec.verify]
-  by_cases hC : ct.commitment = 0
-  · simp [hP, hC, spec.verify]
-  by_cases hD : ct.handle = 0
-  · simp [hP, hC, hD, spec.verify]
-  -- Split on decompressing `Y_P`, then `Y_D`; a failure fails both sides.
-  cases hdP : decompress cP with
-  | none =>
-    by_cases hY : cP = compressedZero <;>
-      simp [hP, hC, hD, hdP, hY, labels, spec.verify, validateAndAppendPoint, -Prod.mk.eta]
-  | some YP =>
-  obtain rfl := compress_decompress hdP
-  -- Reject an identity `Y_P`.
-  by_cases hY : YP = 0
-  · simp [hP, hC, hD, hY, compress_zero, labels, spec.verify, validateAndAppendPoint, -Prod.mk.eta]
-  cases hdD : decompress cD with
-  | none =>
-    simp [hP, hC, hD, hdP, hdD, hY, isIdentity_compress, labels, spec.verify,
-      validateAndAppendPoint, -Prod.mk.eta]
-  | some YD =>
-  obtain rfl := compress_decompress hdD
-  -- Run the transcript and the batched check: both sides compute the same `msm`.
   simp only [spec.verify, Protocol.verify, batch_eq]
-  simp [hP, hC, hD, hdP, hdD, hY, isIdentity_compress, labels, validateAndAppendPoint,
-    challengeCAndW_eq, challengeC_eq, -Prod.mk.eta]
-  split_ifs <;> simp_all
+  -- Reject an identity input: the guard fails both sides.
+  by_cases hX : P = 0 ∨ ct.commitment = 0 ∨ ct.handle = 0
+  · rcases hX with h | h | h <;> simp [h]
+  simp only [not_or] at hX
+  -- Reject identity bytes for `Y_P`: both sides fail.
+  by_cases hY : cP = compressedZero
+  · simp [*, Bridge.decompress_compressedZero]
+  -- A commitment that does not decompress fails both sides; else all are encodings, and both
+  -- sides run the transcript and compute the same `msm`.
+  obtain hdP | ⟨YP, rfl⟩ := Bridge.decompress_cases cP <;>
+    obtain hdD | ⟨YD, rfl⟩ := Bridge.decompress_cases cD <;>
+    simp [*, decompress_compress, challengeCAndW_eq, challengeC_eq]
+  split_ifs <;> simp_all [isIdentity_compress]
 
 /-- A2.3, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
@@ -152,8 +127,8 @@ theorem ZkSdk.ZeroCiphertext.verify_total
     (ct : rust_extraction.ElGamalCiphertext) (t : State) :
     ∃ r t', rust_extraction.verify proof P ct t = ok (r, t') := by
   unfold rust_extraction.verify
-  simp [labels, validateAndAppendPoint, -Prod.mk.eta]
-  cases decompress proof.Y_P <;> cases decompress proof.Y_D <;> split_ifs <;> simp [-Prod.mk.eta]
+  simp
+  cases decompress proof.Y_P <;> cases decompress proof.Y_D <;> split_ifs <;> simp
   -- The batched check passes or fails.
   split_ifs <;> simp
 
@@ -170,23 +145,14 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
           ok (⟨compress (π.Y 0), compress (π.Y 1), π.z 0⟩,
             (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
   unfold rust_extraction.new
-  simp only [encryption.elgamal.ElGamalKeypair.pubkey,
+  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
+  simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
+  simp [encryption.elgamal.ElGamalKeypair.pubkey,
     encryption.elgamal.ElGamalKeypair.impl.secret, encryption.elgamal.ElGamalSecretKey.get_scalar,
-    encryption.elgamal.ElGamalPubkey.get_point, encryption.elgamal.DecryptHandle.get_point,
-    hash_context_eq, TranscriptProtocol.zero_ciphertext_proof_domain_separator, zeroCiphertextSep,
-    bind_ok]
-  -- Compare the two continuations of the draw.
-  congr 1
-  funext ⟨y, _⟩
-  simp [labels,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
-    curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize,
-    -Prod.mk.eta]
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
-  simp [spec.protocol, -Prod.mk.eta]
+    curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize, spec.protocol]
 
 open ZkSdk.ElGamal in
 /-- A2.3, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
@@ -202,14 +168,12 @@ theorem ZkSdk.ZeroCiphertext.new_verify (kp : rust_extraction.ElGamalKeypair) (t
     ∃ proof t₁, rust_extraction.new kp ct t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof kp.public ct t = ok (.Ok (), t₂) := by
   intro ct
-  have hc := spec.completeness t ⟨kp.public, kp.secret⟩ r y hkp hr hy
-  rw [new_eq_prove, hrand]
-  simp only [bind_ok]
-  refine ⟨_, _, rfl, ?_⟩
+  simp only [new_eq_prove, hrand, bind_ok]
   -- The commitments decompress: `decompress (compress Y) = some Y`.
-  rw [verify_eq_verify]
-  refine ⟨_, _, decompress_compress _, decompress_compress _, ?_⟩
-  convert hc using 2 <;> (ext i; fin_cases i <;> rfl)
+  refine ⟨_, _, rfl, (verify_eq_verify ..).mpr
+    ⟨_, _, decompress_compress _, decompress_compress _, ?_⟩⟩
+  convert spec.completeness t ⟨kp.public, kp.secret⟩ r y hkp hr hy using 2 <;>
+    (ext i; fin_cases i <;> rfl)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
