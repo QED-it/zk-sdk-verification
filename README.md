@@ -126,11 +126,11 @@ targets.toml               what is extracted: one Charon + Aeneas run per target
 libs/ZkSdk/                the Lean library
   Interface/               hand-written: the axiomatized interfaces
   Spec/<Target>.lean       one per target, hand-written: theorem statements and proofs
-  Spec/Sigma/              the same, for the sigma targets (A2), and their Protocol.lean
+  Spec/Sigma/              one per sigma proof (A2), and their Protocol.lean
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
   Model/*.lean             hand-written, shared by the targets' fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
-  Bridge/Sigma/            the same, for the sigma targets (A2)
+  Bridge/Sigma/            one per sigma proof (A2), and their Common.lean
 extractions/               work dir: llbcs, logs, run.json, ZkSdk/Model/<Target>/ (gitignored)
 docs/gap-report.md         the gap inventory (committed; review it in the diff)
 ```
@@ -166,8 +166,8 @@ until stage 2 above has run.
 
 ## Extraction targets
 
-[`targets.toml`](targets.toml) holds one target per verifier / primitive submodule, the A1-A3
-surface; its header documents the keys.
+[`targets.toml`](targets.toml) holds one target per primitive submodule and one, `Sigma`, for the sigma
+proofs that emit Lean: the A1-A3 surface; its header documents the keys.
 
 ```sh
 python scripts/extract.py                   # every target
