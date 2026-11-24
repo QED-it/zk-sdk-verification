@@ -1,6 +1,6 @@
 /-
 `Bridge/Sigma/CiphertextCommitmentEquality.lean` - the extracted ciphertext-commitment equality
-proof against `Spec/Sigma/CiphertextCommitmentEquality.lean`. Per target, built by the lakefile
+proof against `Spec/Sigma/CiphertextCommitmentEquality.lean`. Per proof, built by the lakefile
 glob, not imported from `libs/ZkSdk.lean` (see there).
 
 `verify_eq_verify`: the Rust `CiphertextCommitmentEqualityProof::verify` is equivalent to the
@@ -14,13 +14,13 @@ A2.1 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
-import ZkSdk.Model.CiphertextCommitmentEquality.Funs
+import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.CiphertextCommitmentEquality
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
 open ZkSdk.Sigma
 
-namespace ZkSdk.Bridge
+namespace ZkSdk.Bridge.CiphertextCommitmentEquality
 
 /-! ### Names
 
@@ -65,21 +65,6 @@ theorem labels :
     rust_extraction.hash_context_into_transcript P ct C' t =
       ok (absorb (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
         (pointBytes ct.commitment ++ pointBytes ct.handle)) b!"commitment" (pointBytes C')) := by
-  -- Compute `ElGamalCiphertext::to_bytes`: the commitment's bytes, then the handle's.
-  have ciphertext_to_bytes : ct.to_bytes = ok (arrayOf (pointBytes ct.commitment ++
-      pointBytes ct.handle) (by simp [pointBytes, cpBytes, CompressedPoint.length_eq])) := by
-    simp [encryption.elgamal.ElGamalCiphertext.to_bytes,
-      solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN, core.array.Array.index_mut,
-      core.ops.index.IndexMutSlice, core.slice.index.Slice.index_mut,
-      core.slice.index.SliceIndexRangeToUsizeSlice.index_mut,
-      core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut, core.slice.Slice.copy_from_slice,
-      encryption.pedersen.PedersenCommitment.to_bytes, encryption.elgamal.DecryptHandle.to_bytes,
-      curve25519_dalek.ristretto.RistrettoPoint.compress,
-      curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-      cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
-    congr 1
-    simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le,
-      (compress _).length_eq]
   simp [rust_extraction.hash_context_into_transcript,
     ciphertext_to_bytes, encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
     ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
@@ -109,37 +94,6 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
           (spec.protocol.challengeC t X Y).2 b!"z_s" (z 0)) b!"z_x" (z 1)) b!"z_r" (z 2)) b!"w") :=
   rfl
 
-/-! ### Multiscalar multiplications -/
-
-/-- `multiscalar_mul_arrays` on this target's instances. -/
-@[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
-    (ps : Array Point n) :
-    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _)
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) :=
-  multiscalar_mul_arrays _ _ _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) rfl rfl
-    ss ps
-
-/-- `vartime_multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
-@[simp] theorem vartime_multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
-    (ps : Array Point n) :
-    curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default
-      curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _)
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _)
-      curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone ss ps =
-      ok (msm ss.val ps.val) := by
-  simp only [curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default,
-    Shared0T.Insts.CoreBorrowBorrow, Shared0T.Insts.CoreBorrowBorrow.borrow,
-    collect_array (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n) (fun _ => rfl)
-      (fun _ => rfl) ps, bind_ok]
-  rw [optional_multiscalar_mul_some (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-    { borrow := ok } (fun _ => rfl) (fun _ => rfl) rfl ss ps.val (by simp [ps.property]), bind_ok]
-
 /-! ### The batched check -/
 
 /-- The spec's batched check is the sdk's eleven-term `vartime_multiscalar_mul`. -/
@@ -151,28 +105,19 @@ theorem batch_eq (P C D C' : Point) (Y : PointVec 3) (c w z_s z_x z_r : Scalar) 
   simp [batch, Fin.sum_univ_three, msm, spec.protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
-end ZkSdk.Bridge
+end ZkSdk.Bridge.CiphertextCommitmentEquality
 
-open ZkSdk.Bridge
+open ZkSdk.Bridge.CiphertextCommitmentEquality
 
 /-! ### A2.1 -/
 
--- Unfold the model's getters, trait shims and error conversions in the proofs below.
-attribute [local simp] encryption.elgamal.ElGamalPubkey.get_point
-  encryption.pedersen.PedersenCommitment.get_point encryption.elgamal.DecryptHandle.get_point
-  curve25519_dalek.traits.IsIdentity.Blanket.is_identity
-  curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity
-  curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq liftFun1 liftFun2
-  core.convert.IntoFrom.into
+-- Unfold the model (`Bridge/Sigma/Common.lean`), and this proof's error conversions and
+-- domain separator.
+open ZkSdk.Bridge.Unfold
+attribute [local simp]
   sigma_proofs.errors.EqualityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
   sigma_proofs.errors.EqualityProofVerificationError.Insts.CoreConvertFromTranscriptError.from
-  core.result.Result.Insts.CoreOpsTry.branch
-  core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-  core.option.Option.ok_or curve25519_dalek.ristretto.CompressedRistretto.decompress
-  Shared0Scalar.Insts.CoreOpsArithNegScalar.neg
-  Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul curve25519_dalek.scalar.Scalar.ONE
-  encryption.pedersen.pedersen_h encryption.pedersen.G
-  curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT ciphertextCommitmentEqualitySep
+  ciphertextCommitmentEqualitySep
 
 /-- A2.1, correctness: the Rust verifier accepts exactly when the commitments decompress and the
     spec verifier `spec.verify` accepts. -/
@@ -187,14 +132,10 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_eq_verify
   obtain ⟨c0, c1, c2, zs, zx, zr⟩ := proof
   unfold rust_extraction.verify
   -- Reject an identity input: the guard fails both sides.
-  by_cases hP : P = 0
-  · simp [hP, spec.verify]
-  by_cases hC : ct.commitment = 0
-  · simp [hP, hC, spec.verify]
-  by_cases hD : ct.handle = 0
-  · simp [hP, hC, hD, spec.verify]
-  by_cases hC' : C' = 0
-  · simp [hP, hC, hD, hC', spec.verify]
+  by_cases hX : P = 0 ∨ ct.commitment = 0 ∨ ct.handle = 0 ∨ C' = 0
+  · rcases hX with h | h | h | h <;> simp [h, spec.verify]
+  simp only [not_or] at hX
+  obtain ⟨hP, hC, hD, hC'⟩ := hX
   -- Bytes that do not decompress are not the identity's, so they pass `validate_and_append_point`.
   have hz : ∀ c, decompress c = none → c ≠ compressedZero := fun c h hc => by
     simp [hc, ← compress_zero, decompress_compress] at h
@@ -238,24 +179,12 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   obtain ⟨c0, c1, c2, zs, zx, zr⟩ := proof
   unfold rust_extraction.verify
   -- Return `Err` on an identity input.
-  by_cases hP : P = 0
-  · simp [hP]
-  by_cases hC : ct.commitment = 0
-  · simp [hC]
-  by_cases hD : ct.handle = 0
-  · simp [hD]
-  by_cases hC' : C' = 0
-  · simp [hC']
-  -- Return `Err` on identity commitment bytes, in turn.
-  by_cases h0 : c0 = compressedZero
-  · simp [hP, hC, hD, hC', h0, labels, validateAndAppendPoint, -Prod.mk.eta]
-  by_cases h1 : c1 = compressedZero
-  · simp [hP, hC, hD, hC', h0, h1, labels, validateAndAppendPoint, -Prod.mk.eta]
-  by_cases h2 : c2 = compressedZero
-  · simp [hP, hC, hD, hC', h0, h1, h2, labels, validateAndAppendPoint, -Prod.mk.eta]
-  simp [hP, hC, hD, hC', h0, h1, h2, labels, validateAndAppendPoint, -Prod.mk.eta]
-  -- Return `Err` on a commitment that does not decompress.
-  cases decompress c0 <;> cases decompress c1 <;> cases decompress c2 <;> simp
+  by_cases hX : P = 0 ∨ ct.commitment = 0 ∨ ct.handle = 0 ∨ C' = 0
+  · rcases hX with h | h | h | h <;> simp [h]
+  simp only [not_or] at hX
+  simp [hX, labels, validateAndAppendPoint, -Prod.mk.eta]
+  -- Return `Err` on identity commitment bytes or a commitment that does not decompress.
+  cases decompress c0 <;> cases decompress c1 <;> cases decompress c2 <;> split_ifs <;> simp
   -- The batched check passes or fails.
   split_ifs <;> simp
 
@@ -282,8 +211,8 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : rust_extraction.El
   -- Compare the two continuations of the draw.
   congr 1
   funext y
-  -- Read the three nonces out of the drawn array; zeroizing it succeeds (`zeroizeArray_scalar`).
-  simp [labels, Array.index_usize, Array.Insts.ZeroizeZeroize.zeroize,
+  -- Read the three nonces out of the drawn array.
+  simp [labels, Array.index_usize,
     Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul,
     curve25519_dalek.ristretto.RistrettoPoint.compress,
     Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add,
@@ -299,14 +228,9 @@ open ZkSdk.Pedersen ZkSdk.ElGamal in
     identity (which `spec.verify` rejects). -/
 theorem ZkSdk.CiphertextCommitmentEquality.new_verify (kp : rust_extraction.ElGamalKeypair)
     (t : State) (amount : Std.U64) (r_enc r : Scalar) (y : Array Scalar 3#usize)
-    -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
-    (hkp : IsKeypair ⟨kp.public, kp.secret⟩)
-    -- The input guard: `C = x·G + r_enc·H`, `D = r_enc·P` and `C' = x·G + r·H` are not the
-    -- identity.
-    (hC : commit (ofNat amount.val) r_enc ≠ 0) (hD : r_enc ≠ 0)
-    (hC' : commit (ofNat amount.val) r ≠ 0)
-    -- The commitment guard: `Y_1 = y_x·G + y_s·D` and `Y_2 = y_x·G + y_r·H` are not the
-    -- identity, nor is `Y_0 = y_s·P`, as `y_s ≠ 0` and `P ≠ 0`.
+    -- `spec.completeness`'s hypotheses, at `x = amount`.
+    (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hC : commit (ofNat amount.val) r_enc ≠ 0)
+    (hD : r_enc ≠ 0) (hC' : commit (ofNat amount.val) r ≠ 0)
     (hy_s : y.val[0]! ≠ 0) (hY₁ : y.val[1]! • G + y.val[0]! • r_enc • kp.public ≠ 0)
     (hY₂ : y.val[1]! • G + y.val[2]! • H ≠ 0)
     -- The nonces `random_nonces` draws.

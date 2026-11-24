@@ -2,12 +2,13 @@
 
    * `Bytes.lean`  - shared vocabulary, no axioms.
    * `Interface/`  - the trusted surface: every `axiom` of the development.
-   * `Spec/`       - statements and proofs, one file per `targets.toml` target; the
-                     sigma ones in `Sigma/`, with their shared `Sigma/Protocol.lean`.
+   * `Spec/`       - statements and proofs, one file per `targets.toml` target; in
+                     `Sigma/`, one per sigma proof, with their shared `Sigma/Protocol.lean`.
    * `Model/`      - Charon/Aeneas output, plus the `*External.lean` fills typing it
                      against `Interface/`, over `Common.lean` and `TranscriptProtocol.lean`.
                      Imports nothing from `Bridge/`.
-   * `Bridge/`     - the model-to-spec proofs, one file per target.
+   * `Bridge/`     - the model-to-spec proofs, one file per target; in `Sigma/`, one per
+                     sigma proof, over their shared `Sigma/Common.lean`.
 
    Imported here: everything but the per-target models and bridges. Each target's
    `TypesExternal` declares the dalek type names, so no two share an environment; the

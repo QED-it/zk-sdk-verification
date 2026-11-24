@@ -1,6 +1,6 @@
 /-
 `Bridge/Sigma/ZeroCiphertext.lean` - the extracted zero-ciphertext proof against
-`Spec/Sigma/ZeroCiphertext.lean`. Per target, built by the lakefile glob, not imported from
+`Spec/Sigma/ZeroCiphertext.lean`. Per proof, built by the lakefile glob, not imported from
 `libs/ZkSdk.lean` (see there).
 
 `verify_eq_verify`: the Rust `ZeroCiphertextProof::verify` is equivalent to the spec's `verify`.
@@ -14,13 +14,13 @@ A2.3 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
-import ZkSdk.Model.ZeroCiphertext.Funs
+import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.ZeroCiphertext
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
 open ZkSdk.Sigma
 
-namespace ZkSdk.Bridge
+namespace ZkSdk.Bridge.ZeroCiphertext
 
 /-! ### Names
 
@@ -58,21 +58,6 @@ theorem labels :
     rust_extraction.hash_context_into_transcript P ct t =
       ok (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
         (pointBytes ct.commitment ++ pointBytes ct.handle)) := by
-  -- Compute `ElGamalCiphertext::to_bytes`: the commitment's bytes, then the handle's.
-  have ciphertext_to_bytes : ct.to_bytes = ok (arrayOf (pointBytes ct.commitment ++
-      pointBytes ct.handle) (by simp [pointBytes, cpBytes, CompressedPoint.length_eq])) := by
-    simp [encryption.elgamal.ElGamalCiphertext.to_bytes,
-      solana_zk_sdk_pod.encryption.PEDERSEN_COMMITMENT_LEN, core.array.Array.index_mut,
-      core.ops.index.IndexMutSlice, core.slice.index.Slice.index_mut,
-      core.slice.index.SliceIndexRangeToUsizeSlice.index_mut,
-      core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut, core.slice.Slice.copy_from_slice,
-      encryption.pedersen.PedersenCommitment.to_bytes, encryption.elgamal.DecryptHandle.to_bytes,
-      curve25519_dalek.ristretto.RistrettoPoint.compress,
-      curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-      cpArray, Slice.len, arrayOf, Array.from_slice, Array.repeat]
-    congr 1
-    simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le,
-      (compress _).length_eq]
   simp [rust_extraction.hash_context_into_transcript,
     ciphertext_to_bytes, encryption.elgamal.ElGamalPubkey.to_bytes, core.convert.IntoFrom.into,
     ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from,
@@ -98,19 +83,6 @@ theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
         challengeScalar (appendScalar (spec.protocol.challengeC t X Y).2 b!"z" (z 0)) b!"w") :=
   rfl
 
-/-! ### Multiscalar multiplications -/
-
-/-- `multiscalar_mul_arrays` on this target's instances. -/
-@[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
-    (ps : Array Point n) :
-    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _)
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) :=
-  multiscalar_mul_arrays _ _ _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) rfl rfl
-    ss ps
-
 /-! ### The batched check -/
 
 /-- The spec's batched check is the sdk's six-term `multiscalar_mul`. -/
@@ -120,27 +92,19 @@ theorem batch_eq (P C D : Point) (Y : PointVec 2) (c w z : Scalar) :
   simp [batch, Fin.sum_univ_two, msm, spec.protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
-end ZkSdk.Bridge
+end ZkSdk.Bridge.ZeroCiphertext
 
-open ZkSdk.Bridge
+open ZkSdk.Bridge.ZeroCiphertext
 
 /-! ### A2.3 -/
 
--- Unfold the model's getters, trait shims and error conversions in the two proofs below.
-attribute [local simp] encryption.elgamal.ElGamalPubkey.get_point
-  encryption.pedersen.PedersenCommitment.get_point encryption.elgamal.DecryptHandle.get_point
-  curve25519_dalek.traits.IsIdentity.Blanket.is_identity
-  curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsIdentity.identity
-  curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConstantTimeEq.ct_eq liftFun1 liftFun2
-  core.convert.IntoFrom.into
+-- Unfold the model (`Bridge/Sigma/Common.lean`), and this proof's error conversions and
+-- domain separator.
+open ZkSdk.Bridge.Unfold
+attribute [local simp]
   sigma_proofs.errors.ZeroCiphertextProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
   sigma_proofs.errors.ZeroCiphertextProofVerificationError.Insts.CoreConvertFromTranscriptError.from
-  core.result.Result.Insts.CoreOpsTry.branch
-  core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
-  core.option.Option.ok_or curve25519_dalek.ristretto.CompressedRistretto.decompress
-  Shared0Scalar.Insts.CoreOpsArithNegScalar.neg
-  Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul curve25519_dalek.scalar.Scalar.ONE
-  encryption.pedersen.pedersen_h zeroCiphertextSep
+  zeroCiphertextSep
 
 /-- A2.3, correctness: the Rust verifier accepts exactly when the commitments decompress and the
     spec verifier `spec.verify` accepts. -/
