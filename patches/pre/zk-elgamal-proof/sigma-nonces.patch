@@ -1,8 +1,9 @@
-Gap: the equality and grouped validity provers' `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
+Gap: the equality, grouped validity and percentage-with-cap provers' `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
 Each call takes an equal, fresh `OsRng` (modeled as `Unit`), so the extracted `new` used one
 nonce for all (`simplify_duplicate_calls`). One call to the opaque `random_nonces`
 (00-shared-helpers.patch) draws them, so they stay independent. Its model is a function of `N`
-alone: fine for one `new` call, not for two.
+alone: fine for one `new` call, not for two. `percentage_with_cap`'s `new` runs both branch
+provers: each multi-draw site takes its own `N` (4, 2, 3) and the lone `Scalar::random` stays.
 Tests: the helper's, and each proof's own (no branches).
 
 --- a/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
@@ -58,4 +59,28 @@ Tests: the helper's, and each proof's own (no branches).
 -        let mut y_r = Scalar::random(&mut OsRng);
 -        let mut y_x = Scalar::random(&mut OsRng);
 +        let [mut y_r, mut y_x] = random_nonces();
+ 
+--- a/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
++++ b/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
+@@ -45,2 +45,2 @@
+-            labels, ristretto_point_from_optional_slice,
++            labels, random_nonces, ristretto_point_from_optional_slice,
+         },
+@@ -223,5 +223,2 @@
+-        let z_x = Scalar::random(&mut OsRng);
+-        let z_delta = Scalar::random(&mut OsRng);
+-        let z_claimed = Scalar::random(&mut OsRng);
+-        let mut c_equality = Scalar::random(&mut OsRng);
++        let [z_x, z_delta, z_claimed, mut c_equality] = random_nonces();
+ 
+@@ -324,3 +321,2 @@
+-        let z_max_proof = Scalar::random(&mut OsRng);
+-        let c_max_proof = Scalar::random(&mut OsRng); // random challenge
++        let [z_max_proof, c_max_proof] = random_nonces(); // random challenge
+ 
+@@ -347,4 +343,2 @@
+-        let mut y_x = Scalar::random(&mut OsRng); // generate blinding factors
+-        let mut y_delta = Scalar::random(&mut OsRng);
+-        let mut y_claimed = Scalar::random(&mut OsRng);
++        let [mut y_x, mut y_delta, mut y_claimed] = random_nonces(); // generate blinding factors
  

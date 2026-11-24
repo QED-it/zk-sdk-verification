@@ -366,7 +366,7 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `range-proof-move-closures.patch` fixes `RangeProof::verify` - Aeneas does not terminate
 - pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in the sigma proofs - "Can't end abstraction ... as it owns the static region"
 - pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes the sigma proofs' `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
-- pre `zk-elgamal-proof`: `sigma-nonces.patch` fixes the equality and grouped validity provers' `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
+- pre `zk-elgamal-proof`: `sigma-nonces.patch` fixes the equality, grouped validity and percentage-with-cap provers' `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
 - post `Pedersen`, `ElGamal`, `Sigma`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
