@@ -3,7 +3,8 @@
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
 -- Here: dalek's `IsIdentity` and `vartime_multiscalar_mul` default, over this target's traits.
--- Opaque (not `axiom`): randomness and the proofs' own `to_bytes`.
+-- Opaque (not `axiom`): randomness and the proofs' own `to_bytes`. `conditional_select_ristretto`
+-- is a definition.
 import ZkSdk.Model.Sigma.Types
 import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Model.TranscriptFunsExternal
@@ -86,5 +87,15 @@ opaque solana_zk_sdk.sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedC
   sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof →
     Result (Array Std.U8 192#usize)
 
+opaque solana_zk_sdk.sigma_proofs.percentage_with_cap.PercentageWithCapProof.to_bytes :
+  sigma_proofs.percentage_with_cap.PercentageWithCapProof → Result (Array Std.U8 256#usize)
+
 opaque solana_zk_sdk.sigma_proofs.pubkey_validity.PubkeyValidityProof.to_bytes :
   sigma_proofs.pubkey_validity.PubkeyValidityProof → Result (Array Std.U8 64#usize)
+
+/-- The percentage-with-cap prover's constant-time pick between its two branch proofs
+    (`opaque_extra`): `b` on a set choice, else `a`, the bytewise `u8::conditional_select` of the
+    source. -/
+def solana_zk_sdk.sigma_proofs.percentage_with_cap.conditional_select_ristretto
+    (a b : CompressedPoint) (choice : subtle.Choice) : Result CompressedPoint :=
+  ok (if choice then b else a)

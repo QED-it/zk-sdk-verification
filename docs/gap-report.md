@@ -21,11 +21,10 @@ the number applied to the target's Lean (listed in section 5).
 | `ElGamal` | ok | ok | 0 | 55 | 1 | clean |
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
-| `Sigma` | ok | ok | 0 | 76 | 1 | clean |
-| `PercentageWithCap` | ok | exit 2 | 0 | 0 | 0 | no-lean |
+| `Sigma` | ok | ok | 0 | 87 | 1 | clean |
 | `RangeProof` | ok | errors | 2 | 195 | 0 | sorry |
 
-**Hard blockers (no usable model): `PercentageWithCap`, `RangeProof`**
+**Hard blockers (no usable model): `RangeProof`**
 
 ## 2. Theorem coverage
 
@@ -48,8 +47,8 @@ names was translated - the second half is not checked here.
 | A2.4 | `Sigma` | clean | GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
 | A2.5 | `Sigma` | clean | GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes |
 | A2.6 | `Sigma` | clean | BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi |
+| A2.7 | `Sigma` | clean | PercentageWithCapProof::verify |
 | A2.8 | `Sigma` | clean | PubkeyValidityProof::verify |
-| A2.7 | `PercentageWithCap` | no-lean | PercentageWithCapProof::verify |
 | A3.1 | `RangeProof` | sorry | RangeProof::verify (aggregated equation + inner product) |
 | A3.2 | `RangeProof` | sorry | RangeProof::verify (completeness on honest proofs) |
 | A3.3 | `RangeProof` | sorry | RangeProof::verify (bit-length vector enforcement) |
@@ -83,6 +82,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `Slice.Insts.AllocSliceConcatTVec.concat` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Slice.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Str.Insts.CoreFmtDebug.fmt` (FunsExternal_Template.lean) - needed by `Pedersen`
+- `U64.Insts.SubtleConstantTimeGreater.ct_gt` (FunsExternal_Template.lean) - needed by `Sigma`
 - `U8.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `Derivation`
 - `Usize.Insts.CoreIterTraitsAccumSumSharedAUsize.sum` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `alloc.slice.Slice.concat` (FunsExternal_Template.lean) - needed by `Derivation`
@@ -173,11 +173,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignSharedAScalar.mul_assign` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulRistrettoPointRistrettoPoint.mul` (FunsExternal_Template.lean) - needed by `ElGamal`
 - `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul` (FunsExternal_Template.lean) - needed by `RangeProof`, `Sigma`
-- `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul` (FunsExternal_Template.lean) - needed by all but `Sigma`, `Transcript`
-- `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul` (FunsExternal_Template.lean) - needed by `Pedersen`, `RangeProof`
-- `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBRistrettoPointRistrettoPoint.mul` (FunsExternal_Template.lean) - needed by all but `Transcript`
+- `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul` (FunsExternal_Template.lean) - needed by `Pedersen`, `RangeProof`, `Sigma`
+- `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg` (FunsExternal_Template.lean) - needed by `RangeProof`, `Sigma`
 - `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubAssignScalar.sub_assign` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub` (FunsExternal_Template.lean) - needed by `RangeProof`, `Sigma`
+- `curve25519_dalek.scalar.Scalar.Insts.SubtleConditionallySelectable.conditional_select` (FunsExternal_Template.lean) - needed by `Sigma`
 - `curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq` (FunsExternal_Template.lean) - needed by `ElGamal`, `Pedersen`
 - `curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize` (FunsExternal_Template.lean) - needed by all but `Transcript`
 - `curve25519_dalek.scalar.Scalar.ONE` (FunsExternal_Template.lean) - needed by `RangeProof`, `Sigma`
@@ -208,6 +209,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `generic_array.GenericArrayImplEven` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `generic_array.GenericArrayImplOdd` (TypesExternal_Template.lean) - needed by `RangeProof`
 - `merlin.transcript.Transcript` (TypesExternal_Template.lean) - needed by `RangeProof`, `Sigma`, `Transcript`
+- `merlin.transcript.Transcript.Insts.CoreCloneClone.clone` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_point` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.append_scalar` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.batched_grouped_ciphertext_validity_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
@@ -215,11 +217,12 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.ciphertext_ciphertext_equality_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.ciphertext_commitment_equality_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.grouped_ciphertext_validity_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.percentage_with_cap_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.pubkey_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.zero_ciphertext_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `RangeProof`, `Sigma`, `Transcript`
-- `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
+- `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `RangeProof`, `Sigma`, `Transcript`
 - `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`, `Transcript`
 - `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
 - `rand_core.CryptoRngCore.Blanket.as_rngcore` (FunsExternal_Template.lean) - needed by all but `Derivation`, `Transcript`
@@ -240,6 +243,8 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof.to_bytes` (FunsExternal_Template.lean) - needed by `Sigma`
 - `sigma_proofs.grouped_ciphertext_validity.handles_2.GroupedCiphertext2HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `Sigma`
 - `sigma_proofs.grouped_ciphertext_validity.handles_3.GroupedCiphertext3HandlesValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `Sigma`
+- `sigma_proofs.percentage_with_cap.PercentageWithCapProof.to_bytes` (FunsExternal_Template.lean) - needed by `Sigma`
+- `sigma_proofs.percentage_with_cap.conditional_select_ristretto` (FunsExternal_Template.lean) - needed by `Sigma`
 - `sigma_proofs.pubkey_validity.PubkeyValidityProof.to_bytes` (FunsExternal_Template.lean) - needed by `Sigma`
 - `sigma_proofs.random_nonces` (FunsExternal_Template.lean) - needed by `Sigma`
 - `sigma_proofs.zero_ciphertext.ZeroCiphertextProof.to_bytes` (FunsExternal_Template.lean) - needed by `Sigma`
@@ -341,12 +346,11 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 
-**Total: 278 axiom(s).**
+**Total: 284 axiom(s).**
 
 ## 4. Where to look
 
 - `Pedersen` (tool-errors): `charon-Pedersen.log`, `aeneas-Pedersen.log`
-- `PercentageWithCap` (no-lean; Aeneas exit 2): `charon-PercentageWithCap.log`, `aeneas-PercentageWithCap.log`
 - `RangeProof` (sorry): `charon-RangeProof.log`, `aeneas-RangeProof.log`
 
 ## 5. Patches
@@ -362,7 +366,7 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `range-proof-move-closures.patch` fixes `RangeProof::verify` - Aeneas does not terminate
 - pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in the sigma proofs - "Can't end abstraction ... as it owns the static region"
 - pre `zk-elgamal-proof`: `sigma-msm-arrays.patch` fixes the sigma proofs' `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
-- pre `zk-elgamal-proof`: `sigma-nonces.patch` fixes the equality and grouped validity provers' `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
+- pre `zk-elgamal-proof`: `sigma-nonces.patch` fixes the equality, grouped validity and percentage-with-cap provers' `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
 - post `Pedersen`, `ElGamal`, `Sigma`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`

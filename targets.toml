@@ -98,8 +98,10 @@ proves = [
 # reaches is `GroupedElGamalCiphertext::to_bytes`, extracted here and proven inside A2.4-A2.6.
 # `opaque_extra`: the proofs' own `to_bytes`, off the verify path, in no theorem (the batched
 # proofs' `to_bytes` call the grouped ones'; the grouped ones' `chunks_mut().next().unwrap()`
-# emits a `&mut` unwrap Aeneas's Lean library lacks), and the transcript, bound to its verified
-# methods in `Model/TranscriptFunsExternal.lean`.
+# emits a `&mut` unwrap Aeneas's Lean library lacks); the percentage-with-cap prover's
+# constant-time pick between its two branch proofs, whose `CompressedRistretto(bytes)` would build
+# an opaque ADT (the RangeProof Aeneas crash), its fill a definition; and the transcript, bound to
+# its verified methods in `Model/TranscriptFunsExternal.lean`.
 [[target]]
 name = "Sigma"
 start_from = ["crate::sigma_proofs::ciphertext_commitment_equality",
@@ -107,6 +109,7 @@ start_from = ["crate::sigma_proofs::ciphertext_commitment_equality",
               "crate::sigma_proofs::zero_ciphertext",
               "crate::sigma_proofs::grouped_ciphertext_validity",
               "crate::sigma_proofs::batched_grouped_ciphertext_validity",
+              "crate::sigma_proofs::percentage_with_cap",
               "crate::sigma_proofs::pubkey_validity"]
 proves = [
   { theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" },
@@ -115,6 +118,7 @@ proves = [
   { theorem = "A2.4", item = "GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
   { theorem = "A2.5", item = "GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
   { theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi" },
+  { theorem = "A2.7", item = "PercentageWithCapProof::verify" },
   { theorem = "A2.8", item = "PubkeyValidityProof::verify" },
 ]
 opaque_extra = [
@@ -123,16 +127,11 @@ opaque_extra = [
   "crate::sigma_proofs::zero_ciphertext::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
+  "crate::sigma_proofs::percentage_with_cap::_::to_bytes",
+  "crate::sigma_proofs::percentage_with_cap::conditional_select_ristretto",
   "crate::sigma_proofs::pubkey_validity::_::to_bytes",
   "crate::transcript::_",
 ]
-
-# Emits no Lean (docs/gap-report.md), so out of `Sigma`, which it would block.
-[[target]]
-name = "PercentageWithCap"
-start_from = ["crate::sigma_proofs::percentage_with_cap"]
-proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
-opaque_extra = ["crate::transcript::_"]
 
 [[target]]
 name = "RangeProof"
