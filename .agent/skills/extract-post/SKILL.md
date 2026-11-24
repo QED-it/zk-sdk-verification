@@ -26,9 +26,9 @@ equivalent.
 
 1. Confirm the operational spec from the Rust (inputs, success, failure).
 2. Replay the Rust call in a post-patch, or fill committed `FunsExternal` / `TypesExternal` if this symbol is the designated boundary.
-3. Write `patches/post/<Scope>/<name>.patch` - heading (the keyed block) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; the inventory prints it and nothing checks it, so a typo is silent.
-4. Run the two no-toolchain checks ([commands.md](commands.md)), then re-extract `--only` to confirm it applies and the function has a body.
-5. In `<OUT>/<Scope>/GAPS.md` (an `--only` run does not publish): section 5 lists your patch under `post`, not as **not applied**; the target's `Post-patches` count includes it, and its `sorry` count is down by what the patch filled.
+3. Write `patches/post/<name>.patch` - heading (the keyed block) then the diff against the control. `Gap:` is the function as the Aeneas log prints it, exact and copied; the inventory prints it and nothing checks it, so a typo is silent.
+4. Run the no-toolchain check ([commands.md](commands.md)), then re-extract `--only` to confirm it applies and the function has a body.
+5. In `docs/gap-report.md` (marked not for commit after an `--only` run): section 5 lists your patch under `post`, not as **not applied**; the target's `Post-patches` count includes it, and its `sorry` count is down by what the patch filled.
 6. Typecheck ([commands.md](commands.md)). The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy. A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Evidence: typechecking is not an equivalence proof
@@ -38,21 +38,14 @@ Lean body *claims* to be the Rust call, and nothing checks that claim for you.
 `#print axioms` shows what the body rests on, not that it is right, and the
 typecheck only shows it elaborates.
 
-What the machine checks: on a `Class: replay`, `scripts/check_post_patches.py`
-(CI, no toolchain) matches the `Array.make N#usize [...]` literals the diff adds
-against the quoted arguments of `Ops:`, in order, with the declared lengths. It
-is also the mutation check - flip a label byte and it fails. The match is
-positional, so `Ops:` is a contract: quote what the body passes as bytes
-(`Append("dom-sep", "range-proof")`), leave a value bare (`AppendU64("n", n)`),
-and add no byte array the line does not declare.
+What the machine checks: that the patch applies to each target on its `Targets:` line;
+one that does not apply stops the extraction.
 
-What only you check: that `Ops:` *is* the Rust. Read the Rust call, record the
+What only you check: that the body *is* the Rust call. Read the Rust call, record the
 labels, bytes, order, squeeze length and error paths in the heading, and state
 what builds it: a target that syncs (`tool-errors` or `clean`) has its patched Lean
 compiled by CI's `lake build`; a `sorry` target is never synced, so its patched
-Lean elaborates only by hand ([commands.md](commands.md)). The Rust replay test
-and the refinement lemma are items 2 and 3 of "Test post-extraction patches" in
-`docs/m0.md` - pending. Do not write `Tests:` as if they exist.
+Lean elaborates only by hand ([commands.md](commands.md)).
 
 A post-patch whose observable cannot be *stated* at all is a `hand-model`, not a
 `replay`. Say so and get the user's approval.
@@ -81,13 +74,13 @@ no pre-patch worked, so `Why not the other side` must record the Rust tries and
 why they were too-strong; that is what justifies leaving the preferred side.
 Same thoroughness bar: the failure, the attempts, why the Lean body is the Rust
 call.
-`Tests:` names the CI literal check and whether `lake build` reaches the patched
-Lean - a `cargo test` line alone cannot pass or fail on a patch that edits Lean.
+`Tests:` names whether `lake build` reaches the patched Lean - a `cargo test` line
+alone cannot pass or fail on a patch that edits Lean.
 
 ## Forbid
 
 - Editing `libs/**/{Types,Funs,TypesExternal_Template,FunsExternal_Template}.lean`.
-- Editing `libs/` generated files (imports are rewritten). Edit `OUT/<Target>/`.
+- Editing `libs/` generated files (the next sync overwrites them). Edit `extractions/ZkSdk/Model/<Target>/`.
 - Capturing `TypesExternal.lean` / `FunsExternal.lean` as a post-patch (not generated).
 - Patching merlin, dalek, or other opaque crates.
 - Reporting a body as done on a `sorry` count, a diff, or the Aeneas log alone. Typecheck it.

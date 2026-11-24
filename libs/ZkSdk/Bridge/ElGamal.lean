@@ -21,8 +21,8 @@ built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
   - `ElGamalKeypair::new_for_tests` and serde `Deserialize` (not extracted) build a keypair
     without `ElGamalPubkey::new`.
   - `ElGamalSecretKey::from_seed` (A1.5's HKDF) and the `SeedDerivable` keypair built on it are
-    excluded from this target (`scopes/ZkSdk.toml`).
-  - Key files (JSON) are excluded from this target (`scopes/ZkSdk.toml`).
+    excluded from this target (`targets.toml`).
+  - Key files (JSON) are excluded from this target (`targets.toml`).
   - `#[cfg(test)]` and `#[deprecated]` functions are not extracted.
   - The discrete-log solver (`DiscreteLog::new_for_g`, `DiscreteLog::decode_u32`) is opaque:
     recovering `x` from `x·G` is out of scope.
@@ -32,7 +32,7 @@ built by the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 import ZkSdk.Model.ElGamal.Funs
 import ZkSdk.Spec.ElGamal
 
-open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve ZkSdk.Bridge
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk.Curve ZkSdk.Model
 
 namespace ZkSdk.Bridge
 
@@ -93,6 +93,8 @@ def _root_.Aeneas.Std.Slice.take {α : Type} (s : Slice α) (n : Usize) : Slice 
   simp [core.slice.index.Slice.index, core.slice.index.SliceIndexRangeFromUsizeSlice.index, h]
 
 end ZkSdk.Bridge
+
+open ZkSdk.Bridge
 
 /-! ### Key generation (A1.3)
 

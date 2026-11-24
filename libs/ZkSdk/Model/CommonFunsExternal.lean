@@ -3,12 +3,13 @@
 --
 -- Here: the `core` iterator, slice and `Option` helpers the sdk calls; the dalek, `subtle` and pod
 -- bindings, against `ZkSdk.Interface.Curve`; merlin's, against `ZkSdk.Interface.Transcript`.
--- Opaque (not `axiom`): `RistrettoPoint`'s `Debug`.
+-- Opaque (not `axiom`): `RistrettoPoint`'s `Debug`, the provers' nonces.
+-- Lemmas: `multiscalar_mul` and `optional_multiscalar_mul` over arrays, for the bridges.
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
-import ZkSdk.Bridge.Common
+import ZkSdk.Model.Common
 open Aeneas Aeneas.Std Result
-open ZkSdk ZkSdk.Curve ZkSdk.Bridge
+open ZkSdk ZkSdk.Curve ZkSdk.Model
 
 /- `G`, `H`, inversion, point equality, `msm` and `squeeze` are noncomputable. -/
 noncomputable section
@@ -96,6 +97,9 @@ def solana_zk_sdk_pod.RISTRETTO_POINT_LEN : Result Std.Usize := ok 32#usize
 def solana_zk_sdk_pod.SCALAR_LEN : Result Std.Usize := ok 32#usize
 
 def encryption.pedersen.pedersen_h : Result Point := ok H
+
+/-- A prover's `N` nonces, in one draw (`00-shared-helpers.patch`): off the verify path. -/
+opaque sigma_proofs.random_nonces (N : Std.Usize) : Result (Array Scalar N)
 
 /-! ### curve25519_dalek -/
 
@@ -354,5 +358,51 @@ def merlin.transcript.Transcript.challenge_bytes (t : Transcript.State)
     (label dest : Slice Std.U8) : Result (Transcript.State × Slice Std.U8) :=
   let out := ZkSdk.Transcript.squeeze t (bytesOf label.val) dest.val.length
   ok (out.1, Slice.from ((out.2.map u8).take dest.val.length) (by simp [dest.property]))
+
+/-! ### Lemmas: `multiscalar_mul` over arrays, for every target's bridge -/
+
+/-- Collecting an array through a list-backed `IntoIterator` and an identity borrow gives its
+    items. The per-target instances satisfy the hypotheses by `rfl`. -/
+theorem collect_array {T : Type} {n : Usize}
+    (ii : core.iter.traits.collect.IntoIterator (Array T n) T (core.array.iter.IntoIter T n))
+    (hinto : ∀ a, ii.into_iter a = ok a.val)
+    (hnext : ∀ l, ii.iteratorInst.next l = ok (l.head?, l.tail)) (a : Array T n) :
+    collect ii ok a = ok a.val := by
+  simp [collect, hinto,
+    drain_list ii.iteratorInst hnext (Usize.max + 1) a.val (by have := a.property; scalar_tac)]
+
+/-- `multiscalar_mul` over two arrays of one length is the interface's `msm`. -/
+theorem multiscalar_mul_arrays {n : Usize}
+    (ii : core.iter.traits.collect.IntoIterator (Array Scalar n) Scalar
+      (core.array.iter.IntoIter Scalar n)) (bi : core.borrow.Borrow Scalar Scalar)
+    (ij : core.iter.traits.collect.IntoIterator (Array Point n) Point
+      (core.array.iter.IntoIter Point n)) (bj : core.borrow.Borrow Point Point)
+    (hii : ∀ a, ii.into_iter a = ok a.val)
+    (hin : ∀ l, ii.iteratorInst.next l = ok (l.head?, l.tail))
+    (hij : ∀ a, ij.into_iter a = ok a.val)
+    (hjn : ∀ l, ij.iteratorInst.next l = ok (l.head?, l.tail))
+    (hbi : bi.borrow = ok) (hbj : bj.borrow = ok) (ss : Array Scalar n) (ps : Array Point n) :
+    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
+      ii bi ij bj ss ps = ok (msm ss.val ps.val) := by
+  simp [curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul,
+    hbi, hbj, collect_array ii hii hin, collect_array ij hij hjn]
+
+/-- `optional_multiscalar_mul` over an array of scalars and points all `some` is their `msm`. -/
+theorem optional_multiscalar_mul_some {n : Usize}
+    (ii : core.iter.traits.collect.IntoIterator (Array Scalar n) Scalar
+      (core.array.iter.IntoIter Scalar n)) (bi : core.borrow.Borrow Scalar Scalar)
+    (hii : ∀ a, ii.into_iter a = ok a.val)
+    (hin : ∀ l, ii.iteratorInst.next l = ok (l.head?, l.tail)) (hbi : bi.borrow = ok)
+    (ss : Array Scalar n) (ps : List Point) (h : ps.length = n.val) :
+    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul
+      ii bi (listIntoIterator (Option Point)) ss (ps.map some) = ok (some (msm ss.val ps)) := by
+  have hsome : ∀ l : List Point, l.mapM some = some l := by
+    intro l
+    induction l <;> simp_all [List.mapM_cons]
+  simp only [curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint.optional_multiscalar_mul,
+    hbi, collect_array ii hii hin, bind_ok]
+  simp only [collect, listIntoIterator, bind_ok]
+  rw [drain_list _ (fun _ => rfl) (Usize.max + 1) _ (by simp [h]; scalar_tac)]
+  simp [h, hsome]
 
 end

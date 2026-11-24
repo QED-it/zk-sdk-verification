@@ -11,21 +11,22 @@ Plain ASCII punctuation in all prose and docs: `-` not an em dash, `->` not an a
 
 Never add a `Co-Authored-By` trailer or any Claude/AI attribution to commits or PRs.
 
-## Python scripts
+## Scripts
 
-`scripts/*.py` have no dependencies beyond the stdlib. Lint config is `ruff.toml`; CI runs the
-same check. After heavy edits, lint with ruff (via `uvx`, so nothing is installed):
+`scripts/README.md` says which to run when. `scripts/*.py` have no dependencies beyond the
+stdlib. Lint config is `ruff.toml`; CI runs the same check. After heavy edits, lint with ruff
+(via `uvx`, so nothing is installed):
 
 ```sh
-scripts/ci-checks.sh lint
+scripts/ci_checks.py lint
 ```
 
 ## Extraction
 
-`vendor/` is unversioned and outlives branch switches. `extract.py` resets each repo to its pin
-and re-applies the current `patches/pre/`, but untracked files survive. After switching branches,
-check `git -C vendor/<repo> status --short`: patches are staged; any `??` or unstaged edit is a
-leftover.
+`vendor/` is unversioned and outlives branch switches. `fetch.sh repos` (run by `extract.py`)
+resets each repo to its pin and re-applies `patches/pre/`, but untracked files survive. After
+switching branches, check `git -C vendor/<repo> status --short`: patches are staged; any `??` or
+unstaged edit is a leftover.
 
 New patch hunks carry no leading context and one trailing line, the floor for `git apply`.
 

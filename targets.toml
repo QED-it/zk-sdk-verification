@@ -1,18 +1,28 @@
-# solana-zk-sdk cryptography (repo zk-elgamal-proof, crate zk-sdk).
+# What scripts/extract.py translates: zk-sdk encryption, transcript, sigma proofs, range proof
+# (A1-A3). repos.lock pins which repos and commits; this file, which items inside them.
 # Theorem ids are those of docs/zk-sdk-scope.md.
 #
-#     scripts/extract.py --scope ZkSdk
-#
-# Field reference: ./README.md
-
-description = "zk-sdk encryption, transcript, sigma proofs, range proof (A1-A3)"
+# One Charon + Aeneas run per [[target]]; [defaults] sets any key a target leaves out.
+#   repo, crate     a repo in repos.lock, a crate in it; Charon runs in vendor/<repo>/<crate>
+#   name            unique id of the llbc, logs and report row; also a Lean module component,
+#                   ZkSdk.Model.<name>, so [A-Z][A-Za-z0-9]*
+#   start_from      Charon --start-from: exactly the items to translate
+#   opaque, exclude, include
+#                   Charon's flags; a target's list replaces [defaults]'s, even when empty.
+#                   include makes items transparent again under a wider opaque pattern
+#   *_extra         appended to whichever list applies
+#   proves          { theorem, item } pairs, listed in the report's theorem coverage
 
 [defaults]
+repo = "zk-elgamal-proof"
+crate = "zk-sdk"
 # curve/runtime crates kept opaque so only our code is translated (keeps each llbc small).
 opaque = ["curve25519_dalek::_", "merlin::_", "sha3::_", "subtle::_",
           "zeroize::_", "core::_", "alloc::_",
           # `*H` as a function: patches/pre/zk-elgamal-proof/00-shared-helpers.patch
-          "crate::encryption::pedersen::pedersen_h"]
+          "crate::encryption::pedersen::pedersen_h",
+          # the provers' nonces, one draw: same patch
+          "crate::sigma_proofs::random_nonces"]
 # serde derive impls don't translate (visitor closures = arrow types); see docs/m0.md.
 exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}",
            # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
@@ -22,10 +32,7 @@ include = ["core::option::Option", "core::result::Result", "core::ops::range::_"
            "core::marker::PhantomData", "core::ops::control_flow::ControlFlow"]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "Pedersen"
-status = "extracting"
 start_from = ["crate::encryption::pedersen"]
 proves = [
   { theorem = "A1.1", item = "Pedersen::with, PedersenCommitment" },
@@ -33,10 +40,7 @@ proves = [
 ]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "ElGamal"
-status = "extracting"
 start_from = ["crate::encryption::elgamal"]
 opaque_extra = ["crate::encryption::discrete_log::_"]   # DL solver table is data -> axiomatize, keep out
 # Off every verify call graph and not named by A1.3/A1.4: key files and JSON, seed phrases,
@@ -63,10 +67,7 @@ proves = [
 ]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "Derivation"
-status = "extracting"
 # `ElGamalSecretKey::from_seed`, for its bridge to `deriveKeys`. `--start-from` does not support
 # inherent impls, so `_` stands for its impl block; `from_seed` is the only match.
 start_from = ["crate::encryption::derivation", "crate::encryption::elgamal::_::from_seed"]
@@ -84,10 +85,7 @@ exclude_extra = ["crate::encryption::derivation::derive_confidential_keys"]
 proves = [{ theorem = "A1.5", item = "KDF (deterministic, domain-separated)" }]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "Transcript"
-status = "extracting"
 start_from = ["crate::transcript", "crate::TRANSCRIPT_DOMAIN"]
 proves = [
   { theorem = "A1.6", item = "sponge input is injective on the absorbed sequence" },
@@ -95,96 +93,48 @@ proves = [
   { theorem = "A1.8", item = "challenge_scalar: near-uniform wide reduction" },
 ]
 
-# The sigma targets' `opaque_extra` includes the proof's own `to_bytes`, as in `GroupedValidity`.
+# The sigma proofs that emit Lean, in one model: shared items are declared once, so one fill binds
+# them and the bridges share lemmas. No target for `grouped_elgamal`: its only function `verify`
+# reaches is `GroupedElGamalCiphertext::to_bytes`, extracted here and proven inside A2.4-A2.6.
+# `opaque_extra`: the proofs' own `to_bytes`, off the verify path, in no theorem (the batched
+# proofs' `to_bytes` call the grouped ones'; the grouped ones' `chunks_mut().next().unwrap()`
+# emits a `&mut` unwrap Aeneas's Lean library lacks); the percentage-with-cap prover's
+# constant-time pick between its two branch proofs, whose `CompressedRistretto(bytes)` would build
+# an opaque ADT (the RangeProof Aeneas crash), its fill a definition; and the transcript, bound to
+# its verified methods in `Model/TranscriptFunsExternal.lean`.
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
-name = "CiphertextCiphertextEquality"
-status = "extracting"
-start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
-proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::ciphertext_ciphertext_equality::_::to_bytes"]
-
-[[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
-name = "CiphertextCommitmentEquality"
-status = "extracting"
-start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
-proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes"]
-
-[[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
-name = "PercentageWithCap"
-status = "extracting"
-start_from = ["crate::sigma_proofs::percentage_with_cap"]
-proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
-# Off the verify path: the proof's own serialisation, as in `GroupedValidity`, in no theorem; and
-# the prover's constant-time pick between the two branch proofs, whose `CompressedRistretto(bytes)`
-# would build an opaque ADT (the RangeProof Aeneas crash). Its fill is a definition, checked against
-# the source by reading.
-opaque_extra = [
-  "crate::sigma_proofs::percentage_with_cap::_::to_bytes",
-  "crate::sigma_proofs::percentage_with_cap::conditional_select_ristretto",
-]
-
-[[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
-name = "PubkeyValidity"
-status = "extracting"
-start_from = ["crate::sigma_proofs::pubkey_validity"]
-proves = [{ theorem = "A2.8", item = "PubkeyValidityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::pubkey_validity::_::to_bytes"]
-
-[[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
-name = "ZeroCiphertext"
-status = "extracting"
-start_from = ["crate::sigma_proofs::zero_ciphertext"]
-proves = [{ theorem = "A2.3", item = "ZeroCiphertextProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::zero_ciphertext::_::to_bytes"]
-
-[[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
-name = "BatchedGroupedValidity"
-status = "extracting"
-start_from = ["crate::sigma_proofs::batched_grouped_ciphertext_validity"]
-proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi" }]
-# The batched proofs' `to_bytes` call the grouped proofs', opaque as in `GroupedValidity`.
-opaque_extra = [
-  "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
-  "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
-]
-
-[[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
-name = "GroupedValidity"
-status = "extracting"
-start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
-# grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
-# arrives through this call graph, so A2.4/A2.5 carry it.
+name = "Sigma"
+start_from = ["crate::sigma_proofs::ciphertext_commitment_equality",
+              "crate::sigma_proofs::ciphertext_ciphertext_equality",
+              "crate::sigma_proofs::zero_ciphertext",
+              "crate::sigma_proofs::grouped_ciphertext_validity",
+              "crate::sigma_proofs::batched_grouped_ciphertext_validity",
+              "crate::sigma_proofs::percentage_with_cap",
+              "crate::sigma_proofs::pubkey_validity"]
 proves = [
+  { theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" },
+  { theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" },
+  { theorem = "A2.3", item = "ZeroCiphertextProof::verify" },
   { theorem = "A2.4", item = "GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
   { theorem = "A2.5", item = "GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
+  { theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi" },
+  { theorem = "A2.7", item = "PercentageWithCapProof::verify" },
+  { theorem = "A2.8", item = "PubkeyValidityProof::verify" },
 ]
-# The proofs' own `to_bytes`: off the verify path, in no theorem. `chunks_mut().next().unwrap()`
-# emits a `&mut` unwrap Aeneas's Lean library lacks (`core.option.Option.unwrap`: no write-back).
 opaque_extra = [
+  "crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes",
+  "crate::sigma_proofs::ciphertext_ciphertext_equality::_::to_bytes",
+  "crate::sigma_proofs::zero_ciphertext::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
+  "crate::sigma_proofs::percentage_with_cap::_::to_bytes",
+  "crate::sigma_proofs::percentage_with_cap::conditional_select_ristretto",
+  "crate::sigma_proofs::pubkey_validity::_::to_bytes",
+  "crate::transcript::_",
 ]
 
 [[target]]
-repo = "zk-elgamal-proof"
-crate = "zk-sdk"
 name = "RangeProof"
-status = "extracting"
 start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
 # range_proof also constructs CompressedRistretto (plain data). Validated 2026-07-19:
 # docs/m0.md "Range-proof deep-dive". Lean emission additionally needs the .cloned()

@@ -18,7 +18,7 @@ One function per run, or one cluster that shares a single Aeneas/Charon error
 
 Success: that function has a Lean body that typechecks, the rest of the target is
 no worse, and the patch heading is a self-contained record of why the patch
-exists (class, tries, tests, any observable change).
+exists (the failure, tries, tests).
 
 Shared commands: [commands.md](commands.md).
 
@@ -32,11 +32,11 @@ Side skills (read and follow the one you take):
 1. Read the Rust, the Aeneas/Charon log, and the generated `sorry`. Join them via the Aeneas `Source:` comment and the log's name pattern, not via `Spec/` (see [commands.md](commands.md)). Do not open `Spec/` yet.
 2. Write an operational spec from the Rust: inputs, success (state + return), failure (error, state unchanged?).
 3. Classify: language feature, opaque-boundary typing, toolchain crash, or algorithm outside the subset.
-4. Try a scope-file cut first (`start_from` / `opaque` / `exclude` / `include`).
+4. Try a `targets.toml` cut first (`start_from` / `opaque` / `exclude` / `include`).
 5. Follow [extract-pre](../extract-pre/SKILL.md). Prefer a pre-extraction patch.
 6. If extract-pre stops as too-strong, follow [extract-post](../extract-post/SKILL.md).
-7. Write the patch (heading, then the diff), run the no-toolchain checks ([commands.md](commands.md)), re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
-8. Read `<OUT>/<Scope>/GAPS.md` - an `--only` run does not publish. Check the target: verdict no worse, `sorry` count down or the function's axiom gone from section 3, and your patch listed in section 5 (post: not as **not applied**). Step 9 confirms it is this function.
+7. Write the patch (heading, then the diff), run the no-toolchain check ([commands.md](commands.md)), re-extract `--only`, confirm this function has a body and nothing else went `no-lean`.
+8. Read `docs/gap-report.md` - after an `--only` run it is marked not for commit; commit only a full run's. Check the target: verdict no worse, `sorry` count down or the function's axiom gone from section 3, and your patch listed in section 5 (post: not as **not applied**). Step 9 confirms it is this function.
 9. Typecheck ([extract-post/commands.md](../extract-post/commands.md)). Required after either side. The function must elaborate; `#print axioms` must not list `sorryAx` and must match the heading's `Axioms:`; no diagnostic may be new against the control copy ([commands.md](commands.md)). A `sorry` count and a clean Aeneas log are not a typecheck - run this before you report.
 
 ## Classes
@@ -64,9 +64,6 @@ A post patch opens with this block, above the diff:
 Gap: <the function exactly as the Aeneas log names it>
 Targets: <the targets it applies to, comma-separated>
 Error: <Aeneas/Charon failure; include the mismatch if there is one>
-Class: equiv-rewrite | replay | totality | boundary | hand-model | weaken | strengthen
-Observable change: none | <what>
-Ops: <labeled absorbs/squeezes or "n/a">
 Why not the other side: <the Rust tries and why they were too-strong - this is
   the field that justifies leaving pre>
 Tests: <the CI checks that bind the Lean, and whether `lake build` compiles it>
@@ -79,10 +76,8 @@ rewrite, why it is the same ops, the tests. It carries no other key: pre is the
 preferred side, so there is nothing to justify, `patches/pre/` already says the
 side, and the Lean-side fields describe an extraction it has not been through.
 
-Both `Gap:` and `Ops:` are read by the pipeline, not just by reviewers:
-`extract.py` requires a `Gap:` line on every patch and `gap_report` prints it, and
-`check_post_patches.py` matches `Ops:` against the Lean literals a `replay` adds
-([extract-post](../extract-post/SKILL.md#evidence-typechecking-is-not-an-equivalence-proof)).
+`Gap:` and `Targets:` are read by the pipeline: `extract.py` requires a `Gap:` line on every
+patch and applies a post patch to each target on its `Targets:` line; `gap_report` prints both.
 
 On post, `cargo test` can neither pass nor fail on a patch that edits Lean - say
 what checks it and what does not. See
@@ -93,12 +88,12 @@ and [extract-post](../extract-post/SKILL.md#evidence-typechecking-is-not-an-equi
 needs it. On post, that includes the type mismatch and the `const` / `static`
 tries. Do not compress those into a slogan.
 
-If this heading outgrows a short block, stop and ask about a `docs/gaps/cards/` file. Do not invent that path.
+If this heading outgrows a short block, stop and ask before moving it to a file of its own.
 
 ## Forbid
 
 - Opening `Spec/` first and copying names into the extract.
-- Extracting the whole `ZkSdk` scope while iterating.
+- Extracting every target while iterating.
 - One giant patch that hides several judgments.
 - Excluding the function to get a green verdict.
 - Iterating on a tens-of-MB llbc: one attempt, then report.

@@ -14,9 +14,8 @@ The Rust under verification is *translated* to Lean, not re-modelled by hand: Ch
 Rust to LLBC (borrows made explicit), Aeneas turns LLBC into pure Lean functions. The theorems
 are therefore about the source, and re-running the pipeline on a new commit re-derives the
 model instead of inviting drift. Whatever falls outside Aeneas's supported subset is not
-silently lost - it surfaces as a named hole, and each hole is resolved on the record:
-
-![Charon/Aeneas gap-resolution chain](docs/charon_aeneas_gap_resolution_chain.png)
+silently lost - it surfaces as a named hole, and each hole is resolved on the record,
+axiomatized or hand-modelled.
 
 *Axiomatized* items assert properties with no body, backed by differential testing against
 reference vectors; *hand-modelled* items get a Lean definition plus a refinement obligation
@@ -30,7 +29,7 @@ Three things make that work in practice.
 `--start-from`) with the curve and runtime crates left opaque, so the cut lands at a clean type
 seam: `RistrettoPoint` stays an opaque type that `Interface/Curve.lean` can axiomatize as a group,
 and each target's LLBC stays small enough for Aeneas. Those selections live in
-[`scopes/`](scopes/), frozen alongside the gap classification.
+[`targets.toml`](targets.toml), frozen alongside the gap classification.
 
 **The holes come named.** Aeneas's `-split-files` emits `TypesExternal_Template.lean` /
 `FunsExternal_Template.lean` listing exactly what to supply. Filling them against the trusted
@@ -49,7 +48,7 @@ something the proofs traverse.
               native in the validator (builtin, never sBPF)
                                   │
                                   ▼
-                           scope selection
+                          target selection
              named items in; curve + runtime crates opaque
                                   │
                                   │  charon
@@ -102,142 +101,107 @@ Works on macOS and Linux. Prerequisites, installed once:
 - `python` >= 3.11
 
 System libraries (e.g. `gmp` for zarith) are installed automatically by opam through
-your platform's package manager. Then build from the pinned commits, in two ordered steps.
-
-**1. Build the translator binaries** (Charon + Aeneas; Rust + OCaml):
+your platform's package manager. Then build from the pinned commits:
 
 ```sh
-./scripts/setup-toolchain.sh
+./scripts/setup.sh              # both stages, in order
+./scripts/setup.sh toolchain    # 1. fetch vendor/, build Charon + Aeneas (Rust + OCaml)
+./scripts/setup.sh lean         # 2. Mathlib cache, extraction, lake build
 ```
 
-This fetches `vendor/`, installs Aeneas's opam deps, builds `vendor/charon/bin/charon`
-and `vendor/aeneas/bin/aeneas`.
+Stage 2 needs stage 1's `vendor/aeneas` (a Lake path dependency) and binaries. It fetches only
+the Mathlib oleans we and Aeneas import ([`fetch.sh mathlib`](scripts/fetch.sh)), then compiles
+the Aeneas Lean library from source: a long build, paid once, as later `lake build`s reuse
+`.lake/`.
 
-**2. Warm the Lean side** (Mathlib cache + Aeneas Lean library + spec):
-
-```sh
-./scripts/setup-lean.sh
-```
-
-This fetches the Mathlib oleans we and Aeneas import (~1/6 of Mathlib, via
-[`fetch-mathlib-cache.sh`](scripts/fetch-mathlib-cache.sh)), compiles the Aeneas Lean library from source once
-(a long one-time build; it is not covered by the Mathlib cache), extracts every scope, and
-builds the spec together with the extracted model.
-Every later `lake build` reuses the cached `.lake/`, so this cost is paid once.
-
-Step 2 depends on step 1: the Aeneas Lean library is a path dependency on the `vendor/aeneas`
-checkout, and the extraction needs the binaries step 1 builds. Run them in order.
-
-Before pushing, run the checks CI runs: `scripts/ci-checks.sh`.
+Before pushing, run the checks CI runs: `scripts/ci_checks.py`.
 
 ## Layout
 
 This repository's structure follows conventions established by our Rust -> Lean extraction
-pipeline tooling. The layout is described below, as well as explanations about `scopes`.
+pipeline tooling.
 
 ```
-scopes/<Scope>.toml        one self-contained extraction job
-libs/<Scope>/              the Lean library it yields
+targets.toml               what is extracted: one Charon + Aeneas run per target
+libs/ZkSdk/                the Lean library
   Interface/               hand-written: the axiomatized interfaces
   Spec/<Target>.lean       one per target, hand-written: theorem statements and proofs
+  Spec/Sigma/              one per sigma proof (A2), and their Protocol.lean
   Model/<Target>/          one per target: Aeneas output + hand-written *External fills
+  Model/*.lean             hand-written, shared by the targets' fills
   Bridge/<Target>.lean     one per target: model-to-spec proofs
-extractions/<Scope>/       optional work dir: llbcs, logs, GAPS.md (gitignored; default $TMPDIR)
-docs/gaps/<Scope>.md       published inventory (committed; review it in the diff)
+  Bridge/Sigma/            one per sigma proof (A2), and their Common.lean
+extractions/               work dir: llbcs, logs, run.json, ZkSdk/Model/<Target>/ (gitignored)
+docs/gap-report.md         the gap inventory (committed; review it in the diff)
 ```
 
-The scope name namespaces Specs, extracted code modules and gap inventories. This way, scopes never collide
-and can be re-run independently. Scope and target names are Lean module components - CamelCase,
-`[A-Z][A-Za-z0-9]*` - so `libs/ZkSdk/Model/Pedersen/Types.lean` is module
-`ZkSdk.Model.Pedersen.Types`. `scripts/extract.py` enforces that and derives every path from
-the two names.
+Target names are Lean module components - CamelCase, `[A-Z][A-Za-z0-9]*` - so
+`libs/ZkSdk/Model/Pedersen/Types.lean` is module `ZkSdk.Model.Pedersen.Types`.
+`scripts/extract.py` enforces that and derives every path from the target name.
 A `Spec/` header names its target, the Rust source and the theorem ids it closes;
-`Interface/X.lean` and `Spec/X.lean` share namespace `<Scope>.X`.
+`Interface/X.lean` and `Spec/X.lean` share namespace `ZkSdk.X`.
 
 Generated `.lean` files are gitignored; the hand-written `Model/*/{Types,Funs}External.lean`,
-`Model/Common*` and `Bridge/` are committed.
-`lakefile.toml` declares one `lean_lib` per scope, at the repo root. A `Model/` fill
+`Model/*.lean` (`Common*`, `Transcript{Protocol,FunsExternal}`) and `Bridge/` are committed.
+`lakefile.toml` declares the `ZkSdk` `lean_lib`, at the repo root. A `Model/` fill
 (`FunsExternal.lean`) may import its target's generated `Types.lean`, so `lake build` needs an
 extraction first: on a fresh clone `ZkSdk` fails with `bad import 'ZkSdk.Model.Transcript.Types'`
-until step 2 above has run.
+until stage 2 above has run.
 
 - [`docs/`](docs/) - scope and plans: [`docs/zk-sdk-scope.md`](docs/zk-sdk-scope.md) (the scope
   of record) and [`docs/m0.md`](docs/m0.md) (M0 step breakdown, extraction tables, progress).
-- [`repos.lock`](repos.lock) + [`scripts/fetch-repos.sh`](scripts/fetch-repos.sh) - commit-pinned, shallow checkouts
-  of the source under verification (`zk-elgamal-proof`) and the verification toolchain
-  (`aeneas`, `charon`) into `vendor/` (gitignored). The script also applies
-  [`patches/pre/`](patches/pre/) over each checkout - the pre-extraction patches, one file per
-  gap, committed, applied in sorted order; an M0 deliverable, so a patch that stops applying is
-  a build failure, not a drift. Each names what it fixes on a `Gap:` line, listed in the
-  inventory. `--locked` (as for cargo) still patches but never re-fetches:
-  a checkout off its pin is an error. `scripts/extract.py` runs it that way first. Every run
-  resets each checkout to its pin + patches, discarding local edits in `vendor/`; to try a
-  pre-patch before writing it, `extract.py --local` skips it and keeps them. Such a run does
-  not publish `docs/gaps/`, even with `--publish`: no patch carries those edits yet.
-- [`scripts/setup-toolchain.sh`](scripts/setup-toolchain.sh) - builds the translator binaries (Charon + Aeneas) from those pinned commits.
-- [`scripts/setup-lean.sh`](scripts/setup-lean.sh) - warms the Lean side: fetches the Mathlib olean
-  cache, compiles the Aeneas Lean library once, builds the libraries. After this, `lake build` is fast.
-- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) - run one scope through Charon + Aeneas,
-  apply the post-extraction patches in [`patches/post/`](patches/post/)`<Scope>/` to
-  the generated Lean (one that stops applying aborts the run), then inventory what did not
-  translate. Both patch sides are listed in the inventory, each by the `Gap:` line naming what
-  it fixes; a post-patched function is marked there rather than reported as having no model.
-- [`scripts/check_post_patches.py`](scripts/check_post_patches.py) - post-patch Lean literals
-  against their `Ops:` line (CI, no toolchain).
-- [`scopes/README.md`](scopes/README.md) - field reference for scope files.
+- [`repos.lock`](repos.lock) + [`scripts/fetch.sh repos`](scripts/fetch.sh) - shallow checkouts
+  of the pinned `zk-elgamal-proof`, `aeneas` and `charon` in `vendor/` (gitignored), with
+  [`patches/pre/`](patches/pre/) applied: one patch per gap, named on its `Gap:` line. A patch
+  that stops applying fails the build; a checkout off its pin is an error. Each run resets
+  `vendor/` to pins + patches; `extract.py --local` skips it, so its inventory is not for commit.
+- [`scripts/setup.sh`](scripts/setup.sh) - builds Charon + Aeneas, then the Lean side
+  ([Setup](#setup)).
+- [`scripts/extract.py`](scripts/extract.py) + [`scripts/gap_report.py`](scripts/gap_report.py) -
+  run the targets through Charon + Aeneas, apply [`patches/post/`](patches/post/) to the
+  generated Lean (one that stops applying aborts the run), then inventory what did not
+  translate, both patch sides included.
+- [`scripts/ci_checks.py`](scripts/ci_checks.py) - the checks CI runs. When to run each script:
+  [`scripts/README.md`](scripts/README.md).
 
-## Extraction scopes
+## Extraction targets
 
-There is no inheritance between scope files: the file you are reading is the whole story
-for the targets it declares.
-
-| Scope | Covers |
-| --- | --- |
-| `ZkSdk` | one target per verifier / primitive submodule: the A1-A3 surface |
+[`targets.toml`](targets.toml) holds one target per primitive submodule and one, `Sigma`, for the sigma
+proofs that emit Lean: the A1-A3 surface; its header documents the keys.
 
 ```sh
-python scripts/extract.py --list-scopes                       # what exists
-python scripts/extract.py --scope NAME OUT_DIR                # run one (default: ZkSdk)
-python scripts/extract.py --scope NAME --only TARGET          # one target of it
-python scripts/extract.py --scope NAME --local                # vendor/ as is; no publish
-python scripts/extract.py --scope NAME --dry-run              # validate, no toolchain needed
-
-# For all commands, use `--help`
+python scripts/extract.py                   # every target
+python scripts/extract.py --only TARGET     # one target
+python scripts/extract.py --local           # vendor/ as is; inventory not for commit
+python scripts/extract.py --no-report       # extract and sync only (setup.sh lean)
+python scripts/extract.py --dry-run         # list and validate, no toolchain needed
 python scripts/extract.py --help
 ```
 
-A run writes its work files (llbcs, logs, `GAPS.md`) to `$TMPDIR/zk-sdk-extract/NAME/` by
-default. To keep them in the repo, where they are easier to reach, pass `extractions` as
-`OUT_DIR`: they then land in `extractions/NAME/`, which is gitignored. The run then
-copies each target's generated `.lean` into
-`libs/NAME/Model/TARGET/`, leaving hand-written files there untouched. A complete run also
-publishes its inventory to `docs/gaps/NAME.md`.
+A run writes its work files (llbcs, logs, each target's Lean in `ZkSdk/Model/TARGET/`) to the
+gitignored `extractions/`, copies the Lean into `libs/ZkSdk/Model/TARGET/`, leaving
+hand-written files there untouched, and writes the inventory to `docs/gap-report.md`. A partial
+or `--local` run's inventory is marked not for commit; CI checks the committed one against a
+full run.
 
-**Import rewriting.** Aeneas derives its Lean module prefix from the llbc filename, so it
-emits `import Pedersen.Types` - a single component, with no way to know where its output
-will live. The copy step rewrites those sibling imports to the real module path
-(`ZkSdk.Model.Pedersen.Types`). Apart from the post-extraction patches and one linter option,
-this is the only edit the pipeline makes to generated code; see `sync_dest` in
-[`scripts/extract.py`](scripts/extract.py).
+Aeneas emits the files with their final imports (`ZkSdk.Model.Pedersen.Types`). The
+pipeline's only edits to generated code are the post-extraction patches and one linter
+option; see `sync_dest` in [`scripts/extract.py`](scripts/extract.py).
 
-[`scripts/gap_report.py`](scripts/gap_report.py) regenerates the report from a finished
-output directory, without re-extracting, e.g. if the extraction was generated in `extractions`
-(i.e. `python scripts/extract.py --scope NAME extractions`); then run:
+[`scripts/gap_report.py`](scripts/gap_report.py) regenerates the inventory of a finished run,
+without re-extracting:
 
 ```sh
-python scripts/gap_report.py extractions/NAME
+python scripts/gap_report.py extractions
 ```
-
-It republishes `docs/gaps/NAME.md` as it goes, so a regenerated report never leaves a stale
-published copy behind. Only the `extract.py` path gates publishing on the run being complete.
 
 ## Lean guardrails
 
-CI builds Charon + Aeneas, extracts every scope and runs `lake build`. Its checks live in
-[`scripts/ci-checks.sh`](scripts/ci-checks.sh), which CI calls at each step and which runs the
-same way locally: scope files, post-patch literals, `docs/gaps/` against a fresh extraction,
-the `native_decide` ban, ruff and the difftests.
-CI's Mathlib cache is keyed on the same import list `fetch-mathlib-cache.sh` derives, so
+CI builds Charon + Aeneas, extracts every target and runs `lake build`. Its checks live in
+[`scripts/ci_checks.py`](scripts/ci_checks.py), which CI calls at each step and which runs the
+same way locally: `targets.toml`, `libs/` and the gap report against a fresh extraction, the
+`native_decide` ban, ruff and the difftests.
+CI's Mathlib cache is keyed on the same import list `fetch.sh mathlib` derives, so
 ordinary proof changes reuse the cache while import changes refresh it. A no-`sorry` rule and
 the reviewed axiom whitelist land once the named-assumption surface stabilizes; the whitelist
 is the mechanical form of the trusted base enumerated in

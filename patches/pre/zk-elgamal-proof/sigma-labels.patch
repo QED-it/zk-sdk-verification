@@ -461,29 +461,21 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 +        transcript.append_scalar(labels::Z_CLAIMED, &z_claimed);
 +        let _w = transcript.challenge_scalar(labels::W);
  
-@@ -441,7 +441,11 @@
--        transcript
+@@ -442,6 +442,6 @@
 -            .validate_and_append_point(b"Y_max_proof", &self.percentage_max_proof.Y_max_proof)?;
--        transcript
++            .validate_and_append_point(labels::Y_MAX_PROOF, &self.percentage_max_proof.Y_max_proof)?;
+         transcript
 -            .validate_and_append_point(b"Y_delta", &self.percentage_equality_proof.Y_delta)?;
--        transcript
--            .validate_and_append_point(b"Y_claimed", &self.percentage_equality_proof.Y_claimed)?;
-+        transcript.validate_and_append_point(
-+            labels::Y_MAX_PROOF,
-+            &self.percentage_max_proof.Y_max_proof,
-+        )?;
-+        transcript
 +            .validate_and_append_point(labels::Y_DELTA, &self.percentage_equality_proof.Y_delta)?;
-+        transcript.validate_and_append_point(
-+            labels::Y_CLAIMED,
-+            &self.percentage_equality_proof.Y_claimed,
-+        )?;
+         transcript
+-            .validate_and_append_point(b"Y_claimed", &self.percentage_equality_proof.Y_claimed)?;
++            .validate_and_append_point(labels::Y_CLAIMED, &self.percentage_equality_proof.Y_claimed)?;
  
-@@ -469,2 +473,2 @@
+@@ -469,2 +469,2 @@
 -        let c = transcript.challenge_scalar(b"c");
 +        let c = transcript.challenge_scalar(labels::C);
          let c_max_proof = self.percentage_max_proof.c_max_proof;
-@@ -473,7 +477,7 @@
+@@ -473,7 +473,7 @@
 -        transcript.append_scalar(b"z_max", &z_max);
 -        transcript.append_scalar(b"c_max_proof", &c_max_proof);
 -        transcript.append_scalar(b"z_x", &z_x);
@@ -497,15 +489,12 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fai
 +        transcript.append_scalar(labels::Z_CLAIMED, &z_claimed);
 +        let w = transcript.challenge_scalar(labels::W);
          let ww = w * w;
-@@ -527,5 +531,8 @@
+@@ -527,5 +527,5 @@
 -        transcript.append_message(b"percentage-commitment", &percentage_commitment.to_bytes());
 -        transcript.append_message(b"delta-commitment", &delta_commitment.to_bytes());
 -        transcript.append_message(b"claimed-commitment", &claimed_commitment.to_bytes());
 -        transcript.append_u64(b"max-value", max_value);
-+        transcript.append_message(
-+            labels::PERCENTAGE_COMMITMENT,
-+            &percentage_commitment.to_bytes(),
-+        );
++        transcript.append_message(labels::PERCENTAGE_COMMITMENT, &percentage_commitment.to_bytes());
 +        transcript.append_message(labels::DELTA_COMMITMENT, &delta_commitment.to_bytes());
 +        transcript.append_message(labels::CLAIMED_COMMITMENT, &claimed_commitment.to_bytes());
 +        transcript.append_u64(labels::MAX_VALUE, max_value);

@@ -3,7 +3,7 @@
 import ZkSdk.Model.Transcript.Funs
 import DiffTest
 set_option autoImplicit false
-open Aeneas Aeneas.Std Result ZkSdk ZkSdk.Bridge ZkSdk.Transcript solana_zk_sdk
+open Aeneas Aeneas.Std Result ZkSdk ZkSdk.Model ZkSdk.Transcript solana_zk_sdk
 open merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
 /-- A Rust byte slice. -/
