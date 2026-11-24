@@ -14,7 +14,7 @@ A2.3 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
-import ZkSdk.Model.ZeroCiphertext.Funs
+import ZkSdk.Model.Sigma.Funs
 import ZkSdk.Spec.Sigma.ZeroCiphertext
 
 open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript

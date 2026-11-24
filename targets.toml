@@ -93,65 +93,46 @@ proves = [
   { theorem = "A1.8", item = "challenge_scalar: near-uniform wide reduction" },
 ]
 
-# The sigma targets' `opaque_extra` is the proof's own `to_bytes`, as in `GroupedValidity`, and
-# the transcript, bound to its verified methods in `Model/TranscriptFunsExternal.lean`.
+# The sigma proofs that emit Lean, in one model: shared items are declared once, so one fill binds
+# them and the bridges share lemmas. grouped_elgamal gets no target: to_bytes is its only
+# verify-reachable function, and A2.4-A2.6 carry it.
+# `opaque_extra`: the proofs' own `to_bytes`, off the verify path, in no theorem (the batched
+# proofs' call the grouped ones'; the grouped ones' `chunks_mut().next().unwrap()` emits a `&mut`
+# unwrap Aeneas's Lean library lacks), and the transcript, bound to its verified methods in
+# `Model/TranscriptFunsExternal.lean`.
 [[target]]
-name = "CiphertextCommitmentEquality"
-start_from = ["crate::sigma_proofs::ciphertext_commitment_equality"]
-proves = [{ theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes", "crate::transcript::_"]
-
-[[target]]
-name = "CiphertextCiphertextEquality"
-start_from = ["crate::sigma_proofs::ciphertext_ciphertext_equality"]
-proves = [{ theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::ciphertext_ciphertext_equality::_::to_bytes", "crate::transcript::_"]
-
-[[target]]
-name = "ZeroCiphertext"
-start_from = ["crate::sigma_proofs::zero_ciphertext"]
-proves = [{ theorem = "A2.3", item = "ZeroCiphertextProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::zero_ciphertext::_::to_bytes", "crate::transcript::_"]
-
-[[target]]
-name = "GroupedValidity"
-start_from = ["crate::sigma_proofs::grouped_ciphertext_validity"]
-# grouped_elgamal gets no target: to_bytes is its only verify-reachable function, and it
-# arrives through this call graph, so A2.4/A2.5 carry it.
+name = "Sigma"
+start_from = ["crate::sigma_proofs::ciphertext_commitment_equality",
+              "crate::sigma_proofs::ciphertext_ciphertext_equality",
+              "crate::sigma_proofs::zero_ciphertext",
+              "crate::sigma_proofs::grouped_ciphertext_validity",
+              "crate::sigma_proofs::batched_grouped_ciphertext_validity",
+              "crate::sigma_proofs::pubkey_validity"]
 proves = [
+  { theorem = "A2.1", item = "CiphertextCommitmentEqualityProof::verify" },
+  { theorem = "A2.2", item = "CiphertextCiphertextEqualityProof::verify" },
+  { theorem = "A2.3", item = "ZeroCiphertextProof::verify" },
   { theorem = "A2.4", item = "GroupedCiphertext2HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
   { theorem = "A2.5", item = "GroupedCiphertext3HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes" },
+  { theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi" },
+  { theorem = "A2.8", item = "PubkeyValidityProof::verify" },
 ]
-# The proofs' own `to_bytes`: off the verify path, in no theorem. `chunks_mut().next().unwrap()`
-# emits a `&mut` unwrap Aeneas's Lean library lacks (`core.option.Option.unwrap`: no write-back).
 opaque_extra = [
+  "crate::sigma_proofs::ciphertext_commitment_equality::_::to_bytes",
+  "crate::sigma_proofs::ciphertext_ciphertext_equality::_::to_bytes",
+  "crate::sigma_proofs::zero_ciphertext::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
   "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
+  "crate::sigma_proofs::pubkey_validity::_::to_bytes",
   "crate::transcript::_",
 ]
 
-[[target]]
-name = "BatchedGroupedValidity"
-start_from = ["crate::sigma_proofs::batched_grouped_ciphertext_validity"]
-proves = [{ theorem = "A2.6", item = "BatchedGroupedCiphertext{2,3}HandlesValidityProof::verify, incl. GroupedElGamalCiphertext::to_bytes over lo/hi" }]
-# The batched proofs' `to_bytes` call the grouped proofs', opaque as in `GroupedValidity`.
-opaque_extra = [
-  "crate::sigma_proofs::grouped_ciphertext_validity::handles_2::_::to_bytes",
-  "crate::sigma_proofs::grouped_ciphertext_validity::handles_3::_::to_bytes",
-  "crate::transcript::_",
-]
-
+# Emits no Lean (docs/gap-report.md), so out of `Sigma`, which it would block.
 [[target]]
 name = "PercentageWithCap"
 start_from = ["crate::sigma_proofs::percentage_with_cap"]
 proves = [{ theorem = "A2.7", item = "PercentageWithCapProof::verify" }]
 opaque_extra = ["crate::transcript::_"]
-
-[[target]]
-name = "PubkeyValidity"
-start_from = ["crate::sigma_proofs::pubkey_validity"]
-proves = [{ theorem = "A2.8", item = "PubkeyValidityProof::verify" }]
-opaque_extra = ["crate::sigma_proofs::pubkey_validity::_::to_bytes", "crate::transcript::_"]
 
 [[target]]
 name = "RangeProof"
