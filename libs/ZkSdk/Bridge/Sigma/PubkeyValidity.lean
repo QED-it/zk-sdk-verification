@@ -122,17 +122,11 @@ theorem ZkSdk.PubkeyValidity.verify_eq_verify
 theorem ZkSdk.PubkeyValidity.verify_total
     (proof : rust_extraction.PubkeyValidityProof) (P : Point) (t : State) :
     ∃ r t', rust_extraction.verify proof P t = ok (r, t') := by
-  obtain ⟨c0, z⟩ := proof
   unfold rust_extraction.verify
-  -- Return `Err` on an identity input.
-  by_cases hP : P = 0
-  · simp [hP]
-  -- Return `Err` on identity commitment bytes.
-  by_cases h0 : c0 = compressedZero
-  · simp [hP, h0, labels, validateAndAppendPoint, -Prod.mk.eta]
-  simp [hP, h0, labels, validateAndAppendPoint, -Prod.mk.eta]
-  -- Return `Err` on a commitment that does not decompress.
-  cases decompress c0 <;> simp
+  simp [labels, validateAndAppendPoint, -Prod.mk.eta]
+  -- Return `Err` on an identity input, identity commitment bytes or a commitment that does not
+  -- decompress.
+  cases decompress proof.Y <;> split_ifs <;> simp [-Prod.mk.eta]
   -- The check passes or fails.
   split_ifs <;> simp
 

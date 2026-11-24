@@ -198,7 +198,8 @@ theorem ZkSdk.CiphertextCiphertextEquality.verify_total
   by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct₁.commitment = 0 ∨ ct₁.handle = 0
   · rcases hX with h | h | h | h <;> simp [h]
   simp only [not_or] at hX
-  -- Return `Err` on identity commitment bytes, in turn.
+  -- Return `Err` on identity commitment bytes, in turn: A2.1's one `simp`, then
+  -- `cases ... <;> split_ifs`, times out on four commitments.
   by_cases h0 : c0 = compressedZero
   · simp [hX, h0, labels, validateAndAppendPoint, -Prod.mk.eta]
   by_cases h1 : c1 = compressedZero
