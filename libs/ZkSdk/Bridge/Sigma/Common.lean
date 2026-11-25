@@ -7,7 +7,7 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
-- `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in the proofs of `hash_context_eq`;
+- `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
   labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
   adds its proof's error conversions and separator.
