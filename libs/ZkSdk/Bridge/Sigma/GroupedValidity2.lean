@@ -45,53 +45,6 @@ end spec
 
 /-! ### Context -/
 
-/-- `expected_byte_length` for two handles: `(2 + 1)·32`. -/
-theorem expected_byte_length_two :
-    encryption.grouped_elgamal.GroupedElGamalCiphertext.expected_byte_length 2#usize =
-      ok 96#usize := by
-  -- Compute `2 + 1`, then `3·32`: neither overflows.
-  have ha := Usize.checked_add_bv_spec 2#usize 1#usize
-  rcases h1 : Usize.checked_add 2#usize 1#usize with _ | z
-  · simp [h1] at ha; scalar_tac
-  have hm := Usize.checked_mul_bv_spec z 32#usize
-  rcases h2 : Usize.checked_mul z 32#usize with _ | z'
-  · simp [h1, h2] at ha hm; scalar_tac
-  simp [h1, h2] at ha hm
-  simp [encryption.grouped_elgamal.GroupedElGamalCiphertext.expected_byte_length,
-    encryption.grouped_elgamal.GroupedElGamalCiphertext.expected_byte_length.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once,
-    core.option.Option.and_then, core.option.Option.unwrap, solana_zk_sdk_pod.RISTRETTO_POINT_LEN,
-    h1, h2, lift]
-  scalar_tac
-
-/-- `GroupedElGamalCiphertext::to_bytes` for two handles: the commitment's bytes, then each
-    handle's. -/
-theorem grouped_ciphertext_to_bytes
-    (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (D₁ D₂ : Point)
-    (hD : ct.handles.val = [D₁, D₂]) :
-    ct.to_bytes = ok (alloc.vec.Vec.from
-      ((pointBytes ct.commitment ++ pointBytes D₁ ++ pointBytes D₂).map u8)
-      (by simp [pointBytes, cpBytes, CompressedPoint.length_eq]; scalar_tac)) := by
-  simp only [encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes,
-    expected_byte_length_two, bind_ok]
-  simp [encryption.pedersen.PedersenCommitment.to_bytes,
-    curve25519_dalek.ristretto.RistrettoPoint.compress, alloc.vec.Vec.extend_from_slice,
-    core.slice.Slice.iter, alloc.vec.Vec.with_capacity, clone_u8,
-    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-    cpArray, arrayOf]
-  unfold encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes_loop
-  have h64 : 64 ≤ Usize.max := by scalar_tac
-  have h96 : 96 ≤ Usize.max := by scalar_tac
-  -- Run the loop: one iteration per handle, then the exit.
-  iterate 3
-    rw [loop]
-    simp [CompressedPoint.length_eq, h64, h96,
-      encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes_loop.body,
-      core.slice.iter.IteratorSliceIter.next, hD, encryption.elgamal.DecryptHandle.to_bytes,
-      curve25519_dalek.ristretto.RistrettoPoint.compress, alloc.vec.Vec.extend_from_slice,
-      curve25519_dalek.ristretto.CompressedRistretto.to_bytes, clone_u8, liftFun1, lift,
-      Array.to_slice, cpArray, arrayOf]
-  rfl
-
 open ZkSdk.Bridge.Encode in
 /-- `hash_context_into_transcript` absorbs `P₁`, `P₂`, then `C ‖ D₁ ‖ D₂`. -/
 theorem hash_context_eq (P₁ P₂ : Point)
@@ -101,8 +54,9 @@ theorem hash_context_eq (P₁ P₂ : Point)
       ok (absorb (absorb (absorb t b!"first-pubkey" (pointBytes P₁)) b!"second-pubkey"
         (pointBytes P₂)) b!"grouped-ciphertext"
         (pointBytes ct.commitment ++ pointBytes D₁ ++ pointBytes D₂)) := by
-  simp [rust_extraction.hash_context_into_transcript, grouped_ciphertext_to_bytes ct D₁ D₂ hD,
-    alloc.vec.Vec.deref, bytesOf_append]
+  obtain ⟨v, hv, hval⟩ := Bridge.grouped_ciphertext_to_bytes ct (by scalar_tac)
+  simp [rust_extraction.hash_context_into_transcript, hv, alloc.vec.Vec.deref, hval, hD,
+    bytesOf_append]
 
 /-! ### The spec's challenges -/
 
