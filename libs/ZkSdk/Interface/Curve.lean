@@ -8,6 +8,7 @@ on it does so through this file.
 Useful reference: https://www.ietf.org/archive/id/draft-irtf-cfrg-ristretto255-00.html
 -/
 import ZkSdk.Bytes
+import ZkSdk.Interface.AxiomGuard
 import Mathlib.Algebra.Module.Basic
 import Mathlib.Data.ZMod.Basic
 -- `ZMod.instField`; `ZMod.Basic` alone leaves `Scalar` a `CommRing`.
@@ -238,17 +239,6 @@ quantify over mismatched lists. -/
 noncomputable def msm (ss : List Scalar) (ps : List Point) : Point :=
   (ss.zipWith (fun a P => a • P) ps).sum
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Curve.ne_zero_of_not_isIdentity' depends on axioms: [propext,
- Point,
- compress,
- compress_decompress,
- compress_zero,
- decompress,
- instAddCommGroupPoint]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Curve.ne_zero_of_not_isIdentity
+#guard_axioms ZkSdk.Curve.ne_zero_of_not_isIdentity
 
 end ZkSdk.Curve

@@ -92,81 +92,8 @@ theorem encrypt_smul (P : Point) (k x r : Scalar) :
     k • encrypt P x r = encrypt P (k * x) (k * r) := by
   simp [encrypt, commit, smul_add, smul_smul]
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.ElGamal.keypair_rejects_zero' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_rejects_zero
-
-/--
-info: 'ZkSdk.ElGamal.keypair_isKeypair' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.ElGamal.keypair_isKeypair
-
-/--
-info: 'ZkSdk.ElGamal.elgamal_roundtrip' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.ElGamal.elgamal_roundtrip
-
-/--
-info: 'ZkSdk.ElGamal.encrypt_add' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.ElGamal.encrypt_add
-
-/--
-info: 'ZkSdk.ElGamal.encrypt_sub' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.ElGamal.encrypt_sub
-
-/--
-info: 'ZkSdk.ElGamal.encrypt_smul' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs in #print axioms ZkSdk.ElGamal.encrypt_smul
+#guard_axioms ZkSdk.ElGamal.keypair_rejects_zero ZkSdk.ElGamal.keypair_isKeypair
+  ZkSdk.ElGamal.elgamal_roundtrip ZkSdk.ElGamal.encrypt_add ZkSdk.ElGamal.encrypt_sub
+  ZkSdk.ElGamal.encrypt_smul
 
 end ZkSdk.ElGamal

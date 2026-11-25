@@ -13,6 +13,7 @@ Useful references:
 * HKDF: https://www.rfc-editor.org/rfc/rfc5869
 -/
 import ZkSdk.Bytes
+import ZkSdk.Interface.AxiomGuard
 import Mathlib.Algebra.Order.Floor.Div
 
 /- Everything downstream of the `sha512` axiom is noncomputable. -/
@@ -118,32 +119,6 @@ theorem hkdf_eq_hmac (salt ikm info : Bytes) {len : Nat} (h : len ≤ sha512OutL
       simp only [Nat.ceilDiv_eq_add_pred_div, sha512OutLen] at *; omega
     simp [h1, expandBlock, expandBlockMsg]
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Kdf.hkdf_isSome' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Kdf.hkdf_isSome
-
-/--
-info: 'ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq
-
-/--
-info: 'ZkSdk.Kdf.hkdf_eq_hmac' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- sha512]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Kdf.hkdf_eq_hmac
+#guard_axioms ZkSdk.Kdf.hkdf_isSome ZkSdk.Kdf.hkdf_eq_of_hmacKey_eq ZkSdk.Kdf.hkdf_eq_hmac
 
 end ZkSdk.Kdf

@@ -204,69 +204,12 @@ theorem challengeProbability_close_to_uniform :
         rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
     _ ≤ 1 / 2 ^ 260 := by unfold Curve.ell; norm_num
 
--- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.Transcript.challengeScalar_query_injective' depends on axioms: [propext, Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.challengeScalar_query_injective
-
-/--
-info: 'ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity' depends on axioms:
- [propext]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity
-
-/--
-info: 'ZkSdk.Transcript.challengeScalar_wide_reduction' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.challengeScalar_wide_reduction
-
-/--
-info: 'ZkSdk.Transcript.card_natCast_fiber' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.card_natCast_fiber
-
-/--
-info: 'ZkSdk.Transcript.challengeProbability_close_to_uniform' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- Curve.ell_prime]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.challengeProbability_close_to_uniform
-
-/-- info: 'ZkSdk.Transcript.absorbU64_eq' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.absorbU64_eq
-
-/-- info: 'ZkSdk.Transcript.appendDomSep_eq' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.appendDomSep_eq
-
-/-- info: 'ZkSdk.Transcript.appendDomSepU64_eq' depends on axioms: [propext] -/
-#guard_msgs in #print axioms ZkSdk.Transcript.appendDomSepU64_eq
-
-/-- info: 'ZkSdk.Transcript.sepNames_pairwise_distinct' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.sepNames_pairwise_distinct
-
-/--
-info: 'ZkSdk.Transcript.transcriptDomain_not_sep' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.Transcript.transcriptDomain_not_sep
-
-/-- info: 'ZkSdk.Transcript.nLabel_ne_handlesLabel' does not depend on any axioms -/
-#guard_msgs in #print axioms ZkSdk.Transcript.nLabel_ne_handlesLabel
+#guard_axioms ZkSdk.Transcript.challengeScalar_query_injective
+  ZkSdk.Transcript.validateAndAppendPoint_eq_none_of_isIdentity
+  ZkSdk.Transcript.challengeScalar_wide_reduction ZkSdk.Transcript.card_natCast_fiber
+  ZkSdk.Transcript.challengeProbability_close_to_uniform ZkSdk.Transcript.absorbU64_eq
+  ZkSdk.Transcript.appendDomSep_eq ZkSdk.Transcript.appendDomSepU64_eq
+  ZkSdk.Transcript.sepNames_pairwise_distinct ZkSdk.Transcript.transcriptDomain_not_sep
+  ZkSdk.Transcript.nLabel_ne_handlesLabel
 
 end ZkSdk.Transcript
