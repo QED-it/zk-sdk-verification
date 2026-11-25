@@ -1,6 +1,6 @@
 /-
-`Spec/Sigma/ZeroCiphertext.lean` - A2.3, the zero-ciphertext proof. Target: `ZeroCiphertext`
-(`targets.toml`).
+`Spec/Sigma/ZeroCiphertext.lean` - A2.3, the zero-ciphertext proof.
+Target: `Sigma` (`targets.toml`).
 
 Statement: the ciphertext `(C, D)` under the pubkey `P` encrypts `0`.
 - instance `X = [P, C, D]`;
@@ -57,8 +57,7 @@ theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair 
     let X := ![kp.publicKey, ct.commitment, ct.handle]
     verify t X (protocol.prove t X ![kp.privateKey] ![y]) := by
   intro ct X
-  -- Show `P ≠ 0`: else `H = s·P = 0`.
-  have hP : kp.publicKey ≠ 0 := fun h => H_ne_zero (by rw [← hkp.2, h, smul_zero])
+  have hP := hkp.publicKey_ne_zero
   refine ⟨hP, ?_, ?_, ?_, Sigma.completeness protocol t X ![kp.privateKey] ![y] ?_⟩
   all_goals simp [X, ct, protocol, Protocol.prove, encrypt, commit, smul_comm kp.privateKey r,
     hkp.2, hr, hy, hP, H_ne_zero]

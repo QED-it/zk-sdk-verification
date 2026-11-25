@@ -1,0 +1,227 @@
+/-
+`Bridge/Sigma/PubkeyValidity.lean` - the extracted pubkey validity proof against
+`Spec/Sigma/PubkeyValidity.lean`. Per proof, built by the lakefile glob, not imported from
+`libs/ZkSdk.lean` (see there).
+
+`verify_eq_verify`: the Rust `PubkeyValidityProof::verify` is equivalent to the spec's `verify`.
+The Rust proof holds `Y` as compressed bytes and rejects it if it does not decompress; the spec's
+proof holds the decompressed point.
+
+`new_eq_prove`: the Rust `PubkeyValidityProof::new` is the spec's `protocol.prove`, on the nonce
+of `Scalar::random` (opaque randomness), for a nonzero secret key (else it panics).
+
+A2.8 on the Rust:
+- correctness is `verify_eq_verify`, with `verify_total` (no panic);
+- completeness is `new_verify`, the spec's `completeness` through both refinements.
+-/
+import ZkSdk.Bridge.Sigma.Common
+import ZkSdk.Spec.Sigma.PubkeyValidity
+
+open Aeneas Aeneas.Std Result solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model ZkSdk.Transcript
+open ZkSdk.Sigma
+
+namespace ZkSdk.Bridge.PubkeyValidity
+
+/-! ### Names
+
+Aliases, not new definitions: the extracted Rust items are `rust_extraction.*`, the spec's
+`spec.*`. -/
+
+namespace rust_extraction
+export sigma_proofs.pubkey_validity (PubkeyValidityProof)
+export sigma_proofs.pubkey_validity.PubkeyValidityProof (verify new hash_context_into_transcript)
+export encryption.elgamal (ElGamalKeypair)
+export curve25519_dalek.scalar.Scalar (random)
+end rust_extraction
+
+namespace spec
+export ZkSdk.PubkeyValidity (protocol verify completeness)
+end spec
+
+/-! ### Context -/
+
+open ZkSdk.Bridge.Encode in
+/-- `hash_context_into_transcript` absorbs `P`. -/
+@[simp] theorem hash_context_eq (P : Point) (t : State) :
+    rust_extraction.hash_context_into_transcript P t =
+      ok (absorb t b!"pubkey" (pointBytes P)) := by
+  simp [rust_extraction.hash_context_into_transcript]
+
+/-! ### The spec's challenge -/
+
+/-- `c` is drawn after `P`, the domain separator and `Y`. -/
+theorem challengeC_eq (t : State) (P : Point) (Y : PointVec 1) :
+    spec.protocol.challengeC t ![P] Y =
+      challengeScalar (appendPoint (appendDomSep (absorb t b!"pubkey" (pointBytes P))
+        Transcript.pubkey) b!"Y" (compress (Y 0))) b!"c" := by
+  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
+
+/-! ### The batched check -/
+
+/-- The spec's check is the sdk's three-term `vartime_multiscalar_mul`: with one constraint,
+    `batch` ignores `w`. -/
+theorem batch_eq (P : Point) (Y : PointVec 1) (c w z : Scalar) :
+    batch w (spec.protocol.lhs ![P] ![z] - (c • spec.protocol.rhs ![P] + Y)) =
+      msm [z, -c, -1] [H, P, Y 0] := by
+  simp [batch, msm, spec.protocol, Matrix.vecHead]
+  module
+
+end ZkSdk.Bridge.PubkeyValidity
+
+open ZkSdk.Bridge.PubkeyValidity
+
+/-! ### A2.8 -/
+
+-- Unfold the model (`Bridge/Sigma/Common.lean`), and this proof's error conversions and
+-- domain separator.
+open ZkSdk.Bridge.Unfold
+attribute [local simp]
+  sigma_proofs.errors.PubkeyValidityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
+  sigma_proofs.errors.PubkeyValidityProofVerificationError.Insts.CoreConvertFromTranscriptError.from
+  pubkeySep
+-- Keep `challenge_scalar`'s pair explicit (`Model/TranscriptProtocol.lean`).
+attribute [-simp] Prod.mk.eta
+
+/-- A2.8, correctness: the Rust verifier accepts exactly when the commitment decompresses and the
+    spec verifier `spec.verify` accepts. -/
+theorem ZkSdk.PubkeyValidity.verify_eq_verify
+    (proof : rust_extraction.PubkeyValidityProof) (P : Point) (t : State) :
+    (∃ t', rust_extraction.verify proof P t = ok (.Ok (), t')) ↔
+      ∃ Y, decompress proof.Y = some Y ∧ spec.verify t ![P] ⟨![Y], ![proof.z]⟩ := by
+  obtain ⟨c0, z⟩ := proof
+  unfold rust_extraction.verify
+  simp only [spec.verify, Protocol.verify, Protocol.challengeCAndW, batch_eq]
+  -- Reject an identity input, then identity bytes for `Y`: both sides fail.
+  by_cases hP : P = 0
+  · simp [hP]
+  by_cases h0 : c0 = compressedZero
+  · simp [*, Bridge.decompress_compressedZero]
+  -- A commitment that does not decompress fails both sides; else it is an encoding, and both
+  -- sides run the transcript and compute the same `msm`.
+  obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
+    simp [*, decompress_compress, challengeC_eq]
+  split_ifs <;> simp_all [isIdentity_compress]
+
+/-- A2.8, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
+    `Err` exactly when the commitment does not decompress or `spec.verify` rejects. -/
+theorem ZkSdk.PubkeyValidity.verify_total
+    (proof : rust_extraction.PubkeyValidityProof) (P : Point) (t : State) :
+    ∃ r t', rust_extraction.verify proof P t = ok (r, t') := by
+  unfold rust_extraction.verify
+  simp
+  -- Return `Err` on an identity input, identity commitment bytes or a commitment that does not
+  -- decompress.
+  cases decompress proof.Y <;> split_ifs <;> simp
+  -- The check passes or fails.
+  split_ifs <;> simp
+
+/-- A2.8, refinement: for a nonzero secret key `s`, `PubkeyValidityProof::new` is the spec's
+    honest proof `spec.protocol.prove` on the witness `s⁻¹`, compressed, on the nonce `y` drawn
+    by `Scalar::random`. -/
+theorem ZkSdk.PubkeyValidity.new_eq_prove (kp : rust_extraction.ElGamalKeypair) (t : State)
+    -- `new` asserts `s ≠ 0`.
+    (hs : kp.secret ≠ 0) :
+    rust_extraction.new kp t =
+      (do let (y, _) ← rust_extraction.random
+            (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
+              rand_core.os.OsRng.Insts.Rand_coreRngCore) ()
+          let X := ![kp.public]
+          let π := spec.protocol.prove t X ![kp.secret⁻¹] ![y]
+          ok (⟨compress (π.Y 0), π.z 0⟩, (spec.protocol.challengeC t X π.Y).2)) := by
+  unfold rust_extraction.new
+  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
+  simp only [Protocol.prove, challengeC_eq]
+  -- Unfold the Rust prover, passing its assertion `s ≠ 0`.
+  simp [curve25519_dalek.scalar.Scalar.ZERO, core.cmp.impls.PartialEqShared.ne,
+    core.cmp.PartialEq.ne.default, curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq,
+    hs, massert, curve25519_dalek.scalar.Scalar.invert, spec.protocol]
+
+open ZkSdk.ElGamal in
+/-- A2.8, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
+    well-formed keypair and a drawn nonce `y ≠ 0` (else `Y = y·H` is the identity, which
+    `spec.verify` rejects). -/
+theorem ZkSdk.PubkeyValidity.new_verify (kp : rust_extraction.ElGamalKeypair) (t : State)
+    (y : Scalar) (g : rand_core.os.OsRng)
+    -- `spec.completeness`'s hypotheses; `IsKeypair` gives `new`'s `s ≠ 0`.
+    (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hy : y ≠ 0)
+    -- The nonce `Scalar::random` draws.
+    (hrand : rust_extraction.random
+      (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
+        rand_core.os.OsRng.Insts.Rand_coreRngCore) () = ok (y, g)) :
+    ∃ proof t₁, rust_extraction.new kp t = ok (proof, t₁) ∧
+      ∃ t₂, rust_extraction.verify proof kp.public t = ok (.Ok (), t₂) := by
+  simp only [new_eq_prove kp t hkp.1, hrand, bind_ok]
+  -- The commitment decompresses: `decompress (compress Y) = some Y`.
+  refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompress_compress _, ?_⟩⟩
+  convert spec.completeness t ⟨kp.public, kp.secret⟩ y hkp hy using 2 <;> (ext i; fin_cases i; rfl)
+
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.PubkeyValidity.verify_eq_verify' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PubkeyValidity.verify_eq_verify
+
+/--
+info: 'ZkSdk.PubkeyValidity.verify_total' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ compress,
+ decompress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PubkeyValidity.verify_total
+
+/--
+info: 'ZkSdk.PubkeyValidity.new_eq_prove' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PubkeyValidity.new_eq_prove
+
+/--
+info: 'ZkSdk.PubkeyValidity.new_verify' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ H_ne_zero,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PubkeyValidity.new_verify

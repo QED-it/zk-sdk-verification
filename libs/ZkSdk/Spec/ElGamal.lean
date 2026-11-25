@@ -48,6 +48,10 @@ theorem keypair_isKeypair (s : Scalar) :
     -- `s • (s⁻¹ • H) = (s * s⁻¹) • H = 1 • H = H`.
     rw [smul_smul, mul_inv_cancel₀ hs, one_smul]
 
+/-- A well-formed keypair's public key is not the identity: else `H = s·0 = 0`. -/
+theorem IsKeypair.publicKey_ne_zero {kp : Keypair} (h : IsKeypair kp) : kp.publicKey ≠ 0 :=
+  fun h0 => H_ne_zero (by rw [← h.2, h0, smul_zero])
+
 /-- A twisted ElGamal ciphertext: a Pedersen commitment and a decrypt handle.
     A pair, so that `+`, `-` and `•` are Mathlib's componentwise ones. -/
 abbrev Ciphertext := Point × Point
