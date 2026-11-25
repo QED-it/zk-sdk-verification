@@ -25,7 +25,7 @@ random and checks their linear combination `Σᵢ wⁱ·Eᵢ = 0` in `Point`.
 Non-interactive (Fiat-Shamir): the challenges are drawn from a transcript instead of by the
 verifier. Points and scalars are absorbed as their 32-byte encodings (`compress` for points).
 1. The transcript absorbs the instance `X` as `context` lists it, then the protocol's domain
-   separator.
+   separator, then its handle count if any (`handles`).
 2. It absorbs the commitments `Y_0, ..., Y_{m-1}`, each under its label.
 3. The challenge `c ∈ Scalar` is drawn from it.
 4. It absorbs the responses `z_0, ..., z_{k-1}`, each under its label.
@@ -72,8 +72,11 @@ structure Protocol (n k m : ℕ) where
   lhs_linear : ∀ X, IsLinearMap Scalar (lhs X) := by linear_lhs
   /-- The right-hand sides of the constraints, `rhs(X)`. -/
   rhs : PointVec n → PointVec m
-  /-- The proof's domain separator. -/
-  sep : Bytes
+  /-- The proof-type name of the domain separator, absorbed under `dom-sep` (`appendDomSep`). -/
+  domSep : Bytes
+  /-- The handle count, absorbed under `handles` after `domSep` (`validitySep`): validity proofs
+      only. -/
+  handles : Option Nat
   /-- The instance as the transcript absorbs it: one message per entry, its label, then the
       listed points' encodings concatenated. -/
   context : List (Label × List (Fin n))
@@ -108,8 +111,11 @@ variable {n k m : ℕ} (P : Protocol n k m)
 def challengeC (t : State) (X : PointVec n) (Y : PointVec m) : Scalar × State :=
   -- Absorb the instance.
   let t := P.context.foldl (fun t e => absorb t e.1 (e.2.flatMap fun i => pointBytes (X i))) t
-  -- Absorb the domain separator.
-  let t := appendDomSep t P.sep
+  -- Absorb the domain separator, then the handle count if any.
+  let t := appendDomSep t P.domSep
+  let t := match P.handles with
+    | none => t
+    | some h => absorbU64 t handlesLabel h
   -- Absorb the commitments.
   let t := (List.finRange m).foldl
     (fun t i => appendPoint t (P.commitmentLabels i) (compress (Y i))) t
