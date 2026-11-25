@@ -22,7 +22,9 @@ import ZkSdk.Spec.ElGamal
 import ZkSdk.Spec.Transcript
 import ZkSdk.Spec.Derivation
 import ZkSdk.Spec.Sigma.Protocol
+import ZkSdk.Spec.Sigma.CiphertextCiphertextEquality
 import ZkSdk.Spec.Sigma.CiphertextCommitmentEquality
+import ZkSdk.Spec.Sigma.PubkeyValidity
 import ZkSdk.Spec.Sigma.ZeroCiphertext
 import ZkSdk.Model.Common
 import ZkSdk.Model.TranscriptProtocol

@@ -5,8 +5,12 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `multiscalar_mul_array`, `vartime_multiscalar_mul_array`: dalek's multiscalar multiplications
   over two arrays are the interface's `msm`;
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
-- `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, trait shims and conversions in the
-  proofs of `verify` and `new`; each bridge adds its proof's error conversions and separator.
+- `labels`: the extracted labels are the spec's;
+- `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
+- `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
+- `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
+  labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
+  adds its proof's error conversions and separator.
 
 A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
@@ -66,11 +70,57 @@ theorem ciphertext_to_bytes (ct : encryption.elgamal.ElGamalCiphertext) :
   congr 1
   simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le, (compress _).length_eq]
 
+/-- The identity's bytes, which `validate_and_append_point` rejects, decompress to it. -/
+theorem decompress_compressedZero : decompress compressedZero = some 0 := by
+  rw [← compress_zero, decompress_compress]
+
+/-- Bytes do not decompress, or are a point's encoding. -/
+theorem decompress_cases (c : CompressedPoint) : decompress c = none ∨ ∃ Y, compress Y = c := by
+  cases h : decompress c
+  exacts [.inl rfl, .inr ⟨_, compress_decompress h⟩]
+
+/-! ### Labels -/
+
+/-- The extracted labels are the spec's. -/
+theorem labels :
+    bytesOf sigma_proofs.labels.PUBKEY.val = b!"pubkey" ∧
+      bytesOf sigma_proofs.labels.FIRST_PUBKEY.val = b!"first-pubkey" ∧
+      bytesOf sigma_proofs.labels.SECOND_PUBKEY.val = b!"second-pubkey" ∧
+      bytesOf sigma_proofs.labels.CIPHERTEXT.val = b!"ciphertext" ∧
+      bytesOf sigma_proofs.labels.FIRST_CIPHERTEXT.val = b!"first-ciphertext" ∧
+      bytesOf sigma_proofs.labels.SECOND_CIPHERTEXT.val = b!"second-ciphertext" ∧
+      bytesOf sigma_proofs.labels.COMMITMENT.val = b!"commitment" ∧
+      bytesOf sigma_proofs.labels.Y.val = b!"Y" ∧
+      bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
+      bytesOf sigma_proofs.labels.Y_D.val = b!"Y_D" ∧
+      bytesOf sigma_proofs.labels.Y_0.val = b!"Y_0" ∧
+      bytesOf sigma_proofs.labels.Y_1.val = b!"Y_1" ∧
+      bytesOf sigma_proofs.labels.Y_2.val = b!"Y_2" ∧
+      bytesOf sigma_proofs.labels.Y_3.val = b!"Y_3" ∧
+      bytesOf sigma_proofs.labels.C.val = b!"c" ∧
+      bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
+      bytesOf sigma_proofs.labels.Z_S.val = b!"z_s" ∧
+      bytesOf sigma_proofs.labels.Z_X.val = b!"z_x" ∧
+      bytesOf sigma_proofs.labels.Z_R.val = b!"z_r" ∧
+      bytesOf sigma_proofs.labels.W.val = b!"w" := by
+  decide +kernel
+
 end ZkSdk.Bridge
 
 /-! ### Unfolding the model
 
-Scoped, so a bridge's lemmas before its `open ZkSdk.Bridge.Unfold` see none of it. -/
+Scoped, so a bridge's lemmas see neither set unless they open it. -/
+
+namespace ZkSdk.Bridge.Encode
+
+attribute [scoped simp] encryption.elgamal.ElGamalPubkey.to_bytes
+  encryption.pedersen.PedersenCommitment.to_bytes ciphertext_to_bytes core.convert.IntoFrom.into
+  ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from
+  curve25519_dalek.ristretto.RistrettoPoint.compress
+  curve25519_dalek.ristretto.CompressedRistretto.to_bytes liftFun1 lift Array.to_slice cpArray
+  merlin.transcript.Transcript.append_message labels pointBytes cpBytes
+
+end ZkSdk.Bridge.Encode
 
 namespace ZkSdk.Bridge.Unfold
 
@@ -85,6 +135,14 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.get_point
   Shared0Scalar.Insts.CoreOpsArithNegScalar.neg
   Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul curve25519_dalek.scalar.Scalar.ONE
   encryption.pedersen.pedersen_h encryption.pedersen.G
-  curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT
+  curve25519_dalek.constants.RISTRETTO_BASEPOINT_POINT labels Transcript.validateAndAppendPoint
+  encryption.elgamal.ElGamalKeypair.pubkey encryption.elgamal.ElGamalKeypair.impl.secret
+  encryption.elgamal.ElGamalSecretKey.get_scalar encryption.pedersen.PedersenOpening.get_scalar
+  curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from
+  Shared0Scalar.Insts.CoreOpsArithMulSharedARistrettoPointRistrettoPoint.mul
+  SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul
+  Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add
+  curve25519_dalek.ristretto.RistrettoPoint.compress
+  curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize
 
 end ZkSdk.Bridge.Unfold
