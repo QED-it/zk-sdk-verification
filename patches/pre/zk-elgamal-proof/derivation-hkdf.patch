@@ -18,14 +18,16 @@ the helper with its former arguments, so the first test covers it.
 +}
 +
  /// Derives the confidential-balances key pair from raw input key material.
-@@ -136,5 +145,3 @@
+@@ -136,10 +145,8 @@
 -    let hkdf = Hkdf::<Sha512>::new(Some(HKDF_SALT), ikm);
 -
      let mut ae_bytes = Zeroizing::new([0u8; AE_KEY_LEN]);
 -    hkdf.expand(AE_HKDF_INFO, ae_bytes.as_mut_slice())
 +    hkdf_sha512(HKDF_SALT, ikm, AE_HKDF_INFO, ae_bytes.as_mut_slice())
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
-@@ -144,2 +151,2 @@
+     let ae_key = AeKey::from(*ae_bytes);
+
+     let mut elgamal_wide = Zeroizing::new([0u8; 64]);
 -    hkdf.expand(ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
 +    hkdf_sha512(HKDF_SALT, ikm, ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
