@@ -59,13 +59,9 @@ theorem completeness (t : State) (kp : Keypair) (y : Scalar)
     let X := ![kp.publicKey]
     verify t X (protocol.prove t X ![kp.privateKey⁻¹] ![y]) := by
   intro X
-  -- Show `P ≠ 0`: else `H = s·P = 0`.
-  have hP : kp.publicKey ≠ 0 := fun h => H_ne_zero (by rw [← hkp.2, h, smul_zero])
-  refine ⟨hP, ?_, Sigma.completeness protocol t X ![kp.privateKey⁻¹] ![y] ?_⟩
+  refine ⟨hkp.publicKey_ne_zero, ?_, Sigma.completeness protocol t X ![kp.privateKey⁻¹] ![y] ?_⟩
   · simp [protocol, Protocol.prove, hy, H_ne_zero]
   -- Check the constraint: `s⁻¹·H = s⁻¹·(s·P) = P`.
-  ext i
-  fin_cases i
   simp [X, protocol, ← hkp.2, smul_smul, inv_mul_cancel₀ hkp.1]
 
 /-- A2.8, correctness (batching): when the constraint fails, the check passes for no `w`: with
