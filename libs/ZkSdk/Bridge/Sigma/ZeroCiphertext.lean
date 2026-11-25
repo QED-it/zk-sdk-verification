@@ -124,6 +124,8 @@ theorem ZkSdk.ZeroCiphertext.verify_total
     ∃ r t', rust_extraction.verify proof P ct t = ok (r, t') := by
   unfold rust_extraction.verify
   simp
+  -- Return `Err` on an identity input, identity commitment bytes or a commitment that does not
+  -- decompress.
   cases decompress proof.Y_P <;> cases decompress proof.Y_D <;> split_ifs <;> simp
   -- The batched check passes or fails.
   split_ifs <;> simp
@@ -143,6 +145,7 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
   unfold rust_extraction.new
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
   simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
+  -- Unfold the Rust prover.
   simp [spec.protocol]
 
 open ZkSdk.ElGamal in
