@@ -1,8 +1,9 @@
 /-
 `Model/Common.lean` - Aeneas-side helpers shared by every `*External.lean` fill and
 `Bridge/` proof: byte views between Aeneas's `Slice`/`Array` and the interfaces' encodings,
-and the iterator draining `multiscalar_mul`'s argument pass needs. Dalek-free, so every
-target's model can import it (the fills themselves cannot be co-imported, `libs/ZkSdk.lean`).
+byte clones, and the iterator draining `multiscalar_mul`'s argument pass needs. Dalek-free, so
+every target's model can import it (the fills themselves cannot be co-imported,
+`libs/ZkSdk.lean`).
 -/
 import Aeneas
 import ZkSdk.Bytes
@@ -38,6 +39,17 @@ def arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) : Array Std.U8 
 @[simp] theorem bytesOf_arrayOf {n : Usize} (b : ZkSdk.Bytes) (h : b.length = n.val) :
     bytesOf (arrayOf b h).val = b := by
   simp [arrayOf]
+
+/-- `bytesOf` distributes over concatenation. -/
+theorem bytesOf_append (a b : List Std.U8) : bytesOf (a ++ b) = bytesOf a ++ bytesOf b := by
+  simp [bytesOf]
+
+/-- Cloning bytes succeeds and returns them. -/
+theorem clone_u8 (l : List Std.U8) :
+    List.clone (liftFun1 core.clone.impls.CloneU8.clone) l = ok ⟨l, rfl⟩ := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp_all [List.clone, List.mapM_with_length, liftFun1, pure]
 
 /-- A buffer overwritten with `b` reads back as `arrayOf b`. -/
 theorem from_slice_map_u8 {n : Usize} (a : Array Std.U8 n) (b : ZkSdk.Bytes)

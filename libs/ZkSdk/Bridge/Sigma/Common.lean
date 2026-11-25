@@ -89,6 +89,7 @@ theorem labels :
       bytesOf sigma_proofs.labels.CIPHERTEXT.val = b!"ciphertext" ∧
       bytesOf sigma_proofs.labels.FIRST_CIPHERTEXT.val = b!"first-ciphertext" ∧
       bytesOf sigma_proofs.labels.SECOND_CIPHERTEXT.val = b!"second-ciphertext" ∧
+      bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT.val = b!"grouped-ciphertext" ∧
       bytesOf sigma_proofs.labels.COMMITMENT.val = b!"commitment" ∧
       bytesOf sigma_proofs.labels.Y.val = b!"Y" ∧
       bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
