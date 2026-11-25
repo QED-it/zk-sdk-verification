@@ -7,15 +7,13 @@ imported from `libs/ZkSdk.lean` (see there).
 the spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2` as compressed bytes and rejects any
 that do not decompress; the spec's proof holds the decompressed points.
 
-`hash_context_eq`: the challenges are bound to the grouped ciphertext the verifier is given:
-`GroupedElGamalCiphertext::to_bytes` is the concatenated encodings `C ‖ D₁ ‖ D₂`
-(`grouped_ciphertext_to_bytes`, `Bridge/Sigma/Common.lean`).
-
 `new_eq_prove`: the Rust `GroupedCiphertext2HandlesValidityProof::new` is the spec's
 `protocol.prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
 
 A2.4 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
+- the challenges are bound to the grouped ciphertext the verifier is given, the scope's
+  `grouped_elgamal` obligation (`hash_context_eq`, via `grouped_ciphertext_to_bytes`);
 - completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
 import ZkSdk.Bridge.Sigma.Common
