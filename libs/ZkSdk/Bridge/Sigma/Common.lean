@@ -86,6 +86,7 @@ theorem labels :
     bytesOf sigma_proofs.labels.PUBKEY.val = b!"pubkey" ∧
       bytesOf sigma_proofs.labels.FIRST_PUBKEY.val = b!"first-pubkey" ∧
       bytesOf sigma_proofs.labels.SECOND_PUBKEY.val = b!"second-pubkey" ∧
+      bytesOf sigma_proofs.labels.THIRD_PUBKEY.val = b!"third-pubkey" ∧
       bytesOf sigma_proofs.labels.CIPHERTEXT.val = b!"ciphertext" ∧
       bytesOf sigma_proofs.labels.FIRST_CIPHERTEXT.val = b!"first-ciphertext" ∧
       bytesOf sigma_proofs.labels.SECOND_CIPHERTEXT.val = b!"second-ciphertext" ∧
