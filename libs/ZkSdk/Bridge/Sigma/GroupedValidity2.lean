@@ -9,7 +9,7 @@ that do not decompress; the spec's proof holds the decompressed points.
 
 `hash_context_eq`: the challenges are bound to the grouped ciphertext the verifier is given:
 `GroupedElGamalCiphertext::to_bytes` is the concatenated encodings `C ‖ D₁ ‖ D₂`
-(`grouped_ciphertext_to_bytes`).
+(`grouped_ciphertext_to_bytes`, `Bridge/Sigma/Common.lean`).
 
 `new_eq_prove`: the Rust `GroupedCiphertext2HandlesValidityProof::new` is the spec's
 `protocol.prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
