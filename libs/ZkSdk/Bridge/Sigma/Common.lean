@@ -12,7 +12,7 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
   labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
-  adds its proof's error conversions and separator.
+  adds what its proof needs (error conversions, separator, handle reads).
 
 A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
