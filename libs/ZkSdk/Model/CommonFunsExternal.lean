@@ -65,6 +65,10 @@ def subtle.Choice.unwrap_u8 (c : subtle.Choice) : Result Std.U8 := ok (if c then
 @[rust_fun "subtle::{subtle::CtOption<@T>}::into_option"]
 def subtle.CtOption.into_option {T : Type} (o : subtle.CtOption T) : Result (Option T) := ok o
 
+@[rust_fun "subtle::{subtle::ConstantTimeGreater<u64>}::ct_gt"]
+def U64.Insts.SubtleConstantTimeGreater.ct_gt (x y : Std.U64) : Result subtle.Choice :=
+  ok (decide (x.val > y.val))
+
 @[rust_const "solana_zk_sdk_pod::encryption::DECRYPT_HANDLE_LEN"]
 def solana_zk_sdk_pod.encryption.DECRYPT_HANDLE_LEN : Result Std.Usize := ok 32#usize
 
@@ -130,8 +134,16 @@ def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add :
 def Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub :
     Scalar → Scalar → Result Scalar := liftFun2 (· - ·)
 
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Sub<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::sub"]
+def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub :
+    Scalar → Scalar → Result Scalar := liftFun2 (· - ·)
+
 @[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Neg<&'0 curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::neg"]
 def Shared0Scalar.Insts.CoreOpsArithNegScalar.neg : Scalar → Result Scalar := liftFun1 (- ·)
+
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Neg<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::neg"]
+def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithNegScalar.neg : Scalar → Result Scalar :=
+  liftFun1 (- ·)
 
 @[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Mul<curve25519_dalek::scalar::Scalar, &'b curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::mul"]
 def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul :
@@ -160,6 +172,12 @@ def curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq :
 @[rust_fun "curve25519_dalek::scalar::{subtle::ConstantTimeEq<curve25519_dalek::scalar::Scalar>}::ct_eq"]
 def curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq :
     Scalar → Scalar → Result subtle.Choice := liftFun2 (fun a b => decide (a = b))
+
+/-- `b` on a set choice, else `a`. -/
+@[rust_fun "curve25519_dalek::scalar::{subtle::ConditionallySelectable<curve25519_dalek::scalar::Scalar>}::conditional_select"]
+def curve25519_dalek.scalar.Scalar.Insts.SubtleConditionallySelectable.conditional_select
+    (a b : Scalar) (choice : subtle.Choice) : Result Scalar :=
+  ok (if choice then b else a)
 
 @[rust_fun "curve25519_dalek::scalar::{core::convert::From<curve25519_dalek::scalar::Scalar, u64>}::from"]
 def curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from : Std.U64 → Result Scalar :=
@@ -319,6 +337,10 @@ Total: merlin's panic on a buffer over `u32::MAX` bytes is unreachable from the 
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::new"]
 def merlin.transcript.Transcript.new (domain : Slice Std.U8) : Result Transcript.State :=
   ok (ZkSdk.Transcript.new (bytesOf domain.val))
+
+@[rust_fun "merlin::transcript::{core::clone::Clone<merlin::transcript::Transcript>}::clone"]
+def merlin.transcript.Transcript.Insts.CoreCloneClone.clone :
+    Transcript.State → Result Transcript.State := ok
 
 @[rust_fun "merlin::transcript::{merlin::transcript::Transcript}::append_message"]
 def merlin.transcript.Transcript.append_message (t : Transcript.State)

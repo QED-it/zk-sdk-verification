@@ -1,13 +1,12 @@
 Gap: a literal merlin label in the sigma proofs - "Can't end abstraction ... as it owns the static region"
 As transcript-dom-sep.patch: each literal label becomes a `const` of the same bytes, defined
-once in `sigma_proofs::labels`. Test code keeps its literals, as does `percentage_with_cap`
-until A2.7 (`no-lean` regardless).
+once in `sigma_proofs::labels`. Test code keeps its literals.
 Tests: the proof-string tests (a fixed upstream proof must verify). Mutations: one byte altered
-in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT}` -> each fails.
+in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT, Y_DELTA}` -> each fails.
 
 --- a/zk-sdk/src/sigma_proofs/mod.rs
 +++ b/zk-sdk/src/sigma_proofs/mod.rs
-@@ -23,1 +23,31 @@
+@@ -23,1 +23,42 @@
 +// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
 +// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
 +mod labels {
@@ -36,6 +35,17 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT}` -> each fails.
 +    pub const COMMITMENT: &[u8] = b"commitment";
 +    pub const FIRST_CIPHERTEXT: &[u8] = b"first-ciphertext";
 +    pub const SECOND_CIPHERTEXT: &[u8] = b"second-ciphertext";
++    pub const Y_MAX_PROOF: &[u8] = b"Y_max_proof";
++    pub const Y_DELTA: &[u8] = b"Y_delta";
++    pub const Y_CLAIMED: &[u8] = b"Y_claimed";
++    pub const Z_MAX: &[u8] = b"z_max";
++    pub const C_MAX_PROOF: &[u8] = b"c_max_proof";
++    pub const Z_DELTA_REAL: &[u8] = b"z_delta_real";
++    pub const Z_CLAIMED: &[u8] = b"z_claimed";
++    pub const PERCENTAGE_COMMITMENT: &[u8] = b"percentage-commitment";
++    pub const DELTA_COMMITMENT: &[u8] = b"delta-commitment";
++    pub const CLAIMED_COMMITMENT: &[u8] = b"claimed-commitment";
++    pub const MAX_VALUE: &[u8] = b"max-value";
 +}
 +
  /// Deserializes an optional slice of bytes to a compressed Ristretto point.
@@ -370,4 +380,122 @@ in `labels::{Y_1, T, Y, Y_P, FIRST_CIPHERTEXT, COMMITMENT}` -> each fails.
 -        transcript.append_message(b"ciphertext", &ciphertext.to_bytes());
 +        transcript.append_message(labels::PUBKEY, &pubkey.to_bytes());
 +        transcript.append_message(labels::CIPHERTEXT, &ciphertext.to_bytes());
+     }
+--- a/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
++++ b/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
+@@ -45,2 +45,2 @@
+-            ristretto_point_from_optional_slice,
++            labels, ristretto_point_from_optional_slice,
+         },
+@@ -179,11 +179,11 @@
+-        transcript.append_point(b"Y_max_proof", &percentage_max_proof.Y_max_proof);
+-        transcript.append_point(b"Y_delta", &percentage_equality_proof.Y_delta);
+-        transcript.append_point(b"Y_claimed", &percentage_equality_proof.Y_claimed);
+-        let _c = transcript.challenge_scalar(b"c");
+-        transcript.append_scalar(b"z_max", &percentage_max_proof.z_max_proof);
+-        transcript.append_scalar(b"c_max_proof", &percentage_max_proof.c_max_proof);
+-        transcript.append_scalar(b"z_x", &percentage_equality_proof.z_x);
+-        transcript.append_scalar(b"z_delta_real", &percentage_equality_proof.z_delta);
+-        transcript.append_scalar(b"z_claimed", &percentage_equality_proof.z_claimed);
+-        let _w = transcript.challenge_scalar(b"w");
++        transcript.append_point(labels::Y_MAX_PROOF, &percentage_max_proof.Y_max_proof);
++        transcript.append_point(labels::Y_DELTA, &percentage_equality_proof.Y_delta);
++        transcript.append_point(labels::Y_CLAIMED, &percentage_equality_proof.Y_claimed);
++        let _c = transcript.challenge_scalar(labels::C);
++        transcript.append_scalar(labels::Z_MAX, &percentage_max_proof.z_max_proof);
++        transcript.append_scalar(labels::C_MAX_PROOF, &percentage_max_proof.c_max_proof);
++        transcript.append_scalar(labels::Z_X, &percentage_equality_proof.z_x);
++        transcript.append_scalar(labels::Z_DELTA_REAL, &percentage_equality_proof.z_delta);
++        transcript.append_scalar(labels::Z_CLAIMED, &percentage_equality_proof.z_claimed);
++        let _w = transcript.challenge_scalar(labels::W);
+ 
+@@ -258,7 +258,7 @@
+-        transcript.append_point(b"Y_max_proof", &Y_max_proof);
+-        transcript.append_point(b"Y_delta", &Y_delta);
+-        transcript.append_point(b"Y_claimed", &Y_claimed);
++        transcript.append_point(labels::Y_MAX_PROOF, &Y_max_proof);
++        transcript.append_point(labels::Y_DELTA, &Y_delta);
++        transcript.append_point(labels::Y_CLAIMED, &Y_claimed);
+ 
+         // receive challenge
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+ 
+@@ -278,7 +278,7 @@
+-        transcript.append_scalar(b"z_max", &z_max_proof);
+-        transcript.append_scalar(b"c_max_proof", &c_max_proof);
+-        transcript.append_scalar(b"z_x", &z_x);
+-        transcript.append_scalar(b"z_delta_real", &z_delta);
+-        transcript.append_scalar(b"z_claimed", &z_claimed);
+-        let _w = transcript.challenge_scalar(b"w");
++        transcript.append_scalar(labels::Z_MAX, &z_max_proof);
++        transcript.append_scalar(labels::C_MAX_PROOF, &c_max_proof);
++        transcript.append_scalar(labels::Z_X, &z_x);
++        transcript.append_scalar(labels::Z_DELTA_REAL, &z_delta);
++        transcript.append_scalar(labels::Z_CLAIMED, &z_claimed);
++        let _w = transcript.challenge_scalar(labels::W);
+ 
+@@ -360,7 +360,7 @@
+-        transcript.append_point(b"Y_max_proof", &Y_max_proof);
+-        transcript.append_point(b"Y_delta", &Y_delta);
+-        transcript.append_point(b"Y_claimed", &Y_claimed);
++        transcript.append_point(labels::Y_MAX_PROOF, &Y_max_proof);
++        transcript.append_point(labels::Y_DELTA, &Y_delta);
++        transcript.append_point(labels::Y_CLAIMED, &Y_claimed);
+ 
+         // receive challenge
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+ 
+@@ -383,7 +383,7 @@
+-        transcript.append_scalar(b"z_max", &z_max_proof);
+-        transcript.append_scalar(b"c_max_proof", &c_max_proof);
+-        transcript.append_scalar(b"z_x", &z_x);
+-        transcript.append_scalar(b"z_delta_real", &z_delta);
+-        transcript.append_scalar(b"z_claimed", &z_claimed);
+-        let _w = transcript.challenge_scalar(b"w");
++        transcript.append_scalar(labels::Z_MAX, &z_max_proof);
++        transcript.append_scalar(labels::C_MAX_PROOF, &c_max_proof);
++        transcript.append_scalar(labels::Z_X, &z_x);
++        transcript.append_scalar(labels::Z_DELTA_REAL, &z_delta);
++        transcript.append_scalar(labels::Z_CLAIMED, &z_claimed);
++        let _w = transcript.challenge_scalar(labels::W);
+ 
+@@ -442,6 +442,6 @@
+-            .validate_and_append_point(b"Y_max_proof", &self.percentage_max_proof.Y_max_proof)?;
++            .validate_and_append_point(labels::Y_MAX_PROOF, &self.percentage_max_proof.Y_max_proof)?;
+         transcript
+-            .validate_and_append_point(b"Y_delta", &self.percentage_equality_proof.Y_delta)?;
++            .validate_and_append_point(labels::Y_DELTA, &self.percentage_equality_proof.Y_delta)?;
+         transcript
+-            .validate_and_append_point(b"Y_claimed", &self.percentage_equality_proof.Y_claimed)?;
++            .validate_and_append_point(labels::Y_CLAIMED, &self.percentage_equality_proof.Y_claimed)?;
+ 
+@@ -469,2 +469,2 @@
+-        let c = transcript.challenge_scalar(b"c");
++        let c = transcript.challenge_scalar(labels::C);
+         let c_max_proof = self.percentage_max_proof.c_max_proof;
+@@ -473,7 +473,7 @@
+-        transcript.append_scalar(b"z_max", &z_max);
+-        transcript.append_scalar(b"c_max_proof", &c_max_proof);
+-        transcript.append_scalar(b"z_x", &z_x);
+-        transcript.append_scalar(b"z_delta_real", &z_delta_real);
+-        transcript.append_scalar(b"z_claimed", &z_claimed);
+-        let w = transcript.challenge_scalar(b"w");
++        transcript.append_scalar(labels::Z_MAX, &z_max);
++        transcript.append_scalar(labels::C_MAX_PROOF, &c_max_proof);
++        transcript.append_scalar(labels::Z_X, &z_x);
++        transcript.append_scalar(labels::Z_DELTA_REAL, &z_delta_real);
++        transcript.append_scalar(labels::Z_CLAIMED, &z_claimed);
++        let w = transcript.challenge_scalar(labels::W);
+         let ww = w * w;
+@@ -527,5 +527,5 @@
+-        transcript.append_message(b"percentage-commitment", &percentage_commitment.to_bytes());
+-        transcript.append_message(b"delta-commitment", &delta_commitment.to_bytes());
+-        transcript.append_message(b"claimed-commitment", &claimed_commitment.to_bytes());
+-        transcript.append_u64(b"max-value", max_value);
++        transcript.append_message(labels::PERCENTAGE_COMMITMENT, &percentage_commitment.to_bytes());
++        transcript.append_message(labels::DELTA_COMMITMENT, &delta_commitment.to_bytes());
++        transcript.append_message(labels::CLAIMED_COMMITMENT, &claimed_commitment.to_bytes());
++        transcript.append_u64(labels::MAX_VALUE, max_value);
      }

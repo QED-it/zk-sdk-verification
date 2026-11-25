@@ -28,6 +28,8 @@ resets each repo to its pin and re-applies `patches/pre/`, but untracked files s
 switching branches, check `git -C vendor/<repo> status --short`: patches are staged; any `??` or
 unstaged edit is a leftover.
 
+New patch hunks carry no leading context and one trailing line, the floor for `git apply`.
+
 ## Documentation
 
 Project documentation lives in the `docs/` folder.

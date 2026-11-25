@@ -1,84 +1,13 @@
 Gap: the sigma proofs' `multiscalar_mul` and `vartime_multiscalar_mul` on `vec!` - Aeneas crashes: "ty_regions shouldn't be called on erased or body regions"
-Their `vec!` arguments, in provers and verifiers, become arrays: the same items in the same
-order. Both sides are needed: arrays in grouped validity's `new_direct` alone still crash Aeneas.
-`percentage_with_cap` keeps its `vec!` until A2.7 (`no-lean` regardless).
+A `vec!` macro in `sigma_proofs` builds an array of the same items in the same order. Every
+`vec!` there is a multiscalar_mul argument.
 Tests: the sigma proof tests (no branches).
 
---- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-+++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
-@@ -102,2 +102,2 @@
--        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
-+        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&pedersen_h(), &G]).compress();
-         let Y_1 = (&y_r * P_first).compress();
-@@ -217,2 +217,2 @@
--            vec![
-+            [
-                 &self.z_r,           // z_r
-@@ -229,2 +229,2 @@
--            vec![
-+            [
-                 &pedersen_h(),    // H
---- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-+++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
-@@ -115,2 +115,2 @@
--        let Y_0 = RistrettoPoint::multiscalar_mul(vec![&y_r, &y_x], vec![&pedersen_h(), &G]).compress();
-+        let Y_0 = RistrettoPoint::multiscalar_mul([&y_r, &y_x], [&pedersen_h(), &G]).compress();
-         let Y_1 = (&y_r * P_first).compress();
-@@ -257,2 +257,2 @@
--            vec![
-+            [
-                 &self.z_r,            // z_r
-@@ -272,2 +272,2 @@
--            vec![
-+            [
-                 &pedersen_h(),    // H
---- a/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
-+++ b/zk-sdk/src/sigma_proofs/ciphertext_ciphertext_equality.rs
-@@ -97,3 +97,3 @@
--        let Y_1 = RistrettoPoint::multiscalar_mul(vec![&y_x, &y_s], vec![&G, D_first]).compress();
--        let Y_2 = RistrettoPoint::multiscalar_mul(vec![&y_x, &y_r], vec![&G, &pedersen_h()]).compress();
-+        let Y_1 = RistrettoPoint::multiscalar_mul([&y_x, &y_s], [&G, D_first]).compress();
-+        let Y_2 = RistrettoPoint::multiscalar_mul([&y_x, &y_r], [&G, &pedersen_h()]).compress();
-         let Y_3 = (&y_r * P_second).compress();
-@@ -220,2 +220,2 @@
--            vec![
-+            [
-                 &self.z_s,            // z_s
-@@ -236,2 +236,2 @@
--            vec![
-+            [
-                 P_first,  // P_first
---- a/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
-+++ b/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
-@@ -93,3 +93,3 @@
--        let Y_1 = RistrettoPoint::multiscalar_mul(vec![&y_x, &y_s], vec![&G, D]).compress();
--        let Y_2 = RistrettoPoint::multiscalar_mul(vec![&y_x, &y_r], vec![&G, &pedersen_h()]).compress();
-+        let Y_1 = RistrettoPoint::multiscalar_mul([&y_x, &y_s], [&G, D]).compress();
-+        let Y_2 = RistrettoPoint::multiscalar_mul([&y_x, &y_r], [&G, &pedersen_h()]).compress();
- 
-@@ -192,2 +192,2 @@
--            vec![
-+            [
-                 &self.z_s,           // z_s
-@@ -205,2 +205,2 @@
--            vec![
-+            [
-                 P,            // P
---- a/zk-sdk/src/sigma_proofs/pubkey_validity.rs
-+++ b/zk-sdk/src/sigma_proofs/pubkey_validity.rs
-@@ -115,3 +115,3 @@
--            vec![&self.z, &(-&c), &(-&Scalar::ONE)],
--            vec![&pedersen_h(), P, &Y],
-+            [&self.z, &(-&c), &(-&Scalar::ONE)],
-+            [&pedersen_h(), P, &Y],
-         );
---- a/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
-+++ b/zk-sdk/src/sigma_proofs/zero_ciphertext.rs
-@@ -139,2 +139,2 @@
--            vec![
-+            [
-                 &self.z,            // z
-@@ -147,2 +147,2 @@
--            vec![
-+            [
-                 P,     // P
+--- a/zk-sdk/src/sigma_proofs/mod.rs
++++ b/zk-sdk/src/sigma_proofs/mod.rs
+@@ -8,1 +8,5 @@
++// Aeneas crashes on `vec!` multiscalar_mul arguments: in the sigma proofs, `vec![..]` is an array
++// (`std::vec!` is the real one).
++macro_rules! vec { ($($x:expr),* $(,)?) => { [$($x),*] }; }
++
+ pub mod batched_grouped_ciphertext_validity;

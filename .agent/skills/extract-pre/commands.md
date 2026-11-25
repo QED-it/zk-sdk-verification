@@ -32,11 +32,14 @@ mkdir -p extractions/.control/$(dirname $F) && cp $R/$F extractions/.control/$F
 # edit $R/$F
 P=patches/pre/zk-elgamal-proof/<sorts-after-existing>.patch
 # heading first, then the diff appended below it
-diff -u -L a/$F -L b/$F extractions/.control/$F $R/$F >> $P
+diff -U1 -L a/$F -L b/$F extractions/.control/$F $R/$F >> $P
 ```
 
 `-L` labels the sides so the result applies at `-p1`, which is how `fetch.sh repos` applies
 it (`git apply -p1` in `vendor/<repo>`). Several files: append one diff per file.
+
+Hunks carry no leading context and one trailing line (`git apply`'s floor): delete each
+hunk's leading context line and add one to both starts (not to a side whose count drops to 0).
 
 Names: `[a-z0-9][a-z0-9._-]*`, lexicographic; patches apply in sorted order, so a new one
 must sort after the existing ones if it builds on them.
