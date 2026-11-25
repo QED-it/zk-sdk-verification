@@ -162,7 +162,18 @@ theorem labels :
       bytesOf sigma_proofs.labels.Z_S.val = b!"z_s" ∧
       bytesOf sigma_proofs.labels.Z_X.val = b!"z_x" ∧
       bytesOf sigma_proofs.labels.Z_R.val = b!"z_r" ∧
-      bytesOf sigma_proofs.labels.W.val = b!"w" := by
+      bytesOf sigma_proofs.labels.W.val = b!"w" ∧
+      bytesOf sigma_proofs.labels.PERCENTAGE_COMMITMENT.val = b!"percentage-commitment" ∧
+      bytesOf sigma_proofs.labels.DELTA_COMMITMENT.val = b!"delta-commitment" ∧
+      bytesOf sigma_proofs.labels.CLAIMED_COMMITMENT.val = b!"claimed-commitment" ∧
+      bytesOf sigma_proofs.labels.MAX_VALUE.val = b!"max-value" ∧
+      bytesOf sigma_proofs.labels.Y_MAX_PROOF.val = b!"Y_max_proof" ∧
+      bytesOf sigma_proofs.labels.Y_DELTA.val = b!"Y_delta" ∧
+      bytesOf sigma_proofs.labels.Y_CLAIMED.val = b!"Y_claimed" ∧
+      bytesOf sigma_proofs.labels.Z_MAX.val = b!"z_max" ∧
+      bytesOf sigma_proofs.labels.C_MAX_PROOF.val = b!"c_max_proof" ∧
+      bytesOf sigma_proofs.labels.Z_DELTA_REAL.val = b!"z_delta_real" ∧
+      bytesOf sigma_proofs.labels.Z_CLAIMED.val = b!"z_claimed" := by
   decide +kernel
 
 end ZkSdk.Bridge
@@ -178,8 +189,8 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.to_bytes
   ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from
   curve25519_dalek.ristretto.RistrettoPoint.compress
   curve25519_dalek.ristretto.CompressedRistretto.to_bytes liftFun1 lift Array.to_slice cpArray
-  merlin.transcript.Transcript.append_message labels pointBytes cpBytes alloc.vec.Vec.deref
-  bytesOf_append
+  merlin.transcript.Transcript.append_message merlin.transcript.Transcript.append_u64 labels
+  pointBytes cpBytes alloc.vec.Vec.deref bytesOf_append
 
 end ZkSdk.Bridge.Encode
 
