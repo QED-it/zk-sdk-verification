@@ -7,6 +7,10 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 to the spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2`, `Y_3` as compressed bytes and
 rejects any that do not decompress; the spec's proof holds the decompressed points.
 
+The Rust `verify` absorbs both grouped ciphertexts and the batched separator, draws `t`, and runs
+the grouped proof's `verify_direct` on `lo + t·hi`, the spec protocol's `verify` by
+`verify_direct_eq` (`Bridge/Sigma/GroupedValidity3.lean`).
+
 `new_eq_prove`: the Rust `BatchedGroupedCiphertext3HandlesValidityProof::new` is the spec's
 `prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
 

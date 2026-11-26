@@ -68,7 +68,7 @@ def batchInstance (τ : Scalar) (X : PointVec 8) : PointVec 5 :=
 /-- The honest proof of `X` from the witnesses `s_lo`, `s_hi` and the nonces `y`: draw `t`, then
     prove `batchInstance t X` from `s_lo + t·s_hi`. -/
 def prove (t : State) (X : PointVec 8) (s_lo s_hi y : ScalarVec 2) : Proof 2 3 :=
-  -- Absorb the instance, then the batched separator, and draw the challenge `τ`.
+  -- Absorb the instance, then the batched separator, and draw the challenge `t`.
   let (τ, t) := challengeT t X
   -- Batch the instances and the witnesses: `lo + t·hi`.
   let batched_instance := batchInstance τ X

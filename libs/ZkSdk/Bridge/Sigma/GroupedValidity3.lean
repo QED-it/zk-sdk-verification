@@ -142,8 +142,9 @@ theorem ZkSdk.Bridge.GroupedValidity3.verify_direct_total
   obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.verify_direct
-  -- Return `Err` on identity commitment bytes, in turn: A2.4's one `simp`, then
-  -- `cases ... <;> split_ifs`, times out on four commitments.
+  -- Return `Err` on identity commitment bytes, in turn: the form of A2.4's
+  -- `verify_direct_total`, one `simp` then `cases ... <;> split_ifs`, times out on four
+  -- commitments.
   by_cases h0 : c0 = compressedZero
   · simp [*]
   by_cases h1 : c1 = compressedZero

@@ -72,7 +72,7 @@ open ZkSdk.Bridge.BatchedGroupedValidity2
 /-! ### A2.6 -/
 
 -- Unfold the model (`Bridge/Sigma/Common.lean`), with the validity proofs' error conversions,
--- domain separators and handle reads.
+-- domain separators, handle reads and batching arithmetic.
 open ZkSdk.Bridge.Unfold ZkSdk.Bridge.Validity
 -- Keep `challenge_scalar`'s pair explicit (`Model/TranscriptProtocol.lean`).
 attribute [-simp] Prod.mk.eta
