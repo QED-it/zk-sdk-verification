@@ -6,13 +6,14 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
   over two arrays are the interface's `msm`;
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
 - `grouped_ciphertext_to_bytes`: `GroupedElGamalCiphertext::to_bytes` is the commitment's bytes,
-  then each handle's;
+  then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
   labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
-  adds what its proof needs (error conversions, separator, handle reads).
+  adds its proof's error conversions and separator;
+- `open ZkSdk.Bridge.Validity`: those of the validity proofs (A2.4-A2.6), with their handle reads.
 
 A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
@@ -72,12 +73,16 @@ theorem ciphertext_to_bytes (ct : encryption.elgamal.ElGamalCiphertext) :
   congr 1
   simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le, (compress _).length_eq]
 
+/-- For a grouped ciphertext's `i`-th handle, `ct.handles.val[i]!`. -/
+noncomputable instance : Inhabited Point := ⟨0⟩
+
 /-- `GroupedElGamalCiphertext::to_bytes`: the commitment's bytes, then each handle's. -/
 theorem grouped_ciphertext_to_bytes {N : Usize}
     (ct : encryption.grouped_elgamal.GroupedElGamalCiphertext N)
     (hN : (N.val + 1) * 32 ≤ Usize.max) :
-    ∃ v, ct.to_bytes = ok v ∧
-      v.val = (pointBytes ct.commitment ++ ct.handles.val.flatMap pointBytes).map u8 := by
+    ct.to_bytes = ok (alloc.vec.Vec.from
+      ((pointBytes ct.commitment ++ ct.handles.val.flatMap pointBytes).map u8)
+      (by simp [pointBytes, cpBytes, CompressedPoint.length_eq, List.length_flatMap]; omega)) := by
   -- `expected_byte_length` succeeds: neither `N + 1` nor `(N + 1)·32` overflows.
   obtain ⟨n, hn⟩ : ∃ n,
       encryption.grouped_elgamal.GroupedElGamalCiphertext.expected_byte_length N = ok n := by
@@ -138,15 +143,15 @@ theorem grouped_ciphertext_to_bytes {N : Usize}
     simp [CompressedPoint.length_eq, h32]
   obtain ⟨v, hv, hval⟩ := hloop ct.handles.to_slice N.val 0 (alloc.vec.Vec.from _ hlen)
     (by simp [Slice.length]) (by simp [CompressedPoint.length_eq]; omega)
-  refine ⟨v, ?_, ?_⟩
-  · simp [encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes, hn,
-      encryption.pedersen.PedersenCommitment.to_bytes,
-      curve25519_dalek.ristretto.RistrettoPoint.compress, alloc.vec.Vec.extend_from_slice,
-      core.slice.Slice.iter, alloc.vec.Vec.with_capacity, clone_u8,
-      curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-      cpArray, arrayOf]
-    exact hv
-  · simp [hval, pointBytes, cpBytes]
+  simp [encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes, hn,
+    encryption.pedersen.PedersenCommitment.to_bytes,
+    curve25519_dalek.ristretto.RistrettoPoint.compress, alloc.vec.Vec.extend_from_slice,
+    core.slice.Slice.iter, alloc.vec.Vec.with_capacity, clone_u8,
+    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
+    cpArray, arrayOf]
+  rw [Array.to_slice] at hv hval
+  rw [hv]
+  simp [alloc.vec.Vec.eq_iff, hval, pointBytes, cpBytes]
 
 /-- The identity's bytes, which `validate_and_append_point` rejects, decompress to it. -/
 theorem decompress_compressedZero : decompress compressedZero = some 0 := by
@@ -198,7 +203,8 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.to_bytes
   ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from
   curve25519_dalek.ristretto.RistrettoPoint.compress
   curve25519_dalek.ristretto.CompressedRistretto.to_bytes liftFun1 lift Array.to_slice cpArray
-  merlin.transcript.Transcript.append_message labels pointBytes cpBytes
+  merlin.transcript.Transcript.append_message labels pointBytes cpBytes alloc.vec.Vec.deref
+  bytesOf_append
 
 end ZkSdk.Bridge.Encode
 
@@ -226,3 +232,13 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.get_point
   curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize
 
 end ZkSdk.Bridge.Unfold
+
+namespace ZkSdk.Bridge.Validity
+
+attribute [scoped simp]
+  sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
+  sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromTranscriptError.from
+  Transcript.validitySep core.slice.Slice.first core.slice.Slice.get core.option.Option.unwrap
+  Array.to_slice lift
+
+end ZkSdk.Bridge.Validity

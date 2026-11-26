@@ -62,12 +62,14 @@ theorem completeness (t : State) (P₁ P₂ : Point) (x r y_r y_x : Scalar)
     -- The commitment guard: `Y_0 = y_r·H + y_x·G` is not the identity, nor is `Y_1 = y_r·P₁`,
     -- as `y_r ≠ 0` and `P₁ ≠ 0`.
     (hY₀ : y_r • H + y_x • G ≠ 0) (hy_r : y_r ≠ 0) :
+    let ct₁ := encrypt P₁ x r
+    let ct₂ := encrypt P₂ x r
     -- Name the instance `X = [P₁, P₂, C, D₁, D₂]`.
-    let X := ![P₁, P₂, (encrypt P₁ x r).1, (encrypt P₁ x r).2, (encrypt P₂ x r).2]
+    let X := ![P₁, P₂, ct₁.commitment, ct₁.handle, ct₂.handle]
     verify t X (protocol.prove t X ![r, x] ![y_r, y_x]) := by
-  intro X
+  intro ct₁ ct₂ X
   refine ⟨hP₁, ?_, ?_, ?_, Sigma.completeness protocol t X ![r, x] ![y_r, y_x] ?_⟩
-  all_goals simp [X, protocol, Protocol.prove, encrypt, hP₁, hC, hY₀, hy_r]
+  all_goals simp [X, ct₁, ct₂, protocol, Protocol.prove, encrypt, hP₁, hC, hY₀, hy_r]
   -- Check the constraints: `r·H + x·G = x·G + r·H`.
   rw [commit, add_comm]
 
