@@ -76,6 +76,7 @@ theorem ciphertext_to_bytes (ct : encryption.elgamal.ElGamalCiphertext) :
 /-- For a grouped ciphertext's `i`-th handle, `ct.handles.val[i]!`. -/
 noncomputable instance : Inhabited Point := ⟨0⟩
 
+open encryption.grouped_elgamal.GroupedElGamalCiphertext in
 /-- `GroupedElGamalCiphertext::to_bytes`: the commitment's bytes, then each handle's. -/
 theorem grouped_ciphertext_to_bytes {N : Usize}
     (ct : encryption.grouped_elgamal.GroupedElGamalCiphertext N)
@@ -84,74 +85,44 @@ theorem grouped_ciphertext_to_bytes {N : Usize}
       ((pointBytes ct.commitment ++ ct.handles.val.flatMap pointBytes).map u8)
       (by simp [pointBytes, cpBytes, CompressedPoint.length_eq, List.length_flatMap]; omega)) := by
   -- `expected_byte_length` succeeds: neither `N + 1` nor `(N + 1)·32` overflows.
-  obtain ⟨n, hn⟩ : ∃ n,
-      encryption.grouped_elgamal.GroupedElGamalCiphertext.expected_byte_length N = ok n := by
-    have ha := Usize.checked_add_bv_spec N 1#usize
-    rcases h1 : Usize.checked_add N 1#usize with _ | z
-    · simp [h1] at ha; scalar_tac
-    have hm := Usize.checked_mul_bv_spec z 32#usize
-    rcases h2 : Usize.checked_mul z 32#usize with _ | z'
-    · simp [h1, h2] at ha hm; scalar_tac
-    simp [encryption.grouped_elgamal.GroupedElGamalCiphertext.expected_byte_length,
-      encryption.grouped_elgamal.GroupedElGamalCiphertext.expected_byte_length.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once,
-      core.option.Option.and_then, core.option.Option.unwrap,
-      solana_zk_sdk_pod.RISTRETTO_POINT_LEN, h1, h2, lift]
+  have ha := Usize.checked_add_bv_spec N 1#usize
+  rcases h1 : Usize.checked_add N 1#usize with _ | z
+  · simp [h1] at ha; scalar_tac
+  have hm := Usize.checked_mul_bv_spec z 32#usize
+  rcases h2 : Usize.checked_mul z 32#usize with _ | z'
+  · simp [h1, h2] at ha hm; scalar_tac
   -- The loop: from the `i`-th handle on, each handle's bytes are appended to `buf`. By
   -- induction on the number `k` of handles left.
-  have hloop (s : Slice encryption.elgamal.DecryptHandle) (k : Nat) :
-      ∀ (i : Nat) (buf : alloc.vec.Vec Std.U8), s.length - i = k →
-        buf.val.length + 32 * k ≤ Usize.max →
-        ∃ v, encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes_loop ⟨s, i⟩ buf =
-          ok v ∧ v.val = buf.val ++ ((s.val.drop i).flatMap pointBytes).map u8 := by
-    induction k with
-    | zero =>
-      intro i buf hk _
+  have hloop (s : Slice encryption.elgamal.DecryptHandle) (k i : Nat) (buf : alloc.vec.Vec Std.U8)
+      (hk : s.val.length - i = k) (hb : buf.val.length + 32 * k ≤ Usize.max) :
+      ∃ v, to_bytes_loop ⟨s, i⟩ buf = ok v ∧
+        v.val = buf.val ++ ((s.val.drop i).flatMap pointBytes).map u8 := by
+    induction k generalizing i buf <;> unfold to_bytes_loop <;> rw [loop] <;> dsimp only <;>
+      rw [to_bytes_loop.body]
+    case zero =>
       -- No handle is left: the loop exits.
-      have hi : s.val.length ≤ i := by simp [Slice.length] at hk; omega
-      refine ⟨buf, ?_, by simp [List.drop_eq_nil_of_le hi]⟩
-      unfold encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes_loop
-      rw [loop]
-      simp [encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes_loop.body,
-        core.slice.iter.IteratorSliceIter.next, Slice.len, Nat.not_lt.mpr hi]
-    | succ k ih =>
-      intro i buf hk hb
-      have hi : i < s.val.length := by simp [Slice.length] at hk; omega
+      simp [core.slice.iter.IteratorSliceIter.next, Slice.len, show ¬ i < s.val.length by omega,
+        List.drop_eq_nil_of_le (show s.val.length ≤ i by omega)]
+    case succ k ih =>
       -- Append the `i`-th handle's bytes, then run the rest of the loop.
-      have hb32 : buf.val.length + 32 ≤ Usize.max := by omega
-      have hlen : (buf.val ++ (compress s[i]).bytes.map u8).length ≤ Usize.max := by
-        simp [CompressedPoint.length_eq, hb32]
-      obtain ⟨v, hv, hval⟩ := ih (i + 1) (alloc.vec.Vec.from _ hlen)
-        (by simp [Slice.length] at hk ⊢; omega) (by simp [CompressedPoint.length_eq]; omega)
-      refine ⟨v, ?_, ?_⟩
-      · unfold encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes_loop at hv ⊢
-        rw [loop]
-        simp [encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes_loop.body,
-          core.slice.iter.IteratorSliceIter.next, Slice.len, hi, hb32,
-          encryption.elgamal.DecryptHandle.to_bytes,
-          curve25519_dalek.ristretto.RistrettoPoint.compress,
-          curve25519_dalek.ristretto.CompressedRistretto.to_bytes,
-          alloc.vec.Vec.extend_from_slice, clone_u8, liftFun1, lift, Array.to_slice, cpArray,
-          arrayOf] at hv ⊢
-        convert hv using 3
-      · rw [hval, List.drop_eq_getElem_cons hi, List.flatMap_cons, List.map_append,
-          ← List.append_assoc]
-        simp only [alloc.vec.Vec.from_val, pointBytes, cpBytes]
-        rfl
+      have hi : i < s.val.length ∧ buf.val.length + 32 ≤ Usize.max := by omega
+      simp [core.slice.iter.IteratorSliceIter.next, Slice.len, hi, clone_u8, liftFun1, lift,
+        encryption.elgamal.DecryptHandle.to_bytes, alloc.vec.Vec.extend_from_slice, cpArray,
+        curve25519_dalek.ristretto.RistrettoPoint.compress, Array.to_slice, arrayOf,
+        curve25519_dalek.ristretto.CompressedRistretto.to_bytes]
+      refine (ih (i + 1) _ (by omega) (by simp [CompressedPoint.length_eq]; omega)).imp
+        fun v ⟨hv, hval⟩ => ⟨hv, ?_⟩
+      rw [hval, List.drop_eq_getElem_cons hi.1, List.flatMap_cons]
+      simp [pointBytes, cpBytes]; rfl
   -- Append the commitment's bytes, then run the loop over the handles.
-  have h32 : 32 ≤ Usize.max := by omega
-  have hlen : ((compress ct.commitment).bytes.map u8).length ≤ Usize.max := by
-    simp [CompressedPoint.length_eq, h32]
-  obtain ⟨v, hv, hval⟩ := hloop ct.handles.to_slice N.val 0 (alloc.vec.Vec.from _ hlen)
-    (by simp [Slice.length]) (by simp [CompressedPoint.length_eq]; omega)
-  simp [encryption.grouped_elgamal.GroupedElGamalCiphertext.to_bytes, hn,
-    encryption.pedersen.PedersenCommitment.to_bytes,
-    curve25519_dalek.ristretto.RistrettoPoint.compress, alloc.vec.Vec.extend_from_slice,
-    core.slice.Slice.iter, alloc.vec.Vec.with_capacity, clone_u8,
-    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, liftFun1, lift, Array.to_slice,
-    cpArray, arrayOf]
-  rw [Array.to_slice] at hv hval
-  rw [hv]
-  simp [alloc.vec.Vec.eq_iff, hval, pointBytes, cpBytes]
+  simp [to_bytes, expected_byte_length, h1, h2, core.option.Option.and_then, clone_u8, liftFun1,
+    expected_byte_length.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once,
+    core.option.Option.unwrap, solana_zk_sdk_pod.RISTRETTO_POINT_LEN, core.slice.Slice.iter, lift,
+    encryption.pedersen.PedersenCommitment.to_bytes, alloc.vec.Vec.with_capacity, Array.to_slice,
+    curve25519_dalek.ristretto.RistrettoPoint.compress, alloc.vec.Vec.extend_from_slice, cpArray,
+    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, arrayOf]
+  exact (hloop _ N.val 0 _ (by simp) (by simp [CompressedPoint.length_eq]; omega)).elim
+    fun v ⟨hv, hval⟩ => hv.trans (by simp [alloc.vec.Vec.eq_iff, hval, pointBytes, cpBytes])
 
 /-- The identity's bytes, which `validate_and_append_point` rejects, decompress to it. -/
 theorem decompress_compressedZero : decompress compressedZero = some 0 := by
