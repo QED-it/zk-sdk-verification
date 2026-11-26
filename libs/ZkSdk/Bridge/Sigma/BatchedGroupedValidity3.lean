@@ -88,35 +88,19 @@ theorem ZkSdk.BatchedGroupedValidity3.verify_eq_verify
             lo.handles.val[2]!, hi.commitment, hi.handles.val[0]!, hi.handles.val[1]!,
             hi.handles.val[2]!]
           ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩ := by
-  obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
   obtain ⟨D₁_lo, D₂_lo, D₃_lo, hlo⟩ :=
     List.length_eq_three.mp (by simp : lo.handles.val.length = 3)
   obtain ⟨D₁_hi, D₂_hi, D₃_hi, hhi⟩ :=
     List.length_eq_three.mp (by simp : hi.handles.val.length = 3)
-  unfold rust_extraction.verify rust_extraction.verify_direct
-  simp only [spec.verify, spec.challengeT, spec.absorbInstance, spec.batchInstance,
-    Protocol.verify, Bridge.GroupedValidity3.batch_eq]
+  unfold rust_extraction.verify
   -- Reject an identity input: the guard fails both sides.
   by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ lo.commitment = 0 ∨ hi.commitment = 0
-  · rcases hX with h | h | h | h <;> simp [h]
+  · rcases hX with h | h | h | h <;> simp [h, spec.verify]
   simp only [not_or] at hX
-  -- Reject identity bytes for `Y_0`, `Y_1`, `Y_2` in turn: both sides fail. `Y_3` is appended
-  -- unvalidated.
-  by_cases h0 : c0 = compressedZero
-  · simp [*, Bridge.decompress_compressedZero]
-  by_cases h1 : c1 = compressedZero
-  · simp [*, Bridge.decompress_compressedZero]
-  by_cases h2 : c2 = compressedZero
-  · simp [*, Bridge.decompress_compressedZero]
-  -- A commitment that does not decompress fails both sides; else all are encodings, and both
-  -- sides run the transcript and compute the same `msm`.
-  obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
-    obtain hd1 | ⟨Y1, rfl⟩ := Bridge.decompress_cases c1 <;>
-    obtain hd2 | ⟨Y2, rfl⟩ := Bridge.decompress_cases c2 <;>
-    obtain hd3 | ⟨Y3, rfl⟩ := Bridge.decompress_cases c3 <;>
-    simp [*, decompress_compress, Bridge.GroupedValidity3.challengeCAndW_eq,
-      Bridge.GroupedValidity3.challengeC_eq]
-  split_ifs <;> simp_all [isIdentity_compress]
+  -- Absorb the instance and the batched separator, draw `t`, then run the direct verifier on
+  -- `lo + t·hi`.
+  simp [hX, hlo, hhi, spec.verify, spec.challengeT, spec.absorbInstance, spec.batchInstance,
+    Bridge.GroupedValidity3.verify_direct_eq]
 
 /-- A2.6, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
@@ -124,30 +108,18 @@ theorem ZkSdk.BatchedGroupedValidity3.verify_total
     (proof : rust_extraction.BatchedGroupedCiphertext3HandlesValidityProof)
     (P₁ P₂ P₃ : Point) (lo hi : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
     ∃ r t', rust_extraction.verify proof P₁ P₂ P₃ lo hi t = ok (r, t') := by
-  obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
   obtain ⟨D₁_lo, D₂_lo, D₃_lo, hlo⟩ :=
     List.length_eq_three.mp (by simp : lo.handles.val.length = 3)
   obtain ⟨D₁_hi, D₂_hi, D₃_hi, hhi⟩ :=
     List.length_eq_three.mp (by simp : hi.handles.val.length = 3)
-  unfold rust_extraction.verify rust_extraction.verify_direct
+  unfold rust_extraction.verify
   -- Return `Err` on an identity input.
   by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ lo.commitment = 0 ∨ hi.commitment = 0
   · rcases hX with h | h | h | h <;> simp [h]
   simp only [not_or] at hX
-  -- Return `Err` on identity commitment bytes, in turn: the two-handle proof's one `simp`, then
-  -- `cases ... <;> split_ifs`, times out on four commitments.
-  by_cases h0 : c0 = compressedZero
-  · simp [*]
-  by_cases h1 : c1 = compressedZero
-  · simp [*]
-  by_cases h2 : c2 = compressedZero
-  · simp [*]
-  simp [*]
-  -- Return `Err` on a commitment that does not decompress.
-  cases decompress c0 <;> cases decompress c1 <;> cases decompress c2 <;> cases decompress c3 <;>
-    simp
-  -- The batched check passes or fails.
-  split_ifs <;> simp
+  -- Absorb the instance and the batched separator, draw `t`, then run the direct verifier on
+  -- `lo + t·hi`, which never panics.
+  simp [hX, hlo, hhi, Bridge.GroupedValidity3.verify_direct_total]
 
 /-- A2.6, refinement: `BatchedGroupedCiphertext3HandlesValidityProof::new` is the spec's honest
     proof `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/

@@ -89,34 +89,36 @@ end ZkSdk.Bridge.GroupedValidity3
 
 open ZkSdk.Bridge.GroupedValidity3
 
-/-! ### A2.5 -/
-
 -- Unfold the model (`Bridge/Sigma/Common.lean`), with the validity proofs' error conversions,
 -- domain separator and handle reads.
 open ZkSdk.Bridge.Unfold ZkSdk.Bridge.Validity
 -- Keep `challenge_scalar`'s pair explicit (`Model/TranscriptProtocol.lean`).
 attribute [-simp] Prod.mk.eta
 
-/-- A2.5, correctness: the Rust verifier accepts exactly when the commitments decompress and the
-    spec verifier `spec.verify` accepts. -/
-theorem ZkSdk.GroupedValidity3.verify_eq_verify
+/-! ### The direct verifier
+
+`verify_direct_eq` and `verify_direct_total` are separate from `verify_eq_verify` and
+`verify_total`, as A2.6's verifier also runs `verify_direct`, on `lo + t·hi`
+(`Bridge/Sigma/BatchedGroupedValidity3.lean`). -/
+
+/-- `verify_direct`, on a transcript that has absorbed the instance, accepts exactly when the
+    commitments decompress, the commitment guard `Y_0, Y_1, Y_2 ≠ 0` holds (`Y_3` is appended
+    unvalidated) and `spec.protocol.verify` accepts. -/
+theorem ZkSdk.Bridge.GroupedValidity3.verify_direct_eq
     (proof : rust_extraction.GroupedCiphertext3HandlesValidityProof)
     (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
-    (∃ t', rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (.Ok (), t')) ↔
+    (∃ t', rust_extraction.verify_direct proof P₁ P₂ P₃ ct t = ok (.Ok (), t')) ↔
       ∃ Y_0 Y_1 Y_2 Y_3, decompress proof.Y_0 = some Y_0 ∧ decompress proof.Y_1 = some Y_1 ∧
-        decompress proof.Y_2 = some Y_2 ∧ decompress proof.Y_3 = some Y_3 ∧
-        spec.verify t ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!,
-          ct.handles.val[2]!] ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩ := by
+        decompress proof.Y_2 = some Y_2 ∧ decompress proof.Y_3 = some Y_3 ∧ Y_0 ≠ 0 ∧
+        Y_1 ≠ 0 ∧ Y_2 ≠ 0 ∧
+        spec.protocol.verify t ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!,
+          ct.handles.val[1]!, ct.handles.val[2]!] ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩
+          := by
   obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
-  unfold rust_extraction.verify rust_extraction.verify_direct
-  simp only [spec.verify, Protocol.verify, batch_eq]
-  -- Reject an identity input: the guard fails both sides.
-  by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
-  · rcases hX with h | h | h <;> simp [h]
-  simp only [not_or] at hX
-  -- Reject identity bytes for `Y_0`, `Y_1`, `Y_2` in turn: both sides fail. `Y_3` is appended
-  -- unvalidated.
+  unfold rust_extraction.verify_direct
+  simp only [Protocol.verify, batch_eq]
+  -- Reject identity bytes for `Y_0`, `Y_1`, `Y_2` in turn: both sides fail.
   by_cases h0 : c0 = compressedZero
   · simp [*, Bridge.decompress_compressedZero]
   by_cases h1 : c1 = compressedZero
@@ -132,19 +134,14 @@ theorem ZkSdk.GroupedValidity3.verify_eq_verify
     simp [*, decompress_compress, challengeCAndW_eq, challengeC_eq]
   split_ifs <;> simp_all [isIdentity_compress]
 
-/-- A2.5, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
-    `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
-theorem ZkSdk.GroupedValidity3.verify_total
+/-- `verify_direct` never panics. -/
+theorem ZkSdk.Bridge.GroupedValidity3.verify_direct_total
     (proof : rust_extraction.GroupedCiphertext3HandlesValidityProof)
     (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
-    ∃ r t', rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (r, t') := by
+    ∃ r t', rust_extraction.verify_direct proof P₁ P₂ P₃ ct t = ok (r, t') := by
   obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
-  unfold rust_extraction.verify rust_extraction.verify_direct
-  -- Return `Err` on an identity input.
-  by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
-  · rcases hX with h | h | h <;> simp [h]
-  simp only [not_or] at hX
+  unfold rust_extraction.verify_direct
   -- Return `Err` on identity commitment bytes, in turn: A2.4's one `simp`, then
   -- `cases ... <;> split_ifs`, times out on four commitments.
   by_cases h0 : c0 = compressedZero
@@ -159,6 +156,40 @@ theorem ZkSdk.GroupedValidity3.verify_total
     simp
   -- The batched check passes or fails.
   split_ifs <;> simp
+
+/-! ### A2.5 -/
+
+/-- A2.5, correctness: the Rust verifier accepts exactly when the commitments decompress and the
+    spec verifier `spec.verify` accepts. -/
+theorem ZkSdk.GroupedValidity3.verify_eq_verify
+    (proof : rust_extraction.GroupedCiphertext3HandlesValidityProof)
+    (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
+    (∃ t', rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (.Ok (), t')) ↔
+      ∃ Y_0 Y_1 Y_2 Y_3, decompress proof.Y_0 = some Y_0 ∧ decompress proof.Y_1 = some Y_1 ∧
+        decompress proof.Y_2 = some Y_2 ∧ decompress proof.Y_3 = some Y_3 ∧
+        spec.verify t ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!,
+          ct.handles.val[2]!] ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩ := by
+  unfold rust_extraction.verify
+  -- Reject an identity input: the guard fails both sides.
+  by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
+  · rcases hX with h | h | h <;> simp [h, spec.verify]
+  simp only [not_or] at hX
+  -- Absorb the instance, then run the direct verifier.
+  simp [hX, spec.verify, verify_direct_eq]
+
+/-- A2.5, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
+    `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
+theorem ZkSdk.GroupedValidity3.verify_total
+    (proof : rust_extraction.GroupedCiphertext3HandlesValidityProof)
+    (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
+    ∃ r t', rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (r, t') := by
+  unfold rust_extraction.verify
+  -- Return `Err` on an identity input.
+  by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
+  · rcases hX with h | h | h <;> simp [h]
+  simp only [not_or] at hX
+  -- Absorb the instance, then run the direct verifier, which never panics.
+  simp [hX, verify_direct_total]
 
 /-- A2.5, refinement: `GroupedCiphertext3HandlesValidityProof::new` is the spec's honest proof
     `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
