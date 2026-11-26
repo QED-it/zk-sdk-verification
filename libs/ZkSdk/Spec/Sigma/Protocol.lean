@@ -73,10 +73,10 @@ structure Protocol (n k m : ℕ) where
   /-- The right-hand sides of the constraints, `rhs(X)`. -/
   rhs : PointVec n → PointVec m
   /-- The proof-type name of the domain separator, absorbed under `dom-sep` (`appendDomSep`). -/
-  domSep : Bytes
-  /-- The handle count, absorbed under `handles` after `domSep` (`validitySep`): validity proofs
-      only. -/
-  handles : Option Nat
+  sep : Bytes
+  /-- The handle count, absorbed under `handles` after `sep`: validity proofs only
+      (`validitySep`, `batchedValiditySep`). -/
+  handles : Option Nat := none
   /-- The instance as the transcript absorbs it: one message per entry, its label, then the
       listed points' encodings concatenated. -/
   context : List (Label × List (Fin n))
@@ -112,7 +112,7 @@ def challengeC (t : State) (X : PointVec n) (Y : PointVec m) : Scalar × State :
   -- Absorb the instance.
   let t := P.context.foldl (fun t e => absorb t e.1 (e.2.flatMap fun i => pointBytes (X i))) t
   -- Absorb the domain separator, then the handle count if any.
-  let t := appendDomSep t P.domSep
+  let t := appendDomSep t P.sep
   let t := match P.handles with
     | none => t
     | some h => absorbU64 t handlesLabel h
