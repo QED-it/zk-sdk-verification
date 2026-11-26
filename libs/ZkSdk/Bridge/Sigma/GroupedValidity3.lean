@@ -45,16 +45,14 @@ end spec
 
 open ZkSdk.Bridge.Encode in
 /-- `hash_context_into_transcript` absorbs `P₁`, `P₂`, `P₃`, then `C ‖ D₁ ‖ D₂ ‖ D₃`. -/
-theorem hash_context_eq (P₁ P₂ P₃ : Point)
-    (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (D₁ D₂ D₃ : Point)
-    (hD : ct.handles.val = [D₁, D₂, D₃]) (t : State) :
+@[simp] theorem hash_context_eq (P₁ P₂ P₃ : Point)
+    (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
     rust_extraction.hash_context_into_transcript P₁ P₂ P₃ ct t =
       ok (absorb (absorb (absorb (absorb t b!"first-pubkey" (pointBytes P₁)) b!"second-pubkey"
         (pointBytes P₂)) b!"third-pubkey" (pointBytes P₃)) b!"grouped-ciphertext"
-        (pointBytes ct.commitment ++ pointBytes D₁ ++ pointBytes D₂ ++ pointBytes D₃)) := by
-  obtain ⟨v, hv, hval⟩ := Bridge.grouped_ciphertext_to_bytes ct (by scalar_tac)
-  simp [rust_extraction.hash_context_into_transcript, hv, alloc.vec.Vec.deref, hval, hD,
-    bytesOf_append]
+        (pointBytes ct.commitment ++ ct.handles.val.flatMap pointBytes)) := by
+  simp [rust_extraction.hash_context_into_transcript,
+    grouped_ciphertext_to_bytes ct (by scalar_tac)]
 
 /-! ### The spec's challenges -/
 
@@ -62,13 +60,13 @@ theorem hash_context_eq (P₁ P₂ P₃ : Point)
     `Y_2` and `Y_3`. -/
 theorem challengeC_eq (t : State) (P₁ P₂ P₃ C D₁ D₂ D₃ : Point) (Y : PointVec 4) :
     spec.protocol.challengeC t ![P₁, P₂, P₃, C, D₁, D₂, D₃] Y =
-      challengeScalar (appendPoint (appendPoint (appendPoint (appendPoint (validitySep
+      challengeScalar (appendPoint (appendPoint (appendPoint (appendPoint (absorbU64 (appendDomSep
         (absorb (absorb (absorb (absorb t b!"first-pubkey" (pointBytes P₁)) b!"second-pubkey"
           (pointBytes P₂)) b!"third-pubkey" (pointBytes P₃)) b!"grouped-ciphertext"
           (pointBytes C ++ pointBytes D₁ ++ pointBytes D₂ ++ pointBytes D₃))
-        3) b!"Y_0" (compress (Y 0))) b!"Y_1" (compress (Y 1))) b!"Y_2" (compress (Y 2)))
-        b!"Y_3" (compress (Y 3))) b!"c" := by
-  simp [Protocol.challengeC, spec.protocol, validitySep, List.finRange_succ]
+        Transcript.validity) handlesLabel 3) b!"Y_0" (compress (Y 0))) b!"Y_1" (compress (Y 1)))
+        b!"Y_2" (compress (Y 2))) b!"Y_3" (compress (Y 3))) b!"c" := by
+  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
 
 /-- `w` is drawn after `c`, `z_r` and `z_x`. -/
 theorem challengeCAndW_eq (t : State) (X : PointVec 7) (Y : PointVec 4) (z : ScalarVec 2) :
@@ -96,13 +94,9 @@ open ZkSdk.Bridge.GroupedValidity3
 
 /-! ### A2.5 -/
 
--- Unfold the model (`Bridge/Sigma/Common.lean`), and this proof's error conversions and
--- handle reads.
-open ZkSdk.Bridge.Unfold
-attribute [local simp]
-  sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
-  sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromTranscriptError.from
-  core.slice.Slice.first core.option.Option.unwrap core.slice.Slice.get Array.to_slice lift
+-- Unfold the model (`Bridge/Sigma/Common.lean`), with the validity proofs' error conversions,
+-- domain separator and handle reads.
+open ZkSdk.Bridge.Unfold ZkSdk.Bridge.Validity
 -- Keep `challenge_scalar`'s pair explicit (`Model/TranscriptProtocol.lean`).
 attribute [-simp] Prod.mk.eta
 
@@ -110,16 +104,16 @@ attribute [-simp] Prod.mk.eta
     spec verifier `spec.verify` accepts. -/
 theorem ZkSdk.GroupedValidity3.verify_eq_verify
     (proof : rust_extraction.GroupedCiphertext3HandlesValidityProof)
-    (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize)
-    (D₁ D₂ D₃ : Point) (hD : ct.handles.val = [D₁, D₂, D₃]) (t : State) :
+    (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
     (∃ t', rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (.Ok (), t')) ↔
       ∃ Y_0 Y_1 Y_2 Y_3, decompress proof.Y_0 = some Y_0 ∧ decompress proof.Y_1 = some Y_1 ∧
         decompress proof.Y_2 = some Y_2 ∧ decompress proof.Y_3 = some Y_3 ∧
-        spec.verify t ![P₁, P₂, P₃, ct.commitment, D₁, D₂, D₃]
-          ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩ := by
+        spec.verify t ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!,
+          ct.handles.val[2]!] ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩ := by
   obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
+  obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.verify rust_extraction.verify_direct
-  simp only [spec.verify, Protocol.verify, batch_eq, hash_context_eq P₁ P₂ P₃ ct D₁ D₂ D₃ hD]
+  simp only [spec.verify, Protocol.verify, batch_eq]
   -- Reject an identity input: the guard fails both sides.
   by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
   · rcases hX with h | h | h <;> simp [h]
@@ -145,12 +139,11 @@ theorem ZkSdk.GroupedValidity3.verify_eq_verify
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
 theorem ZkSdk.GroupedValidity3.verify_total
     (proof : rust_extraction.GroupedCiphertext3HandlesValidityProof)
-    (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize)
-    (D₁ D₂ D₃ : Point) (hD : ct.handles.val = [D₁, D₂, D₃]) (t : State) :
+    (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
     ∃ r t', rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (r, t') := by
   obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
+  obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.verify rust_extraction.verify_direct
-  simp only [hash_context_eq P₁ P₂ P₃ ct D₁ D₂ D₃ hD]
   -- Return `Err` on an identity input.
   by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
   · rcases hX with h | h | h <;> simp [h]
@@ -174,22 +167,23 @@ theorem ZkSdk.GroupedValidity3.verify_total
     `spec.protocol.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
 theorem ZkSdk.GroupedValidity3.new_eq_prove {T : Type}
     (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ P₃ : Point)
-    (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (D₁ D₂ D₃ : Point)
-    (hD : ct.handles.val = [D₁, D₂, D₃]) (amount : T) (x r : Scalar)
+    (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (amount : T) (x r : Scalar)
     -- The amount as a scalar.
     (hx : inst.into amount = ok x) (t : State) :
     rust_extraction.new inst P₁ P₂ P₃ ct amount r t =
       (do let y ← rust_extraction.random_nonces 2#usize
-          let X := ![P₁, P₂, P₃, ct.commitment, D₁, D₂, D₃]
+          let X := ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!,
+            ct.handles.val[2]!]
           let π := spec.protocol.prove t X ![r, x] ![y.val[0]!, y.val[1]!]
           ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), compress (π.Y 3), π.z 0,
               π.z 1⟩,
             (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
+  obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.new rust_extraction.new_direct
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
   simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
   -- Unfold the Rust prover, reading the two nonces out of the drawn array.
-  simp [hash_context_eq P₁ P₂ P₃ ct D₁ D₂ D₃ hD, hx, Array.index_usize, msm, spec.protocol]
+  simp [hD, hx, Array.index_usize, msm, spec.protocol]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.5, completeness on the Rust: the sdk accepts the proof its `new` returns, for a grouped
@@ -212,10 +206,9 @@ theorem ZkSdk.GroupedValidity3.new_verify {T : Type}
     ∃ proof t₁, rust_extraction.new inst P₁ P₂ P₃ ct amount r t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (.Ok (), t₂) := by
   intro ct
-  have hD : ct.handles.val = [(encrypt P₁ x r).2, (encrypt P₂ x r).2, (encrypt P₃ x r).2] := rfl
-  simp only [new_eq_prove inst P₁ P₂ P₃ ct _ _ _ hD amount x r hx, hrand, bind_ok]
+  simp only [new_eq_prove (hx := hx), hrand, bind_ok]
   -- The commitments decompress: `decompress (compress Y) = some Y`.
-  refine ⟨_, _, rfl, (verify_eq_verify _ _ _ _ _ _ _ _ hD _).mpr ⟨_, _, _, _,
+  refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, _, _, _,
     decompress_compress _, decompress_compress _, decompress_compress _, decompress_compress _,
     ?_⟩⟩
   convert spec.completeness t P₁ P₂ P₃ x r y.val[0]! y.val[1]! hP₁ hP₂ hC hY₀ hy_r using 2 <;>
