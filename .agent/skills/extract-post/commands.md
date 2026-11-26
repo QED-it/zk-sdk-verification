@@ -27,6 +27,7 @@ diff -U1 -L a/Funs.lean -L b/Funs.lean \
 
 Hunks carry no leading context and one trailing line (`git apply`'s floor): delete each
 hunk's leading context line and add one to both starts (not to a side whose count drops to 0).
+Keep one hunk across a gap of up to 3 unchanged lines.
 
 Names: `[a-z0-9][a-z0-9._-]*`; patches in a directory apply in sorted order, so a new one
 must sort after the existing ones if it builds on them.
