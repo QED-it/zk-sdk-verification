@@ -15,8 +15,6 @@ A2.4 against the spec verifier `verify`:
   spec's `verify` (`verify_eq_verify`, `Bridge/Sigma/GroupedValidity2.lean`); `batch_correct`
   relates its batched check to the constraints: a wrong proof passes it for at most two `w`;
 - completeness: an honest proof for a grouped encryption passes `verify` (`completeness`).
-
-The separator also absorbs the handle count (`handles`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal
@@ -35,7 +33,7 @@ def protocol : Protocol 5 2 3 where
   lhs := fun X s => ![s 0 • H + s 1 • G, s 0 • X 0, s 0 • X 1]
   -- Write `[C, D₁, D₂]`.
   rhs := fun X => ![X 2, X 3, X 4]
-  sep := validity
+  sep := Transcript.validity
   handles := some 2
   -- Absorb both pubkeys, then the grouped ciphertext as one message, `C ‖ D₁ ‖ D₂`.
   context := [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]),

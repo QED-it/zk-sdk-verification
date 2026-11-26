@@ -176,8 +176,7 @@ theorem ZkSdk.GroupedValidity3.new_eq_prove {T : Type}
             ct.handles.val[2]!]
           let π := spec.protocol.prove t X ![r, x] ![y.val[0]!, y.val[1]!]
           ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), compress (π.Y 3), π.z 0,
-              π.z 1⟩,
-            (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
+            π.z 1⟩, (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.new rust_extraction.new_direct
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
@@ -208,9 +207,8 @@ theorem ZkSdk.GroupedValidity3.new_verify {T : Type}
   intro ct
   simp only [new_eq_prove (hx := hx), hrand, bind_ok]
   -- The commitments decompress: `decompress (compress Y) = some Y`.
-  refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, _, _, _,
-    decompress_compress _, decompress_compress _, decompress_compress _, decompress_compress _,
-    ?_⟩⟩
+  refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, _, _, _, decompress_compress _,
+    decompress_compress _, decompress_compress _, decompress_compress _, ?_⟩⟩
   convert spec.completeness t P₁ P₂ P₃ x r y.val[0]! y.val[1]! hP₁ hP₂ hC hY₀ hy_r using 2 <;>
     (ext i; fin_cases i <;> rfl)
 
