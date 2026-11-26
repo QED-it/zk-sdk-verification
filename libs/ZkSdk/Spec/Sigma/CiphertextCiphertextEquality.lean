@@ -36,8 +36,7 @@ def protocol : Protocol 6 3 4 where
   lhs := fun X s => ![s 0 • X 0, s 1 • G + s 0 • X 2, s 1 • G + s 2 • H, s 2 • X 3]
   -- Write `[H, C₁, C₂, D₂]`.
   rhs := fun X => ![H, X 1, X 4, X 5]
-  domSep := Transcript.ciphertextCiphertextEquality
-  handles := none
+  sep := Transcript.ciphertextCiphertextEquality
   -- Absorb both pubkeys, then each ciphertext as one message, its concatenation `C ‖ D`.
   context := [(b!"first-pubkey", [0]), (b!"second-pubkey", [3]), (b!"first-ciphertext", [1, 2]),
     (b!"second-ciphertext", [4, 5])]

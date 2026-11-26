@@ -37,7 +37,7 @@ def protocol : Protocol 7 2 4 where
   lhs := fun X s => ![s 0 • H + s 1 • G, s 0 • X 0, s 0 • X 1, s 0 • X 2]
   -- Write `[C, D₁, D₂, D₃]`.
   rhs := fun X => ![X 3, X 4, X 5, X 6]
-  domSep := validity
+  sep := validity
   handles := some 3
   -- Absorb the three pubkeys, then the grouped ciphertext as one message, `C ‖ D₁ ‖ D₂ ‖ D₃`.
   context := [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]), (b!"third-pubkey", [2]),
