@@ -33,19 +33,35 @@ def protocol : Protocol 3 1 2 where
   -- Write `[H, C]`.
   rhs := fun X => ![H, X 1]
   sep := Transcript.zeroCiphertext
-  -- Absorb `C` and `D` as one message, their concatenation `C ‖ D`.
-  context := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2])]
   commitmentLabels := ![b!"Y_P", b!"Y_D"]
   responseLabels := ![b!"z"]
 
-/-! ### A2.3 -/
+/-! ### Instance absorption -/
+
+/-- The instance as the sdk's `hash_context_into_transcript` absorbs it: `C` and `D` as one message,
+    their concatenation `C ‖ D`. -/
+def context : Context 3 :=
+  [(b!"pubkey", [0]), (b!"ciphertext", [1, 2])]
+
+/-- The challenges depend on the whole instance: `context` lists every point. -/
+theorem context_absorbs_instance : AbsorbsInstance context := by
+  unfold AbsorbsInstance
+  decide
+
+/-! ### Prover and verifier -/
+
+/-- The honest proof of `X`, on the transcript after the instance. -/
+def prove (t : State) (X : PointVec 3) (s y : ScalarVec 1) : Proof 1 2 :=
+  protocol.prove (absorbContext context X t) X s y
 
 /-- A2.3, correctness: the zero-ciphertext verifier the sdk's `ZeroCiphertextProof::verify` is
-    proven equivalent to (`verify_eq_verify`, `Bridge/Sigma/ZeroCiphertext.lean`). The input guard
-    `P, C, D ≠ 0`, the commitment guard `Y_P ≠ 0` (`Y_D` is not checked), then
-    `protocol.verify`. -/
+    proven equivalent to (`verify_eq_verify`, `Bridge/Sigma/ZeroCiphertext.lean`). The input
+    guard `P, C, D ≠ 0`, the commitment guard `Y_P ≠ 0` (`Y_D` is not checked), then
+    `protocol.verify` on the transcript after the instance (`context`). -/
 def verify (t : State) (X : PointVec 3) (π : Proof 1 2) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ protocol.verify t X π
+  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ protocol.verify (absorbContext context X t) X π
+
+/-! ### Properties -/
 
 /-- A2.3, completeness: for a well-formed keypair `(P, s)` and an encryption `(C, D)` of `0`
     under `P`, the honest proof passes `verify`, provided the randomness `r` and the nonce `y`
@@ -55,12 +71,13 @@ theorem completeness (t : State) (kp : Keypair) (r y : Scalar) (hkp : IsKeypair 
     let ct := encrypt kp.publicKey 0 r
     -- Name the instance `X = [P, C, D]`.
     let X := ![kp.publicKey, ct.commitment, ct.handle]
-    verify t X (protocol.prove t X ![kp.privateKey] ![y]) := by
+    verify t X (prove t X ![kp.privateKey] ![y]) := by
   intro ct X
   have hP := hkp.publicKey_ne_zero
-  refine ⟨hP, ?_, ?_, ?_, Sigma.completeness protocol t X ![kp.privateKey] ![y] ?_⟩
-  all_goals simp [X, ct, protocol, Protocol.prove, encrypt, commit, smul_comm kp.privateKey r,
-    hkp.2, hr, hy, hP, H_ne_zero]
+  refine ⟨hP, ?_, ?_, ?_,
+    Sigma.completeness protocol (absorbContext context X t) X ![kp.privateKey] ![y] ?_⟩
+  all_goals simp [X, ct, protocol, prove, Protocol.prove, encrypt, commit,
+    smul_comm kp.privateKey r, hkp.2, hr, hy, hP, H_ne_zero]
 
 /-- A2.3, correctness (batching): when the constraints fail, the batched check passes for at
     most one of the `ℓ` values of `w`. -/

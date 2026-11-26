@@ -8,7 +8,7 @@ the spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2` as compressed byte
 that do not decompress; the spec's proof holds the decompressed points.
 
 `new_eq_prove`: the Rust `GroupedCiphertext2HandlesValidityProof::new` is the spec's
-`protocol.prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
+`prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
 
 A2.4 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
@@ -38,40 +38,38 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.GroupedValidity2 (protocol verify completeness)
+export ZkSdk.GroupedValidity2 (protocol context prove verify completeness)
 end spec
 
 /-! ### Context -/
 
 open ZkSdk.Bridge.Encode in
-/-- `hash_context_into_transcript` absorbs `P₁`, `P₂`, then `C ‖ D₁ ‖ D₂`. -/
+/-- `hash_context_into_transcript` is the spec's context absorption: `P₁`, `P₂`, then
+    `C ‖ D₁ ‖ D₂`. -/
 @[simp] theorem hash_context_eq (P₁ P₂ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (t : State) :
     rust_extraction.hash_context_into_transcript P₁ P₂ ct t =
-      ok (absorb (absorb (absorb t b!"first-pubkey" (pointBytes P₁)) b!"second-pubkey"
-        (pointBytes P₂)) b!"grouped-ciphertext"
-        (pointBytes ct.commitment ++ ct.handles.val.flatMap pointBytes)) := by
+      ok (absorbContext spec.context
+        ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!] t) := by
+  obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   simp [rust_extraction.hash_context_into_transcript,
-    grouped_ciphertext_to_bytes ct (by scalar_tac)]
+    grouped_ciphertext_to_bytes ct (by scalar_tac), absorbContext, spec.context, hD]
 
 /-! ### The spec's challenges -/
 
-/-- `c` is drawn after `P₁`, `P₂`, `C ‖ D₁ ‖ D₂`, the domain separator, `Y_0`, `Y_1` and
-    `Y_2`. -/
-theorem challengeC_eq (t : State) (P₁ P₂ C D₁ D₂ : Point) (Y : PointVec 3) :
-    spec.protocol.challengeC t ![P₁, P₂, C, D₁, D₂] Y =
-      challengeScalar (appendPoint (appendPoint (appendPoint (absorbU64 (appendDomSep
-        (absorb (absorb (absorb t b!"first-pubkey" (pointBytes P₁)) b!"second-pubkey"
-          (pointBytes P₂)) b!"grouped-ciphertext" (pointBytes C ++ pointBytes D₁ ++ pointBytes D₂))
+/-- `c` is drawn after the domain separator, the handle count, `Y_0`, `Y_1` and `Y_2`. -/
+theorem challengeC_eq (t : State) (Y : PointVec 3) :
+    spec.protocol.challengeC t Y =
+      challengeScalar (appendPoint (appendPoint (appendPoint (absorbU64 (appendDomSep t
         Transcript.validity) handlesLabel 2) b!"Y_0" (compress (Y 0))) b!"Y_1" (compress (Y 1)))
         b!"Y_2" (compress (Y 2))) b!"c" := by
   simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
 
 /-- `w` is drawn after `c`, `z_r` and `z_x`. -/
-theorem challengeCAndW_eq (t : State) (X : PointVec 5) (Y : PointVec 3) (z : ScalarVec 2) :
-    spec.protocol.challengeCAndW t X Y z =
-      ((spec.protocol.challengeC t X Y).1,
-        challengeScalar (appendScalar (appendScalar (spec.protocol.challengeC t X Y).2
+theorem challengeCAndW_eq (t : State) (Y : PointVec 3) (z : ScalarVec 2) :
+    spec.protocol.challengeCAndW t Y z =
+      ((spec.protocol.challengeC t Y).1,
+        challengeScalar (appendScalar (appendScalar (spec.protocol.challengeC t Y).2
           b!"z_r" (z 0)) b!"z_x" (z 1)) b!"w") :=
   rfl
 
@@ -150,7 +148,7 @@ theorem ZkSdk.GroupedValidity2.verify_total
   split_ifs <;> simp
 
 /-- A2.4, refinement: `GroupedCiphertext2HandlesValidityProof::new` is the spec's honest proof
-    `spec.protocol.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
+    `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
 theorem ZkSdk.GroupedValidity2.new_eq_prove {T : Type}
     (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (amount : T) (x r : Scalar)
@@ -159,13 +157,13 @@ theorem ZkSdk.GroupedValidity2.new_eq_prove {T : Type}
     rust_extraction.new inst P₁ P₂ ct amount r t =
       (do let y ← rust_extraction.random_nonces 2#usize
           let X := ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!]
-          let π := spec.protocol.prove t X ![r, x] ![y.val[0]!, y.val[1]!]
+          let π := spec.prove t X ![r, x] ![y.val[0]!, y.val[1]!]
           ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1⟩,
-            (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
+            (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
   obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   unfold rust_extraction.new rust_extraction.new_direct
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
+  simp only [spec.prove, Protocol.prove, challengeCAndW_eq, challengeC_eq]
   -- Unfold the Rust prover, reading the two nonces out of the drawn array.
   simp [hD, hx, Array.index_usize, msm, spec.protocol]
 

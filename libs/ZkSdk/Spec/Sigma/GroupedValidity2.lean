@@ -35,21 +35,38 @@ def protocol : Protocol 5 2 3 where
   rhs := fun X => ![X 2, X 3, X 4]
   sep := Transcript.validity
   handles := some 2
-  -- Absorb both pubkeys, then the grouped ciphertext as one message, `C ‖ D₁ ‖ D₂`.
-  context := [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]),
-    (b!"grouped-ciphertext", [2, 3, 4])]
   commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2"]
   responseLabels := ![b!"z_r", b!"z_x"]
 
-/-! ### A2.4 -/
+/-! ### Instance absorption -/
+
+/-- The instance as the sdk's `hash_context_into_transcript` absorbs it: both pubkeys, then the
+    grouped ciphertext as one message, `C ‖ D₁ ‖ D₂`. -/
+def context : Context 5 :=
+  [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]),
+    (b!"grouped-ciphertext", [2, 3, 4])]
+
+/-- The challenges depend on the whole instance: `context` lists every point. -/
+theorem context_absorbs_instance : AbsorbsInstance context := by
+  unfold AbsorbsInstance
+  decide
+
+/-! ### Prover and verifier -/
+
+/-- The honest proof of `X`, on the transcript after the instance. -/
+def prove (t : State) (X : PointVec 5) (s y : ScalarVec 2) : Proof 2 3 :=
+  protocol.prove (absorbContext context X t) X s y
 
 /-- A2.4, correctness: the grouped ciphertext validity verifier the sdk's
     `GroupedCiphertext2HandlesValidityProof::verify` is proven equivalent to (`verify_eq_verify`,
     `Bridge/Sigma/GroupedValidity2.lean`). The input guard `P₁, C ≠ 0` (not `P₂`: Token-2022's
     auditor pubkey can be the identity), the commitment guard `Y_0, Y_1 ≠ 0` (not `Y_2`, the
-    identity when `P₂` is), then `protocol.verify`. -/
+    identity when `P₂` is), then `protocol.verify` on the transcript after the instance
+    (`context`). -/
 def verify (t : State) (X : PointVec 5) (π : Proof 2 3) : Prop :=
-  X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ protocol.verify t X π
+  X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ protocol.verify (absorbContext context X t) X π
+
+/-! ### Properties -/
 
 /-- A2.4, completeness: for encryptions `(C, D₁)` and `(C, D₂)` of `x` under `P₁ ≠ 0` and `P₂`
     with one randomness `r`, the honest proof passes `verify`, provided neither `C` nor the
@@ -64,10 +81,11 @@ theorem completeness (t : State) (P₁ P₂ : Point) (x r y_r y_x : Scalar)
     let ct₂ := encrypt P₂ x r
     -- Name the instance `X = [P₁, P₂, C, D₁, D₂]`.
     let X := ![P₁, P₂, ct₁.commitment, ct₁.handle, ct₂.handle]
-    verify t X (protocol.prove t X ![r, x] ![y_r, y_x]) := by
+    verify t X (prove t X ![r, x] ![y_r, y_x]) := by
   intro ct₁ ct₂ X
-  refine ⟨hP₁, ?_, ?_, ?_, Sigma.completeness protocol t X ![r, x] ![y_r, y_x] ?_⟩
-  all_goals simp [X, ct₁, ct₂, protocol, Protocol.prove, encrypt, hP₁, hC, hY₀, hy_r]
+  refine ⟨hP₁, ?_, ?_, ?_,
+    Sigma.completeness protocol (absorbContext context X t) X ![r, x] ![y_r, y_x] ?_⟩
+  all_goals simp [X, ct₁, ct₂, protocol, prove, Protocol.prove, encrypt, hP₁, hC, hY₀, hy_r]
   -- Check the constraints: `r·H + x·G = x·G + r·H`.
   rw [commit, add_comm]
 

@@ -7,7 +7,7 @@ glob, not imported from `libs/ZkSdk.lean` (see there).
 spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2` as compressed bytes and rejects any that
 do not decompress; the spec's proof holds the decompressed points.
 
-`new_eq_prove`: the Rust `CiphertextCommitmentEqualityProof::new` is the spec's `protocol.prove`,
+`new_eq_prove`: the Rust `CiphertextCommitmentEqualityProof::new` is the spec's `prove`,
 on the three nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
 
 A2.1 on the Rust:
@@ -36,39 +36,37 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.CiphertextCommitmentEquality (protocol verify completeness)
+export ZkSdk.CiphertextCommitmentEquality (protocol context prove verify completeness)
 end spec
 
 /-! ### Context -/
 
 open ZkSdk.Bridge.Encode in
-/-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`, then `C'`. -/
+/-- `hash_context_into_transcript` is the spec's context absorption: `P`, then `C ‖ D`, then
+    `C'`. -/
 @[simp] theorem hash_context_eq (P : Point) (ct : rust_extraction.ElGamalCiphertext)
     (C' : Point) (t : State) :
     rust_extraction.hash_context_into_transcript P ct C' t =
-      ok (absorb (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
-        (pointBytes ct.commitment ++ pointBytes ct.handle)) b!"commitment" (pointBytes C')) := by
-  simp [rust_extraction.hash_context_into_transcript]
+      ok (absorbContext spec.context ![P, ct.commitment, ct.handle, C'] t) := by
+  simp [rust_extraction.hash_context_into_transcript, absorbContext, spec.context]
 
 /-! ### The spec's challenges -/
 
-/-- `c` is drawn after `P`, `C ‖ D`, `C'`, the domain separator, `Y_0`, `Y_1` and `Y_2`. -/
-theorem challengeC_eq (t : State) (P C D C' : Point) (Y : PointVec 3) :
-    spec.protocol.challengeC t ![P, C, D, C'] Y =
-      challengeScalar (appendPoint (appendPoint (appendPoint (appendDomSep
-        (absorb (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
-          (pointBytes C ++ pointBytes D)) b!"commitment" (pointBytes C'))
-        Transcript.ciphertextCommitmentEquality) b!"Y_0" (compress (Y 0))) b!"Y_1"
-          (compress (Y 1))) b!"Y_2" (compress (Y 2))) b!"c" := by
+/-- `c` is drawn after the domain separator, `Y_0`, `Y_1` and `Y_2`. -/
+theorem challengeC_eq (t : State) (Y : PointVec 3) :
+    spec.protocol.challengeC t Y =
+      challengeScalar (appendPoint (appendPoint (appendPoint
+        (appendDomSep t Transcript.ciphertextCommitmentEquality) b!"Y_0" (compress (Y 0))) b!"Y_1"
+        (compress (Y 1))) b!"Y_2" (compress (Y 2))) b!"c" := by
   simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
 
 /-- `w` is drawn after `c`, `z_s`, `z_x` and `z_r`. -/
-theorem challengeCAndW_eq (t : State) (X : PointVec 4) (Y : PointVec 3)
+theorem challengeCAndW_eq (t : State) (Y : PointVec 3)
     (z : ScalarVec 3) :
-    spec.protocol.challengeCAndW t X Y z =
-      ((spec.protocol.challengeC t X Y).1,
+    spec.protocol.challengeCAndW t Y z =
+      ((spec.protocol.challengeC t Y).1,
         challengeScalar (appendScalar (appendScalar (appendScalar
-          (spec.protocol.challengeC t X Y).2 b!"z_s" (z 0)) b!"z_x" (z 1)) b!"z_r" (z 2)) b!"w") :=
+          (spec.protocol.challengeC t Y).2 b!"z_s" (z 0)) b!"z_x" (z 1)) b!"z_r" (z 2)) b!"w") :=
   rfl
 
 /-! ### The batched check -/
@@ -149,20 +147,20 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   split_ifs <;> simp
 
 /-- A2.1, refinement: `CiphertextCommitmentEqualityProof::new` is the spec's honest proof
-    `spec.protocol.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
+    `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
 theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
     (ct : rust_extraction.ElGamalCiphertext) (C' : Point) (r : Scalar) (amount : Std.U64)
     (t : State) :
     rust_extraction.new kp ct C' r amount t =
       (do let y ← rust_extraction.random_nonces 3#usize
           let X := ![kp.public, ct.commitment, ct.handle, C']
-          let π := spec.protocol.prove t X ![kp.secret, ofNat amount.val, r]
+          let π := spec.prove t X ![kp.secret, ofNat amount.val, r]
             ![y.val[0]!, y.val[1]!, y.val[2]!]
           ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1, π.z 2⟩,
-            (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
+            (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
   unfold rust_extraction.new
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
+  simp only [spec.prove, Protocol.prove, challengeCAndW_eq, challengeC_eq]
   -- Unfold the Rust prover, reading the three nonces out of the drawn array.
   simp [Array.index_usize, msm, spec.protocol]
 

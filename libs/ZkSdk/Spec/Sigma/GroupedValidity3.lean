@@ -37,21 +37,39 @@ def protocol : Protocol 7 2 4 where
   rhs := fun X => ![X 3, X 4, X 5, X 6]
   sep := Transcript.validity
   handles := some 3
-  -- Absorb the three pubkeys, then the grouped ciphertext as one message, `C ‖ D₁ ‖ D₂ ‖ D₃`.
-  context := [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]), (b!"third-pubkey", [2]),
-    (b!"grouped-ciphertext", [3, 4, 5, 6])]
   commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"]
   responseLabels := ![b!"z_r", b!"z_x"]
 
-/-! ### A2.5 -/
+/-! ### Instance absorption -/
+
+/-- The instance as the sdk's `hash_context_into_transcript` absorbs it: the three pubkeys, then the
+    grouped ciphertext as one message, `C ‖ D₁ ‖ D₂ ‖ D₃`. -/
+def context : Context 7 :=
+  [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]), (b!"third-pubkey", [2]),
+    (b!"grouped-ciphertext", [3, 4, 5, 6])]
+
+/-- The challenges depend on the whole instance: `context` lists every point. -/
+theorem context_absorbs_instance : AbsorbsInstance context := by
+  unfold AbsorbsInstance
+  decide
+
+/-! ### Prover and verifier -/
+
+/-- The honest proof of `X`, on the transcript after the instance. -/
+def prove (t : State) (X : PointVec 7) (s y : ScalarVec 2) : Proof 2 4 :=
+  protocol.prove (absorbContext context X t) X s y
 
 /-- A2.5, correctness: the grouped ciphertext validity verifier the sdk's
     `GroupedCiphertext3HandlesValidityProof::verify` is proven equivalent to (`verify_eq_verify`,
     `Bridge/Sigma/GroupedValidity3.lean`). The input guard `P₁, P₂, C ≠ 0` (not `P₃`:
     Token-2022's auditor pubkey can be the identity), the commitment guard `Y_0, Y_1, Y_2 ≠ 0`
-    (not `Y_3`, the identity when `P₃` is), then `protocol.verify`. -/
+    (not `Y_3`, the identity when `P₃` is), then `protocol.verify` on the transcript after the
+    instance (`context`). -/
 def verify (t : State) (X : PointVec 7) (π : Proof 2 4) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧ protocol.verify t X π
+  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧ protocol.verify (absorbContext
+    context X t) X π
+
+/-! ### Properties -/
 
 /-- A2.5, completeness: for encryptions `(C, D₁)`, `(C, D₂)` and `(C, D₃)` of `x` under
     `P₁, P₂ ≠ 0` and `P₃` with one randomness `r`, the honest proof passes `verify`, provided
@@ -68,10 +86,12 @@ theorem completeness (t : State) (P₁ P₂ P₃ : Point) (x r y_r y_x : Scalar)
     let ct₃ := encrypt P₃ x r
     -- Name the instance `X = [P₁, P₂, P₃, C, D₁, D₂, D₃]`.
     let X := ![P₁, P₂, P₃, ct₁.commitment, ct₁.handle, ct₂.handle, ct₃.handle]
-    verify t X (protocol.prove t X ![r, x] ![y_r, y_x]) := by
+    verify t X (prove t X ![r, x] ![y_r, y_x]) := by
   intro ct₁ ct₂ ct₃ X
-  refine ⟨hP₁, hP₂, ?_, ?_, ?_, ?_, Sigma.completeness protocol t X ![r, x] ![y_r, y_x] ?_⟩
-  all_goals simp [X, ct₁, ct₂, ct₃, protocol, Protocol.prove, encrypt, hP₁, hP₂, hC, hY₀, hy_r]
+  refine ⟨hP₁, hP₂, ?_, ?_, ?_, ?_,
+    Sigma.completeness protocol (absorbContext context X t) X ![r, x] ![y_r, y_x] ?_⟩
+  all_goals simp [X, ct₁, ct₂, ct₃, protocol, prove, Protocol.prove, encrypt, hP₁, hP₂, hC, hY₀,
+    hy_r]
   -- Check the constraints: `r·H + x·G = x·G + r·H`.
   rw [commit, add_comm]
 

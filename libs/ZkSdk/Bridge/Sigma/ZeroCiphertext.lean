@@ -7,7 +7,7 @@
 The Rust proof holds `Y_P`, `Y_D` as compressed bytes and rejects any that do not decompress;
 the spec's proof holds the decompressed points.
 
-`new_eq_prove`: the Rust `ZeroCiphertextProof::new` is the spec's `protocol.prove`, on the nonce
+`new_eq_prove`: the Rust `ZeroCiphertextProof::new` is the spec's `prove`, on the nonce
 of `Scalar::random` (opaque randomness).
 
 A2.3 on the Rust:
@@ -34,36 +34,34 @@ export encryption.elgamal (ElGamalCiphertext ElGamalKeypair)
 end rust_extraction
 
 namespace spec
-export ZkSdk.ZeroCiphertext (protocol verify completeness)
+export ZkSdk.ZeroCiphertext (protocol context prove verify completeness)
 end spec
 
 /-! ### Context -/
 
 open ZkSdk.Bridge.Encode in
-/-- `hash_context_into_transcript` absorbs `P`, then `C ‖ D`. -/
+/-- `hash_context_into_transcript` is the spec's context absorption: `P`, then `C ‖ D`. -/
 @[simp] theorem hash_context_eq (P : Point) (ct : rust_extraction.ElGamalCiphertext)
     (t : State) :
     rust_extraction.hash_context_into_transcript P ct t =
-      ok (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext"
-        (pointBytes ct.commitment ++ pointBytes ct.handle)) := by
-  simp [rust_extraction.hash_context_into_transcript]
+      ok (absorbContext spec.context ![P, ct.commitment, ct.handle] t) := by
+  simp [rust_extraction.hash_context_into_transcript, absorbContext, spec.context]
 
 /-! ### The spec's challenges -/
 
-/-- `c` is drawn after `P`, `C ‖ D`, the domain separator, `Y_P` and `Y_D`. -/
-theorem challengeC_eq (t : State) (P C D : Point) (Y : PointVec 2) :
-    spec.protocol.challengeC t ![P, C, D] Y =
-      challengeScalar (appendPoint (appendPoint (appendDomSep
-        (absorb (absorb t b!"pubkey" (pointBytes P)) b!"ciphertext" (pointBytes C ++ pointBytes D))
-        Transcript.zeroCiphertext) b!"Y_P" (compress (Y 0))) b!"Y_D" (compress (Y 1))) b!"c" := by
+/-- `c` is drawn after the domain separator, `Y_P` and `Y_D`. -/
+theorem challengeC_eq (t : State) (Y : PointVec 2) :
+    spec.protocol.challengeC t Y =
+      challengeScalar (appendPoint (appendPoint (appendDomSep t Transcript.zeroCiphertext) b!"Y_P"
+        (compress (Y 0))) b!"Y_D" (compress (Y 1))) b!"c" := by
   simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
 
 /-- `w` is drawn after `c` and `z`. -/
-theorem challengeCAndW_eq (t : State) (X : PointVec 3) (Y : PointVec 2)
+theorem challengeCAndW_eq (t : State) (Y : PointVec 2)
     (z : ScalarVec 1) :
-    spec.protocol.challengeCAndW t X Y z =
-      ((spec.protocol.challengeC t X Y).1,
-        challengeScalar (appendScalar (spec.protocol.challengeC t X Y).2 b!"z" (z 0)) b!"w") :=
+    spec.protocol.challengeCAndW t Y z =
+      ((spec.protocol.challengeC t Y).1,
+        challengeScalar (appendScalar (spec.protocol.challengeC t Y).2 b!"z" (z 0)) b!"w") :=
   rfl
 
 /-! ### The batched check -/
@@ -131,7 +129,7 @@ theorem ZkSdk.ZeroCiphertext.verify_total
   split_ifs <;> simp
 
 /-- A2.3, refinement: `ZeroCiphertextProof::new` is the spec's honest proof
-    `spec.protocol.prove`, compressed, on the nonce `y` drawn by `Scalar::random`. -/
+    `spec.prove`, compressed, on the nonce `y` drawn by `Scalar::random`. -/
 theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
     (ct : rust_extraction.ElGamalCiphertext) (t : State) :
     rust_extraction.new kp ct t =
@@ -139,12 +137,12 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
             (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
               rand_core.os.OsRng.Insts.Rand_coreRngCore) ()
           let X := ![kp.public, ct.commitment, ct.handle]
-          let π := spec.protocol.prove t X ![kp.secret] ![y]
+          let π := spec.prove t X ![kp.secret] ![y]
           ok (⟨compress (π.Y 0), compress (π.Y 1), π.z 0⟩,
-            (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
+            (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
   unfold rust_extraction.new
   -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
+  simp only [spec.prove, Protocol.prove, challengeCAndW_eq, challengeC_eq]
   -- Unfold the Rust prover.
   simp [spec.protocol]
 
