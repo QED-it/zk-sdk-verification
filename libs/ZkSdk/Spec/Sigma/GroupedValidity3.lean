@@ -44,14 +44,9 @@ def protocol : Protocol 7 2 4 where
 
 /-- The instance as the sdk's `hash_context_into_transcript` absorbs it: the three pubkeys, then the
     grouped ciphertext as one message, `C ‖ D₁ ‖ D₂ ‖ D₃`. -/
-def context : Context 7 :=
-  [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]), (b!"third-pubkey", [2]),
+def context : Context 7 where
+  entries := [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]), (b!"third-pubkey", [2]),
     (b!"grouped-ciphertext", [3, 4, 5, 6])]
-
-/-- The challenges depend on the whole instance: `context` lists every point. -/
-theorem context_absorbs_instance : AbsorbsInstance context := by
-  unfold AbsorbsInstance
-  decide
 
 /-! ### Prover and verifier -/
 

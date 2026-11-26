@@ -44,14 +44,9 @@ def protocol : Protocol 6 3 4 where
 
 /-- The instance as the sdk's `hash_context_into_transcript` absorbs it: both pubkeys, then each
     ciphertext as one message, its concatenation `C ‖ D`. -/
-def context : Context 6 :=
-  [(b!"first-pubkey", [0]), (b!"second-pubkey", [3]), (b!"first-ciphertext", [1, 2]),
+def context : Context 6 where
+  entries := [(b!"first-pubkey", [0]), (b!"second-pubkey", [3]), (b!"first-ciphertext", [1, 2]),
     (b!"second-ciphertext", [4, 5])]
-
-/-- The challenges depend on the whole instance: `context` lists every point. -/
-theorem context_absorbs_instance : AbsorbsInstance context := by
-  unfold AbsorbsInstance
-  decide
 
 /-! ### Prover and verifier -/
 

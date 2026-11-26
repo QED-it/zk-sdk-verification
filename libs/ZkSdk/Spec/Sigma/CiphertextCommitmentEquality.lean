@@ -43,13 +43,8 @@ def protocol : Protocol 4 3 3 where
 
 /-- The instance as the sdk's `hash_context_into_transcript` absorbs it: `C` and `D` as one message,
     their concatenation `C ‖ D`. -/
-def context : Context 4 :=
-  [(b!"pubkey", [0]), (b!"ciphertext", [1, 2]), (b!"commitment", [3])]
-
-/-- The challenges depend on the whole instance: `context` lists every point. -/
-theorem context_absorbs_instance : AbsorbsInstance context := by
-  unfold AbsorbsInstance
-  decide
+def context : Context 4 where
+  entries := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2]), (b!"commitment", [3])]
 
 /-! ### Prover and verifier -/
 

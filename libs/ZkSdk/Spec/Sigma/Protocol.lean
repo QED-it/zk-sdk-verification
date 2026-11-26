@@ -99,15 +99,16 @@ def pointBytes (P : Point) : Bytes := cpBytes (compress P)
 
 /-- A context: how a transcript absorbs the instance, one message per entry, its label, then the
     listed points' encodings concatenated. -/
-abbrev Context (n : ℕ) := List (Label × List (Fin n))
+structure Context (n : ℕ) where
+  /-- The messages: each one's label and the instance points it concatenates. -/
+  entries : List (Label × List (Fin n))
+  /-- Every instance point is absorbed: it is listed in some entry, so the challenges depend on
+      the whole instance. Proven by `decide` for a concrete context. -/
+  absorbs_instance : ∀ i : Fin n, ∃ e ∈ entries, i ∈ e.2 := by decide
 
 /-- The default absorption of the instance `X`, as the context lists it. -/
 def absorbContext {n : ℕ} (context : Context n) (X : PointVec n) (t : State) : State :=
-  context.foldl (fun t e => absorb t e.1 (e.2.flatMap fun i => pointBytes (X i))) t
-
-/-- Every instance point is absorbed: it is listed in some entry of the context, so the
-    challenges depend on the whole instance. Proven by `decide` for a concrete context. -/
-def AbsorbsInstance {n : ℕ} (context : Context n) : Prop := ∀ i : Fin n, ∃ e ∈ context, i ∈ e.2
+  context.entries.foldl (fun t e => absorb t e.1 (e.2.flatMap fun i => pointBytes (X i))) t
 
 /-- The constraints `Eᵢ = 0` checked as one at the challenge `w`: `Σᵢ wⁱ·Eᵢ`. -/
 def batch {m : ℕ} (w : Scalar) (E : PointVec m) : Point := ∑ i : Fin m, w ^ i.val • E i

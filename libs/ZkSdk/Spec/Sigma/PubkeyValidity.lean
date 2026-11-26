@@ -41,13 +41,8 @@ def protocol : Protocol 1 1 1 where
 /-! ### Instance absorption -/
 
 /-- The instance as the sdk's `hash_context_into_transcript` absorbs it. -/
-def context : Context 1 :=
-  [(b!"pubkey", [0])]
-
-/-- The challenges depend on the whole instance: `context` lists every point. -/
-theorem context_absorbs_instance : AbsorbsInstance context := by
-  unfold AbsorbsInstance
-  decide
+def context : Context 1 where
+  entries := [(b!"pubkey", [0])]
 
 /-! ### Prover and verifier -/
 

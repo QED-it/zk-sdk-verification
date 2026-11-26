@@ -39,14 +39,9 @@ abbrev protocol : Protocol 7 2 4 := GroupedValidity3.protocol
 
 /-- The instance as the sdk's `hash_context_into_transcript` absorbs it: the three pubkeys, then
     each grouped ciphertext as one message, `C ‖ D₁ ‖ D₂ ‖ D₃`. -/
-def context : Context 11 :=
-  [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]), (b!"third-pubkey", [2]),
+def context : Context 11 where
+  entries := [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]), (b!"third-pubkey", [2]),
     (b!"grouped-ciphertext-lo", [3, 4, 5, 6]), (b!"grouped-ciphertext-hi", [7, 8, 9, 10])]
-
-/-- The challenges depend on the whole instance: `context` lists every point. -/
-theorem context_absorbs_instance : AbsorbsInstance context := by
-  unfold AbsorbsInstance
-  decide
 
 /-- The batched proof's own absorption of the instance: `context`, then the batched separator
     with the handle count. -/

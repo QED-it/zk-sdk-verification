@@ -42,14 +42,9 @@ def protocol : Protocol 5 2 3 where
 
 /-- The instance as the sdk's `hash_context_into_transcript` absorbs it: both pubkeys, then the
     grouped ciphertext as one message, `C ‖ D₁ ‖ D₂`. -/
-def context : Context 5 :=
-  [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]),
+def context : Context 5 where
+  entries := [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]),
     (b!"grouped-ciphertext", [2, 3, 4])]
-
-/-- The challenges depend on the whole instance: `context` lists every point. -/
-theorem context_absorbs_instance : AbsorbsInstance context := by
-  unfold AbsorbsInstance
-  decide
 
 /-! ### Prover and verifier -/
 
