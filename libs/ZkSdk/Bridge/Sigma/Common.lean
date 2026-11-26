@@ -5,12 +5,15 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `multiscalar_mul_array`, `vartime_multiscalar_mul_array`: dalek's multiscalar multiplications
   over two arrays are the interface's `msm`;
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
+- `grouped_ciphertext_to_bytes`: `GroupedElGamalCiphertext::to_bytes` is the commitment's bytes,
+  then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
   labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
-  adds its proof's error conversions and separator.
+  adds its proof's error conversions and separator;
+- `open ZkSdk.Bridge.Validity`: those of the validity proofs (A2.4-A2.6), with their handle reads.
 
 A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
@@ -70,6 +73,57 @@ theorem ciphertext_to_bytes (ct : encryption.elgamal.ElGamalCiphertext) :
   congr 1
   simp [List.setSlice!, pointBytes, cpBytes, List.take_of_length_le, (compress _).length_eq]
 
+/-- For a grouped ciphertext's `i`-th handle, `ct.handles.val[i]!`. -/
+noncomputable instance : Inhabited Point := ⟨0⟩
+
+open encryption.grouped_elgamal.GroupedElGamalCiphertext in
+/-- `GroupedElGamalCiphertext::to_bytes`: the commitment's bytes, then each handle's. -/
+theorem grouped_ciphertext_to_bytes {N : Usize}
+    (ct : encryption.grouped_elgamal.GroupedElGamalCiphertext N)
+    (hN : (N.val + 1) * 32 ≤ Usize.max) :
+    ct.to_bytes = ok (alloc.vec.Vec.from
+      ((pointBytes ct.commitment ++ ct.handles.val.flatMap pointBytes).map u8)
+      (by simp [pointBytes, cpBytes, CompressedPoint.length_eq, List.length_flatMap]; omega)) := by
+  -- `expected_byte_length` succeeds: neither `N + 1` nor `(N + 1)·32` overflows.
+  have ha := Usize.checked_add_bv_spec N 1#usize
+  rcases h1 : Usize.checked_add N 1#usize with _ | z
+  · simp [h1] at ha; scalar_tac
+  have hm := Usize.checked_mul_bv_spec z 32#usize
+  rcases h2 : Usize.checked_mul z 32#usize with _ | z'
+  · simp [h1, h2] at ha hm; scalar_tac
+  -- The loop: from the `i`-th handle on, each handle's bytes are appended to `buf`. By
+  -- induction on the number `k` of handles left.
+  have hloop (s : Slice encryption.elgamal.DecryptHandle) (k i : Nat) (buf : alloc.vec.Vec Std.U8)
+      (hk : s.val.length - i = k) (hb : buf.val.length + 32 * k ≤ Usize.max) :
+      ∃ v, to_bytes_loop ⟨s, i⟩ buf = ok v ∧
+        v.val = buf.val ++ ((s.val.drop i).flatMap pointBytes).map u8 := by
+    induction k generalizing i buf <;> unfold to_bytes_loop <;> rw [loop] <;> dsimp only <;>
+      rw [to_bytes_loop.body]
+    case zero =>
+      -- No handle is left: the loop exits.
+      simp [core.slice.iter.IteratorSliceIter.next, Slice.len, show ¬ i < s.val.length by omega,
+        List.drop_eq_nil_of_le (show s.val.length ≤ i by omega)]
+    case succ k ih =>
+      -- Append the `i`-th handle's bytes, then run the rest of the loop.
+      have hi : i < s.val.length ∧ buf.val.length + 32 ≤ Usize.max := by omega
+      simp [core.slice.iter.IteratorSliceIter.next, Slice.len, hi, clone_u8, liftFun1, lift,
+        encryption.elgamal.DecryptHandle.to_bytes, alloc.vec.Vec.extend_from_slice, cpArray,
+        curve25519_dalek.ristretto.RistrettoPoint.compress, Array.to_slice, arrayOf,
+        curve25519_dalek.ristretto.CompressedRistretto.to_bytes]
+      refine (ih (i + 1) _ (by omega) (by simp [CompressedPoint.length_eq]; omega)).imp
+        fun v ⟨hv, hval⟩ => ⟨hv, ?_⟩
+      rw [hval, List.drop_eq_getElem_cons hi.1, List.flatMap_cons]
+      simp [pointBytes, cpBytes]; rfl
+  -- Append the commitment's bytes, then run the loop over the handles.
+  simp [to_bytes, expected_byte_length, h1, h2, core.option.Option.and_then, clone_u8, liftFun1,
+    expected_byte_length.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionUsize.call_once,
+    core.option.Option.unwrap, solana_zk_sdk_pod.RISTRETTO_POINT_LEN, core.slice.Slice.iter, lift,
+    encryption.pedersen.PedersenCommitment.to_bytes, alloc.vec.Vec.with_capacity, Array.to_slice,
+    curve25519_dalek.ristretto.RistrettoPoint.compress, alloc.vec.Vec.extend_from_slice, cpArray,
+    curve25519_dalek.ristretto.CompressedRistretto.to_bytes, arrayOf]
+  exact (hloop _ N.val 0 _ (by simp) (by simp [CompressedPoint.length_eq]; omega)).elim
+    fun v ⟨hv, hval⟩ => hv.trans (by simp [alloc.vec.Vec.eq_iff, hval, pointBytes, cpBytes])
+
 /-- The identity's bytes, which `validate_and_append_point` rejects, decompress to it. -/
 theorem decompress_compressedZero : decompress compressedZero = some 0 := by
   rw [← compress_zero, decompress_compress]
@@ -86,9 +140,11 @@ theorem labels :
     bytesOf sigma_proofs.labels.PUBKEY.val = b!"pubkey" ∧
       bytesOf sigma_proofs.labels.FIRST_PUBKEY.val = b!"first-pubkey" ∧
       bytesOf sigma_proofs.labels.SECOND_PUBKEY.val = b!"second-pubkey" ∧
+      bytesOf sigma_proofs.labels.THIRD_PUBKEY.val = b!"third-pubkey" ∧
       bytesOf sigma_proofs.labels.CIPHERTEXT.val = b!"ciphertext" ∧
       bytesOf sigma_proofs.labels.FIRST_CIPHERTEXT.val = b!"first-ciphertext" ∧
       bytesOf sigma_proofs.labels.SECOND_CIPHERTEXT.val = b!"second-ciphertext" ∧
+      bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT.val = b!"grouped-ciphertext" ∧
       bytesOf sigma_proofs.labels.COMMITMENT.val = b!"commitment" ∧
       bytesOf sigma_proofs.labels.Y.val = b!"Y" ∧
       bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
@@ -118,7 +174,8 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.to_bytes
   ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from
   curve25519_dalek.ristretto.RistrettoPoint.compress
   curve25519_dalek.ristretto.CompressedRistretto.to_bytes liftFun1 lift Array.to_slice cpArray
-  merlin.transcript.Transcript.append_message labels pointBytes cpBytes
+  merlin.transcript.Transcript.append_message labels pointBytes cpBytes alloc.vec.Vec.deref
+  bytesOf_append
 
 end ZkSdk.Bridge.Encode
 
@@ -146,3 +203,13 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.get_point
   curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize
 
 end ZkSdk.Bridge.Unfold
+
+namespace ZkSdk.Bridge.Validity
+
+attribute [scoped simp]
+  sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
+  sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromTranscriptError.from
+  Transcript.validitySep core.slice.Slice.first core.slice.Slice.get core.option.Option.unwrap
+  Array.to_slice lift
+
+end ZkSdk.Bridge.Validity
