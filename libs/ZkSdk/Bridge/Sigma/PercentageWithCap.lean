@@ -14,7 +14,8 @@ The Rust proof, witness and randomness in the spec's terms:
 decompresses and the spec's `verify` accepts.
 
 `new_eq_prove`: the Rust `PercentageWithCapProof::new` runs both provers and keeps
-`proveEqual` when the cap exceeds the fee amount, else `proveMax`, on `witness` and `draw`.
+`proveEqual` when the cap exceeds the fee amount, else `proveMax`: the spec's `prove`, on
+`witness` and `draw`.
 
 A2.7 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
@@ -43,7 +44,7 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual challengeC challengeCAndW checks
-  proveMax proveEqual inputGuard commitmentGuard verify completeness_max completeness_equal)
+  proveMax proveEqual prove inputGuard commitmentGuard verify completeness_max completeness_equal)
 end spec
 
 /-! ### Multiscalar multiplications
@@ -225,18 +226,17 @@ theorem ZkSdk.PercentageWithCap.verify_total (proof : rust_extraction.Percentage
   -- The batched check passes or fails.
   split_ifs <;> simp
 
-/-- A2.7, refinement: `PercentageWithCapProof::new` is the spec's honest proof, compressed:
-    `spec.proveEqual` when the cap `m` exceeds the fee `amount`, else `spec.proveMax`, on
-    `witness` and `draw`. -/
+/-- A2.7, refinement: `PercentageWithCapProof::new` is the spec's honest proof `spec.prove`,
+    compressed: `spec.proveEqual` when the cap `m` exceeds the fee `amount`, else
+    `spec.proveMax`, on `witness` and `draw`. -/
 theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     (amount : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State) :
     rust_extraction.new C_fee r_fee amount C_delta r_delta delta_amount C_claimed r_claimed m t =
-      (do let (ρ_max, ρ_eq) ← draw
+      (do let ρ ← draw
           let X := ![C_fee, C_delta, C_claimed]
           let s := witness r_fee delta_amount r_delta r_claimed
-          let π := if amount.val < m.val then spec.proveEqual t X m.val s ρ_eq
-            else spec.proveMax t X m.val s ρ_max
+          let π := spec.prove t X m.val (amount.val < m.val) s ρ
           ok (compressProof π, (spec.challengeCAndW t X m.val π).2.2)) := by
   unfold rust_extraction.new draw
   -- Unfold both Rust provers and the selection between their proofs, and both spec provers.
@@ -245,7 +245,8 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     sigma_proofs.percentage_with_cap.PercentageMaxProof.Insts.SubtleConditionallySelectable.conditional_select,
     sigma_proofs.percentage_with_cap.PercentageEqualityProof.Insts.SubtleConditionallySelectable.conditional_select,
     sigma_proofs.percentage_with_cap.conditional_select_ristretto, Array.index_usize, msm,
-    spec.proveEqual, spec.proveMax, spec.challengeCAndW, spec.challengeC, compressProof, witness]
+    spec.prove, spec.proveEqual, spec.proveMax, spec.challengeCAndW, spec.challengeC, compressProof,
+    witness]
   -- Both sides draw the same nonces in the same order: fix them.
   have bind_congr {α β : Type} (x : Result α) {f g : α → Result β} (h : ∀ a, f a = g a) :
       x >>= f = x >>= g := by rw [funext h]
@@ -277,7 +278,8 @@ theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
     ∃ proof t₁, rust_extraction.new C_fee r_fee amount C_delta r_delta delta_amount C_claimed
         r_claimed m t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
-  simp only [new_eq_prove, hρ, bind_ok, not_lt.mpr hm, ↓reduceIte]
+  simp only [new_eq_prove, hρ, bind_ok, spec.prove, not_lt.mpr hm, decide_false,
+    Bool.false_eq_true, ↓reduceIte]
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
     spec.completeness_max t _ m.val _ _ _ h rfl hX hY⟩⟩
 
@@ -300,7 +302,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar
     ∃ proof t₁, rust_extraction.new C_fee r_fee amount C_delta r_delta delta_amount C_claimed
         r_claimed m t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
-  simp only [new_eq_prove, hρ, bind_ok, hm, ↓reduceIte]
+  simp only [new_eq_prove, hρ, bind_ok, spec.prove, hm, decide_true, ↓reduceIte]
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
     spec.completeness_equal t _ m.val _ _ _ h rfl hX hY⟩⟩
 

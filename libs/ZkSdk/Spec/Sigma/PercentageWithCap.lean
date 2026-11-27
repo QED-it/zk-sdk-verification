@@ -32,7 +32,8 @@ prover holds a witness of; the other, `1 - j`, is simulated:
 A simulated branch passes its checks for any instance, and the honest one by its witness, so
 an honest proof passes both. The prover is defined once per choice of `j`, on one `Witness`
 for both and its own randomness: `proveMax` (`RandMax`) when it holds `r_max` (`j = 0`),
-`proveEqual` (`RandEqual`) when it holds `[x, r_delta, r_claimed]` (`j = 1`).
+`proveEqual` (`RandEqual`) when it holds `[x, r_delta, r_claimed]` (`j = 1`); `prove` selects
+one.
 
 For example, with `j = 1` (`proveEqual`), the prover holds `[x, r_delta, r_claimed]`:
 1. It simulates the max branch: it draws `c_max` and `z_max`, and sets
@@ -210,6 +211,12 @@ def proveEqual (t : State) (X : PointVec 3) (m : ℕ) (s : Witness) (ρ : RandEq
   let z_delta := c_eq * s.r_delta + ρ.y_delta
   let z_claimed := c_eq * s.r_claimed + ρ.y_claimed
   ⟨Y_max, ρ.z_max, ρ.c_max, Y_delta, Y_claimed, z_x, z_delta, z_claimed⟩
+
+/-- The honest proof of `X`: `proveEqual` when the prover holds `R_1`'s witness (`equal`),
+    else `proveMax`, each on its own randomness. -/
+def prove (t : State) (X : PointVec 3) (m : ℕ) (equal : Bool) (s : Witness)
+    (ρ : RandMax × RandEqual) : Proof :=
+  if equal then proveEqual t X m s ρ.2 else proveMax t X m s ρ.1
 
 /-- The input guard: none of `C_fee`, `C_delta`, `C_claimed` is the identity. -/
 def inputGuard (X : PointVec 3) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0
