@@ -2,8 +2,8 @@
 -- template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
--- Here: the `core` iterator adapters and consumers `verify` chains, `usize::checked_shl`, the pod
--- lengths, and dalek's `IsIdentity`, over this target's traits.
+-- Here: the `core` iterator adapters and consumers the verifiers chain, `usize::checked_shl` and
+-- `try_from`, the pod lengths and commitment, and dalek's `IsIdentity`, over this target's traits.
 -- Opaque (not `axiom`): the generators, and the crate's own off-path items.
 import ZkSdk.Model.RangeProof.Types
 import ZkSdk.Model.CommonFunsExternal
@@ -93,6 +93,27 @@ def core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.next
         let inner ← ii.into_iter u
         ok (cont ⟨outer, f, some inner⟩)
 
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::take_while"]
+def core.iter.traits.iterator.Iterator.take_while.default {Self P Item : Type _}
+    (_ : core.iter.traits.iterator.Iterator Self Item) (_ : core.ops.function.FnMut P Item Bool)
+    (self : Self) (pred : P) : Result (core.iter.adapters.take_while.TakeWhile Self P) :=
+  ok ⟨self, pred, false⟩
+
+/-- The first item `pred` rejects is consumed, and ends the iteration. -/
+@[rust_fun "core::iter::adapters::take_while::{core::iter::traits::iterator::Iterator<core::iter::adapters::take_while::TakeWhile<@I, @P>, @Clause0_Item>}::next"]
+def core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator.next
+    {I P Item : Type _} (it : core.iter.traits.iterator.Iterator I Item)
+    (fn : core.ops.function.FnMut P Item Bool) (s : core.iter.adapters.take_while.TakeWhile I P) :
+    Result (Option Item × core.iter.adapters.take_while.TakeWhile I P) := do
+  if s.stopped then ok (none, s)
+  else
+    let (o, inner) ← it.next s.inner
+    match o with
+    | none => ok (none, ⟨inner, s.pred, false⟩)
+    | some x => do
+      let (b, pred) ← fn.call_mut s.pred x
+      if b then ok (some x, ⟨inner, pred, false⟩) else ok (none, ⟨inner, pred, true⟩)
+
 /- The Rust path repeats the module name, as Aeneas's name for it does. -/
 set_option linter.dupNamespace false in
 @[rust_fun "core::iter::sources::once::once"]
@@ -132,12 +153,71 @@ def core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any {T F :
       let (b, f) ← fn.call_mut s.2 x
       if b then ok (done (true, i)) else ok (cont (i, f))) (i, f)
 
-/-! ### `core::num`, pod lengths -/
+/-- Stops at the first item the predicate rejects. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::all"]
+def core.iter.traits.iterator.Iterator.all.default {Self F Item : Type}
+    (it : core.iter.traits.iterator.Iterator Self Item) (fn : core.ops.function.FnMut F Item Bool)
+    (i : Self) (f : F) : Result (Bool × Self) :=
+  loop (fun (s : Self × F) => do
+    let (o, i) ← it.next s.1
+    match o with
+    | none => ok (done (true, i))
+    | some x => do
+      let (b, f) ← fn.call_mut s.2 x
+      if b then ok (cont (i, f)) else ok (done (false, i))) (i, f)
+
+@[rust_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::all"]
+def core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.all {T F : Type}
+    (fn : core.ops.function.FnMut F T Bool) :
+    core.slice.iter.Iter T → F → Result (Bool × core.slice.iter.Iter T) :=
+  core.iter.traits.iterator.Iterator.all.default (core.iter.traits.iterator.IteratorSliceIter T) fn
+
+/-- `collect::<Result<V, E>>()`: the items until the first `Err`, which is returned; else
+    their collection. -/
+@[rust_fun "core::result::{core::iter::traits::collect::FromIterator<core::result::Result<@V, @E>, core::result::Result<@T, @E>>}::from_iter"]
+def core.result.Result.Insts.CoreIterTraitsCollectFromIteratorResult.from_iter
+    {T E V I IntoIter : Type} (fi : core.iter.traits.collect.FromIterator V T)
+    (ii : core.iter.traits.collect.IntoIterator I (core.result.Result T E) IntoIter) (xs : I) :
+    Result (core.result.Result V E) := do
+  let it ← ii.into_iter xs
+  let r ← loop (fun (s : IntoIter × List T) => do
+    let (o, it) ← ii.iteratorInst.next s.1
+    match o with
+    | none => ok (done (core.result.Result.Ok s.2.reverse))
+    | some (.Ok x) => ok (cont (it, x :: s.2))
+    | some (.Err e) => ok (done (.Err e))) (it, [])
+  match r with
+  | .Ok l => do
+    let v ← fi.from_iter (listIntoIterator T) l
+    ok (.Ok v)
+  | .Err e => ok (.Err e)
+
+/-! ### `core::num`, pod lengths and commitment -/
 
 /-- `None` on a shift of the width or more; bits shifted out are dropped. -/
 @[rust_fun "core::num::{usize}::checked_shl"]
 def core.num.Usize.checked_shl (x : Std.Usize) (s : Std.U32) : Result (Option Std.Usize) :=
   ok (if s.val < UScalarTy.Usize.numBits then some ⟨x.bv.shiftLeft s.val⟩ else none)
+
+/-- A `u32` fits: Aeneas's `usize` has 32 bits or more. -/
+@[rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u32, core::num::error::TryFromIntError>}::try_from"]
+def Usize.Insts.CoreConvertTryFromU32TryFromIntError.try_from (x : Std.U32) :
+    Result (core.result.Result Std.Usize core.num.error.TryFromIntError) :=
+  ok (.Ok (UScalar.cast .Usize x))
+
+@[rust_fun "core::num::error::{core::fmt::Debug<core::num::error::TryFromIntError>}::fmt"]
+opaque core.num.error.TryFromIntError.Insts.CoreFmtDebug.fmt :
+  core.num.error.TryFromIntError → core.fmt.Formatter →
+    Result (core.result.Result Unit core.fmt.Error × core.fmt.Formatter)
+
+@[rust_const "solana_zk_elgamal_proof_interface::proof_data::batched_range_proof::MAX_COMMITMENTS"]
+def solana_zk_elgamal_proof_interface.proof_data.batched_range_proof.MAX_COMMITMENTS :
+    Result Std.Usize := ok 8#usize
+
+/-- The derived `PartialEq`: equal bytes. -/
+@[rust_fun "solana_zk_sdk_pod::encryption::pedersen::{core::cmp::PartialEq<solana_zk_sdk_pod::encryption::pedersen::PodPedersenCommitment, solana_zk_sdk_pod::encryption::pedersen::PodPedersenCommitment>}::eq"]
+def solana_zk_sdk_pod.encryption.pedersen.PodPedersenCommitment.Insts.CoreCmpPartialEqPodPedersenCommitment.eq
+    (a b : Array Std.U8 32#usize) : Result Bool := ok (decide (a = b))
 
 @[rust_const "solana_zk_sdk_pod::range_proof::RANGE_PROOF_MODULO_INNER_PRODUCT_PROOF_LEN"]
 def solana_zk_sdk_pod.range_proof.RANGE_PROOF_MODULO_INNER_PRODUCT_PROOF_LEN : Result Std.Usize :=

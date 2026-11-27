@@ -1,13 +1,14 @@
 Gap: core::iter::traits::iterator::Iterator
 Targets: RangeProof
 Error: "`size_hint` is not a field of structure `core.iter.traits.iterator.Iterator`", and so
-  for `chain`, `zip`, `map`, `flat_map`, `collect`, `any`, `rev`, `sum`: Aeneas c2d2343 emits
-  every `Iterator` method the crate reaches as a field of each instance, but its Lean library's
-  structure has only `next`, `step_by`, `enumerate`, `take` (Aeneas warns: "The model defined in
-  the Lean library seems to be missing the corresponding field").
-Why not the other side: the methods are `verify`'s iterator chains; avoiding them means loops in
-  their place, longer than `verify` and not mechanical. No `targets.toml` cut drops a field.
-Tests: lake build. Deletions only, in the 8 `Iterator` instances; no body reads the fields
+  for `chain`, `zip`, `map`, `take_while`, `flat_map`, `collect`, `all`, `any`, `rev`, `sum`:
+  Aeneas c2d2343 emits every `Iterator` method the crate reaches as a field of each instance, but
+  its Lean library's structure has only `next`, `step_by`, `enumerate`, `take` (Aeneas warns:
+  "The model defined in the Lean library seems to be missing the corresponding field").
+Why not the other side: the methods are the verifiers' iterator chains; avoiding them means
+  loops in their place, longer than `verify` and not mechanical. No `targets.toml` cut drops a
+  field.
+Tests: lake build. Deletions only, in the 10 `Iterator` instances; no body reads the fields
   (each calls the method's `default` function).
 Upstreamable: yes
 Axioms: unchanged
@@ -15,7 +16,67 @@ Axioms: unchanged
 diff --git a/Funs.lean b/Funs.lean
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -41,58 +41,4 @@
+@@ -35,59 +35,3 @@
+-  size_hint :=
+-    core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.size_hint
+-  chain := fun {U : Type} {Clause0_IntoIter : Type} (collectIntoIteratorInst :
+-    core.iter.traits.collect.IntoIterator U T Clause0_IntoIter) =>
+-    core.iter.traits.iterator.Iterator.chain.default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    collectIntoIteratorInst
+-  zip := fun {U : Type} {Clause0_Item : Type} {Clause0_IntoIter : Type}
+-    (collectIntoIteratorInst : core.iter.traits.collect.IntoIterator U
+-    Clause0_Item Clause0_IntoIter) =>
+-    core.iter.traits.iterator.Iterator.zip.trait_default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    collectIntoIteratorInst
+-  map := fun {B : Type} {F : Type} (opsfunctionFnMutPTupleBPInst :
+-    core.ops.function.FnMut F T B) =>
+-    core.iter.traits.iterator.Iterator.map.default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    opsfunctionFnMutPTupleBPInst
+-  take_while := fun {P : Type} (opsfunctionFnMutPTupleSharedPBoolInst :
+-    core.ops.function.FnMut P T Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    opsfunctionFnMutPTupleSharedPBoolInst
+   take := core.iter.traits.iterator.Iterator.take.trait_default
+     (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-  flat_map := fun {U : Type} {F : Type} {Clause0_Item : Type} {Clause0_IntoIter
+-    : Type} (collectIntoIteratorInst : core.iter.traits.collect.IntoIterator U
+-    Clause0_Item Clause0_IntoIter) (opsfunctionFnMutPTupleUPInst :
+-    core.ops.function.FnMut F T U) =>
+-    core.iter.traits.iterator.Iterator.flat_map.default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    collectIntoIteratorInst opsfunctionFnMutPTupleUPInst
+-  collect := fun {B : Type} (collectFromIteratorInst :
+-    core.iter.traits.collect.FromIterator B T) =>
+-    core.iter.traits.iterator.Iterator.collect.default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    collectFromIteratorInst
+-  all := fun {F : Type} (opsfunctionFnMutPTupleFBoolInst :
+-    core.ops.function.FnMut F T Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    opsfunctionFnMutPTupleFBoolInst
+-  any := fun {F : Type} (opsfunctionFnMutPTupleFBoolInst :
+-    core.ops.function.FnMut F T Bool) =>
+-    core.iter.traits.iterator.Iterator.any.default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    opsfunctionFnMutPTupleFBoolInst
+-  rev := fun {Clause0_Clause0_Item : Type}
+-    (double_endedDoubleEndedIteratorIntoIterPInst :
+-    core.iter.traits.double_ended.DoubleEndedIterator (core.array.iter.IntoIter
+-    T N) Clause0_Clause0_Item) =>
+-    core.iter.traits.iterator.Iterator.rev.trait_default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    double_endedDoubleEndedIteratorIntoIterPInst
+-  sum := fun {S : Type} (accumSumInst : core.iter.traits.accum.Sum S T) =>
+-    core.iter.traits.iterator.Iterator.sum.default
+-    (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N)
+-    accumSumInst
+ }
+@@ -109,70 +53,4 @@
 -  size_hint :=
 -    core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.size_hint
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1
@@ -38,6 +99,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1)
 -    opsfunctionFnMutPTuplePPInst
+-  take_while := fun {P : Type} (opsfunctionFnMutPTupleSharedPBoolInst :
+-    core.ops.function.FnMut P Clause0_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst traitsiteratorIteratorInst1)
+-    opsfunctionFnMutPTupleSharedPBoolInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
      (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator
      traitsiteratorIteratorInst traitsiteratorIteratorInst1)
@@ -55,6 +122,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1)
 -    collectFromIteratorInst
+-  all := fun {F : Type} (opsfunctionFnMutPTuplePBoolInst :
+-    core.ops.function.FnMut F Clause0_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst traitsiteratorIteratorInst1)
+-    opsfunctionFnMutPTuplePBoolInst
 -  any := fun {F : Type} (opsfunctionFnMutPTuplePBoolInst :
 -    core.ops.function.FnMut F Clause0_Item Bool) =>
 -    core.iter.traits.iterator.Iterator.any.default
@@ -74,7 +147,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1) accumSumInst
  }
-@@ -119,24 +65,1 @@
+@@ -199,31 +77,1 @@
 -  size_hint :=
 -    core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.size_hint
 -    traitsiteratorIteratorInst traitscollectIntoIteratorInst
@@ -98,8 +171,15 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator
 -    traitsiteratorIteratorInst traitscollectIntoIteratorInst
 -    opsfunctionFnMutFTupleClause0_ItemUInst) opsfunctionFnMutPTuplePPInst
+-  take_while := fun {P : Type} (opsfunctionFnMutPTupleSharedPBoolInst :
+-    core.ops.function.FnMut P Clause1_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    (core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst traitscollectIntoIteratorInst
+-    opsfunctionFnMutFTupleClause0_ItemUInst)
+-    opsfunctionFnMutPTupleSharedPBoolInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
-@@ -146,37 +69,1 @@
+@@ -233,43 +81,1 @@
 -  flat_map := fun {U1 : Type} {F1 : Type} {Clause0_Item1 : Type}
 -    {Clause0_IntoIter : Type} (collectIntoIteratorInst :
 -    core.iter.traits.collect.IntoIterator U1 Clause0_Item1 Clause0_IntoIter)
@@ -115,6 +195,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator
 -    traitsiteratorIteratorInst traitscollectIntoIteratorInst
 -    opsfunctionFnMutFTupleClause0_ItemUInst) collectFromIteratorInst
+-  all := fun {F1 : Type} (opsfunctionFnMutPTuplePBoolInst :
+-    core.ops.function.FnMut F1 Clause1_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    (core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst traitscollectIntoIteratorInst
+-    opsfunctionFnMutFTupleClause0_ItemUInst) opsfunctionFnMutPTuplePBoolInst
 -  any := fun {F1 : Type} (opsfunctionFnMutPTuplePBoolInst :
 -    core.ops.function.FnMut F1 Clause1_Item Bool) =>
 -    core.iter.traits.iterator.Iterator.any.default
@@ -137,7 +223,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    traitsiteratorIteratorInst traitscollectIntoIteratorInst
 -    opsfunctionFnMutFTupleClause0_ItemUInst) accumSumInst
  }
-@@ -197,59 +84,4 @@
+@@ -290,71 +96,4 @@
 -  size_hint :=
 -    core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.size_hint
 -    traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst
@@ -160,6 +246,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator
 -    traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst)
 -    opsfunctionFnMutPTupleBPInst
+-  take_while := fun {P : Type} (opsfunctionFnMutPTupleSharedPBoolInst :
+-    core.ops.function.FnMut P B Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst)
+-    opsfunctionFnMutPTupleSharedPBoolInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
      (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator
      traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst)
@@ -177,6 +269,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator
 -    traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst)
 -    collectFromIteratorInst
+-  all := fun {F1 : Type} (opsfunctionFnMutPTupleFBoolInst :
+-    core.ops.function.FnMut F1 B Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst)
+-    opsfunctionFnMutPTupleFBoolInst
 -  any := fun {F1 : Type} (opsfunctionFnMutPTupleFBoolInst :
 -    core.ops.function.FnMut F1 B Bool) =>
 -    core.iter.traits.iterator.Iterator.any.default
@@ -197,7 +295,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst)
 -    accumSumInst
  }
-@@ -270,53 +102,4 @@
+@@ -375,64 +114,4 @@
 -  size_hint :=
 -    core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.size_hint
 -    traitsdouble_endedDoubleEndedIteratorInst
@@ -217,6 +315,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    core.iter.traits.iterator.Iterator.map.default
 -    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator
 -    traitsdouble_endedDoubleEndedIteratorInst) opsfunctionFnMutPTupleFPInst
+-  take_while := fun {P : Type} (opsfunctionFnMutPTupleSharedPBoolInst :
+-    core.ops.function.FnMut P Clause0_Clause0_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator
+-    traitsdouble_endedDoubleEndedIteratorInst)
+-    opsfunctionFnMutPTupleSharedPBoolInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
      (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator
      traitsdouble_endedDoubleEndedIteratorInst)
@@ -233,6 +337,11 @@ diff --git a/Funs.lean b/Funs.lean
 -    core.iter.traits.iterator.Iterator.collect.default
 -    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator
 -    traitsdouble_endedDoubleEndedIteratorInst) collectFromIteratorInst
+-  all := fun {F : Type} (opsfunctionFnMutPTuplePBoolInst :
+-    core.ops.function.FnMut F Clause0_Clause0_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator
+-    traitsdouble_endedDoubleEndedIteratorInst) opsfunctionFnMutPTuplePBoolInst
 -  any := fun {F : Type} (opsfunctionFnMutPTuplePBoolInst :
 -    core.ops.function.FnMut F Clause0_Clause0_Item Bool) =>
 -    core.iter.traits.iterator.Iterator.any.default
@@ -251,7 +360,84 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator
 -    traitsdouble_endedDoubleEndedIteratorInst) accumSumInst
  }
-@@ -339,60 +122,4 @@
+@@ -455,31 +134,1 @@
+-  size_hint :=
+-    core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator.size_hint
+-    traitsiteratorIteratorInst opsfunctionFnMutPTupleSharedClause0_ItemBoolInst
+-  chain := fun {U : Type} {Clause0_IntoIter : Type} (collectIntoIteratorInst :
+-    core.iter.traits.collect.IntoIterator U Clause0_Item Clause0_IntoIter) =>
+-    core.iter.traits.iterator.Iterator.chain.default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst) collectIntoIteratorInst
+-  zip := fun {U : Type} {Clause0_Item1 : Type} {Clause0_IntoIter : Type}
+-    (collectIntoIteratorInst : core.iter.traits.collect.IntoIterator U
+-    Clause0_Item1 Clause0_IntoIter) =>
+-    core.iter.traits.iterator.Iterator.zip.trait_default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst) collectIntoIteratorInst
+-  map := fun {B : Type} {F : Type} (opsfunctionFnMutPTuplePPInst :
+-    core.ops.function.FnMut F Clause0_Item B) =>
+-    core.iter.traits.iterator.Iterator.map.default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst)
+-    opsfunctionFnMutPTuplePPInst
+-  take_while := fun {P1 : Type} (opsfunctionFnMutPTupleSharedPBoolInst :
+-    core.ops.function.FnMut P1 Clause0_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst)
+-    opsfunctionFnMutPTupleSharedPBoolInst
+   take := core.iter.traits.iterator.Iterator.take.trait_default
+@@ -489,44 +138,1 @@
+-  flat_map := fun {U : Type} {F : Type} {Clause0_Item1 : Type}
+-    {Clause0_IntoIter : Type} (collectIntoIteratorInst :
+-    core.iter.traits.collect.IntoIterator U Clause0_Item1 Clause0_IntoIter)
+-    (opsfunctionFnMutPTupleClause0_ItemPInst : core.ops.function.FnMut F
+-    Clause0_Item U) => core.iter.traits.iterator.Iterator.flat_map.default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst) collectIntoIteratorInst
+-    opsfunctionFnMutPTupleClause0_ItemPInst
+-  collect := fun {B : Type} (collectFromIteratorInst :
+-    core.iter.traits.collect.FromIterator B Clause0_Item) =>
+-    core.iter.traits.iterator.Iterator.collect.default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst) collectFromIteratorInst
+-  all := fun {F : Type} (opsfunctionFnMutPTuplePBoolInst :
+-    core.ops.function.FnMut F Clause0_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst)
+-    opsfunctionFnMutPTuplePBoolInst
+-  any := fun {F : Type} (opsfunctionFnMutPTuplePBoolInst :
+-    core.ops.function.FnMut F Clause0_Item Bool) =>
+-    core.iter.traits.iterator.Iterator.any.default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst)
+-    opsfunctionFnMutPTuplePBoolInst
+-  rev := fun {Clause0_Clause0_Item : Type}
+-    (double_endedDoubleEndedIteratorTakeWhilePInst :
+-    core.iter.traits.double_ended.DoubleEndedIterator
+-    (core.iter.adapters.take_while.TakeWhile I P) Clause0_Clause0_Item) =>
+-    core.iter.traits.iterator.Iterator.rev.trait_default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst)
+-    double_endedDoubleEndedIteratorTakeWhilePInst
+-  sum := fun {S : Type} (accumSumInst : core.iter.traits.accum.Sum S
+-    Clause0_Item) => core.iter.traits.iterator.Iterator.sum.default
+-    (core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator
+-    traitsiteratorIteratorInst
+-    opsfunctionFnMutPTupleSharedClause0_ItemBoolInst) accumSumInst
+ }
+@@ -549,72 +155,4 @@
 -  size_hint :=
 -    core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.size_hint
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1
@@ -275,6 +461,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1)
 -    opsfunctionFnMutPTuplePairPInst
+-  take_while := fun {P : Type} (opsfunctionFnMutPTupleSharedPairBoolInst :
+-    core.ops.function.FnMut P (Clause0_Item × Clause1_Item) Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    (core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair
+-    traitsiteratorIteratorInst traitsiteratorIteratorInst1)
+-    opsfunctionFnMutPTupleSharedPairBoolInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
      (core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair
      traitsiteratorIteratorInst traitsiteratorIteratorInst1)
@@ -292,6 +484,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1)
 -    collectFromIteratorPPairInst
+-  all := fun {F : Type} (opsfunctionFnMutPTuplePairBoolInst :
+-    core.ops.function.FnMut F (Clause0_Item × Clause1_Item) Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    (core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair
+-    traitsiteratorIteratorInst traitsiteratorIteratorInst1)
+-    opsfunctionFnMutPTuplePairBoolInst
 -  any := fun {F : Type} (opsfunctionFnMutPTuplePairBoolInst :
 -    core.ops.function.FnMut F (Clause0_Item × Clause1_Item) Bool) =>
 -    core.iter.traits.iterator.Iterator.any.default
@@ -312,7 +510,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1) accumSumPPairInst
  }
-@@ -409,49 +136,3 @@
+@@ -631,59 +169,3 @@
 -  size_hint :=
 -    core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.size_hint
 -  chain := fun {U : Type} {Clause0_IntoIter : Type} (collectIntoIteratorInst :
@@ -331,6 +529,11 @@ diff --git a/Funs.lean b/Funs.lean
 -    core.iter.traits.iterator.Iterator.map.default
 -    (core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator T)
 -    opsfunctionFnMutPTupleBPInst
+-  take_while := fun {P : Type} (opsfunctionFnMutPTupleSharedPBoolInst :
+-    core.ops.function.FnMut P T Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    (core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator T)
+-    opsfunctionFnMutPTupleSharedPBoolInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
      (core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator T)
 -  flat_map := fun {U : Type} {F : Type} {Clause0_Item : Type} {Clause0_IntoIter
@@ -345,6 +548,11 @@ diff --git a/Funs.lean b/Funs.lean
 -    core.iter.traits.iterator.Iterator.collect.default
 -    (core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator T)
 -    collectFromIteratorInst
+-  all := fun {F : Type} (opsfunctionFnMutPTupleFBoolInst :
+-    core.ops.function.FnMut F T Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    (core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator T)
+-    opsfunctionFnMutPTupleFBoolInst
 -  any := fun {F : Type} (opsfunctionFnMutPTupleFBoolInst :
 -    core.ops.function.FnMut F T Bool) =>
 -    core.iter.traits.iterator.Iterator.any.default
@@ -362,7 +570,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator T)
 -    accumSumInst
  }
-@@ -591,55 +272,3 @@
+@@ -947,66 +429,3 @@
 -  size_hint :=
 -    range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint.size_hint
 -  chain := fun {U : Type} {Clause0_IntoIter : Type}
@@ -384,6 +592,12 @@ diff --git a/Funs.lean b/Funs.lean
 -    core.iter.traits.iterator.Iterator.map.default
 -    range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint
 -    opsfunctionFnMutPTupleSharedRistrettoPointPInst
+-  take_while := fun {P : Type}
+-    (opsfunctionFnMutPTupleSharedSharedRistrettoPointBoolInst :
+-    core.ops.function.FnMut P curve25519_dalek.ristretto.RistrettoPoint Bool)
+-    => core.iter.traits.iterator.Iterator.take_while.default
+-    range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint
+-    opsfunctionFnMutPTupleSharedSharedRistrettoPointBoolInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
      range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint
 -  flat_map := fun {U : Type} {F : Type} {Clause0_Item : Type} {Clause0_IntoIter
@@ -400,6 +614,11 @@ diff --git a/Funs.lean b/Funs.lean
 -    core.iter.traits.iterator.Iterator.collect.default
 -    range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint
 -    collectFromIteratorPSharedRistrettoPointInst
+-  all := fun {F : Type} (opsfunctionFnMutPTupleShared0RistrettoPointBoolInst :
+-    core.ops.function.FnMut F curve25519_dalek.ristretto.RistrettoPoint Bool)
+-    => core.iter.traits.iterator.Iterator.all.default
+-    range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint
+-    opsfunctionFnMutPTupleShared0RistrettoPointBoolInst
 -  any := fun {F : Type} (opsfunctionFnMutPTupleShared0RistrettoPointBoolInst :
 -    core.ops.function.FnMut F curve25519_dalek.ristretto.RistrettoPoint Bool)
 -    => core.iter.traits.iterator.Iterator.any.default
@@ -418,7 +637,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint
 -    accumSumPSharedRistrettoPointInst
  }
-@@ -1301,51 +930,3 @@
+@@ -1668,61 +1087,3 @@
 -  size_hint :=
 -    range_proof.util.ScalarExp.Insts.CoreIterTraitsIteratorIteratorScalar.size_hint
 -  chain := fun {U : Type} {Clause0_IntoIter : Type}
@@ -438,6 +657,11 @@ diff --git a/Funs.lean b/Funs.lean
 -    core.iter.traits.iterator.Iterator.map.default
 -    range_proof.util.ScalarExp.Insts.CoreIterTraitsIteratorIteratorScalar
 -    opsfunctionFnMutPTupleScalarPInst
+-  take_while := fun {P : Type} (opsfunctionFnMutPTupleSharedScalarBoolInst :
+-    core.ops.function.FnMut P curve25519_dalek.scalar.Scalar Bool) =>
+-    core.iter.traits.iterator.Iterator.take_while.default
+-    range_proof.util.ScalarExp.Insts.CoreIterTraitsIteratorIteratorScalar
+-    opsfunctionFnMutPTupleSharedScalarBoolInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
      range_proof.util.ScalarExp.Insts.CoreIterTraitsIteratorIteratorScalar
 -  flat_map := fun {U : Type} {F : Type} {Clause0_Item : Type} {Clause0_IntoIter
@@ -452,6 +676,11 @@ diff --git a/Funs.lean b/Funs.lean
 -    core.iter.traits.iterator.Iterator.collect.default
 -    range_proof.util.ScalarExp.Insts.CoreIterTraitsIteratorIteratorScalar
 -    collectFromIteratorPScalarInst
+-  all := fun {F : Type} (opsfunctionFnMutPTupleScalarBoolInst :
+-    core.ops.function.FnMut F curve25519_dalek.scalar.Scalar Bool) =>
+-    core.iter.traits.iterator.Iterator.all.default
+-    range_proof.util.ScalarExp.Insts.CoreIterTraitsIteratorIteratorScalar
+-    opsfunctionFnMutPTupleScalarBoolInst
 -  any := fun {F : Type} (opsfunctionFnMutPTupleScalarBoolInst :
 -    core.ops.function.FnMut F curve25519_dalek.scalar.Scalar Bool) =>
 -    core.iter.traits.iterator.Iterator.any.default

@@ -5,7 +5,8 @@ import ZkSdk.Model.TranscriptProtocol
 
 namespace merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol
 
-export ZkSdk.TranscriptProtocol (append_scalar append_point challenge_scalar
+export ZkSdk.TranscriptProtocol (new_zk_elgamal_transcript append_scalar append_point
+  challenge_scalar
   ciphertext_ciphertext_equality_proof_domain_separator
   ciphertext_commitment_equality_proof_domain_separator zero_ciphertext_proof_domain_separator
   grouped_ciphertext_validity_proof_domain_separator

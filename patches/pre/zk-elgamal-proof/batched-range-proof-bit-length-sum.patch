@@ -1,0 +1,79 @@
+Gap: the batched range proofs' bit-length sum, `try_fold(0, checked_add)` - Aeneas dies: "Internal error" in `try_fold`'s signature
+The `u64` and `u128` entry points call `sum_bit_lengths`, a loop with the same `checked_add` in
+the same order, `None` once it overflows. No early return, which Aeneas rejects in loops. The
+provers keep `try_fold` (opaque in `targets.toml`, so not translated).
+Tests: test_sum_bit_lengths_matches_try_fold (no lengths, lengths in range, an overflow first,
+last, or followed by more lengths). Mutations: `acc.checked_add(..)` ->
+`Some(acc.wrapping_add(..))`, `None => None` -> `None => Some(bit_length)` -> each fails.
+
+--- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
++++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
+@@ -121,1 +121,40 @@
+ }
++
++/// The sum of the bit lengths, or `None` if it overflows: the entry points'
++/// `try_fold(0, checked_add)`, as a loop.
++pub(crate) fn sum_bit_lengths(bit_lengths: &[usize]) -> Option<usize> {
++    let mut sum = Some(0_usize);
++    for &bit_length in bit_lengths {
++        sum = match sum {
++            Some(acc) => acc.checked_add(bit_length),
++            None => None,
++        };
++    }
++    sum
++}
++
++#[cfg(test)]
++mod sum_bit_lengths_tests {
++    use super::*;
++
++    /// The loop and upstream's `try_fold` agree on no lengths, on lengths in range, and on an
++    /// overflow, first, last, or followed by more lengths.
++    #[test]
++    fn test_sum_bit_lengths_matches_try_fold() {
++        let cases: [&[usize]; 7] = [
++            &[],
++            &[64],
++            &[16, 16, 32],
++            &[usize::MAX],
++            &[usize::MAX, 1],
++            &[1, usize::MAX, 1],
++            &[usize::MAX, 1, usize::MAX],
++        ];
++        for bit_lengths in cases {
++            let upstream = bit_lengths.iter().try_fold(0_usize, |acc, &x| acc.checked_add(x));
++            assert_eq!(sum_bit_lengths(bit_lengths), upstream, "{bit_lengths:?}");
++        }
++        assert_eq!(sum_bit_lengths(&[16, 16, 32]), Some(64));
++        assert_eq!(sum_bit_lengths(&[usize::MAX, 1]), None);
++    }
++}
+--- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u128.rs
++++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u128.rs
+@@ -8,2 +8,2 @@
+-                verify_batched_range_proof_context, MAX_COMMITMENTS,
++                sum_bit_lengths, verify_batched_range_proof_context, MAX_COMMITMENTS,
+             },
+@@ -58,5 +58,3 @@
+-        let batched_bit_length = bit_lengths
+-            .iter()
+-            .try_fold(0_usize, |acc, &x| acc.checked_add(x))
+-            .ok_or(ProofVerificationError::ProofContext)?;
++        let batched_bit_length =
++            sum_bit_lengths(&bit_lengths).ok_or(ProofVerificationError::ProofContext)?;
+ 
+--- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u64.rs
++++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u64.rs
+@@ -8,2 +8,2 @@
+-                verify_batched_range_proof_context, MAX_COMMITMENTS,
++                sum_bit_lengths, verify_batched_range_proof_context, MAX_COMMITMENTS,
+             },
+@@ -58,5 +58,3 @@
+-        let batched_bit_length = bit_lengths
+-            .iter()
+-            .try_fold(0_usize, |acc, &x| acc.checked_add(x))
+-            .ok_or(ProofVerificationError::ProofContext)?;
++        let batched_bit_length =
++            sum_bit_lengths(&bit_lengths).ok_or(ProofVerificationError::ProofContext)?;
+ 

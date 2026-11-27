@@ -2,7 +2,7 @@
 -- TypesExternal_Template).
 --
 -- Shared types (curve, `subtle`, merlin): see `Model/CommonTypesExternal.lean`.
--- Here: the `core` iterator adapters `verify` chains that Aeneas's library lacks.
+-- Here: the `core` iterator adapters the verifiers chain that Aeneas's library lacks.
 -- Opaque (not `axiom`): the generator table and its iterator (`range_proof::generators`,
 -- `opaque_extra` in `targets.toml`).
 import Aeneas
@@ -24,6 +24,13 @@ structure core.iter.adapters.flatten.FlatMap (I : Type u) (U : Type v) (F : Type
   outer : I
   f : F
   front : Option IntoIter
+
+/-- `inner.take_while(pred)`: `stopped` once `pred` has rejected an item. -/
+@[rust_type "core::iter::adapters::take_while::TakeWhile"]
+structure core.iter.adapters.take_while.TakeWhile (I : Type u) (P : Type v) where
+  inner : I
+  pred : P
+  stopped : Bool
 
 /-- `once(x)`: the item not yet yielded. -/
 @[rust_type "core::iter::sources::once::Once"]
