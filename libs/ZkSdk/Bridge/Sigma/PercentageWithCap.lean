@@ -43,7 +43,7 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual challengeC challengeCAndW checks
-  proveMax proveEqual verify completeness_max completeness_equal)
+  proveMax proveEqual inputGuard commitmentGuard verify completeness_max completeness_equal)
 end spec
 
 /-! ### Multiscalar multiplications
@@ -187,7 +187,8 @@ theorem ZkSdk.PercentageWithCap.verify_eq_verify (proof : rust_extraction.Percen
       ∃ π, decompressProof proof = some π ∧ spec.verify t ![C_fee, C_delta, C_claimed] m.val π := by
   obtain ⟨⟨c0, z_max, c_max⟩, ⟨c1, c2, z_x, z_delta, z_claimed⟩⟩ := proof
   unfold rust_extraction.verify
-  simp only [spec.verify, batch_eq, decompressProof_eq_some]
+  simp only [spec.verify, spec.inputGuard, spec.commitmentGuard, batch_eq,
+    decompressProof_eq_some]
   -- Reject an identity input: the guard fails both sides.
   by_cases hX : C_fee = 0 ∨ C_delta = 0 ∨ C_claimed = 0
   · rcases hX with h | h | h <;> simp [h]
@@ -268,12 +269,9 @@ theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
     (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual) (hm : m.val ≤ amount.val)
     -- `spec.completeness_max`'s hypotheses.
     (h : IsMax ![C_fee, C_delta, C_claimed] m.val (witness r_fee delta_amount r_delta r_claimed))
-    -- The input guard.
-    (hX₀ : C_fee ≠ 0) (hX₁ : C_delta ≠ 0) (hX₂ : C_claimed ≠ 0)
-    -- The commitment guard.
-    (hy_max : ρ_max.y_max ≠ 0)
-    (hY_delta : ρ_max.z_x • G + ρ_max.z_delta • H - ρ_max.c_eq • C_delta ≠ 0)
-    (hY_claimed : ρ_max.z_x • G + ρ_max.z_claimed • H - ρ_max.c_eq • C_claimed ≠ 0)
+    (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
+    (hY : spec.commitmentGuard (spec.proveMax t ![C_fee, C_delta, C_claimed] m.val
+      (witness r_fee delta_amount r_delta r_claimed) ρ_max))
     -- The randomness `new` draws.
     (hρ : draw = ok (ρ_max, ρ_eq)) :
     ∃ proof t₁, rust_extraction.new C_fee r_fee amount C_delta r_delta delta_amount C_claimed
@@ -281,7 +279,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
   simp only [new_eq_prove, hρ, bind_ok, not_lt.mpr hm, ↓reduceIte]
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness_max t _ m.val _ _ h hX₀ hX₁ hX₂ hy_max hY_delta hY_claimed⟩⟩
+    spec.completeness_max t _ m.val _ _ _ h rfl hX hY⟩⟩
 
 open ZkSdk.PercentageWithCap in
 /-- A2.7, completeness of the equality branch on the Rust: the sdk accepts the proof its `new`
@@ -294,12 +292,9 @@ theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar
     (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual) (hm : amount.val < m.val)
     -- `spec.completeness_equal`'s hypotheses, at `x = delta_amount`.
     (h : IsEqual ![C_fee, C_delta, C_claimed] (witness r_fee delta_amount r_delta r_claimed))
-    -- The input guard.
-    (hX₀ : C_fee ≠ 0) (hX₁ : C_delta ≠ 0) (hX₂ : C_claimed ≠ 0)
-    -- The commitment guard.
-    (hY_max : ρ_eq.z_max • H - ρ_eq.c_max • (C_fee - (m.val : Scalar) • G) ≠ 0)
-    (hY_delta : ρ_eq.y_x • G + ρ_eq.y_delta • H ≠ 0)
-    (hY_claimed : ρ_eq.y_x • G + ρ_eq.y_claimed • H ≠ 0)
+    (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
+    (hY : spec.commitmentGuard (spec.proveEqual t ![C_fee, C_delta, C_claimed] m.val
+      (witness r_fee delta_amount r_delta r_claimed) ρ_eq))
     -- The randomness `new` draws.
     (hρ : draw = ok (ρ_max, ρ_eq)) :
     ∃ proof t₁, rust_extraction.new C_fee r_fee amount C_delta r_delta delta_amount C_claimed
@@ -307,7 +302,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
   simp only [new_eq_prove, hρ, bind_ok, hm, ↓reduceIte]
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness_equal t _ m.val _ _ h hX₀ hX₁ hX₂ hY_max hY_delta hY_claimed⟩⟩
+    spec.completeness_equal t _ m.val _ _ _ h rfl hX hY⟩⟩
 
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
@@ -371,7 +366,6 @@ info: 'ZkSdk.PercentageWithCap.new_verify_max' depends on axioms: [propext,
  Quot.sound,
  G,
  H,
- H_ne_zero,
  Point,
  compress,
  compress_decompress,

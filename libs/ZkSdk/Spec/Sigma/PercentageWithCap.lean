@@ -209,13 +209,18 @@ def proveEqual (t : State) (X : PointVec 3) (m : ℕ) (s : Witness) (ρ : RandEq
   let z_claimed := c_eq * s.r_claimed + ρ.y_claimed
   ⟨Y_max, ρ.z_max, ρ.c_max, Y_delta, Y_claimed, z_x, z_delta, z_claimed⟩
 
+/-- The input guard: none of `C_fee`, `C_delta`, `C_claimed` is the identity. -/
+def inputGuard (X : PointVec 3) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0
+
+/-- The commitment guard: none of `Y_max`, `Y_delta`, `Y_claimed` is the identity. -/
+def commitmentGuard (π : Proof) : Prop := π.Y_max ≠ 0 ∧ π.Y_delta ≠ 0 ∧ π.Y_claimed ≠ 0
+
 /-- A2.7, correctness: the percentage-with-cap verifier the sdk's
     `PercentageWithCapProof::verify` is proven equivalent to (`verify_eq_verify`,
-    `Bridge/Sigma/PercentageWithCap.lean`). The input guard `C_fee, C_delta, C_claimed ≠ 0`, the
-    commitment guard `Y_max, Y_delta, Y_claimed ≠ 0`, then the batched checks at
-    `c_eq = c - c_max`. -/
+    `Bridge/Sigma/PercentageWithCap.lean`). The input guard, the commitment guard, then the
+    batched checks at `c_eq = c - c_max`. -/
 def verify (t : State) (X : PointVec 3) (m : ℕ) (π : Proof) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ π.Y_max ≠ 0 ∧ π.Y_delta ≠ 0 ∧ π.Y_claimed ≠ 0 ∧
+  inputGuard X ∧ commitmentGuard π ∧
     let (c, w, _) := challengeCAndW t X m π
     batch w (checks X m π (c - π.c_max)) = 0
 
@@ -225,41 +230,40 @@ def verify (t : State) (X : PointVec 3) (m : ℕ) (π : Proof) : Prop :=
     `r_max`, the honest proof passes `verify`, provided none of the instance and the
     commitments `Y` is the identity (which `verify` rejects). -/
 theorem completeness_max (t : State) (X : PointVec 3) (m : ℕ)
-    (s : Witness) (ρ : RandMax) (h : IsMax X m s)
-    -- The input guard.
-    (hX₀ : X 0 ≠ 0) (hX₁ : X 1 ≠ 0) (hX₂ : X 2 ≠ 0)
-    -- The commitment guard: `Y_delta` and `Y_claimed` are not the identity, nor is
-    -- `Y_max = y_max·H`, as `y_max ≠ 0`.
-    (hy_max : ρ.y_max ≠ 0) (hY_delta : ρ.z_x • G + ρ.z_delta • H - ρ.c_eq • X 1 ≠ 0)
-    (hY_claimed : ρ.z_x • G + ρ.z_claimed • H - ρ.c_eq • X 2 ≠ 0) :
-    verify t X m (proveMax t X m s ρ) := by
-  refine ⟨hX₀, hX₁, hX₂, smul_ne_zero hy_max H_ne_zero, hY_delta, hY_claimed, ?_⟩
+    (s : Witness) (ρ : RandMax) (π : Proof)
+    -- The witness satisfies `R_0`.
+    (h : IsMax X m s)
+    -- `π` is the honest proof for `j = 0`.
+    (hπ : π = proveMax t X m s ρ)
+    -- The input and commitment guards.
+    (hX : inputGuard X) (hY : commitmentGuard π) :
+    verify t X m π := by
+  refine ⟨hX, hY, ?_⟩
   -- The checks vanish at `c_eq = c - c_max`: `R_1` is simulated and `R_0` holds.
   unfold IsMax at h
-  set π := proveMax t X m s ρ
   suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
     simp [challengeCAndW, hE, batch]
-  ext i; fin_cases i <;> simp [π, proveMax, checks, h, commit]
+  ext i; fin_cases i <;> simp [hπ, proveMax, checks, h, commit]
   module
 
 /-- A2.7, completeness of the equality branch: for `C_delta` and `C_claimed` commitments to
     the same `x`, the honest proof passes `verify`, provided none of the instance and the
     commitments `Y` is the identity (which `verify` rejects). -/
 theorem completeness_equal (t : State) (X : PointVec 3) (m : ℕ)
-    (s : Witness) (ρ : RandEqual) (h : IsEqual X s)
-    -- The input guard.
-    (hX₀ : X 0 ≠ 0) (hX₁ : X 1 ≠ 0) (hX₂ : X 2 ≠ 0)
-    -- The commitment guard.
-    (hY_max : ρ.z_max • H - ρ.c_max • (X 0 - (m : Scalar) • G) ≠ 0)
-    (hY_delta : ρ.y_x • G + ρ.y_delta • H ≠ 0) (hY_claimed : ρ.y_x • G + ρ.y_claimed • H ≠ 0) :
-    verify t X m (proveEqual t X m s ρ) := by
-  refine ⟨hX₀, hX₁, hX₂, hY_max, hY_delta, hY_claimed, ?_⟩
+    (s : Witness) (ρ : RandEqual) (π : Proof)
+    -- The witness satisfies `R_1`.
+    (h : IsEqual X s)
+    -- `π` is the honest proof for `j = 1`.
+    (hπ : π = proveEqual t X m s ρ)
+    -- The input and commitment guards.
+    (hX : inputGuard X) (hY : commitmentGuard π) :
+    verify t X m π := by
+  refine ⟨hX, hY, ?_⟩
   -- The checks vanish at `c_eq = c - c_max`: `R_0` is simulated and `R_1` holds.
   obtain ⟨h₁, h₂⟩ := h
-  set π := proveEqual t X m s ρ
   suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
     simp [challengeCAndW, hE, batch]
-  ext i; fin_cases i <;> simp [π, proveEqual, checks, commit, h₁, h₂] <;> module
+  ext i; fin_cases i <;> simp [hπ, proveEqual, checks, commit, h₁, h₂] <;> module
 
 /-- A2.7, correctness (batching): when the checks fail, the batched check passes for at most
     two of the `ℓ` values of `w`. -/
@@ -275,7 +279,6 @@ info: 'ZkSdk.PercentageWithCap.completeness_max' depends on axioms: [propext,
  Quot.sound,
  G,
  H,
- H_ne_zero,
  Point,
  compress,
  ell_prime,
