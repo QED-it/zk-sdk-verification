@@ -74,23 +74,43 @@ fn scalars() -> [Scalar; 5] {
     // `add`, `sub`, `mul`, `eq`, `ct_eq`
     for (x, y) in pairs {
         let xy = format!("{} {}", pr_scalar(x), pr_scalar(y));
-        // `+` has two bindings: `&x + &y` and `x + y`.
+        // `+` has three bindings: `&x + &y`, `x + y` and `x + &y`.
         println!("add_ref_ref {xy}: {}", pr_scalar(&x + &y));
         println!("add_val_val {xy}: {}", pr_scalar(x + y));
-        // `-` has two bindings: `&x - &y` and `x - y`.
+        println!("add_val_ref {xy}: {}", pr_scalar(x + &y));
+        // `-` has four bindings: `&x - &y`, `x - y`, `&x - y` and `x -= y`.
         println!("sub_ref_ref {xy}: {}", pr_scalar(&x - &y));
         println!("sub_val_val {xy}: {}", pr_scalar(x - y));
-        // `*` has four bindings: `x * &y`, `&x * &y`, `&x * y` and `x * y`.
+        println!("sub_ref_val {xy}: {}", pr_scalar(&x - y));
+        let mut sub = x;
+        sub -= y;
+        println!("sub_assign {xy}: {}", pr_scalar(sub));
+        // `*` has six bindings: `x * &y`, `&x * &y`, `&x * y`, `x * y`, `x *= &y` and `x *= y`.
         println!("mul_val_ref {xy}: {}", pr_scalar(x * &y));
         println!("mul_ref_ref {xy}: {}", pr_scalar(&x * &y));
         println!("mul_ref_val {xy}: {}", pr_scalar(&x * y));
         println!("mul_val_val {xy}: {}", pr_scalar(x * y));
+        let mut mul = x;
+        mul *= &y;
+        println!("mul_assign_ref {xy}: {}", pr_scalar(mul));
+        let mut mul = x;
+        mul *= y;
+        println!("mul_assign_val {xy}: {}", pr_scalar(mul));
         println!("eq {xy}: {}", x == y);
         println!("ct_eq {xy}: {}", bool::from(x.ct_eq(&y)));
         for c in [false, true] {
             let sel = Scalar::conditional_select(&x, &y, Choice::from(c as u8));
             println!("conditional_select {xy} {c}: {}", pr_scalar(sel));
         }
+    }
+    // `sum`
+    println!("sum: {}", pr_scalar(scalars.iter().sum()));
+    // `batch_invert`: on nonzero scalars, then with a zero among them
+    for l in [&scalars[1..], &scalars[..]] {
+        let mut inverses = l.to_vec();
+        let product_inverse = Scalar::batch_invert(&mut inverses);
+        let out: Vec<_> = [product_inverse].iter().chain(&inverses).map(|s| pr_scalar(*s)).collect();
+        println!("batch_invert: {}", out.join(" "));
     }
     // `From<u64>`
     for n in [0u64, 1, u64::MAX] {

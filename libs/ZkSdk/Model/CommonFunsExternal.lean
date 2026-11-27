@@ -130,12 +130,24 @@ def Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add :
 def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add :
     Scalar → Scalar → Result Scalar := liftFun2 (· + ·)
 
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Add<curve25519_dalek::scalar::Scalar, &'b curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::add"]
+def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddSharedBScalarScalar.add :
+    Scalar → Scalar → Result Scalar := liftFun2 (· + ·)
+
 @[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Sub<&'0 curve25519_dalek::scalar::Scalar, &'a curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::sub"]
 def Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub :
     Scalar → Scalar → Result Scalar := liftFun2 (· - ·)
 
 @[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Sub<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::sub"]
 def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub :
+    Scalar → Scalar → Result Scalar := liftFun2 (· - ·)
+
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Sub<&'a curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::sub"]
+def SharedAScalar.Insts.CoreOpsArithSubScalarScalar.sub :
+    Scalar → Scalar → Result Scalar := liftFun2 (· - ·)
+
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::SubAssign<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::sub_assign"]
+def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubAssignScalar.sub_assign :
     Scalar → Scalar → Result Scalar := liftFun2 (· - ·)
 
 @[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Neg<&'0 curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::neg"]
@@ -161,9 +173,35 @@ def SharedAScalar.Insts.CoreOpsArithMulScalarScalar.mul :
 def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul :
     Scalar → Scalar → Result Scalar := liftFun2 (· * ·)
 
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::MulAssign<curve25519_dalek::scalar::Scalar, &'a curve25519_dalek::scalar::Scalar>}::mul_assign"]
+def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignSharedAScalar.mul_assign :
+    Scalar → Scalar → Result Scalar := liftFun2 (· * ·)
+
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::MulAssign<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::mul_assign"]
+def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignScalar.mul_assign :
+    Scalar → Scalar → Result Scalar := liftFun2 (· * ·)
+
+/-- The sum of the items an iterator yields, borrowed as scalars. -/
+@[rust_fun "curve25519_dalek::scalar::{core::iter::traits::accum::Sum<curve25519_dalek::scalar::Scalar, @T>}::sum"]
+def curve25519_dalek.scalar.Scalar.Insts.CoreIterTraitsAccumSum.sum {T I : Type}
+    (b : core.borrow.Borrow T Scalar) (it : core.iter.traits.iterator.Iterator I T) (i : I) :
+    Result Scalar := do
+  let l ← drain it (Usize.max + 1) i
+  let ss ← l.mapM b.borrow
+  ok ss.sum
+
 /-- dalek's `invert` is `self^(ℓ-2)`, so `0` inverts to `0`, as in `ZMod`. -/
 @[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::invert"]
 def curve25519_dalek.scalar.Scalar.invert : Scalar → Result Scalar := liftFun1 (·⁻¹)
+
+/-- Inverts each scalar in place and returns the inverse of their product. dalek requires
+    nonzero inputs and checks it by `debug_assert` only: with a zero among them, a release build
+    returns zero and zeroes every scalar, as here. -/
+@[rust_fun "curve25519_dalek::scalar::{curve25519_dalek::scalar::Scalar}::batch_invert"]
+def curve25519_dalek.scalar.Scalar.batch_invert (s : Slice Scalar) :
+    Result (Scalar × Slice Scalar) :=
+  let p := s.val.prod
+  ok (p⁻¹, Slice.from (s.val.map fun x => if p = 0 then 0 else x⁻¹) (by simp [s.property]))
 
 @[rust_fun "curve25519_dalek::scalar::{core::cmp::PartialEq<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::eq"]
 def curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq :
