@@ -57,7 +57,7 @@ For each of the seven sigma verifiers: the verifier accepts exactly when the doc
 | A2.4 | Grouped-ciphertext validity, 2 handles: correctness and completeness (a grouped ciphertext is well-formed for both decryption handles), including that the challenge is bound to the ciphertext the verifier was given, via `GroupedElGamalCiphertext::to_bytes` |
 | A2.5 | Grouped-ciphertext validity, 3 handles: correctness and completeness (well-formedness including the auditor handle), with the same binding obligation as A2.4 |
 | A2.6 | Batched grouped-ciphertext validity: correctness and completeness of the batched form (both 2- and 3-handle variants), with the same binding obligation over both the `lo` and `hi` ciphertexts |
-| A2.7 | Percentage-with-cap: correctness and completeness (the fee commitment holds the cap, or the delta and claimed commitments hold the same value; the fee relation also needs a range proof on the fee, which the sdk leaves to the caller) |
+| A2.7 | Percentage-with-cap: correctness and completeness (the fee commitment opens to the cap, or the delta and claimed commitments open to the same value; the fee relation follows only with range proofs outside this proof) |
 | A2.8 | Pubkey validity: correctness and completeness (the prover knows the secret key for a stated ElGamal pubkey) |
 
 **Acceptance:** all eight theorem pairs closed, each Lean model differentially tested against the Rust `verify` on the crate's proptest vectors.

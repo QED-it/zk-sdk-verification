@@ -11,9 +11,10 @@ Statement: the commitment `C_fee` holds the cap `m`, or the commitments `C_delta
   `[x·G + r_delta·H, x·G + r_claimed·H] = [C_delta, C_claimed]`, i.e. `C_delta` and `C_claimed`
   commit to the same `x`.
 Why: the caller forms `C_delta = 10000·C_fee - bp·C_amount`, with `C_amount` the amount's
-commitment and `bp` the fee rate in basis points, so `C_delta` commits to `10000·fee -
-bp·amount`, the gap between the fee and `bp` basis points of the amount, scaled by 10000. `R_0` says the fee is the cap, `R_1` that `C_claimed`
-commits to the same gap as `C_delta`.
+commitment and `bp` the fee rate in basis points, so `C_delta` commits to
+`10000·fee - bp·amount`, the gap between the fee and `bp` basis points of the amount, scaled by
+10000. `R_0` says the fee is the cap, `R_1` that `C_claimed` commits to the same gap as
+`C_delta`.
 
 OR composition of the two branches, interactive. Write branch `i`'s constraints
 `lhs_i(s_i) = rhs_i` as in `Protocol.lean`, with `s_i` its witness. Let `j` be the branch the
