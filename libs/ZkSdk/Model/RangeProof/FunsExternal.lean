@@ -93,6 +93,8 @@ def core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.next
         let inner ← ii.into_iter u
         ok (cont ⟨outer, f, some inner⟩)
 
+/- The Rust path repeats the module name, as Aeneas's name for it does. -/
+set_option linter.dupNamespace false in
 @[rust_fun "core::iter::sources::once::once"]
 def core.iter.sources.once.once {T : Type _} (x : T) : Result (core.iter.sources.once.Once T) :=
   ok (some x)
