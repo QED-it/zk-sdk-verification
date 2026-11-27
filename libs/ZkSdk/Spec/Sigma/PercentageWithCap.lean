@@ -75,8 +75,8 @@ A2.7 against the spec verifier `verify`:
 - correctness: the sdk's `PercentageWithCapProof::verify` is equivalent to the spec's `verify`
   (`verify_eq_verify`, `Bridge/Sigma/PercentageWithCap.lean`); `batch_correct` relates its
   batched check to the three checks: a wrong proof passes it for at most two `w`;
-- completeness: an honest proof of either branch passes `verify` (`completeness_max`,
-  `completeness_equal`).
+- completeness: an honest proof passes `verify` (`completeness`), from either branch's
+  (`completeness_max`, `completeness_equal`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.Pedersen
@@ -278,6 +278,22 @@ theorem completeness_equal (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
     simp [challengeCAndW, hE, batch]
   ext i; fin_cases i <;> simp [hπ, proveEqual, checks, commit, h₁, h₂] <;> module
 
+/-- A2.7, completeness: for a witness of the branch `prove` selects, the honest proof passes
+    `verify`, provided none of the instance and the commitments `Y` is the identity (which
+    `verify` rejects). -/
+theorem completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool)
+    (s : Witness) (ρ : RandMax × RandEqual) (π : Proof)
+    -- The witness satisfies the selected branch: `R_1` if `equal`, else `R_0`.
+    (h : if equal then IsEqual X s else IsMax X m s)
+    -- `π` is the honest proof.
+    (hπ : π = prove t X m equal s ρ)
+    -- The input and commitment guards.
+    (hX : inputGuard X) (hY : commitmentGuard π) :
+    verify t X m π := by
+  cases equal
+  · exact completeness_max t X m s ρ.1 π h hπ hX hY
+  · exact completeness_equal t X m s ρ.2 π h hπ hX hY
+
 /-- A2.7, correctness (batching): when the checks fail, the batched check passes for at most
     two of the `ℓ` values of `w`. -/
 theorem batch_correct (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : Scalar)
@@ -315,6 +331,21 @@ info: 'ZkSdk.PercentageWithCap.completeness_equal' depends on axioms: [propext,
  oracle]
 -/
 #guard_msgs in #print axioms ZkSdk.PercentageWithCap.completeness_equal
+
+/--
+info: 'ZkSdk.PercentageWithCap.completeness' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs in #print axioms ZkSdk.PercentageWithCap.completeness
 
 /--
 info: 'ZkSdk.PercentageWithCap.batch_correct' depends on axioms: [propext,
