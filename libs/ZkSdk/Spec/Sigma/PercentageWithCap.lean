@@ -111,9 +111,10 @@ structure Proof where
 /-! ### Relation -/
 
 /-- `R_0`, the max branch: `C_fee` commits to the cap `m` with the witness's opening `r_max`.
-    `m` is a `u64`, so a `ℕ` for the transcript; here it is cast to `Scalar`, the sdk's
-    `Scalar::from`, which keeps its value as `m < 2⁶⁴ < ℓ`. -/
-def IsMax (X : PointVec 3) (m : ℕ) (s : Witness) : Prop := X 0 = commit (m : Scalar) s.r_max
+    `m` is a `u64`, so a `Fin 2⁶⁴`; here it is cast to `Scalar`, the sdk's `Scalar::from`, which
+    keeps its value as `m < 2⁶⁴ < ℓ`. -/
+def IsMax (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) : Prop :=
+  X 0 = commit (m.val : Scalar) s.r_max
 
 /-- `R_1`, the equality branch: `C_delta` and `C_claimed` commit to the witness's `x`, with
     openings `r_delta` and `r_claimed`. -/
@@ -123,13 +124,14 @@ def IsEqual (X : PointVec 3) (s : Witness) : Prop :=
 /-! ### Transcript -/
 
 /-- The challenge `c`, and the transcript after it. -/
-def challengeC (t : State) (X : PointVec 3) (m : ℕ) (Y_max Y_delta Y_claimed : Point) :
+def challengeC (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
+    (Y_max Y_delta Y_claimed : Point) :
     Scalar × State :=
   -- Absorb the instance: the three commitments, then the cap.
   let t := absorb t b!"percentage-commitment" (pointBytes (X 0))
   let t := absorb t b!"delta-commitment" (pointBytes (X 1))
   let t := absorb t b!"claimed-commitment" (pointBytes (X 2))
-  let t := absorbU64 t b!"max-value" m
+  let t := absorbU64 t b!"max-value" m.val
   -- Absorb the domain separator.
   let t := appendDomSep t percentageWithCap
   -- Absorb the commitments.
@@ -140,7 +142,7 @@ def challengeC (t : State) (X : PointVec 3) (m : ℕ) (Y_max Y_delta Y_claimed :
   challengeScalar t b!"c"
 
 /-- The challenges `c` and `w`, and the transcript after them. -/
-def challengeCAndW (t : State) (X : PointVec 3) (m : ℕ) (π : Proof) :
+def challengeCAndW (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) :
     Scalar × Scalar × State :=
   -- Absorb the instance, the domain separator and the commitments, and draw `c`.
   let (c, t) := challengeC t X m π.Y_max π.Y_delta π.Y_claimed
@@ -158,8 +160,8 @@ def challengeCAndW (t : State) (X : PointVec 3) (m : ℕ) (π : Proof) :
 /-- The three checks `Eᵢ = 0` at the branch challenges `c_max` and `c_eq`, signed as in the
     sdk's multiscalar multiplication: `E_1` and `E_2` are `lhs(z) - (c·rhs + Y)` as in
     `Protocol.lean`, `E_0` its negation. -/
-def checks (X : PointVec 3) (m : ℕ) (π : Proof) (c_eq : Scalar) : PointVec 3 :=
-  ![π.c_max • (X 0 - (m : Scalar) • G) + π.Y_max - π.z_max • H,
+def checks (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : Scalar) : PointVec 3 :=
+  ![π.c_max • (X 0 - (m.val : Scalar) • G) + π.Y_max - π.z_max • H,
     π.z_x • G + π.z_delta • H - (c_eq • X 1 + π.Y_delta),
     π.z_x • G + π.z_claimed • H - (c_eq • X 2 + π.Y_claimed)]
 
@@ -184,7 +186,8 @@ structure RandEqual where
 /-- The honest proof of `X` for `j = 0` (the sdk's `create_proof_percentage_above_max`), from
     the witness's `r_max` and the randomness `ρ`: simulate `R_1` at `c_eq`, commit to
     `Y_max = y_max·H`, draw `c`, answer `z_max = c_max·r_max + y_max` at `c_max = c - c_eq`. -/
-def proveMax (t : State) (X : PointVec 3) (m : ℕ) (s : Witness) (ρ : RandMax) : Proof :=
+def proveMax (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ : RandMax) :
+    Proof :=
   -- Commit to `y_max` for `R_0`.
   let Y_max := ρ.y_max • H
   -- Simulate `R_1`: solve its checks for `Y_delta` and `Y_claimed`.
@@ -199,9 +202,10 @@ def proveMax (t : State) (X : PointVec 3) (m : ℕ) (s : Witness) (ρ : RandMax)
     the witness's `[x, r_delta, r_claimed]` and the randomness `ρ`: simulate `R_0` at `c_max`,
     commit to `Y_delta` and `Y_claimed`, draw `c`, answer
     `z = c_eq·[x, r_delta, r_claimed] + [y_x, y_delta, y_claimed]` at `c_eq = c - c_max`. -/
-def proveEqual (t : State) (X : PointVec 3) (m : ℕ) (s : Witness) (ρ : RandEqual) : Proof :=
+def proveEqual (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ : RandEqual) :
+    Proof :=
   -- Simulate `R_0`: solve its check for `Y_max`.
-  let Y_max := ρ.z_max • H - ρ.c_max • (X 0 - (m : Scalar) • G)
+  let Y_max := ρ.z_max • H - ρ.c_max • (X 0 - (m.val : Scalar) • G)
   -- Commit to the nonces for `R_1`.
   let Y_delta := ρ.y_x • G + ρ.y_delta • H
   let Y_claimed := ρ.y_x • G + ρ.y_claimed • H
@@ -214,7 +218,7 @@ def proveEqual (t : State) (X : PointVec 3) (m : ℕ) (s : Witness) (ρ : RandEq
 
 /-- The honest proof of `X`: `proveEqual` when the prover holds `R_1`'s witness (`equal`),
     else `proveMax`, each on its own randomness. -/
-def prove (t : State) (X : PointVec 3) (m : ℕ) (equal : Bool) (s : Witness)
+def prove (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool) (s : Witness)
     (ρ : RandMax × RandEqual) : Proof :=
   if equal then proveEqual t X m s ρ.2 else proveMax t X m s ρ.1
 
@@ -228,7 +232,7 @@ def commitmentGuard (π : Proof) : Prop := π.Y_max ≠ 0 ∧ π.Y_delta ≠ 0 �
     `PercentageWithCapProof::verify` is proven equivalent to (`verify_eq_verify`,
     `Bridge/Sigma/PercentageWithCap.lean`). The input guard, the commitment guard, then the
     batched checks at `c_eq = c - c_max`. -/
-def verify (t : State) (X : PointVec 3) (m : ℕ) (π : Proof) : Prop :=
+def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :=
   inputGuard X ∧ commitmentGuard π ∧
     let (c, w, _) := challengeCAndW t X m π
     batch w (checks X m π (c - π.c_max)) = 0
@@ -238,7 +242,7 @@ def verify (t : State) (X : PointVec 3) (m : ℕ) (π : Proof) : Prop :=
 /-- A2.7, completeness of the max branch: for `C_fee` a commitment to the cap `m` with opening
     `r_max`, the honest proof passes `verify`, provided none of the instance and the
     commitments `Y` is the identity (which `verify` rejects). -/
-theorem completeness_max (t : State) (X : PointVec 3) (m : ℕ)
+theorem completeness_max (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
     (s : Witness) (ρ : RandMax) (π : Proof)
     -- The witness satisfies `R_0`.
     (h : IsMax X m s)
@@ -258,7 +262,7 @@ theorem completeness_max (t : State) (X : PointVec 3) (m : ℕ)
 /-- A2.7, completeness of the equality branch: for `C_delta` and `C_claimed` commitments to
     the same `x`, the honest proof passes `verify`, provided none of the instance and the
     commitments `Y` is the identity (which `verify` rejects). -/
-theorem completeness_equal (t : State) (X : PointVec 3) (m : ℕ)
+theorem completeness_equal (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
     (s : Witness) (ρ : RandEqual) (π : Proof)
     -- The witness satisfies `R_1`.
     (h : IsEqual X s)
@@ -276,7 +280,7 @@ theorem completeness_equal (t : State) (X : PointVec 3) (m : ℕ)
 
 /-- A2.7, correctness (batching): when the checks fail, the batched check passes for at most
     two of the `ℓ` values of `w`. -/
-theorem batch_correct (X : PointVec 3) (m : ℕ) (π : Proof) (c_eq : Scalar)
+theorem batch_correct (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : Scalar)
     (h : checks X m π c_eq ≠ 0) :
     (Finset.univ.filter fun w : Scalar => batch w (checks X m π c_eq) = 0).card ≤ 2 :=
   schwartz_zippel_point _ h

@@ -94,9 +94,9 @@ open ZkSdk.Bridge.Encode in
 /-! ### The batched check -/
 
 /-- The spec's batched check is the sdk's twelve-term `vartime_multiscalar_mul`. -/
-theorem batch_eq (X : PointVec 3) (m : ℕ) (π : spec.Proof) (c_eq w : Scalar) :
+theorem batch_eq (X : PointVec 3) (m : Fin (2 ^ 64)) (π : spec.Proof) (c_eq w : Scalar) :
     batch w (spec.checks X m π c_eq) =
-      msm [π.c_max, -π.c_max * (m : Scalar), -π.z_max, 1, w * π.z_x, w * π.z_delta, -w * c_eq,
+      msm [π.c_max, -π.c_max * (m.val : Scalar), -π.z_max, 1, w * π.z_x, w * π.z_delta, -w * c_eq,
         -w, w * w * π.z_x, w * w * π.z_claimed, -(w * w) * c_eq, -(w * w)]
         [X 0, G, H, π.Y_max, G, H, X 1, π.Y_delta, G, H, X 2, π.Y_claimed] := by
   simp [batch, Fin.sum_univ_three, msm, spec.checks]
@@ -140,6 +140,11 @@ theorem decompressProof_compressProof (π : spec.Proof) :
 def witness (r_fee : Scalar) (delta_amount : Std.U64) (r_delta r_claimed : Scalar) :
     spec.Witness :=
   ⟨r_fee, ofNat delta_amount.val, r_delta, r_claimed⟩
+
+/-- The cap `m` `new` and `verify` take, as the spec's. -/
+def cap (m : Std.U64) : Fin (2 ^ 64) := ⟨m.val, by scalar_tac⟩
+
+@[simp] theorem cap_val (m : Std.U64) : (cap m).val = m.val := rfl
 
 /-- The randomness `new` draws, as each prover's. For `j = 0`: `random_nonces 4` gives the
     simulation of `R_1`, `[z_x, z_delta, z_claimed, c_eq]`, and `Scalar::random` the nonce
@@ -185,7 +190,8 @@ attribute [-simp] Prod.mk.eta
 theorem ZkSdk.PercentageWithCap.verify_eq_verify (proof : rust_extraction.PercentageWithCapProof)
     (C_fee C_delta C_claimed : Point) (m : Std.U64) (t : State) :
     (∃ t', rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t')) ↔
-      ∃ π, decompressProof proof = some π ∧ spec.verify t ![C_fee, C_delta, C_claimed] m.val π := by
+      ∃ π, decompressProof proof = some π ∧
+        spec.verify t ![C_fee, C_delta, C_claimed] (cap m) π := by
   obtain ⟨⟨c0, z_max, c_max⟩, ⟨c1, c2, z_x, z_delta, z_claimed⟩⟩ := proof
   unfold rust_extraction.verify
   simp only [spec.verify, spec.inputGuard, spec.commitmentGuard, batch_eq,
@@ -236,8 +242,8 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
       (do let ρ ← draw
           let X := ![C_fee, C_delta, C_claimed]
           let s := witness r_fee delta_amount r_delta r_claimed
-          let π := spec.prove t X m.val (amount.val < m.val) s ρ
-          ok (compressProof π, (spec.challengeCAndW t X m.val π).2.2)) := by
+          let π := spec.prove t X (cap m) (amount.val < m.val) s ρ
+          ok (compressProof π, (spec.challengeCAndW t X (cap m) π).2.2)) := by
   unfold rust_extraction.new draw
   -- Unfold both Rust provers and the selection between their proofs, and both spec provers.
   simp [sigma_proofs.percentage_with_cap.PercentageWithCapProof.create_proof_percentage_above_max,
@@ -269,9 +275,9 @@ theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
     (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual) (hm : m.val ≤ amount.val)
     -- `spec.completeness_max`'s hypotheses.
-    (h : IsMax ![C_fee, C_delta, C_claimed] m.val (witness r_fee delta_amount r_delta r_claimed))
+    (h : IsMax ![C_fee, C_delta, C_claimed] (cap m) (witness r_fee delta_amount r_delta r_claimed))
     (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
-    (hY : spec.commitmentGuard (spec.proveMax t ![C_fee, C_delta, C_claimed] m.val
+    (hY : spec.commitmentGuard (spec.proveMax t ![C_fee, C_delta, C_claimed] (cap m)
       (witness r_fee delta_amount r_delta r_claimed) ρ_max))
     -- The randomness `new` draws.
     (hρ : draw = ok (ρ_max, ρ_eq)) :
@@ -281,7 +287,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
   simp only [new_eq_prove, hρ, bind_ok, spec.prove, not_lt.mpr hm, decide_false,
     Bool.false_eq_true, ↓reduceIte]
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness_max t _ m.val _ _ _ h rfl hX hY⟩⟩
+    spec.completeness_max t _ (cap m) _ _ _ h rfl hX hY⟩⟩
 
 open ZkSdk.PercentageWithCap in
 /-- A2.7, completeness of the equality branch on the Rust: the sdk accepts the proof its `new`
@@ -295,7 +301,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar
     -- `spec.completeness_equal`'s hypotheses, at `x = delta_amount`.
     (h : IsEqual ![C_fee, C_delta, C_claimed] (witness r_fee delta_amount r_delta r_claimed))
     (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
-    (hY : spec.commitmentGuard (spec.proveEqual t ![C_fee, C_delta, C_claimed] m.val
+    (hY : spec.commitmentGuard (spec.proveEqual t ![C_fee, C_delta, C_claimed] (cap m)
       (witness r_fee delta_amount r_delta r_claimed) ρ_eq))
     -- The randomness `new` draws.
     (hρ : draw = ok (ρ_max, ρ_eq)) :
@@ -304,8 +310,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
   simp only [new_eq_prove, hρ, bind_ok, spec.prove, hm, decide_true, ↓reduceIte]
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness_equal t _ m.val _ _ _ h rfl hX hY⟩⟩
-
+    spec.completeness_equal t _ (cap m) _ _ _ h rfl hX hY⟩⟩
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 
