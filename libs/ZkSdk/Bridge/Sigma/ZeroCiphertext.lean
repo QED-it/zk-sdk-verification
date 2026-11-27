@@ -47,23 +47,6 @@ open ZkSdk.Bridge.Encode in
       ok (absorbContext spec.context ![P, ct.commitment, ct.handle] t) := by
   simp [rust_extraction.hash_context_into_transcript, absorbContext, spec.context]
 
-/-! ### The spec's challenges -/
-
-/-- `c` is drawn after the domain separator, `Y_P` and `Y_D`. -/
-theorem challengeC_eq (t : State) (Y : PointVec 2) :
-    spec.protocol.challengeC t Y =
-      challengeScalar (appendPoint (appendPoint (appendDomSep t Transcript.zeroCiphertext) b!"Y_P"
-        (compress (Y 0))) b!"Y_D" (compress (Y 1))) b!"c" := by
-  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
-
-/-- `w` is drawn after `c` and `z`. -/
-theorem challengeCAndW_eq (t : State) (Y : PointVec 2)
-    (z : ScalarVec 1) :
-    spec.protocol.challengeCAndW t Y z =
-      ((spec.protocol.challengeC t Y).1,
-        challengeScalar (appendScalar (spec.protocol.challengeC t Y).2 b!"z" (z 0)) b!"w") :=
-  rfl
-
 /-! ### The batched check -/
 
 /-- The spec's batched check is the sdk's six-term `multiscalar_mul`. -/
@@ -111,7 +94,7 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
   -- sides run the transcript and compute the same `msm`.
   obtain hdP | ⟨YP, rfl⟩ := Bridge.decompress_cases cP <;>
     obtain hdD | ⟨YD, rfl⟩ := Bridge.decompress_cases cD <;>
-    simp [*, decompress_compress, challengeCAndW_eq, challengeC_eq]
+    simp [*, decompress_compress, spec.protocol]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- A2.3, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
@@ -141,10 +124,8 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
           ok (⟨compress (π.Y 0), compress (π.Y 1), π.z 0⟩,
             (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
   unfold rust_extraction.new
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [spec.prove, Protocol.prove, challengeCAndW_eq, challengeC_eq]
-  -- Unfold the Rust prover.
-  simp [spec.protocol]
+  -- Unfold both provers.
+  simp [spec.prove, spec.protocol]
 
 open ZkSdk.ElGamal in
 /-- A2.3, completeness on the Rust: the sdk accepts the proof its `new` returns, for a

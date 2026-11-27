@@ -135,13 +135,10 @@ theorem ZkSdk.BatchedGroupedValidity2.new_eq_prove {T : Type}
   obtain ⟨D₁_lo, D₂_lo, hlo⟩ := List.length_eq_two.mp (by simp : lo.handles.val.length = 2)
   obtain ⟨D₁_hi, D₂_hi, hhi⟩ := List.length_eq_two.mp (by simp : hi.handles.val.length = 2)
   unfold rust_extraction.new rust_extraction.new_direct
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [spec.prove, spec.challengeT, spec.absorbInstance, Protocol.prove,
-    Bridge.GroupedValidity2.challengeCAndW_eq, Bridge.GroupedValidity2.challengeC_eq]
-  -- Unfold the Rust prover, reading the two nonces out of the drawn array. It batches the
+  -- Unfold both provers, reading the two nonces out of the drawn array. The Rust batches the
   -- witnesses as `s_lo + s_hi·t`, the spec as `s_lo + t·s_hi`.
-  simp [hlo, hhi, hx_lo, hx_hi, Array.index_usize, msm, GroupedValidity2.protocol,
-    spec.batchInstance, mul_comm r_hi, mul_comm x_hi]
+  simp [hlo, hhi, hx_lo, hx_hi, Array.index_usize, msm, spec.prove, spec.challengeT,
+    spec.absorbInstance, GroupedValidity2.protocol, spec.batchInstance, mul_comm r_hi, mul_comm x_hi]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.6, completeness on the Rust: the sdk accepts the proof its `new` returns, for grouped

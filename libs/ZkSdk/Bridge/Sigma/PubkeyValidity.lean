@@ -47,15 +47,6 @@ open ZkSdk.Bridge.Encode in
       ok (absorbContext spec.context ![P] t) := by
   simp [rust_extraction.hash_context_into_transcript, absorbContext, spec.context]
 
-/-! ### The spec's challenge -/
-
-/-- `c` is drawn after the domain separator, `Y`. -/
-theorem challengeC_eq (t : State) (Y : PointVec 1) :
-    spec.protocol.challengeC t Y =
-      challengeScalar (appendPoint (appendDomSep t Transcript.pubkey) b!"Y" (compress (Y 0)))
-        b!"c" := by
-  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
-
 /-! ### The batched check -/
 
 /-- The spec's check is the sdk's three-term `vartime_multiscalar_mul`: with one constraint,
@@ -99,7 +90,7 @@ theorem ZkSdk.PubkeyValidity.verify_eq_verify
   -- A commitment that does not decompress fails both sides; else it is an encoding, and both
   -- sides run the transcript and compute the same `msm`.
   obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
-    simp [*, decompress_compress, challengeC_eq]
+    simp [*, decompress_compress, spec.protocol]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- A2.8, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
@@ -130,12 +121,10 @@ theorem ZkSdk.PubkeyValidity.new_eq_prove (kp : rust_extraction.ElGamalKeypair) 
           ok (⟨compress (π.Y 0), π.z 0⟩,
             (spec.protocol.challengeC (absorbContext spec.context X t) π.Y).2)) := by
   unfold rust_extraction.new
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [spec.prove, Protocol.prove, challengeC_eq]
-  -- Unfold the Rust prover, passing its assertion `s ≠ 0`.
+  -- Unfold both provers, passing the Rust's assertion `s ≠ 0`.
   simp [curve25519_dalek.scalar.Scalar.ZERO, core.cmp.impls.PartialEqShared.ne,
     core.cmp.PartialEq.ne.default, curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq,
-    hs, massert, curve25519_dalek.scalar.Scalar.invert, spec.protocol]
+    hs, massert, curve25519_dalek.scalar.Scalar.invert, spec.prove, spec.protocol]
 
 open ZkSdk.ElGamal in
 /-- A2.8, completeness on the Rust: the sdk accepts the proof its `new` returns, for a

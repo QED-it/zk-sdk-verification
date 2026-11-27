@@ -55,24 +55,6 @@ open ZkSdk.Bridge.Encode in
   simp [rust_extraction.hash_context_into_transcript,
     grouped_ciphertext_to_bytes ct (by scalar_tac), absorbContext, spec.context, hD]
 
-/-! ### The spec's challenges -/
-
-/-- `c` is drawn after the domain separator, the handle count, `Y_0`, `Y_1` and `Y_2`. -/
-theorem challengeC_eq (t : State) (Y : PointVec 3) :
-    spec.protocol.challengeC t Y =
-      challengeScalar (appendPoint (appendPoint (appendPoint (absorbU64 (appendDomSep t
-        Transcript.validity) handlesLabel 2) b!"Y_0" (compress (Y 0))) b!"Y_1" (compress (Y 1)))
-        b!"Y_2" (compress (Y 2))) b!"c" := by
-  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
-
-/-- `w` is drawn after `c`, `z_r` and `z_x`. -/
-theorem challengeCAndW_eq (t : State) (Y : PointVec 3) (z : ScalarVec 2) :
-    spec.protocol.challengeCAndW t Y z =
-      ((spec.protocol.challengeC t Y).1,
-        challengeScalar (appendScalar (appendScalar (spec.protocol.challengeC t Y).2
-          b!"z_r" (z 0)) b!"z_x" (z 1)) b!"w") :=
-  rfl
-
 /-! ### The batched check -/
 
 /-- The spec's batched check is the sdk's ten-term `vartime_multiscalar_mul`. -/
@@ -125,7 +107,7 @@ theorem ZkSdk.Bridge.GroupedValidity2.verify_direct_eq
   obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
     obtain hd1 | ⟨Y1, rfl⟩ := Bridge.decompress_cases c1 <;>
     obtain hd2 | ⟨Y2, rfl⟩ := Bridge.decompress_cases c2 <;>
-    simp [*, decompress_compress, challengeCAndW_eq, challengeC_eq]
+    simp [*, decompress_compress, spec.protocol]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- `verify_direct` never panics. -/
@@ -191,10 +173,8 @@ theorem ZkSdk.GroupedValidity2.new_eq_prove {T : Type}
             (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
   obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   unfold rust_extraction.new rust_extraction.new_direct
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [spec.prove, Protocol.prove, challengeCAndW_eq, challengeC_eq]
-  -- Unfold the Rust prover, reading the two nonces out of the drawn array.
-  simp [hD, hx, Array.index_usize, msm, spec.protocol]
+  -- Unfold both provers, reading the two nonces out of the drawn array.
+  simp [hD, hx, Array.index_usize, msm, spec.prove, spec.protocol]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.4, completeness on the Rust: the sdk accepts the proof its `new` returns, for a grouped
