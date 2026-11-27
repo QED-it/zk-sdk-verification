@@ -74,7 +74,8 @@ https://github.com/anza-xyz/agave/blob/beeaffacfd/docs/src/runtime/zk-docs/perce
 A2.7 against the spec verifier `verify`:
 - correctness: the sdk's `PercentageWithCapProof::verify` is equivalent to the spec's `verify`
   (`verify_eq_verify`, `Bridge/Sigma/PercentageWithCap.lean`); `batch_correct` relates its
-  batched check to the three checks: a wrong proof passes it for at most two `w`;
+  batched check to the three checks: a wrong proof passes it for at most two `w`, a right one
+  for every `w` (`batch_complete`);
 - completeness: an honest proof passes `verify` (`completeness`), from either branch's
   (`completeness_max`, `completeness_equal`).
 -/
@@ -301,6 +302,12 @@ theorem batch_correct (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : S
     (Finset.univ.filter fun w : Scalar => batch w (checks X m π c_eq) = 0).card ≤ 2 :=
   schwartz_zippel_point _ h
 
+/-- A2.7, completeness (batching): when the checks hold, the batched check passes for every
+    `w`. -/
+theorem batch_complete (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : Scalar)
+    (h : checks X m π c_eq = 0) (w : Scalar) : batch w (checks X m π c_eq) = 0 := by
+  simp [h, batch]
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
 info: 'ZkSdk.PercentageWithCap.completeness_max' depends on axioms: [propext,
@@ -359,5 +366,18 @@ info: 'ZkSdk.PercentageWithCap.batch_correct' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.PercentageWithCap.batch_correct
+
+/--
+info: 'ZkSdk.PercentageWithCap.batch_complete' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.PercentageWithCap.batch_complete
 
 end ZkSdk.PercentageWithCap
