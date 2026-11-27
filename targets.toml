@@ -135,16 +135,22 @@ opaque_extra = [
 
 [[target]]
 name = "RangeProof"
-start_from = ["crate::range_proof::range"]   # heaviest target (~60MB): the inner-product argument
+start_from = ["crate::range_proof::range"]   # the inner-product argument included
 # Lean emission needs the .cloned() workaround of docs/m0.md "Range-proof deep-dive", carried by
 # patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
-# Off the verify path, in no theorem: the provers, whose bodies Aeneas drops ("Early returns
-# inside of loops", "Could not match the contexts"), and the parser, whose
-# `CompressedRistretto(bytes)` would need the type included (the opaque-ADT crash, deep-dive).
+# `opaque_extra`: off the verify path, in no theorem, the provers, whose bodies Aeneas drops
+# ("Early returns inside of loops", "Could not match the contexts"), the parser, whose
+# `CompressedRistretto(bytes)` would need the type included (the opaque-ADT crash, deep-dive),
+# and the pod encoders' helper, whose `chunks_mut` Aeneas's Lean library lacks; the transcript,
+# as in `Sigma`; and the generators, whose SHAKE256 derivation would pull sha3/digest/typenum
+# internals into the translation.
 opaque_extra = [
   "crate::range_proof::range::_::new",
   "crate::range_proof::inner_product::_::new",
   "crate::range_proof::range::_::from_bytes",
+  "crate::range_proof::range::copy_range_proof_modulo_inner_product_proof",
+  "crate::transcript::_",
+  "crate::range_proof::generators::_",
 ]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },

@@ -10,37 +10,34 @@ Mutation: `if rejected.is_none()` -> `if true` -> it fails.
 
 --- a/zk-sdk/src/range_proof/inner_product.rs
 +++ b/zk-sdk/src/range_proof/inner_product.rs
-@@ -13,1 +13,2 @@
-+        errors::TranscriptError,
-         range_proof::{
-@@ -241,1 +242,12 @@
+@@ -241,1 +241,12 @@
 +    /// One round of `verification_scalars`' step 1: absorbs `L` and `R`, and returns `u`.
 +    fn round_challenge(
 +        L: &CompressedRistretto,
 +        R: &CompressedRistretto,
 +        transcript: &mut Transcript,
-+    ) -> Result<Scalar, TranscriptError> {
++    ) -> Result<Scalar, RangeProofVerificationError> {
 +        transcript.validate_and_append_point(labels::L, L)?;
 +        transcript.validate_and_append_point(labels::R, R)?;
 +        Ok(transcript.challenge_scalar(labels::U))
 +    }
 +
      /// Computes the verification scalars for a single inner product proof.
-@@ -267,1 +279,71 @@
+@@ -267,1 +278,71 @@
 +        // 1. Recompute challenges `u_i` from the proof transcript (`x_i` in the paper).
 +        let mut challenges = Vec::with_capacity(lg_n);
 +        // After the first rejected point, the loop does nothing; its error is returned after it.
 +        let mut rejected = None;
-+        for i in 0..lg_n {
++        for (L, R) in self.L_vec.iter().zip(self.R_vec.iter()) {
 +            if rejected.is_none() {
-+                match Self::round_challenge(&self.L_vec[i], &self.R_vec[i], transcript) {
++                match Self::round_challenge(L, R, transcript) {
 +                    Ok(u) => challenges.push(u),
 +                    Err(e) => rejected = Some(e),
 +                }
 +            }
 +        }
 +        if let Some(e) = rejected {
-+            return Err(e.into());
++            return Err(e);
 +        }
 +
 +        // 2. Compute `u_i^-1` for all `i`.
@@ -98,7 +95,7 @@ Mutation: `if rejected.is_none()` -> `if true` -> it fails.
 +        transcript.inner_product_proof_domain_separator(n as u64);
 +
          // 1. Recompute challenges `u_i` from the proof transcript (`x_i` in the paper).
-@@ -551,1 +633,64 @@
+@@ -551,1 +632,64 @@
 +
 +    /// `verification_scalars` against its original on an honest proof and tampered copies:
 +    /// same result, same transcript afterwards.
