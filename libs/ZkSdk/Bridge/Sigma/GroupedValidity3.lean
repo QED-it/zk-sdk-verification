@@ -167,12 +167,9 @@ theorem ZkSdk.GroupedValidity3.verify_total
     (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
     ∃ r t', rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (r, t') := by
   unfold rust_extraction.verify
-  -- Return `Err` on an identity input.
-  by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
-  · rcases hX with h | h | h <;> simp [h]
-  simp only [not_or] at hX
-  -- Absorb the instance, then run the direct verifier, which never panics.
-  simp [hX, verify_direct_total]
+  -- Return `Err` on an identity input, else run the direct verifier, which never panics.
+  simp
+  split_ifs <;> simp [verify_direct_total]
 
 /-- A2.5, refinement: `GroupedCiphertext3HandlesValidityProof::new` is the spec's honest proof
     `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/

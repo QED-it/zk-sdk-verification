@@ -117,13 +117,10 @@ theorem ZkSdk.BatchedGroupedValidity3.verify_total
   obtain ⟨D₁_hi, D₂_hi, D₃_hi, hhi⟩ :=
     List.length_eq_three.mp (by simp : hi.handles.val.length = 3)
   unfold rust_extraction.verify
-  -- Return `Err` on an identity input.
-  by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ lo.commitment = 0 ∨ hi.commitment = 0
-  · rcases hX with h | h | h | h <;> simp [h]
-  simp only [not_or] at hX
-  -- Absorb the instance and the batched separator, draw `t`, then run the direct verifier on
-  -- `lo + t·hi`, which never panics.
-  simp [hX, hlo, hhi, Bridge.GroupedValidity3.verify_direct_total]
+  -- Return `Err` on an identity input, else draw `t` and run the direct verifier on `lo + t·hi`,
+  -- which never panics.
+  simp
+  split_ifs <;> simp [hlo, hhi, Bridge.GroupedValidity3.verify_direct_total]
 
 /-- A2.6, refinement: `BatchedGroupedCiphertext3HandlesValidityProof::new` is the spec's honest
     proof `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/

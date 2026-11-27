@@ -109,13 +109,10 @@ theorem ZkSdk.BatchedGroupedValidity2.verify_total
   obtain ⟨D₁_lo, D₂_lo, hlo⟩ := List.length_eq_two.mp (by simp : lo.handles.val.length = 2)
   obtain ⟨D₁_hi, D₂_hi, hhi⟩ := List.length_eq_two.mp (by simp : hi.handles.val.length = 2)
   unfold rust_extraction.verify
-  -- Return `Err` on an identity input.
-  by_cases hX : P₁ = 0 ∨ lo.commitment = 0 ∨ hi.commitment = 0
-  · rcases hX with h | h | h <;> simp [h]
-  simp only [not_or] at hX
-  -- Absorb the instance and the batched separator, draw `t`, then run the direct verifier on
-  -- `lo + t·hi`, which never panics.
-  simp [hX, hlo, hhi, Bridge.GroupedValidity2.verify_direct_total]
+  -- Return `Err` on an identity input, else draw `t` and run the direct verifier on `lo + t·hi`,
+  -- which never panics.
+  simp
+  split_ifs <;> simp [hlo, hhi, Bridge.GroupedValidity2.verify_direct_total]
 
 /-- A2.6, refinement: `BatchedGroupedCiphertext2HandlesValidityProof::new` is the spec's honest
     proof `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
