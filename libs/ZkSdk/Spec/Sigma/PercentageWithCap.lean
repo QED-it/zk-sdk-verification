@@ -11,8 +11,8 @@ Statement: the commitment `C_fee` holds the cap `m`, or the commitments `C_delta
   `[x·G + r_delta·H, x·G + r_claimed·H] = [C_delta, C_claimed]`, i.e. `C_delta` and `C_claimed`
   commit to the same `x`.
 Why: the caller forms `C_delta = 10000·C_fee - bp·C_amount`, with `C_amount` the amount's
-commitment and `bp` the fee rate in basis points, so `C_delta` commits to the gap between the
-fee and `bp` basis points of the amount. `R_0` says the fee is the cap, `R_1` that `C_claimed`
+commitment and `bp` the fee rate in basis points, so `C_delta` commits to `10000·fee -
+bp·amount`, the gap between the fee and `bp` basis points of the amount, scaled by 10000. `R_0` says the fee is the cap, `R_1` that `C_claimed`
 commits to the same gap as `C_delta`.
 
 OR composition of the two branches, interactive. Write branch `i`'s constraints
@@ -39,7 +39,8 @@ For example, with `j = 1` (`proveEqual`), the prover holds `[x, r_delta, r_claim
    `Y_max = z_max·H - c_max·(C_fee - m·G)`. It commits to the equality branch: it draws
    `y_x`, `y_delta` and `y_claimed`, and sets `Y_delta = y_x·G + y_delta·H` and
    `Y_claimed = y_x·G + y_claimed·H`.
-3. Given `c`, it sets `c_eq = c - c_max` and answers `z_x = c_eq·x + y_x`,
+2. It receives `c`.
+3. It sets `c_eq = c - c_max` and answers `z_x = c_eq·x + y_x`,
    `z_delta = c_eq·r_delta + y_delta` and `z_claimed = c_eq·r_claimed + y_claimed`.
 
 Batching, as in `Protocol.lean`: step 4 is replaced by one check. Let `E ∈ Point³` be the
@@ -48,8 +49,9 @@ three checks as differences (`checks`), so that they are `Eᵢ = 0`:
 - `E_1 = z_x·G + z_delta·H - (c_eq·C_delta + Y_delta)`;
 - `E_2 = z_x·G + z_claimed·H - (c_eq·C_claimed + Y_claimed)`.
 The verifier draws a second challenge `w ∈ Scalar` uniformly at random and checks
-`E_0 + w·E_1 + w²·E_2 = 0`. The signs are the sdk's: `E_0` is left minus right, `E_1` and `E_2`
-right minus left. Once batched, flipping one would change the check.
+`E_0 + w·E_1 + w²·E_2 = 0`. The signs are the sdk's: `E_1` and `E_2` are
+`lhs(z) - (c·rhs + Y)` as in `Protocol.lean`, `E_0` its negation. Once batched, flipping one
+would change the check.
 
 Non-interactive (Fiat-Shamir), as in `Protocol.lean`: the challenges are drawn from a
 transcript instead of by the verifier.
@@ -153,8 +155,8 @@ def challengeCAndW (t : State) (X : PointVec 3) (m : ℕ) (π : Proof) :
 /-! ### Prover and verifier -/
 
 /-- The three checks `Eᵢ = 0` at the branch challenges `c_max` and `c_eq`, signed as in the
-    sdk's multiscalar multiplication: `E_0` is left minus right, `E_1` and `E_2` right minus
-    left. -/
+    sdk's multiscalar multiplication: `E_1` and `E_2` are `lhs(z) - (c·rhs + Y)` as in
+    `Protocol.lean`, `E_0` its negation. -/
 def checks (X : PointVec 3) (m : ℕ) (π : Proof) (c_eq : Scalar) : PointVec 3 :=
   ![π.c_max • (X 0 - (m : Scalar) • G) + π.Y_max - π.z_max • H,
     π.z_x • G + π.z_delta • H - (c_eq • X 1 + π.Y_delta),

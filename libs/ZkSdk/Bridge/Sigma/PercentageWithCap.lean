@@ -140,10 +140,10 @@ def witness (r_fee : Scalar) (delta_amount : Std.U64) (r_delta r_claimed : Scala
     spec.Witness :=
   ⟨r_fee, ofNat delta_amount.val, r_delta, r_claimed⟩
 
-/-- The randomness `new` draws, as each branch's: `random_nonces 4` gives `R_0`'s simulation
-    `[z_x, z_delta, z_claimed, c_eq]`, `Scalar::random` its nonce `y_max`; `random_nonces 2`
-    gives `R_1`'s simulation `[z_max, c_max]`, `random_nonces 3` its nonces
-    `[y_x, y_delta, y_claimed]`. -/
+/-- The randomness `new` draws, as each prover's. For `j = 0`: `random_nonces 4` gives the
+    simulation of `R_1`, `[z_x, z_delta, z_claimed, c_eq]`, and `Scalar::random` the nonce
+    `y_max`. For `j = 1`: `random_nonces 2` gives the simulation of `R_0`, `[z_max, c_max]`,
+    and `random_nonces 3` the nonces `[y_x, y_delta, y_claimed]`. -/
 def draw : Result (spec.RandMax × spec.RandEqual) := do
   let a ← rust_extraction.random_nonces 4#usize
   let (y_max, _) ← curve25519_dalek.scalar.Scalar.random
