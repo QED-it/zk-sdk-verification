@@ -61,8 +61,8 @@ def prove (t : State) (X : PointVec 7) (s y : ScalarVec 2) : Proof 2 4 :=
     (not `Y_3`, the identity when `P₃` is), then `protocol.verify` on the transcript after the
     instance (`context`). -/
 def verify (t : State) (X : PointVec 7) (π : Proof 2 4) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧ protocol.verify (absorbContext
-    context X t) X π
+  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧
+    protocol.verify (absorbContext context X t) X π
 
 /-! ### Properties -/
 

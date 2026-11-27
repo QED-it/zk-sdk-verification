@@ -94,8 +94,8 @@ theorem ZkSdk.Bridge.GroupedValidity3.verify_direct_eq
         decompress proof.Y_2 = some Y_2 ∧ decompress proof.Y_3 = some Y_3 ∧ Y_0 ≠ 0 ∧
         Y_1 ≠ 0 ∧ Y_2 ≠ 0 ∧
         spec.protocol.verify t ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!,
-          ct.handles.val[1]!, ct.handles.val[2]!] ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩
-          := by
+          ct.handles.val[1]!, ct.handles.val[2]!]
+          ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩ := by
   obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.verify_direct

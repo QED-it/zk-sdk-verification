@@ -44,11 +44,9 @@ def context : Context 11 where
     (b!"grouped-ciphertext-lo", [3, 4, 5, 6]), (b!"grouped-ciphertext-hi", [7, 8, 9, 10])]
 
 /-- The batched proof's own absorption of the instance: `context`, then the batched separator
-    with the handle count. -/
+    with the handle count (`batchedValiditySep`). -/
 def absorbInstance (X : PointVec 11) (t : State) : State :=
-  let t := absorbContext context X t
-  let t := appendDomSep t batchedValidity
-  absorbU64 t handlesLabel 3
+  batchedValiditySep (absorbContext context X t) 3
 
 /-! ### Batching -/
 
