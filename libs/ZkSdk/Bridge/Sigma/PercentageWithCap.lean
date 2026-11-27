@@ -47,39 +47,6 @@ export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual challengeC chall
   proveMax proveEqual prove inputGuard commitmentGuard verify completeness_max completeness_equal)
 end spec
 
-/-! ### Multiscalar multiplications
-
-`Common.lean`'s, with the scalars borrowed by value (`Borrow::Blanket`), as this proof's are. -/
-
-/-- `multiscalar_mul` over two arrays is the interface's `msm`. -/
-@[simp] theorem multiscalar_mul_array {n : Usize} (ss : Array Scalar n) (ps : Array Point n) :
-    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (core.borrow.Borrow.Blanket _)
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) :=
-  multiscalar_mul_arrays _ _ _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) rfl rfl
-    ss ps
-
-/-- `vartime_multiscalar_mul` over two arrays is the interface's `msm`. -/
-@[simp] theorem vartime_multiscalar_mul_array {n : Usize} (ss : Array Scalar n)
-    (ps : Array Point n) :
-    curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default
-      curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (core.borrow.Borrow.Blanket _)
-      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-      (Shared0T.Insts.CoreBorrowBorrow _)
-      curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone ss ps =
-      ok (msm ss.val ps.val) := by
-  simp only [curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default,
-    Shared0T.Insts.CoreBorrowBorrow.borrow,
-    collect_array (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n) (fun _ => rfl)
-      (fun _ => rfl) ps, bind_ok]
-  rw [optional_multiscalar_mul_some (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
-    (core.borrow.Borrow.Blanket _) (fun _ => rfl) (fun _ => rfl) rfl ss ps.val
-    (by simp [ps.property]), bind_ok]
-
 /-! ### Context -/
 
 open ZkSdk.Bridge.Encode in

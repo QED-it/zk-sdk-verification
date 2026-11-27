@@ -3,7 +3,8 @@
 the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 
 - `multiscalar_mul_array`, `vartime_multiscalar_mul_array`: dalek's multiscalar multiplications
-  over two arrays are the interface's `msm`;
+  over two arrays are the interface's `msm`; their `_blanket` variants, with the scalars borrowed
+  by value (`Borrow::Blanket`);
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
 - `grouped_ciphertext_to_bytes`: `GroupedElGamalCiphertext::to_bytes` is the commitment's bytes,
   then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
@@ -55,6 +56,36 @@ namespace ZkSdk.Bridge
       (fun _ => rfl) ps, bind_ok]
   rw [optional_multiscalar_mul_some (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
     { borrow := ok } (fun _ => rfl) (fun _ => rfl) rfl ss ps.val (by simp [ps.property]), bind_ok]
+
+/-- `multiscalar_mul_array`, with the scalars borrowed by value (`Borrow::Blanket`). -/
+@[simp] theorem multiscalar_mul_array_blanket {n : Usize} (ss : Array Scalar n)
+    (ps : Array Point n) :
+    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (core.borrow.Borrow.Blanket _)
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) :=
+  multiscalar_mul_arrays _ _ _ _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) rfl rfl
+    ss ps
+
+/-- `vartime_multiscalar_mul_array`, with the scalars borrowed by value (`Borrow::Blanket`). -/
+@[simp] theorem vartime_multiscalar_mul_array_blanket {n : Usize} (ss : Array Scalar n)
+    (ps : Array Point n) :
+    curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default
+      curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (core.borrow.Borrow.Blanket _)
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (Shared0T.Insts.CoreBorrowBorrow _)
+      curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone ss ps =
+      ok (msm ss.val ps.val) := by
+  simp only [curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default,
+    Shared0T.Insts.CoreBorrowBorrow.borrow,
+    collect_array (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n) (fun _ => rfl)
+      (fun _ => rfl) ps, bind_ok]
+  rw [optional_multiscalar_mul_some (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+    (core.borrow.Borrow.Blanket _) (fun _ => rfl) (fun _ => rfl) rfl ss ps.val
+    (by simp [ps.property]), bind_ok]
 
 /-! ### Encodings -/
 
