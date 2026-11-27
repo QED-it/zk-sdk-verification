@@ -38,7 +38,7 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.GroupedValidity3 (protocol context prove verify completeness)
+export ZkSdk.GroupedValidity3 (protocol context prove verifyDirect verify completeness)
 end spec
 
 /-! ### Context -/
@@ -84,22 +84,20 @@ attribute [-simp] Prod.mk.eta
 (`Bridge/Sigma/BatchedGroupedValidity3.lean`). -/
 
 /-- `verify_direct`, on a transcript that has absorbed the instance, accepts exactly when the
-    commitments decompress, the commitment guard `Y_0, Y_1, Y_2 ≠ 0` holds (`Y_3` is appended
-    unvalidated) and `spec.protocol.verify` accepts. -/
+    commitments decompress and `spec.verifyDirect` accepts. -/
 theorem ZkSdk.Bridge.GroupedValidity3.verify_direct_eq
     (proof : rust_extraction.GroupedCiphertext3HandlesValidityProof)
     (P₁ P₂ P₃ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (t : State) :
     (∃ t', rust_extraction.verify_direct proof P₁ P₂ P₃ ct t = ok (.Ok (), t')) ↔
       ∃ Y_0 Y_1 Y_2 Y_3, decompress proof.Y_0 = some Y_0 ∧ decompress proof.Y_1 = some Y_1 ∧
-        decompress proof.Y_2 = some Y_2 ∧ decompress proof.Y_3 = some Y_3 ∧ Y_0 ≠ 0 ∧
-        Y_1 ≠ 0 ∧ Y_2 ≠ 0 ∧
-        spec.protocol.verify t ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!,
+        decompress proof.Y_2 = some Y_2 ∧ decompress proof.Y_3 = some Y_3 ∧
+        spec.verifyDirect t ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!,
           ct.handles.val[1]!, ct.handles.val[2]!]
           ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩ := by
   obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.verify_direct
-  simp only [Protocol.verify, batch_eq]
+  simp only [spec.verifyDirect, Protocol.verify, batch_eq]
   -- Reject identity bytes for `Y_0`, `Y_1`, `Y_2` in turn: both sides fail.
   by_cases h0 : c0 = compressedZero
   · simp [*, Bridge.decompress_compressedZero]
@@ -184,8 +182,8 @@ theorem ZkSdk.GroupedValidity3.new_eq_prove {T : Type}
             ct.handles.val[2]!]
           let π := spec.prove t X ![r, x] ![y.val[0]!, y.val[1]!]
           ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), compress (π.Y 3), π.z 0,
-            π.z 1⟩, (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2))
-            := by
+            π.z 1⟩,
+            (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.new rust_extraction.new_direct
   -- Unfold both provers, reading the two nonces out of the drawn array.

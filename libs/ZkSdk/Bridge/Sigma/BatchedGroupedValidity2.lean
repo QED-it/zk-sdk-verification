@@ -8,7 +8,7 @@ to the spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2` as compressed b
 any that do not decompress; the spec's proof holds the decompressed points.
 
 The Rust `verify` absorbs both grouped ciphertexts and the batched separator, draws `t`, and runs
-the grouped proof's `verify_direct` on `lo + t·hi`, the spec protocol's `verify` by
+the grouped proof's `verify_direct` on `lo + t·hi`, A2.4's `verifyDirect` by
 `verify_direct_eq` (`Bridge/Sigma/GroupedValidity2.lean`).
 
 `new_eq_prove`: the Rust `BatchedGroupedCiphertext2HandlesValidityProof::new` is the spec's

@@ -54,15 +54,19 @@ def context : Context 7 where
 def prove (t : State) (X : PointVec 7) (s y : ScalarVec 2) : Proof 2 4 :=
   protocol.prove (absorbContext context X t) X s y
 
+/-- The verifier from the separator on, the sdk's `verify_direct` (`verify_direct_eq`,
+    `Bridge/Sigma/GroupedValidity3.lean`), which A2.6 also runs: the commitment guard
+    `Y_0, Y_1, Y_2 ≠ 0` (not `Y_3`, the identity when `P₃` is), then `protocol.verify`. -/
+def verifyDirect (t : State) (X : PointVec 7) (π : Proof 2 4) : Prop :=
+  π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧ protocol.verify t X π
+
 /-- A2.5, correctness: the grouped ciphertext validity verifier the sdk's
     `GroupedCiphertext3HandlesValidityProof::verify` is proven equivalent to (`verify_eq_verify`,
     `Bridge/Sigma/GroupedValidity3.lean`). The input guard `P₁, P₂, C ≠ 0` (not `P₃`:
-    Token-2022's auditor pubkey can be the identity), the commitment guard `Y_0, Y_1, Y_2 ≠ 0`
-    (not `Y_3`, the identity when `P₃` is), then `protocol.verify` on the transcript after the
-    instance (`context`). -/
+    Token-2022's auditor pubkey can be the identity), then `verifyDirect` on the transcript after
+    the instance (`context`). -/
 def verify (t : State) (X : PointVec 7) (π : Proof 2 4) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧
-    protocol.verify (absorbContext context X t) X π
+  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ verifyDirect (absorbContext context X t) X π
 
 /-! ### Properties -/
 
