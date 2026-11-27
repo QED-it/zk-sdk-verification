@@ -24,8 +24,8 @@ random and checks their linear combination `Σᵢ wⁱ·Eᵢ = 0` in `Point`.
 
 Non-interactive (Fiat-Shamir): the challenges are drawn from a transcript instead of by the
 verifier. Points and scalars are absorbed as their 32-byte encodings (`compress` for points).
-The transcript has already absorbed the instance `X`: each proof does so in its own way, by
-default as a context lists it (`absorbContext`).
+`prove` and `verify` start after the instance `X`: each spec absorbs all of it first, through a
+`Context` (`absorbContext`, whose `absorbs_instance` checks every point is listed).
 1. The transcript absorbs the protocol's domain separator, then its handle count if any
    (`handles`).
 2. It absorbs the commitments `Y_0, ..., Y_{m-1}`, each under its label.
