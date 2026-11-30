@@ -17,8 +17,8 @@ sdk's `verify_direct`).
 A2.6 against the spec verifier `verify`:
 - correctness: the sdk's `BatchedGroupedCiphertext2HandlesValidityProof::verify` is equivalent to
   the spec's `verify` (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity2.lean`);
-  `batch_correct`, A2.4's, applies to its batched check on `batchInstance τ X`: when the
-  constraints on `lo + t·hi` fail, it passes for at most two `w`;
+  `batch_correct` relates its batched check on `batchInstance τ X` to the constraints on
+  `lo + τ·hi`: a wrong proof passes it for at most two `w`;
 - completeness: an honest proof for two grouped encryptions passes `verify` (`completeness`).
 -/
 import ZkSdk.Spec.Sigma.GroupedValidity2
@@ -120,16 +120,17 @@ theorem completeness (t : State) (P₁ P₂ : Point) (x_lo r_lo x_hi r_hi : Scal
       module
   exact ⟨hX, hY, Sigma.completeness GroupedValidity2.protocol _ _ _ _ (hs _)⟩
 
-/-- A2.6, correctness (batching): A2.4's `batch_correct`, stated for any grouped instance `X`;
-    `verify` runs its batched check on `X = batchInstance τ X'`, so when the constraints on
-    `lo + t·hi` fail, that check passes for at most two of the `ℓ` values of `w`. -/
-theorem batch_correct (X : PointVec 5) (Y : PointVec 3) (c : Scalar) (z : ScalarVec 2)
-    (h : GroupedValidity2.protocol.lhs X z ≠ c • GroupedValidity2.protocol.rhs X + Y) :
+/-- A2.6, correctness (batching): when the constraints on the batched instance `lo + τ·hi`
+    fail, the batched check passes for at most two of the `ℓ` values of `w` (A2.4's
+    `batch_correct` on `batchInstance τ X`). -/
+theorem batch_correct (τ : Scalar) (X : PointVec 8) (Y : PointVec 3) (c : Scalar)
+    (z : ScalarVec 2)
+    (h : GroupedValidity2.protocol.lhs (batchInstance τ X) z ≠
+      c • GroupedValidity2.protocol.rhs (batchInstance τ X) + Y) :
     (Finset.univ.filter fun w : Scalar =>
-      batch w
-        (GroupedValidity2.protocol.lhs X z - (c • GroupedValidity2.protocol.rhs X + Y)) = 0).card
-      ≤ 2 :=
-  GroupedValidity2.batch_correct X Y c z h
+      batch w (GroupedValidity2.protocol.lhs (batchInstance τ X) z -
+        (c • GroupedValidity2.protocol.rhs (batchInstance τ X) + Y)) = 0).card ≤ 2 :=
+  GroupedValidity2.batch_correct _ Y c z h
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
