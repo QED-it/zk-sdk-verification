@@ -40,16 +40,12 @@ def context : Context 11 where
   entries := [(b!"first-pubkey", [0]), (b!"second-pubkey", [1]), (b!"third-pubkey", [2]),
     (b!"grouped-ciphertext-lo", [3, 4, 5, 6]), (b!"grouped-ciphertext-hi", [7, 8, 9, 10])]
 
-/-- The batched proof's own absorption of the instance: `context`, then the batched separator
-    with the handle count (`batchedValiditySep`). -/
-def absorbInstance (X : PointVec 11) (t : State) : State :=
-  batchedValiditySep (absorbContext context X t) 3
-
 /-! ### Batching -/
 
-/-- The challenge `t` that batches `lo` and `hi`, and the transcript after it. -/
+/-- The challenge `t` that batches `lo` and `hi`, drawn after the instance (`context`) and the
+    batched separator with the handle count, and the transcript after it. -/
 def challengeT (t : State) (X : PointVec 11) : Scalar × State :=
-  challengeScalar (absorbInstance X t) b!"t"
+  challengeScalar (batchedValiditySep (absorbContext context X t) 3) b!"t"
 
 /-- The batched instance
     `[P₁, P₂, P₃, C_lo + τ·C_hi, D₁_lo + τ·D₁_hi, D₂_lo + τ·D₂_hi, D₃_lo + τ·D₃_hi]`. -/
