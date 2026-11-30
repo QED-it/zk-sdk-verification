@@ -9,7 +9,7 @@ any that do not decompress; the spec's proof holds the decompressed points.
 
 The Rust `verify` absorbs both grouped ciphertexts and the batched separator, draws `t`, and runs
 the grouped proof's `verify_direct` on `lo + t·hi`: A2.4's commitment guard, then
-`protocol.verify`, by `verify_direct_eq` (`Bridge/Sigma/GroupedValidity2.lean`).
+`GroupedValidity2.protocol.verify`, by `verify_direct_eq` (`Bridge/Sigma/GroupedValidity2.lean`).
 
 `new_eq_prove`: the Rust `BatchedGroupedCiphertext2HandlesValidityProof::new` is the spec's
 `prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
@@ -46,7 +46,7 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.BatchedGroupedValidity2
-  (protocol context absorbInstance challengeT batchInstance prove inputGuard commitmentGuard
+  (context absorbInstance challengeT batchInstance prove inputGuard commitmentGuard
     verify encryptionInstance completeness)
 end spec
 
@@ -130,7 +130,7 @@ theorem ZkSdk.BatchedGroupedValidity2.new_eq_prove {T : Type}
             hi.commitment, hi.handles.val[0]!, hi.handles.val[1]!]
           let π := spec.prove t X ![r_lo, x_lo] ![r_hi, x_hi] ![y.val[0]!, y.val[1]!]
           ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1⟩,
-            (spec.protocol.challengeCAndW (spec.challengeT t X).2 π.Y π.z).2.2)) := by
+            (GroupedValidity2.protocol.challengeCAndW (spec.challengeT t X).2 π.Y π.z).2.2)) := by
   obtain ⟨D₁_lo, D₂_lo, hlo⟩ := List.length_eq_two.mp (by simp : lo.handles.val.length = 2)
   obtain ⟨D₁_hi, D₂_hi, hhi⟩ := List.length_eq_two.mp (by simp : hi.handles.val.length = 2)
   unfold rust_extraction.new rust_extraction.new_direct

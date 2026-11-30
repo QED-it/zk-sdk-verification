@@ -13,8 +13,8 @@ Statement: the grouped ciphertexts `lo = (C_lo, D₁_lo, D₂_lo, D₃_lo)` and
 
 Transcript: the instance (`context`), the batched separator with the handle count, the challenge
 `t` (`challengeT`); then the grouped ciphertext validity proof on the batched instance, without
-its own instance absorption, from its separator on (`protocol.verify`, as in the sdk's
-`verify_direct`).
+its own instance absorption, from its separator on (`GroupedValidity3.protocol.verify`, as in the
+sdk's `verify_direct`).
 
 A2.6 against the spec verifier `verify`:
 - correctness: the sdk's `BatchedGroupedCiphertext3HandlesValidityProof::verify` is equivalent to
@@ -31,10 +31,6 @@ noncomputable section
 namespace ZkSdk.BatchedGroupedValidity3
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
-
-/-- The grouped ciphertext validity proof with three handles, which the batched proof runs on
-    `lo + t·hi`. -/
-abbrev protocol : Protocol 7 2 4 := GroupedValidity3.protocol
 
 /-! ### Instance absorption -/
 
@@ -72,7 +68,7 @@ def prove (t : State) (X : PointVec 11) (s_lo s_hi y : ScalarVec 2) : Proof 2 4 
   let batched_witness := s_lo + τ • s_hi
   -- Prove the batched instance with the grouped ciphertext validity proof. Skip its instance
   -- absorption: the transcript has already absorbed `lo` and `hi`.
-  protocol.prove t batched_instance batched_witness y
+  GroupedValidity3.protocol.prove t batched_instance batched_witness y
 
 /-- The input guard: `P₁, P₂, C_lo, C_hi ≠ 0` (not `P₃`: Token-2022's auditor pubkey can be the
     identity). -/
@@ -94,7 +90,7 @@ def verify (t : State) (X : PointVec 11) (π : Proof 2 4) : Prop :=
     let batched_instance := batchInstance τ X
     -- Verify the batched instance with the grouped ciphertext validity proof. Skip its instance
     -- absorption: the transcript has already absorbed `lo` and `hi`.
-    protocol.verify t batched_instance π
+    GroupedValidity3.protocol.verify t batched_instance π
 
 /-! ### Properties -/
 
@@ -118,22 +114,25 @@ theorem completeness (t : State) (P₁ P₂ P₃ : Point) (x_lo r_lo x_hi r_hi :
     (hX : inputGuard X) (hY : commitmentGuard (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y)) :
     verify t X (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y) := by
   -- Check the constraints on `lo + τ·hi`: they are linear, and hold for `lo` and `hi`.
-  have hs : ∀ τ, protocol.lhs (batchInstance τ X) (![r_lo, x_lo] + τ • ![r_hi, x_hi]) =
-      protocol.rhs (batchInstance τ X) := by
+  have hs : ∀ τ,
+      GroupedValidity3.protocol.lhs (batchInstance τ X) (![r_lo, x_lo] + τ • ![r_hi, x_hi]) =
+        GroupedValidity3.protocol.rhs (batchInstance τ X) := by
     intro τ
     subst h
     ext i
     fin_cases i <;>
       simp [batchInstance, encryptionInstance, encrypt, commit, GroupedValidity3.protocol] <;>
       module
-  exact ⟨hX, hY, Sigma.completeness protocol _ _ _ _ (hs _)⟩
+  exact ⟨hX, hY, Sigma.completeness GroupedValidity3.protocol _ _ _ _ (hs _)⟩
 
 /-- A2.6, correctness (batching): when the constraints on `lo + t·hi` fail, the batched check
     passes for at most three of the `ℓ` values of `w`. -/
 theorem batch_correct (X : PointVec 7) (Y : PointVec 4) (c : Scalar) (z : ScalarVec 2)
-    (h : protocol.lhs X z ≠ c • protocol.rhs X + Y) :
+    (h : GroupedValidity3.protocol.lhs X z ≠ c • GroupedValidity3.protocol.rhs X + Y) :
     (Finset.univ.filter fun w : Scalar =>
-      batch w (protocol.lhs X z - (c • protocol.rhs X + Y)) = 0).card ≤ 3 :=
+      batch w
+        (GroupedValidity3.protocol.lhs X z - (c • GroupedValidity3.protocol.rhs X + Y)) = 0).card
+      ≤ 3 :=
   GroupedValidity3.batch_correct X Y c z h
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
