@@ -54,45 +54,48 @@ def context : Context 7 where
 def prove (t : State) (X : PointVec 7) (s y : ScalarVec 2) : Proof 2 4 :=
   protocol.prove (absorbContext context X t) X s y
 
+/-- The input guard: `P₁, P₂, C ≠ 0` (not `P₃`: Token-2022's auditor pubkey can be the
+    identity). -/
+def inputGuard (X : PointVec 7) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0
+
+/-- The commitment guard: `Y_0, Y_1, Y_2 ≠ 0` (not `Y_3`, the identity when `P₃` is). -/
+def commitmentGuard (π : Proof 2 4) : Prop := π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0
+
 /-- The verifier from the separator on, the sdk's `verify_direct` (`verify_direct_eq`,
-    `Bridge/Sigma/GroupedValidity3.lean`), which A2.6 also runs: the commitment guard
-    `Y_0, Y_1, Y_2 ≠ 0` (not `Y_3`, the identity when `P₃` is), then `protocol.verify`. -/
+    `Bridge/Sigma/GroupedValidity3.lean`), which A2.6 also runs: `commitmentGuard`, then
+    `protocol.verify`. -/
 def verifyDirect (t : State) (X : PointVec 7) (π : Proof 2 4) : Prop :=
-  π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧ protocol.verify t X π
+  commitmentGuard π ∧ protocol.verify t X π
 
 /-- A2.5, correctness: the grouped ciphertext validity verifier the sdk's
     `GroupedCiphertext3HandlesValidityProof::verify` is proven equivalent to (`verify_eq_verify`,
-    `Bridge/Sigma/GroupedValidity3.lean`). The input guard `P₁, P₂, C ≠ 0` (not `P₃`:
-    Token-2022's auditor pubkey can be the identity), then `verifyDirect` on the transcript after
-    the instance (`context`). -/
+    `Bridge/Sigma/GroupedValidity3.lean`). `inputGuard`, then `verifyDirect` on the transcript
+    after the instance (`context`). -/
 def verify (t : State) (X : PointVec 7) (π : Proof 2 4) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ verifyDirect (absorbContext context X t) X π
+  inputGuard X ∧ verifyDirect (absorbContext context X t) X π
 
 /-! ### Properties -/
 
-/-- A2.5, completeness: for encryptions `(C, D₁)`, `(C, D₂)` and `(C, D₃)` of `x` under
-    `P₁, P₂ ≠ 0` and `P₃` with one randomness `r`, the honest proof passes `verify`, provided
-    neither `C` nor the commitments `Y_0`, `Y_1`, `Y_2` is the identity (which `verify`
-    rejects). -/
-theorem completeness (t : State) (P₁ P₂ P₃ : Point) (x r y_r y_x : Scalar)
-    -- The input guard: `P₁`, `P₂` and `C = x·G + r·H` are not the identity.
-    (hP₁ : P₁ ≠ 0) (hP₂ : P₂ ≠ 0) (hC : commit x r ≠ 0)
-    -- The commitment guard: `Y_0 = y_r·H + y_x·G` is not the identity, nor are `Y_1 = y_r·P₁`
-    -- and `Y_2 = y_r·P₂`, as `y_r ≠ 0` and `P₁, P₂ ≠ 0`.
-    (hY₀ : y_r • H + y_x • G ≠ 0) (hy_r : y_r ≠ 0) :
-    let ct₁ := encrypt P₁ x r
-    let ct₂ := encrypt P₂ x r
-    let ct₃ := encrypt P₃ x r
-    -- Name the instance `X = [P₁, P₂, P₃, C, D₁, D₂, D₃]`.
-    let X := ![P₁, P₂, P₃, ct₁.commitment, ct₁.handle, ct₂.handle, ct₃.handle]
-    verify t X (prove t X ![r, x] ![y_r, y_x]) := by
-  intro ct₁ ct₂ ct₃ X
-  refine ⟨hP₁, hP₂, ?_, ?_, ?_, ?_,
-    Sigma.completeness protocol (absorbContext context X t) X ![r, x] ![y_r, y_x] ?_⟩
-  all_goals simp [X, ct₁, ct₂, ct₃, protocol, prove, Protocol.prove, encrypt, hP₁, hP₂, hC, hY₀,
-    hy_r]
+/-- The instance `[P₁, P₂, P₃, C, D₁, D₂, D₃]` of a grouped encryption of `x` under `P₁`, `P₂`
+    and `P₃` with one randomness `r`: `(C, Dᵢ) = encrypt Pᵢ x r` for each `i`. -/
+def encryptionInstance (P₁ P₂ P₃ : Point) (x r : Scalar) : PointVec 7 :=
+  ![P₁, P₂, P₃, (encrypt P₁ x r).commitment, (encrypt P₁ x r).handle, (encrypt P₂ x r).handle,
+    (encrypt P₃ x r).handle]
+
+/-- A2.5, completeness: for a grouped encryption `X` of `x` with one randomness `r`, the honest
+    proof passes `verify`, provided it passes the input and commitment guards. -/
+theorem completeness (t : State) (P₁ P₂ P₃ : Point) (x r : Scalar) (y : ScalarVec 2)
+    (X : PointVec 7)
+    -- `X` is a grouped encryption of `x` with randomness `r`.
+    (h : X = encryptionInstance P₁ P₂ P₃ x r)
+    -- The input and commitment guards.
+    (hX : inputGuard X) (hY : commitmentGuard (prove t X ![r, x] y)) :
+    verify t X (prove t X ![r, x] y) := by
+  refine ⟨hX, hY, Sigma.completeness protocol _ X _ y ?_⟩
   -- Check the constraints: `r·H + x·G = x·G + r·H`.
-  rw [commit, add_comm]
+  subst h
+  ext i
+  fin_cases i <;> simp [encryptionInstance, protocol, encrypt, commit, add_comm]
 
 /-- A2.5, correctness (batching): when the constraints fail, the batched check passes for at
     most three of the `ℓ` values of `w`. -/

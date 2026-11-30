@@ -38,7 +38,9 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.GroupedValidity3 (protocol context prove verifyDirect verify completeness)
+export ZkSdk.GroupedValidity3
+  (protocol context prove inputGuard commitmentGuard verifyDirect verify encryptionInstance
+    completeness)
 end spec
 
 /-! ### Context -/
@@ -97,7 +99,7 @@ theorem ZkSdk.Bridge.GroupedValidity3.verify_direct_eq
   obtain ⟨c0, c1, c2, c3, zr, zx⟩ := proof
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.verify_direct
-  simp only [spec.verifyDirect, Protocol.verify, batch_eq]
+  simp only [spec.verifyDirect, spec.commitmentGuard, Protocol.verify, batch_eq]
   -- Reject identity bytes for `Y_0`, `Y_1`, `Y_2` in turn: both sides fail.
   by_cases h0 : c0 = compressedZero
   · simp [*, Bridge.decompress_compressedZero]
@@ -153,10 +155,10 @@ theorem ZkSdk.GroupedValidity3.verify_eq_verify
   unfold rust_extraction.verify
   -- Reject an identity input: the guard fails both sides.
   by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
-  · rcases hX with h | h | h <;> simp [h, spec.verify]
+  · rcases hX with h | h | h <;> simp [h, spec.verify, spec.inputGuard]
   simp only [not_or] at hX
   -- Absorb the instance, then run the direct verifier.
-  simp [hX, spec.verify, verify_direct_eq]
+  simp [hX, spec.verify, spec.inputGuard, verify_direct_eq]
 
 /-- A2.5, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
@@ -199,8 +201,10 @@ theorem ZkSdk.GroupedValidity3.new_verify {T : Type}
     (amount : T) (x r : Scalar) (y : Array Scalar 2#usize)
     -- The amount as a scalar.
     (hx : inst.into amount = ok x)
-    -- `spec.completeness`'s hypotheses.
+    -- The input guard holds: `P₁`, `P₂` and `C = x·G + r·H` are not the identity.
     (hP₁ : P₁ ≠ 0) (hP₂ : P₂ ≠ 0) (hC : commit x r ≠ 0)
+    -- The commitment guard holds: `Y_0 = y_r·H + y_x·G` is not the identity, nor are
+    -- `Y_1 = y_r·P₁` and `Y_2 = y_r·P₂`, as `y_r ≠ 0` and `P₁, P₂ ≠ 0`.
     (hY₀ : y.val[0]! • H + y.val[1]! • G ≠ 0) (hy_r : y.val[0]! ≠ 0)
     -- The nonces `random_nonces` draws.
     (hrand : rust_extraction.random_nonces 2#usize = ok y) :
@@ -214,8 +218,12 @@ theorem ZkSdk.GroupedValidity3.new_verify {T : Type}
   -- The commitments decompress: `decompress (compress Y) = some Y`.
   refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, _, _, _, decompress_compress _,
     decompress_compress _, decompress_compress _, decompress_compress _, ?_⟩⟩
-  convert spec.completeness t P₁ P₂ P₃ x r y.val[0]! y.val[1]! hP₁ hP₂ hC hY₀ hy_r using 2 <;>
-    (ext i; fin_cases i <;> rfl)
+  convert spec.completeness t P₁ P₂ P₃ x r ![y.val[0]!, y.val[1]!] _ rfl ?hX ?hY using 2
+  -- The guards, from the hypotheses.
+  case hX => simp [spec.inputGuard, spec.encryptionInstance, encrypt, hP₁, hP₂, hC]
+  case hY => simpa [spec.commitmentGuard, spec.prove, Protocol.prove, spec.protocol,
+    spec.encryptionInstance, encrypt, hP₁, hP₂] using And.intro hY₀ hy_r
+  all_goals ext i; fin_cases i <;> rfl
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--

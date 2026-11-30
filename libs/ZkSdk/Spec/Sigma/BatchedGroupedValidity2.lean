@@ -71,13 +71,20 @@ def prove (t : State) (X : PointVec 8) (s_lo s_hi y : ScalarVec 2) : Proof 2 3 :
   -- absorption: the transcript has already absorbed `lo` and `hi`.
   protocol.prove t batched_instance batched_witness y
 
+/-- The input guard: `P₁, C_lo, C_hi ≠ 0` (not `P₂`: Token-2022's auditor pubkey can be the
+    identity). -/
+def inputGuard (X : PointVec 8) : Prop := X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ X 5 ≠ 0
+
+/-- The commitment guard: A2.4's, `Y_0, Y_1 ≠ 0` (not `Y_2`, the identity when `P₂` is). -/
+def commitmentGuard (π : Proof 2 3) : Prop := GroupedValidity2.commitmentGuard π
+
 /-- A2.6, correctness: the batched grouped ciphertext validity verifier the sdk's
     `BatchedGroupedCiphertext2HandlesValidityProof::verify` is proven equivalent to
-    (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity2.lean`). The input guard
-    `P₁, C_lo, C_hi ≠ 0` (not `P₂`: Token-2022's auditor pubkey can be the identity), then A2.4's
-    `verifyDirect` on `batchInstance τ X`, on the transcript after `τ`. -/
+    (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity2.lean`). `inputGuard`, then A2.4's
+    `verifyDirect` (`commitmentGuard`, then the checks) on `batchInstance τ X`, on the transcript
+    after `τ`. -/
 def verify (t : State) (X : PointVec 8) (π : Proof 2 3) : Prop :=
-  X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ X 5 ≠ 0 ∧
+  inputGuard X ∧
     -- Absorb the instance, then the batched separator, and draw the challenge `t`.
     let (τ, t) := challengeT t X
     -- Batch the instances: `lo + t·hi`.
@@ -88,37 +95,33 @@ def verify (t : State) (X : PointVec 8) (π : Proof 2 3) : Prop :=
 
 /-! ### Properties -/
 
-/-- A2.6, completeness: for grouped encryptions `lo` of `x_lo` and `hi` of `x_hi` under
-    `P₁ ≠ 0` and `P₂`, with randomness `r_lo` and `r_hi`, the honest proof passes `verify`,
-    provided neither `C_lo`, `C_hi` nor the commitments `Y_0`, `Y_1` is the identity (which
-    `verify` rejects). -/
-theorem completeness (t : State) (P₁ P₂ : Point) (x_lo r_lo x_hi r_hi y_r y_x : Scalar)
-    -- The input guard: `P₁`, `C_lo = x_lo·G + r_lo·H` and `C_hi = x_hi·G + r_hi·H` are not the
-    -- identity.
-    (hP₁ : P₁ ≠ 0) (hC_lo : commit x_lo r_lo ≠ 0) (hC_hi : commit x_hi r_hi ≠ 0)
-    -- The commitment guard: `Y_0 = y_r·H + y_x·G` is not the identity, nor is `Y_1 = y_r·P₁`,
-    -- as `y_r ≠ 0` and `P₁ ≠ 0`.
-    (hY₀ : y_r • H + y_x • G ≠ 0) (hy_r : y_r ≠ 0) :
-    let lo₁ := encrypt P₁ x_lo r_lo
-    let lo₂ := encrypt P₂ x_lo r_lo
-    let hi₁ := encrypt P₁ x_hi r_hi
-    let hi₂ := encrypt P₂ x_hi r_hi
-    -- Name the instance `X = [P₁, P₂, C_lo, D₁_lo, D₂_lo, C_hi, D₁_hi, D₂_hi]`.
-    let X := ![P₁, P₂, lo₁.commitment, lo₁.handle, lo₂.handle, hi₁.commitment, hi₁.handle,
-      hi₂.handle]
-    verify t X (prove t X ![r_lo, x_lo] ![r_hi, x_hi] ![y_r, y_x]) := by
-  intro lo₁ lo₂ hi₁ hi₂ X
+/-- The instance `[P₁, P₂, C_lo, D₁_lo, D₂_lo, C_hi, D₁_hi, D₂_hi]` of grouped encryptions `lo`
+    of `x_lo` and `hi` of `x_hi` under `P₁` and `P₂`, with randomness `r_lo` and `r_hi`. -/
+def encryptionInstance (P₁ P₂ : Point) (x_lo r_lo x_hi r_hi : Scalar) : PointVec 8 :=
+  ![P₁, P₂, (encrypt P₁ x_lo r_lo).commitment, (encrypt P₁ x_lo r_lo).handle,
+    (encrypt P₂ x_lo r_lo).handle, (encrypt P₁ x_hi r_hi).commitment,
+    (encrypt P₁ x_hi r_hi).handle, (encrypt P₂ x_hi r_hi).handle]
+
+/-- A2.6, completeness: for grouped encryptions `X` of `x_lo` with randomness `r_lo` and of `x_hi`
+    with randomness `r_hi`, the honest proof passes `verify`, provided it passes the input and
+    commitment guards. -/
+theorem completeness (t : State) (P₁ P₂ : Point) (x_lo r_lo x_hi r_hi : Scalar)
+    (y : ScalarVec 2) (X : PointVec 8)
+    -- `X` is a grouped encryption of `x_lo` with `r_lo`, then of `x_hi` with `r_hi`.
+    (h : X = encryptionInstance P₁ P₂ x_lo r_lo x_hi r_hi)
+    -- The input and commitment guards.
+    (hX : inputGuard X) (hY : commitmentGuard (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y)) :
+    verify t X (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y) := by
   -- Check the constraints on `lo + τ·hi`: they are linear, and hold for `lo` and `hi`.
   have hs : ∀ τ, protocol.lhs (batchInstance τ X) (![r_lo, x_lo] + τ • ![r_hi, x_hi]) =
       protocol.rhs (batchInstance τ X) := by
     intro τ
+    subst h
     ext i
     fin_cases i <;>
-      simp [batchInstance, X, lo₁, lo₂, hi₁, hi₂, encrypt, commit, GroupedValidity2.protocol] <;>
+      simp [batchInstance, encryptionInstance, encrypt, commit, GroupedValidity2.protocol] <;>
       module
-  refine ⟨hP₁, ?_, ?_, ?_, ?_, Sigma.completeness protocol _ _ _ _ (hs _)⟩
-  all_goals simp [X, lo₁, lo₂, hi₁, hi₂, prove, Protocol.prove, batchInstance, encrypt,
-    GroupedValidity2.protocol, hC_lo, hC_hi, hY₀, hy_r, hP₁]
+  exact ⟨hX, hY, Sigma.completeness protocol _ _ _ _ (hs _)⟩
 
 /-- A2.6, correctness (batching): when the constraints on `lo + t·hi` fail, the batched check
     passes for at most two of the `ℓ` values of `w`. -/

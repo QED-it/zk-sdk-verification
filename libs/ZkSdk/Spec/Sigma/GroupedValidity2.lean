@@ -52,42 +52,46 @@ def context : Context 5 where
 def prove (t : State) (X : PointVec 5) (s y : ScalarVec 2) : Proof 2 3 :=
   protocol.prove (absorbContext context X t) X s y
 
+/-- The input guard: `P₁, C ≠ 0` (not `P₂`: Token-2022's auditor pubkey can be the identity). -/
+def inputGuard (X : PointVec 5) : Prop := X 0 ≠ 0 ∧ X 2 ≠ 0
+
+/-- The commitment guard: `Y_0, Y_1 ≠ 0` (not `Y_2`, the identity when `P₂` is). -/
+def commitmentGuard (π : Proof 2 3) : Prop := π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0
+
 /-- The verifier from the separator on, the sdk's `verify_direct` (`verify_direct_eq`,
-    `Bridge/Sigma/GroupedValidity2.lean`), which A2.6 also runs: the commitment guard
-    `Y_0, Y_1 ≠ 0` (not `Y_2`, the identity when `P₂` is), then `protocol.verify`. -/
+    `Bridge/Sigma/GroupedValidity2.lean`), which A2.6 also runs: `commitmentGuard`, then
+    `protocol.verify`. -/
 def verifyDirect (t : State) (X : PointVec 5) (π : Proof 2 3) : Prop :=
-  π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ protocol.verify t X π
+  commitmentGuard π ∧ protocol.verify t X π
 
 /-- A2.4, correctness: the grouped ciphertext validity verifier the sdk's
     `GroupedCiphertext2HandlesValidityProof::verify` is proven equivalent to (`verify_eq_verify`,
-    `Bridge/Sigma/GroupedValidity2.lean`). The input guard `P₁, C ≠ 0` (not `P₂`: Token-2022's
-    auditor pubkey can be the identity), then `verifyDirect` on the transcript after the instance
-    (`context`). -/
+    `Bridge/Sigma/GroupedValidity2.lean`). `inputGuard`, then `verifyDirect` on the transcript
+    after the instance (`context`). -/
 def verify (t : State) (X : PointVec 5) (π : Proof 2 3) : Prop :=
-  X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ verifyDirect (absorbContext context X t) X π
+  inputGuard X ∧ verifyDirect (absorbContext context X t) X π
 
 /-! ### Properties -/
 
-/-- A2.4, completeness: for encryptions `(C, D₁)` and `(C, D₂)` of `x` under `P₁ ≠ 0` and `P₂`
-    with one randomness `r`, the honest proof passes `verify`, provided neither `C` nor the
-    commitments `Y_0`, `Y_1` is the identity (which `verify` rejects). -/
-theorem completeness (t : State) (P₁ P₂ : Point) (x r y_r y_x : Scalar)
-    -- The input guard: `P₁` and `C = x·G + r·H` are not the identity.
-    (hP₁ : P₁ ≠ 0) (hC : commit x r ≠ 0)
-    -- The commitment guard: `Y_0 = y_r·H + y_x·G` is not the identity, nor is `Y_1 = y_r·P₁`,
-    -- as `y_r ≠ 0` and `P₁ ≠ 0`.
-    (hY₀ : y_r • H + y_x • G ≠ 0) (hy_r : y_r ≠ 0) :
-    let ct₁ := encrypt P₁ x r
-    let ct₂ := encrypt P₂ x r
-    -- Name the instance `X = [P₁, P₂, C, D₁, D₂]`.
-    let X := ![P₁, P₂, ct₁.commitment, ct₁.handle, ct₂.handle]
-    verify t X (prove t X ![r, x] ![y_r, y_x]) := by
-  intro ct₁ ct₂ X
-  refine ⟨hP₁, ?_, ?_, ?_,
-    Sigma.completeness protocol (absorbContext context X t) X ![r, x] ![y_r, y_x] ?_⟩
-  all_goals simp [X, ct₁, ct₂, protocol, prove, Protocol.prove, encrypt, hP₁, hC, hY₀, hy_r]
+/-- The instance `[P₁, P₂, C, D₁, D₂]` of a grouped encryption of `x` under `P₁` and `P₂` with
+    one randomness `r`: `(C, Dᵢ) = encrypt Pᵢ x r` for each `i`. -/
+def encryptionInstance (P₁ P₂ : Point) (x r : Scalar) : PointVec 5 :=
+  ![P₁, P₂, (encrypt P₁ x r).commitment, (encrypt P₁ x r).handle, (encrypt P₂ x r).handle]
+
+/-- A2.4, completeness: for a grouped encryption `X` of `x` with one randomness `r`, the honest
+    proof passes `verify`, provided it passes the input and commitment guards. -/
+theorem completeness (t : State) (P₁ P₂ : Point) (x r : Scalar) (y : ScalarVec 2)
+    (X : PointVec 5)
+    -- `X` is a grouped encryption of `x` with randomness `r`.
+    (h : X = encryptionInstance P₁ P₂ x r)
+    -- The input and commitment guards.
+    (hX : inputGuard X) (hY : commitmentGuard (prove t X ![r, x] y)) :
+    verify t X (prove t X ![r, x] y) := by
+  refine ⟨hX, hY, Sigma.completeness protocol _ X _ y ?_⟩
   -- Check the constraints: `r·H + x·G = x·G + r·H`.
-  rw [commit, add_comm]
+  subst h
+  ext i
+  fin_cases i <;> simp [encryptionInstance, protocol, encrypt, commit, add_comm]
 
 /-- A2.4, correctness (batching): when the constraints fail, the batched check passes for at
     most two of the `ℓ` values of `w`. -/
