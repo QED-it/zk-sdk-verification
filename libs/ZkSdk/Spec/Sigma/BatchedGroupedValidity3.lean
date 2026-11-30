@@ -70,16 +70,13 @@ def prove (t : State) (X : PointVec 11) (s_lo s_hi y : ScalarVec 2) : Proof 2 4 
     identity). -/
 def inputGuard (X : PointVec 11) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ X 7 ≠ 0
 
-/-- The commitment guard: `Y_0, Y_1, Y_2 ≠ 0` (not `Y_3`, the identity when `P₃` is). -/
-def commitmentGuard (π : Proof 2 4) : Prop := π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0
-
 /-- A2.6, correctness: the batched grouped ciphertext validity verifier the sdk's
     `BatchedGroupedCiphertext3HandlesValidityProof::verify` is proven equivalent to
-    (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity3.lean`). `inputGuard`,
+    (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity3.lean`). `inputGuard`, A2.5's
     `commitmentGuard`, then the grouped ciphertext validity checks on `batchInstance τ X`, on the
     transcript after `τ`. -/
 def verify (t : State) (X : PointVec 11) (π : Proof 2 4) : Prop :=
-  inputGuard X ∧ commitmentGuard π ∧
+  inputGuard X ∧ GroupedValidity3.commitmentGuard π ∧
     -- Absorb the instance, then the batched separator, and draw the challenge `t`.
     let (τ, t) := challengeT t X
     -- Batch the instances: `lo + t·hi`.
@@ -107,7 +104,8 @@ theorem completeness (t : State) (P₁ P₂ P₃ : Point) (x_lo r_lo x_hi r_hi :
     -- `X` is a grouped encryption of `x_lo` with `r_lo`, then of `x_hi` with `r_hi`.
     (h : X = encryptionInstance P₁ P₂ P₃ x_lo r_lo x_hi r_hi)
     -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y)) :
+    (hX : inputGuard X)
+    (hY : GroupedValidity3.commitmentGuard (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y)) :
     verify t X (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y) := by
   -- Check the constraints on `lo + τ·hi`: they are linear, and hold for `lo` and `hi`.
   have hs : ∀ τ,
