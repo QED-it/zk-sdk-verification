@@ -51,25 +51,6 @@ open ZkSdk.Bridge.Encode in
         ![P₁, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle] t) := by
   simp [rust_extraction.hash_context_into_transcript, absorbContext, spec.context]
 
-/-! ### The spec's challenges -/
-
-/-- `c` is drawn after the domain separator, `Y_0`, `Y_1`, `Y_2` and `Y_3`. -/
-theorem challengeC_eq (t : State) (Y : PointVec 4) :
-    spec.protocol.challengeC t Y =
-      challengeScalar (appendPoint (appendPoint (appendPoint (appendPoint
-        (appendDomSep t Transcript.ciphertextCiphertextEquality) b!"Y_0" (compress (Y 0))) b!"Y_1"
-        (compress (Y 1))) b!"Y_2" (compress (Y 2))) b!"Y_3" (compress (Y 3))) b!"c" := by
-  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
-
-/-- `w` is drawn after `c`, `z_s`, `z_x` and `z_r`. -/
-theorem challengeCAndW_eq (t : State) (Y : PointVec 4)
-    (z : ScalarVec 3) :
-    spec.protocol.challengeCAndW t Y z =
-      ((spec.protocol.challengeC t Y).1,
-        challengeScalar (appendScalar (appendScalar (appendScalar
-          (spec.protocol.challengeC t Y).2 b!"z_s" (z 0)) b!"z_x" (z 1)) b!"z_r" (z 2)) b!"w") :=
-  rfl
-
 /-! ### The batched check -/
 
 /-- The spec's batched check is the sdk's fourteen-term `vartime_multiscalar_mul`. -/
@@ -130,7 +111,7 @@ theorem ZkSdk.CiphertextCiphertextEquality.verify_eq_verify
     obtain hd1 | ⟨Y1, rfl⟩ := Bridge.decompress_cases c1 <;>
     obtain hd2 | ⟨Y2, rfl⟩ := Bridge.decompress_cases c2 <;>
     obtain hd3 | ⟨Y3, rfl⟩ := Bridge.decompress_cases c3 <;>
-    simp [*, decompress_compress, challengeCAndW_eq, challengeC_eq]
+    simp [*, decompress_compress, spec.protocol]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- A2.2, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
@@ -176,10 +157,8 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_eq_prove (kp : rust_extraction.El
             π.z 1, π.z 2⟩,
             (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
   unfold rust_extraction.new
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [spec.prove, Protocol.prove, challengeCAndW_eq, challengeC_eq]
-  -- Unfold the Rust prover, reading the three nonces out of the drawn array.
-  simp [Array.index_usize, msm, spec.protocol]
+  -- Unfold both provers, reading the three nonces out of the drawn array.
+  simp [Array.index_usize, msm, spec.prove, spec.protocol]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.2, completeness on the Rust: the sdk accepts the proof its `new` returns, for a

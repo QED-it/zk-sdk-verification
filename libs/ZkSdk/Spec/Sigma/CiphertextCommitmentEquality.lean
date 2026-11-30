@@ -58,8 +58,8 @@ def prove (t : State) (X : PointVec 4) (s y : ScalarVec 3) : Proof 3 3 :=
     commitment guard `Y_0, Y_1, Y_2 ≠ 0`, then `protocol.verify` on the transcript after the
     instance (`context`). -/
 def verify (t : State) (X : PointVec 4) (π : Proof 3 3) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧ protocol.verify
-    (absorbContext context X t) X π
+  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧
+    protocol.verify (absorbContext context X t) X π
 
 /-! ### Properties -/
 

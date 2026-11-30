@@ -11,8 +11,8 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
-  labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
-  adds its proof's error conversions and separator;
+  labels, the spec's `validateAndAppendPoint` and `Protocol`'s prover and challenges, in the proofs
+  of `verify` and `new`; each bridge adds its proof's error conversions and separator;
 - `open ZkSdk.Bridge.Validity`: those of the validity proofs (A2.4-A2.6), with their handle reads
   and A2.6's batching arithmetic.
 
@@ -205,6 +205,7 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.get_point
   Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add
   curve25519_dalek.ristretto.RistrettoPoint.compress
   curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize
+  Protocol.prove Protocol.challengeCAndW Protocol.challengeC List.finRange_succ
 
 end ZkSdk.Bridge.Unfold
 

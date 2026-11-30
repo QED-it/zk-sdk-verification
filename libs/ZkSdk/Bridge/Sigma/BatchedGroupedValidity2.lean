@@ -8,7 +8,7 @@ to the spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2` as compressed b
 any that do not decompress; the spec's proof holds the decompressed points.
 
 The Rust `verify` absorbs both grouped ciphertexts and the batched separator, draws `t`, and runs
-the grouped proof's `verify_direct` on `lo + t·hi`, the spec protocol's `verify` by
+the grouped proof's `verify_direct` on `lo + t·hi`, A2.4's `verifyDirect` by
 `verify_direct_eq` (`Bridge/Sigma/GroupedValidity2.lean`).
 
 `new_eq_prove`: the Rust `BatchedGroupedCiphertext2HandlesValidityProof::new` is the spec's
@@ -109,13 +109,10 @@ theorem ZkSdk.BatchedGroupedValidity2.verify_total
   obtain ⟨D₁_lo, D₂_lo, hlo⟩ := List.length_eq_two.mp (by simp : lo.handles.val.length = 2)
   obtain ⟨D₁_hi, D₂_hi, hhi⟩ := List.length_eq_two.mp (by simp : hi.handles.val.length = 2)
   unfold rust_extraction.verify
-  -- Return `Err` on an identity input.
-  by_cases hX : P₁ = 0 ∨ lo.commitment = 0 ∨ hi.commitment = 0
-  · rcases hX with h | h | h <;> simp [h]
-  simp only [not_or] at hX
-  -- Absorb the instance and the batched separator, draw `t`, then run the direct verifier on
-  -- `lo + t·hi`, which never panics.
-  simp [hX, hlo, hhi, Bridge.GroupedValidity2.verify_direct_total]
+  -- Return `Err` on an identity input, else draw `t` and run the direct verifier on `lo + t·hi`,
+  -- which never panics.
+  simp
+  split_ifs <;> simp [hlo, hhi, Bridge.GroupedValidity2.verify_direct_total]
 
 /-- A2.6, refinement: `BatchedGroupedCiphertext2HandlesValidityProof::new` is the spec's honest
     proof `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
@@ -135,13 +132,11 @@ theorem ZkSdk.BatchedGroupedValidity2.new_eq_prove {T : Type}
   obtain ⟨D₁_lo, D₂_lo, hlo⟩ := List.length_eq_two.mp (by simp : lo.handles.val.length = 2)
   obtain ⟨D₁_hi, D₂_hi, hhi⟩ := List.length_eq_two.mp (by simp : hi.handles.val.length = 2)
   unfold rust_extraction.new rust_extraction.new_direct
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [spec.prove, spec.challengeT, spec.absorbInstance, Protocol.prove,
-    Bridge.GroupedValidity2.challengeCAndW_eq, Bridge.GroupedValidity2.challengeC_eq]
-  -- Unfold the Rust prover, reading the two nonces out of the drawn array. It batches the
+  -- Unfold both provers, reading the two nonces out of the drawn array. The Rust batches the
   -- witnesses as `s_lo + s_hi·t`, the spec as `s_lo + t·s_hi`.
-  simp [hlo, hhi, hx_lo, hx_hi, Array.index_usize, msm, GroupedValidity2.protocol,
-    spec.batchInstance, mul_comm r_hi, mul_comm x_hi]
+  simp [hlo, hhi, hx_lo, hx_hi, Array.index_usize, msm, spec.prove, spec.challengeT,
+    spec.absorbInstance, GroupedValidity2.protocol, spec.batchInstance, mul_comm r_hi,
+    mul_comm x_hi]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.6, completeness on the Rust: the sdk accepts the proof its `new` returns, for grouped

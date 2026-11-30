@@ -11,7 +11,8 @@ ciphertext validity proof, for the witness `[r_lo + t·r_hi, x_lo + t·x_hi]`.
 
 Transcript: the instance (`context`), the batched separator with the handle count, the challenge
 `t` (`challengeT`); then the grouped ciphertext validity proof on the batched instance, without
-its own instance absorption, from its separator on (the sdk's `verify_direct`).
+its own instance absorption, from its separator on (`GroupedValidity2.verifyDirect`, the sdk's
+`verify_direct`).
 
 A2.6 against the spec verifier `verify`:
 - correctness: the sdk's `BatchedGroupedCiphertext2HandlesValidityProof::verify` is equivalent to
@@ -42,11 +43,9 @@ def context : Context 8 where
     (b!"grouped-ciphertext-lo", [2, 3, 4]), (b!"grouped-ciphertext-hi", [5, 6, 7])]
 
 /-- The batched proof's own absorption of the instance: `context`, then the batched separator
-    with the handle count. -/
+    with the handle count (`batchedValiditySep`). -/
 def absorbInstance (X : PointVec 8) (t : State) : State :=
-  let t := absorbContext context X t
-  let t := appendDomSep t batchedValidity
-  absorbU64 t handlesLabel 2
+  batchedValiditySep (absorbContext context X t) 2
 
 /-! ### Batching -/
 
@@ -60,8 +59,8 @@ def batchInstance (τ : Scalar) (X : PointVec 8) : PointVec 5 :=
 
 /-! ### Prover and verifier -/
 
-/-- The honest proof of `X` from the witnesses `s_lo`, `s_hi` and the nonces `y`: draw `t`, then
-    prove `batchInstance t X` from `s_lo + t·s_hi`. -/
+/-- The honest proof of `X` from the witnesses `s_lo`, `s_hi` and the nonces `y`: draw `τ` (the
+    sdk's `t`), then prove `batchInstance τ X` from `s_lo + τ·s_hi`. -/
 def prove (t : State) (X : PointVec 8) (s_lo s_hi y : ScalarVec 2) : Proof 2 3 :=
   -- Absorb the instance, then the batched separator, and draw the challenge `t`.
   let (τ, t) := challengeT t X
@@ -75,18 +74,17 @@ def prove (t : State) (X : PointVec 8) (s_lo s_hi y : ScalarVec 2) : Proof 2 3 :
 /-- A2.6, correctness: the batched grouped ciphertext validity verifier the sdk's
     `BatchedGroupedCiphertext2HandlesValidityProof::verify` is proven equivalent to
     (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity2.lean`). The input guard
-    `P₁, C_lo, C_hi ≠ 0` (not `P₂`: Token-2022's auditor pubkey can be the identity), the
-    commitment guard `Y_0, Y_1 ≠ 0` (not `Y_2`, the identity when `P₂` is), then
-    `protocol.verify` on `batchInstance t X`, on the transcript after `t`. -/
+    `P₁, C_lo, C_hi ≠ 0` (not `P₂`: Token-2022's auditor pubkey can be the identity), then A2.4's
+    `verifyDirect` on `batchInstance τ X`, on the transcript after `τ`. -/
 def verify (t : State) (X : PointVec 8) (π : Proof 2 3) : Prop :=
-  X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ X 5 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧
+  X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ X 5 ≠ 0 ∧
     -- Absorb the instance, then the batched separator, and draw the challenge `t`.
     let (τ, t) := challengeT t X
     -- Batch the instances: `lo + t·hi`.
     let batched_instance := batchInstance τ X
     -- Verify the batched instance with the grouped ciphertext validity proof. Skip its instance
     -- absorption: the transcript has already absorbed `lo` and `hi`.
-    protocol.verify t batched_instance π
+    GroupedValidity2.verifyDirect t batched_instance π
 
 /-! ### Properties -/
 

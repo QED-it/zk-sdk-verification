@@ -38,7 +38,7 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.GroupedValidity2 (protocol context prove verify completeness)
+export ZkSdk.GroupedValidity2 (protocol context prove verifyDirect verify completeness)
 end spec
 
 /-! ### Context -/
@@ -54,24 +54,6 @@ open ZkSdk.Bridge.Encode in
   obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   simp [rust_extraction.hash_context_into_transcript,
     grouped_ciphertext_to_bytes ct (by scalar_tac), absorbContext, spec.context, hD]
-
-/-! ### The spec's challenges -/
-
-/-- `c` is drawn after the domain separator, the handle count, `Y_0`, `Y_1` and `Y_2`. -/
-theorem challengeC_eq (t : State) (Y : PointVec 3) :
-    spec.protocol.challengeC t Y =
-      challengeScalar (appendPoint (appendPoint (appendPoint (absorbU64 (appendDomSep t
-        Transcript.validity) handlesLabel 2) b!"Y_0" (compress (Y 0))) b!"Y_1" (compress (Y 1)))
-        b!"Y_2" (compress (Y 2))) b!"c" := by
-  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
-
-/-- `w` is drawn after `c`, `z_r` and `z_x`. -/
-theorem challengeCAndW_eq (t : State) (Y : PointVec 3) (z : ScalarVec 2) :
-    spec.protocol.challengeCAndW t Y z =
-      ((spec.protocol.challengeC t Y).1,
-        challengeScalar (appendScalar (appendScalar (spec.protocol.challengeC t Y).2
-          b!"z_r" (z 0)) b!"z_x" (z 1)) b!"w") :=
-  rfl
 
 /-! ### The batched check -/
 
@@ -101,20 +83,19 @@ attribute [-simp] Prod.mk.eta
 (`Bridge/Sigma/BatchedGroupedValidity2.lean`). -/
 
 /-- `verify_direct`, on a transcript that has absorbed the instance, accepts exactly when the
-    commitments decompress, the commitment guard `Y_0, Y_1 ≠ 0` holds (`Y_2` is appended
-    unvalidated) and `spec.protocol.verify` accepts. -/
+    commitments decompress and `spec.verifyDirect` accepts. -/
 theorem ZkSdk.Bridge.GroupedValidity2.verify_direct_eq
     (proof : rust_extraction.GroupedCiphertext2HandlesValidityProof)
     (P₁ P₂ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (t : State) :
     (∃ t', rust_extraction.verify_direct proof P₁ P₂ ct t = ok (.Ok (), t')) ↔
       ∃ Y_0 Y_1 Y_2, decompress proof.Y_0 = some Y_0 ∧ decompress proof.Y_1 = some Y_1 ∧
-        decompress proof.Y_2 = some Y_2 ∧ Y_0 ≠ 0 ∧ Y_1 ≠ 0 ∧
-        spec.protocol.verify t ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!]
+        decompress proof.Y_2 = some Y_2 ∧
+        spec.verifyDirect t ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!]
           ⟨![Y_0, Y_1, Y_2], ![proof.z_r, proof.z_x]⟩ := by
   obtain ⟨c0, c1, c2, zr, zx⟩ := proof
   obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   unfold rust_extraction.verify_direct
-  simp only [Protocol.verify, batch_eq]
+  simp only [spec.verifyDirect, Protocol.verify, batch_eq]
   -- Reject identity bytes for `Y_0`, `Y_1` in turn: both sides fail.
   by_cases h0 : c0 = compressedZero
   · simp [*, Bridge.decompress_compressedZero]
@@ -125,7 +106,7 @@ theorem ZkSdk.Bridge.GroupedValidity2.verify_direct_eq
   obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
     obtain hd1 | ⟨Y1, rfl⟩ := Bridge.decompress_cases c1 <;>
     obtain hd2 | ⟨Y2, rfl⟩ := Bridge.decompress_cases c2 <;>
-    simp [*, decompress_compress, challengeCAndW_eq, challengeC_eq]
+    simp [*, decompress_compress, spec.protocol]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- `verify_direct` never panics. -/
@@ -169,12 +150,9 @@ theorem ZkSdk.GroupedValidity2.verify_total
     (P₁ P₂ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (t : State) :
     ∃ r t', rust_extraction.verify proof P₁ P₂ ct t = ok (r, t') := by
   unfold rust_extraction.verify
-  -- Return `Err` on an identity input.
-  by_cases hX : P₁ = 0 ∨ ct.commitment = 0
-  · rcases hX with h | h <;> simp [h]
-  simp only [not_or] at hX
-  -- Absorb the instance, then run the direct verifier, which never panics.
-  simp [hX, verify_direct_total]
+  -- Return `Err` on an identity input, else run the direct verifier, which never panics.
+  simp
+  split_ifs <;> simp [verify_direct_total]
 
 /-- A2.4, refinement: `GroupedCiphertext2HandlesValidityProof::new` is the spec's honest proof
     `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
@@ -191,10 +169,8 @@ theorem ZkSdk.GroupedValidity2.new_eq_prove {T : Type}
             (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
   obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   unfold rust_extraction.new rust_extraction.new_direct
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [spec.prove, Protocol.prove, challengeCAndW_eq, challengeC_eq]
-  -- Unfold the Rust prover, reading the two nonces out of the drawn array.
-  simp [hD, hx, Array.index_usize, msm, spec.protocol]
+  -- Unfold both provers, reading the two nonces out of the drawn array.
+  simp [hD, hx, Array.index_usize, msm, spec.prove, spec.protocol]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.4, completeness on the Rust: the sdk accepts the proof its `new` returns, for a grouped
