@@ -19,8 +19,8 @@ sdk's `verify_direct`).
 A2.6 against the spec verifier `verify`:
 - correctness: the sdk's `BatchedGroupedCiphertext3HandlesValidityProof::verify` is equivalent to
   the spec's `verify` (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity3.lean`);
-  `batch_correct` relates its batched check to the constraints on `lo + t·hi`: a wrong proof
-  passes it for at most three `w`;
+  `batch_correct`, A2.5's, applies to its batched check on `batchInstance τ X`: when the
+  constraints on `lo + t·hi` fail, it passes for at most three `w`;
 - completeness: an honest proof for two grouped encryptions passes `verify` (`completeness`).
 -/
 import ZkSdk.Spec.Sigma.GroupedValidity3
@@ -125,8 +125,9 @@ theorem completeness (t : State) (P₁ P₂ P₃ : Point) (x_lo r_lo x_hi r_hi :
       module
   exact ⟨hX, hY, Sigma.completeness GroupedValidity3.protocol _ _ _ _ (hs _)⟩
 
-/-- A2.6, correctness (batching): when the constraints on `lo + t·hi` fail, the batched check
-    passes for at most three of the `ℓ` values of `w`. -/
+/-- A2.6, correctness (batching): A2.5's `batch_correct`, stated for any grouped instance `X`;
+    `verify` runs its batched check on `X = batchInstance τ X'`, so when the constraints on
+    `lo + t·hi` fail, that check passes for at most three of the `ℓ` values of `w`. -/
 theorem batch_correct (X : PointVec 7) (Y : PointVec 4) (c : Scalar) (z : ScalarVec 2)
     (h : GroupedValidity3.protocol.lhs X z ≠ c • GroupedValidity3.protocol.rhs X + Y) :
     (Finset.univ.filter fun w : Scalar =>
