@@ -152,12 +152,9 @@ theorem ZkSdk.GroupedValidity3.verify_eq_verify
         spec.verify t ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!,
           ct.handles.val[2]!] ⟨![Y_0, Y_1, Y_2, Y_3], ![proof.z_r, proof.z_x]⟩ := by
   unfold rust_extraction.verify
-  -- Reject an identity input: the guard fails both sides.
-  by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ ct.commitment = 0
-  · rcases hX with h | h | h <;> simp [h, spec.verify, spec.inputGuard]
-  simp only [not_or] at hX
-  -- Absorb the instance, then run the direct verifier.
-  simp [hX, spec.verify, spec.inputGuard, verify_direct_eq]
+  -- Reject an identity input, else absorb the instance and run the direct verifier.
+  simp [spec.verify, spec.inputGuard]
+  split_ifs <;> simp_all [verify_direct_eq]
 
 /-- A2.5, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/

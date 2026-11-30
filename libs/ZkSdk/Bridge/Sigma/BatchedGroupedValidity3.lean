@@ -46,8 +46,8 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.BatchedGroupedValidity3
-  (context absorbInstance challengeT batchInstance prove inputGuard commitmentGuard
-    verify encryptionInstance completeness)
+  (context challengeT batchInstance prove inputGuard commitmentGuard verify encryptionInstance
+    completeness)
 -- The grouped ciphertext validity proof, which the batched proof runs on `lo + t·hi`.
 export ZkSdk.GroupedValidity3 (protocol)
 end spec
@@ -100,15 +100,11 @@ theorem ZkSdk.BatchedGroupedValidity3.verify_eq_verify
   obtain ⟨D₁_hi, D₂_hi, D₃_hi, hhi⟩ :=
     List.length_eq_three.mp (by simp : hi.handles.val.length = 3)
   unfold rust_extraction.verify
-  -- Reject an identity input: the guard fails both sides.
-  by_cases hX : P₁ = 0 ∨ P₂ = 0 ∨ lo.commitment = 0 ∨ hi.commitment = 0
-  · rcases hX with h | h | h | h <;> simp [h, spec.verify, spec.inputGuard]
-  simp only [not_or] at hX
-  -- Absorb the instance and the batched separator, draw `t`, then run the direct verifier on
-  -- `lo + t·hi`.
-  simp [hX, hlo, hhi, spec.verify, spec.inputGuard, spec.challengeT, spec.absorbInstance,
-    spec.batchInstance, spec.commitmentGuard, Bridge.GroupedValidity3.verify_direct_eq,
-    GroupedValidity3.commitmentGuard]
+  -- Reject an identity input, else absorb the instance and the batched separator, draw `t`, and
+  -- run the direct verifier on `lo + t·hi`.
+  simp [spec.verify, spec.inputGuard]
+  split_ifs <;> simp_all [spec.challengeT, spec.batchInstance, spec.commitmentGuard,
+    Bridge.GroupedValidity3.verify_direct_eq, GroupedValidity3.commitmentGuard]
 
 /-- A2.6, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
@@ -150,8 +146,7 @@ theorem ZkSdk.BatchedGroupedValidity3.new_eq_prove {T : Type}
   -- Unfold both provers, reading the two nonces out of the drawn array. The Rust batches the
   -- witnesses as `s_lo + s_hi·t`, the spec as `s_lo + t·s_hi`.
   simp [hlo, hhi, hx_lo, hx_hi, Array.index_usize, msm, spec.prove, spec.challengeT,
-    spec.absorbInstance, spec.protocol, spec.batchInstance, mul_comm r_hi,
-    mul_comm x_hi]
+    spec.protocol, spec.batchInstance, mul_comm r_hi, mul_comm x_hi]
 
 open ZkSdk.Pedersen ZkSdk.ElGamal in
 /-- A2.6, completeness on the Rust: the sdk accepts the proof its `new` returns, for grouped
