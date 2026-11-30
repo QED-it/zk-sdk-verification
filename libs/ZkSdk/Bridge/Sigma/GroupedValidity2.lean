@@ -39,8 +39,7 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.GroupedValidity2
-  (protocol context prove inputGuard commitmentGuard verifyDirect verify encryptionInstance
-    completeness)
+  (protocol context prove inputGuard commitmentGuard verify encryptionInstance completeness)
 end spec
 
 /-! ### Context -/
@@ -85,19 +84,20 @@ attribute [-simp] Prod.mk.eta
 (`Bridge/Sigma/BatchedGroupedValidity2.lean`). -/
 
 /-- `verify_direct`, on a transcript that has absorbed the instance, accepts exactly when the
-    commitments decompress and `spec.verifyDirect` accepts. -/
+    commitments decompress, and pass `spec.commitmentGuard` and `spec.protocol.verify`. -/
 theorem ZkSdk.Bridge.GroupedValidity2.verify_direct_eq
     (proof : rust_extraction.GroupedCiphertext2HandlesValidityProof)
     (P₁ P₂ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (t : State) :
     (∃ t', rust_extraction.verify_direct proof P₁ P₂ ct t = ok (.Ok (), t')) ↔
       ∃ Y_0 Y_1 Y_2, decompress proof.Y_0 = some Y_0 ∧ decompress proof.Y_1 = some Y_1 ∧
         decompress proof.Y_2 = some Y_2 ∧
-        spec.verifyDirect t ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!]
-          ⟨![Y_0, Y_1, Y_2], ![proof.z_r, proof.z_x]⟩ := by
+        let π : Proof 2 3 := ⟨![Y_0, Y_1, Y_2], ![proof.z_r, proof.z_x]⟩
+        spec.commitmentGuard π ∧ spec.protocol.verify t
+          ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!] π := by
   obtain ⟨c0, c1, c2, zr, zx⟩ := proof
   obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   unfold rust_extraction.verify_direct
-  simp only [spec.verifyDirect, spec.commitmentGuard, Protocol.verify, batch_eq]
+  simp only [spec.commitmentGuard, Protocol.verify, batch_eq]
   -- Reject identity bytes for `Y_0`, `Y_1` in turn: both sides fail.
   by_cases h0 : c0 = compressedZero
   · simp [*, Bridge.decompress_compressedZero]

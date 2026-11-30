@@ -61,18 +61,12 @@ def inputGuard (X : PointVec 7) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0
 /-- The commitment guard: `Y_0, Y_1, Y_2 ≠ 0` (not `Y_3`, the identity when `P₃` is). -/
 def commitmentGuard (π : Proof 2 4) : Prop := π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0
 
-/-- The verifier from the separator on, the sdk's `verify_direct` (`verify_direct_eq`,
-    `Bridge/Sigma/GroupedValidity3.lean`), which A2.6 also runs: `commitmentGuard`, then
-    `protocol.verify`. -/
-def verifyDirect (t : State) (X : PointVec 7) (π : Proof 2 4) : Prop :=
-  commitmentGuard π ∧ protocol.verify t X π
-
 /-- A2.5, correctness: the grouped ciphertext validity verifier the sdk's
     `GroupedCiphertext3HandlesValidityProof::verify` is proven equivalent to (`verify_eq_verify`,
-    `Bridge/Sigma/GroupedValidity3.lean`). `inputGuard`, then `verifyDirect` on the transcript
-    after the instance (`context`). -/
+    `Bridge/Sigma/GroupedValidity3.lean`). `inputGuard`, `commitmentGuard`, then
+    `protocol.verify` on the transcript after the instance (`context`). -/
 def verify (t : State) (X : PointVec 7) (π : Proof 2 4) : Prop :=
-  inputGuard X ∧ verifyDirect (absorbContext context X t) X π
+  inputGuard X ∧ commitmentGuard π ∧ protocol.verify (absorbContext context X t) X π
 
 /-! ### Properties -/
 

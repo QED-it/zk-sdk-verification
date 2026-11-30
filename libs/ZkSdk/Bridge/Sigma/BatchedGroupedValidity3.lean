@@ -8,8 +8,8 @@ to the spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2`, `Y_3` as compr
 rejects any that do not decompress; the spec's proof holds the decompressed points.
 
 The Rust `verify` absorbs both grouped ciphertexts and the batched separator, draws `t`, and runs
-the grouped proof's `verify_direct` on `lo + t·hi`, A2.5's `verifyDirect` by
-`verify_direct_eq` (`Bridge/Sigma/GroupedValidity3.lean`).
+the grouped proof's `verify_direct` on `lo + t·hi`: A2.5's commitment guard, then
+`protocol.verify`, by `verify_direct_eq` (`Bridge/Sigma/GroupedValidity3.lean`).
 
 `new_eq_prove`: the Rust `BatchedGroupedCiphertext3HandlesValidityProof::new` is the spec's
 `prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
@@ -105,7 +105,8 @@ theorem ZkSdk.BatchedGroupedValidity3.verify_eq_verify
   -- Absorb the instance and the batched separator, draw `t`, then run the direct verifier on
   -- `lo + t·hi`.
   simp [hX, hlo, hhi, spec.verify, spec.inputGuard, spec.challengeT, spec.absorbInstance,
-    spec.batchInstance, Bridge.GroupedValidity3.verify_direct_eq]
+    spec.batchInstance, spec.commitmentGuard, Bridge.GroupedValidity3.verify_direct_eq,
+    GroupedValidity3.commitmentGuard]
 
 /-- A2.6, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
@@ -186,9 +187,8 @@ theorem ZkSdk.BatchedGroupedValidity3.new_verify {T : Type}
     using 2
   -- The guards, from the hypotheses.
   case hX => simp [spec.inputGuard, spec.encryptionInstance, encrypt, hP₁, hP₂, hC_lo, hC_hi]
-  case hY => simpa [spec.commitmentGuard, GroupedValidity3.commitmentGuard, spec.prove,
-    Protocol.prove, GroupedValidity3.protocol, spec.batchInstance, spec.encryptionInstance,
-    encrypt, hP₁, hP₂] using And.intro hY₀ hy_r
+  case hY => simpa [spec.commitmentGuard, spec.prove, Protocol.prove, GroupedValidity3.protocol,
+    spec.batchInstance, spec.encryptionInstance, encrypt, hP₁, hP₂] using And.intro hY₀ hy_r
   all_goals ext i; fin_cases i <;> rfl
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.

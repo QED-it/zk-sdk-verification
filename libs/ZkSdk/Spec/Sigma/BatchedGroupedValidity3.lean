@@ -13,7 +13,7 @@ Statement: the grouped ciphertexts `lo = (C_lo, D₁_lo, D₂_lo, D₃_lo)` and
 
 Transcript: the instance (`context`), the batched separator with the handle count, the challenge
 `t` (`challengeT`); then the grouped ciphertext validity proof on the batched instance, without
-its own instance absorption, from its separator on (`GroupedValidity3.verifyDirect`, the sdk's
+its own instance absorption, from its separator on (`protocol.verify`, as in the sdk's
 `verify_direct`).
 
 A2.6 against the spec verifier `verify`:
@@ -78,23 +78,23 @@ def prove (t : State) (X : PointVec 11) (s_lo s_hi y : ScalarVec 2) : Proof 2 4 
     identity). -/
 def inputGuard (X : PointVec 11) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ X 7 ≠ 0
 
-/-- The commitment guard: A2.5's, `Y_0, Y_1, Y_2 ≠ 0` (not `Y_3`, the identity when `P₃` is). -/
-def commitmentGuard (π : Proof 2 4) : Prop := GroupedValidity3.commitmentGuard π
+/-- The commitment guard: `Y_0, Y_1, Y_2 ≠ 0` (not `Y_3`, the identity when `P₃` is). -/
+def commitmentGuard (π : Proof 2 4) : Prop := π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0
 
 /-- A2.6, correctness: the batched grouped ciphertext validity verifier the sdk's
     `BatchedGroupedCiphertext3HandlesValidityProof::verify` is proven equivalent to
-    (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity3.lean`). `inputGuard`, then A2.5's
-    `verifyDirect` (`commitmentGuard`, then the checks) on `batchInstance τ X`, on the transcript
-    after `τ`. -/
+    (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity3.lean`). `inputGuard`,
+    `commitmentGuard`, then the grouped ciphertext validity checks on `batchInstance τ X`, on the
+    transcript after `τ`. -/
 def verify (t : State) (X : PointVec 11) (π : Proof 2 4) : Prop :=
-  inputGuard X ∧
+  inputGuard X ∧ commitmentGuard π ∧
     -- Absorb the instance, then the batched separator, and draw the challenge `t`.
     let (τ, t) := challengeT t X
     -- Batch the instances: `lo + t·hi`.
     let batched_instance := batchInstance τ X
     -- Verify the batched instance with the grouped ciphertext validity proof. Skip its instance
     -- absorption: the transcript has already absorbed `lo` and `hi`.
-    GroupedValidity3.verifyDirect t batched_instance π
+    protocol.verify t batched_instance π
 
 /-! ### Properties -/
 
