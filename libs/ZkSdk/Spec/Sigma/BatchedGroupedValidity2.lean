@@ -11,8 +11,8 @@ ciphertext validity proof, for the witness `[r_lo + t·r_hi, x_lo + t·x_hi]`.
 
 Transcript: the instance (`context`), the batched separator with the handle count, the challenge
 `t` (`challengeT`); then the grouped ciphertext validity proof on the batched instance, without
-its own instance absorption, from its separator on (`GroupedValidity2.protocol.verify`, as in the
-sdk's `verify_direct`).
+its own instance absorption, from its separator on: the commitment guard, then
+`GroupedValidity2.protocol.verify` (the sdk's `verify_direct`).
 
 A2.6 against the spec verifier `verify`:
 - correctness: the sdk's `BatchedGroupedCiphertext2HandlesValidityProof::verify` is equivalent to

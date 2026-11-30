@@ -13,8 +13,8 @@ Statement: the grouped ciphertexts `lo = (C_lo, D₁_lo, D₂_lo, D₃_lo)` and
 
 Transcript: the instance (`context`), the batched separator with the handle count, the challenge
 `t` (`challengeT`); then the grouped ciphertext validity proof on the batched instance, without
-its own instance absorption, from its separator on (`GroupedValidity3.protocol.verify`, as in the
-sdk's `verify_direct`).
+its own instance absorption, from its separator on: the commitment guard, then
+`GroupedValidity3.protocol.verify` (the sdk's `verify_direct`).
 
 A2.6 against the spec verifier `verify`:
 - correctness: the sdk's `BatchedGroupedCiphertext3HandlesValidityProof::verify` is equivalent to
