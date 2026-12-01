@@ -46,10 +46,10 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.BatchedGroupedValidity2
-  (context challengeT batchInstance prove inputGuard commitmentGuard verify encryptionInstance
-    completeness)
--- The grouped ciphertext validity proof, which the batched proof runs on `lo + t·hi`.
-export ZkSdk.GroupedValidity2 (protocol)
+  (context challengeT batchInstance prove inputGuard verify encryptionInstance completeness)
+-- The grouped ciphertext validity proof and its commitment guard, which the batched proof runs on
+-- `lo + t·hi`.
+export ZkSdk.GroupedValidity2 (protocol commitmentGuard)
 end spec
 
 /-! ### Context -/
@@ -98,7 +98,7 @@ theorem ZkSdk.BatchedGroupedValidity2.verify_eq_verify
   -- run the direct verifier on `lo + t·hi`.
   simp [spec.verify, spec.inputGuard]
   split_ifs <;> simp_all [spec.challengeT, spec.batchInstance, spec.commitmentGuard,
-    Bridge.GroupedValidity2.verify_direct_eq, GroupedValidity2.commitmentGuard]
+    Bridge.GroupedValidity2.verify_direct_eq]
 
 /-- A2.6, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
