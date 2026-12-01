@@ -180,6 +180,10 @@ theorem labels :
       bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT_LO.val = b!"grouped-ciphertext-lo" ∧
       bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT_HI.val = b!"grouped-ciphertext-hi" ∧
       bytesOf sigma_proofs.labels.COMMITMENT.val = b!"commitment" ∧
+      bytesOf sigma_proofs.labels.PERCENTAGE_COMMITMENT.val = b!"percentage-commitment" ∧
+      bytesOf sigma_proofs.labels.DELTA_COMMITMENT.val = b!"delta-commitment" ∧
+      bytesOf sigma_proofs.labels.CLAIMED_COMMITMENT.val = b!"claimed-commitment" ∧
+      bytesOf sigma_proofs.labels.MAX_VALUE.val = b!"max-value" ∧
       bytesOf sigma_proofs.labels.Y.val = b!"Y" ∧
       bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
       bytesOf sigma_proofs.labels.Y_D.val = b!"Y_D" ∧
@@ -187,22 +191,18 @@ theorem labels :
       bytesOf sigma_proofs.labels.Y_1.val = b!"Y_1" ∧
       bytesOf sigma_proofs.labels.Y_2.val = b!"Y_2" ∧
       bytesOf sigma_proofs.labels.Y_3.val = b!"Y_3" ∧
+      bytesOf sigma_proofs.labels.Y_MAX_PROOF.val = b!"Y_max_proof" ∧
+      bytesOf sigma_proofs.labels.Y_DELTA.val = b!"Y_delta" ∧
+      bytesOf sigma_proofs.labels.Y_CLAIMED.val = b!"Y_claimed" ∧
       bytesOf sigma_proofs.labels.T.val = b!"t" ∧
       bytesOf sigma_proofs.labels.C.val = b!"c" ∧
+      bytesOf sigma_proofs.labels.C_MAX_PROOF.val = b!"c_max_proof" ∧
+      bytesOf sigma_proofs.labels.W.val = b!"w" ∧
       bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
       bytesOf sigma_proofs.labels.Z_S.val = b!"z_s" ∧
       bytesOf sigma_proofs.labels.Z_X.val = b!"z_x" ∧
       bytesOf sigma_proofs.labels.Z_R.val = b!"z_r" ∧
-      bytesOf sigma_proofs.labels.W.val = b!"w" ∧
-      bytesOf sigma_proofs.labels.PERCENTAGE_COMMITMENT.val = b!"percentage-commitment" ∧
-      bytesOf sigma_proofs.labels.DELTA_COMMITMENT.val = b!"delta-commitment" ∧
-      bytesOf sigma_proofs.labels.CLAIMED_COMMITMENT.val = b!"claimed-commitment" ∧
-      bytesOf sigma_proofs.labels.MAX_VALUE.val = b!"max-value" ∧
-      bytesOf sigma_proofs.labels.Y_MAX_PROOF.val = b!"Y_max_proof" ∧
-      bytesOf sigma_proofs.labels.Y_DELTA.val = b!"Y_delta" ∧
-      bytesOf sigma_proofs.labels.Y_CLAIMED.val = b!"Y_claimed" ∧
       bytesOf sigma_proofs.labels.Z_MAX.val = b!"z_max" ∧
-      bytesOf sigma_proofs.labels.C_MAX_PROOF.val = b!"c_max_proof" ∧
       bytesOf sigma_proofs.labels.Z_DELTA_REAL.val = b!"z_delta_real" ∧
       bytesOf sigma_proofs.labels.Z_CLAIMED.val = b!"z_claimed" := by
   decide +kernel
