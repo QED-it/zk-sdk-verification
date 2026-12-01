@@ -3,18 +3,16 @@
 Target: `Sigma` (`targets.toml`).
 
 Statement: the commitment `C_fee` holds the cap `m`, or the commitments `C_delta` and
-`C_claimed` hold the same amount. The instance is `X = [C_fee, C_delta, C_claimed]` and the cap
-`m`, a `u64`. The proof is for `R_0 ∨ R_1`:
-- `R_0`, the max branch: witness `r_max`, constraint `r_max·H = C_fee - m·G`, i.e.
+`C_claimed` hold the same amount `x`. The instance is `X = [C_fee, C_delta, C_claimed]` and the
+cap `m`, a `u64`. The proof is for `R_0 ∨ R_1`:
+- `R_0`, the max branch: witness `r_max`, constraint `r_max·H = D` where `D = C_fee - m·G`, i.e.
   `C_fee = commit(m, r_max)`;
 - `R_1`, the equality branch: witness `[x, r_delta, r_claimed]`, constraints
   `[x·G + r_delta·H, x·G + r_claimed·H] = [C_delta, C_claimed]`, i.e. `C_delta` and `C_claimed`
   commit to the same `x`.
-Why: the caller forms `C_delta = 10000·C_fee - bp·C_amount`, with `C_amount` the amount's
-commitment and `bp` the fee rate in basis points, so `C_delta` commits to
-`10000·fee - bp·amount`, the gap between the fee and `bp` basis points of the amount, scaled by
-10000. `R_0` says the fee is the cap, `R_1` that `C_claimed` commits to the same gap as
-`C_delta`.
+Why: the caller forms `C_delta = 10000·C_fee - bp·C_amount`, with `bp` the fee rate in basis
+points, so `C_delta` commits to `x = 10000·fee - bp·amount`. A range proof outside this proof
+then checks `0 ≤ x < 10000` on `C_claimed`, i.e. `fee = ⌈bp·amount / 10000⌉`.
 
 OR composition of the two branches, interactive. Write branch `i`'s constraints
 `lhs_i(s_i) = rhs_i` as in `Protocol.lean`, with `s_i` its witness. Let `j` be the branch the
@@ -36,15 +34,6 @@ for both and its own randomness: `proveMax` (`RandMax`) when it holds `r_max` (`
 `proveEqual` (`RandEqual`) when it holds `[x, r_delta, r_claimed]` (`j = 1`); `prove` selects
 one.
 
-For example, with `j = 1` (`proveEqual`), the prover holds `[x, r_delta, r_claimed]`:
-1. It simulates the max branch: it draws `c_max` and `z_max`, and sets
-   `Y_max = z_max·H - c_max·(C_fee - m·G)`. It commits to the equality branch: it draws
-   `y_x`, `y_delta` and `y_claimed`, and sets `Y_delta = y_x·G + y_delta·H` and
-   `Y_claimed = y_x·G + y_claimed·H`.
-2. It receives `c`.
-3. It sets `c_eq = c - c_max` and answers `z_x = c_eq·x + y_x`,
-   `z_delta = c_eq·r_delta + y_delta` and `z_claimed = c_eq·r_claimed + y_claimed`.
-
 Batching, as in `Protocol.lean`: step 4 is replaced by one check. Let `E ∈ Point³` be the
 three checks as differences (`checks`), so that they are `Eᵢ = 0`:
 - `E_0 = c_max·(C_fee - m·G) + Y_max - z_max·H`;
@@ -52,13 +41,12 @@ three checks as differences (`checks`), so that they are `Eᵢ = 0`:
 - `E_2 = z_x·G + z_claimed·H - (c_eq·C_claimed + Y_claimed)`.
 The verifier draws a second challenge `w ∈ Scalar` uniformly at random and checks
 `E_0 + w·E_1 + w²·E_2 = 0`. The signs are the sdk's: `E_1` and `E_2` are
-`lhs(z) - (c·rhs + Y)` as in `Protocol.lean`, `E_0` its negation. Once batched, flipping one
-would change the check.
+`lhs(z) - (c·rhs + Y)` as in `Protocol.lean`, `E_0` its negation.
 
 Non-interactive (Fiat-Shamir), as in `Protocol.lean`: the challenges are drawn from a
 transcript instead of by the verifier.
-1. The transcript absorbs the instance: `C_fee`, `C_delta`, `C_claimed`, then `m` as a `u64`;
-   then the domain separator.
+1. The transcript absorbs the instance: `C_fee`, `C_delta`, `C_claimed` (`context`), then `m`
+   as a `u64`; then the domain separator.
 2. It absorbs the commitments `Y_max`, `Y_delta`, `Y_claimed`, each under its label.
 3. The challenge `c` is drawn from it.
 4. It absorbs `z_max`, `c_max`, `z_x`, `z_delta`, `z_claimed`, each under its label.
@@ -123,16 +111,22 @@ def IsMax (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) : Prop :=
 def IsEqual (X : PointVec 3) (s : Witness) : Prop :=
   X 1 = commit s.x s.r_delta ∧ X 2 = commit s.x s.r_claimed
 
+/-! ### Instance absorption -/
+
+/-- The instance as the sdk's `hash_context_into_transcript` absorbs it: `C_fee`, `C_delta`,
+    `C_claimed`, each as one message. -/
+def context : Context 3 where
+  entries := [(b!"percentage-commitment", [0]), (b!"delta-commitment", [1]),
+    (b!"claimed-commitment", [2])]
+
 /-! ### Transcript -/
 
 /-- The challenge `c`, and the transcript after it. -/
 def challengeC (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
     (Y_max Y_delta Y_claimed : Point) :
     Scalar × State :=
-  -- Absorb the instance: the three commitments, then the cap.
-  let t := absorb t b!"percentage-commitment" (pointBytes (X 0))
-  let t := absorb t b!"delta-commitment" (pointBytes (X 1))
-  let t := absorb t b!"claimed-commitment" (pointBytes (X 2))
+  -- Absorb the instance: the three commitments (`context`), then the cap.
+  let t := absorbContext context X t
   let t := absorbU64 t b!"max-value" m.val
   -- Absorb the domain separator.
   let t := appendDomSep t percentageWithCap
@@ -146,9 +140,9 @@ def challengeC (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
 /-- The challenges `c` and `w`, and the transcript after them. -/
 def challengeCAndW (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) :
     Scalar × Scalar × State :=
-  -- Absorb the instance, the domain separator and the commitments, and draw `c`.
+  -- Absorb the instance, the cap, the domain separator and the commitments, and draw `c`.
   let (c, t) := challengeC t X m π.Y_max π.Y_delta π.Y_claimed
-  -- Absorb the responses, `c_max` after `z_max`.
+  -- Absorb the responses, `c_max` and `z_max`.
   let t := appendScalar t b!"z_max" π.z_max
   let t := appendScalar t b!"c_max_proof" π.c_max
   let t := appendScalar t b!"z_x" π.z_x
@@ -159,16 +153,17 @@ def challengeCAndW (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) 
 
 /-! ### Prover and verifier -/
 
-/-- The three checks `Eᵢ = 0` at the branch challenges `c_max` and `c_eq`, signed as in the
-    sdk's multiscalar multiplication: `E_1` and `E_2` are `lhs(z) - (c·rhs + Y)` as in
-    `Protocol.lean`, `E_0` its negation. -/
+/-- The three checks `Eᵢ = 0` at the branch challenges `c_max` and `c_eq`. Their signs are the
+    sdk's: `E_1` and `E_2` are `lhs(z) - (c·rhs + Y)` as in `Protocol.lean`, `E_0` its
+    negation. -/
 def checks (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : Scalar) : PointVec 3 :=
   ![π.c_max • (X 0 - (m.val : Scalar) • G) + π.Y_max - π.z_max • H,
     π.z_x • G + π.z_delta • H - (c_eq • X 1 + π.Y_delta),
     π.z_x • G + π.z_claimed • H - (c_eq • X 2 + π.Y_claimed)]
 
-/-- The prover's randomness for `j = 0`: the nonce `y_max` it commits to `R_0` with, and the
-    challenge `c_eq` and responses `z_x`, `z_delta`, `z_claimed` it simulates `R_1` with. -/
+/-- The prover's randomness for `j = 0`:
+    - to commit to `R_0`: the nonce `y_max`;
+    - to simulate `R_1`: the challenge `c_eq` and the responses `z_x`, `z_delta`, `z_claimed`. -/
 structure RandMax where
   y_max : Scalar
   c_eq : Scalar
@@ -176,8 +171,9 @@ structure RandMax where
   z_delta : Scalar
   z_claimed : Scalar
 
-/-- The prover's randomness for `j = 1`: the nonces `y_x`, `y_delta`, `y_claimed` it commits to
-    `R_1` with, and the challenge `c_max` and response `z_max` it simulates `R_0` with. -/
+/-- The prover's randomness for `j = 1`:
+    - to commit to `R_1`: the nonces `y_x`, `y_delta`, `y_claimed`;
+    - to simulate `R_0`: the challenge `c_max` and the response `z_max`. -/
 structure RandEqual where
   y_x : Scalar
   y_delta : Scalar
@@ -186,8 +182,10 @@ structure RandEqual where
   z_max : Scalar
 
 /-- The honest proof of `X` for `j = 0` (the sdk's `create_proof_percentage_above_max`), from
-    the witness's `r_max` and the randomness `ρ`: simulate `R_1` at `c_eq`, commit to
-    `Y_max = y_max·H`, draw `c`, answer `z_max = c_max·r_max + y_max` at `c_max = c - c_eq`. -/
+    the witness's `r_max` and the randomness `ρ`:
+    1. commit to `Y_max = y_max·H` for `R_0`;
+    2. simulate `R_1` at `c_eq`;
+    3. draw `c`, and answer `z_max = c_max·r_max + y_max` at `c_max = c - c_eq`. -/
 def proveMax (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ : RandMax) :
     Proof :=
   -- Commit to `y_max` for `R_0`.
@@ -201,9 +199,11 @@ def proveMax (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ :
   ⟨Y_max, z_max, c_max, Y_delta, Y_claimed, ρ.z_x, ρ.z_delta, ρ.z_claimed⟩
 
 /-- The honest proof of `X` for `j = 1` (the sdk's `create_proof_percentage_below_max`), from
-    the witness's `[x, r_delta, r_claimed]` and the randomness `ρ`: simulate `R_0` at `c_max`,
-    commit to `Y_delta` and `Y_claimed`, draw `c`, answer
-    `z = c_eq·[x, r_delta, r_claimed] + [y_x, y_delta, y_claimed]` at `c_eq = c - c_max`. -/
+    the witness's `[x, r_delta, r_claimed]` and the randomness `ρ`:
+    1. simulate `R_0` at `c_max`;
+    2. commit to `Y_delta = y_x·G + y_delta·H` and `Y_claimed = y_x·G + y_claimed·H` for `R_1`;
+    3. draw `c`, and answer `z = c_eq·[x, r_delta, r_claimed] + [y_x, y_delta, y_claimed]` at
+       `c_eq = c - c_max`. -/
 def proveEqual (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ : RandEqual) :
     Proof :=
   -- Simulate `R_0`: solve its check for `Y_max`.
@@ -218,8 +218,9 @@ def proveEqual (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ
   let z_claimed := c_eq * s.r_claimed + ρ.y_claimed
   ⟨Y_max, ρ.z_max, ρ.c_max, Y_delta, Y_claimed, z_x, z_delta, z_claimed⟩
 
-/-- The honest proof of `X`: `proveEqual` when the prover holds `R_1`'s witness (`equal`),
-    else `proveMax`, each on its own randomness. -/
+/-- The honest proof of `X`:
+    - `proveEqual` on `ρ.2` if `equal`, i.e. the prover holds `R_1`'s witness;
+    - `proveMax` on `ρ.1` otherwise. -/
 def prove (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool) (s : Witness)
     (ρ : RandMax × RandEqual) : Proof :=
   if equal then proveEqual t X m s ρ.2 else proveMax t X m s ρ.1

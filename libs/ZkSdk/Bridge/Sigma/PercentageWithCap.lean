@@ -43,20 +43,21 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual challengeC challengeCAndW checks
-  proveMax proveEqual prove inputGuard commitmentGuard verify completeness_max completeness_equal)
+export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual context challengeC challengeCAndW
+  checks proveMax proveEqual prove inputGuard commitmentGuard verify completeness_max
+  completeness_equal)
 end spec
 
 /-! ### Context -/
 
 open ZkSdk.Bridge.Encode in
-/-- `hash_context_into_transcript` absorbs `C_fee`, `C_delta`, `C_claimed`, then `m`. -/
+/-- `hash_context_into_transcript` is the spec's context absorption, `C_fee`, `C_delta`,
+    `C_claimed`, then the cap `m`. -/
 @[simp] theorem hash_context_eq (C_fee C_delta C_claimed : Point) (m : Std.U64) (t : State) :
     rust_extraction.hash_context_into_transcript C_fee C_delta C_claimed m t =
-      ok (absorbU64 (absorb (absorb (absorb t b!"percentage-commitment" (pointBytes C_fee))
-        b!"delta-commitment" (pointBytes C_delta)) b!"claimed-commitment" (pointBytes C_claimed))
-        b!"max-value" m.val) := by
-  simp [rust_extraction.hash_context_into_transcript]
+      ok (absorbU64 (absorbContext spec.context ![C_fee, C_delta, C_claimed] t) b!"max-value"
+        m.val) := by
+  simp [rust_extraction.hash_context_into_transcript, absorbContext, spec.context]
 
 /-! ### The batched check -/
 
