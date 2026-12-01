@@ -47,7 +47,7 @@ Correctness of the primitives everything else rests on.
 
 ### A2 - Sigma verifier correctness
 
-For each of the eight sigma verifiers: the verifier accepts exactly when the documented algebraic verification equations hold over the transcript-derived challenges, with identity guards in force, and honest proofs are accepted (completeness).
+For each of the seven sigma verifiers: the verifier accepts exactly when the documented algebraic verification equations hold over the transcript-derived challenges, with identity guards in force, and honest proofs are accepted (completeness).
 
 | # | Statement |
 | --- | --- |

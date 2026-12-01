@@ -11,8 +11,9 @@ cap `m`, a `u64`. The proof is for `R_0 ∨ R_1`:
   `[x·G + r_delta·H, x·G + r_claimed·H] = [C_delta, C_claimed]`, i.e. `C_delta` and `C_claimed`
   commit to the same `x`.
 Why: the caller forms `C_delta = 10000·C_fee - bp·C_amount`, with `bp` the fee rate in basis
-points, so `C_delta` commits to `x = 10000·fee - bp·amount`. A range proof outside this proof
-then checks `0 ≤ x < 10000` on `C_claimed`, i.e. `fee = ⌈bp·amount / 10000⌉`.
+points, so `C_delta` commits to `x = 10000·fee - bp·amount`. Range proofs outside this proof
+then bound `x` and the fee, so that `0 ≤ x < 10000` holds over the integers, i.e.
+`fee = ⌈bp·amount / 10000⌉` under `R_1`; under `R_0`, `fee = m`.
 
 OR composition of the two branches, interactive. Write branch `i`'s constraints
 `lhs_i(s_i) = rhs_i` as in `Protocol.lean`, with `s_i` its witness. Let `j` be the branch the
@@ -79,7 +80,7 @@ namespace ZkSdk.PercentageWithCap
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.Transcript ZkSdk.Sigma
 
 /-- The prover's witness, one for both branches: `r_max` for `R_0`, `[x, r_delta, r_claimed]`
-    for `R_1`. The prover holds one branch's, and the other branch ignores its own. -/
+    for `R_1`. The prover holds one branch's witness; the other's fields are ignored. -/
 structure Witness where
   r_max : Scalar
   x : Scalar
@@ -142,7 +143,7 @@ def challengeCAndW (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) 
     Scalar × Scalar × State :=
   -- Absorb the instance, the cap, the domain separator and the commitments, and draw `c`.
   let (c, t) := challengeC t X m π.Y_max π.Y_delta π.Y_claimed
-  -- Absorb the responses, `c_max` and `z_max`.
+  -- Absorb the responses and `c_max`.
   let t := appendScalar t b!"z_max" π.z_max
   let t := appendScalar t b!"c_max_proof" π.c_max
   let t := appendScalar t b!"z_x" π.z_x
