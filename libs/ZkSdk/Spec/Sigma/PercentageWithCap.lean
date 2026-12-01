@@ -12,7 +12,7 @@ cap `m`, a `u64`. The proof is for `R_0 ∨ R_1`:
   commit to the same `x`.
 Why: the caller forms `C_delta = 10000·C_fee - bp·C_amount`, with `bp` the fee rate in basis
 points, so `C_delta` commits to `x = 10000·fee - bp·amount`. Range proofs outside this proof
-then bound `x` and the fee, so that `0 ≤ x < 10000` holds over the integers, i.e.
+then bound `x`, the fee and the amount, so that `0 ≤ x < 10000` holds over the integers, i.e.
 `fee = ⌈bp·amount / 10000⌉` under `R_1`; under `R_0`, `fee = m`.
 
 OR composition of the two branches, interactive. Write branch `i`'s constraints

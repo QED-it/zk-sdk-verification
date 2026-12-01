@@ -36,8 +36,8 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual context challengeC challengeCAndW
-  checks proveMax proveEqual prove inputGuard commitmentGuard verify completeness_max
-  completeness_equal)
+  IsMax IsEqual checks proveMax proveEqual prove inputGuard commitmentGuard verify
+  completeness_max completeness_equal completeness)
 end spec
 
 /-! ### Context -/
@@ -228,7 +228,6 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
   by_cases h : fee.val < m.val <;> simp [h] <;>
     refine bind_congr _ fun b => bind_congr _ fun y => ?_ <;> simp [ofNat, hY_max, hY]
 
-open ZkSdk.PercentageWithCap in
 /-- A2.7, completeness of the max branch on the Rust: the sdk accepts the proof its `new` returns
     when the fee is not below the cap `m` and `C_fee` commits to `m`, provided none of
     the instance and the commitments `Y` is the identity (which `spec.verify` rejects). -/
@@ -237,7 +236,8 @@ theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
     (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual) (hm : m.val ≤ fee.val)
     -- `spec.completeness_max`'s hypotheses.
-    (h : IsMax ![C_fee, C_delta, C_claimed] (cap m) (witness r_fee delta_amount r_delta r_claimed))
+    (h : spec.IsMax ![C_fee, C_delta, C_claimed] (cap m)
+      (witness r_fee delta_amount r_delta r_claimed))
     (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
     (hY : spec.commitmentGuard (spec.proveMax t ![C_fee, C_delta, C_claimed] (cap m)
       (witness r_fee delta_amount r_delta r_claimed) ρ_max))
@@ -251,7 +251,6 @@ theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
     spec.completeness_max t _ (cap m) _ _ _ h rfl hX hY⟩⟩
 
-open ZkSdk.PercentageWithCap in
 /-- A2.7, completeness of the equality branch on the Rust: the sdk accepts the proof its `new`
     returns when the fee is below the cap `m` and `C_delta` and `C_claimed` commit to
     `delta_amount`, provided none of the instance and the commitments `Y` is the identity (which
@@ -261,7 +260,8 @@ theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
     (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual) (hm : fee.val < m.val)
     -- `spec.completeness_equal`'s hypotheses, at `x = delta_amount`.
-    (h : IsEqual ![C_fee, C_delta, C_claimed] (witness r_fee delta_amount r_delta r_claimed))
+    (h : spec.IsEqual ![C_fee, C_delta, C_claimed]
+      (witness r_fee delta_amount r_delta r_claimed))
     (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
     (hY : spec.commitmentGuard (spec.proveEqual t ![C_fee, C_delta, C_claimed] (cap m)
       (witness r_fee delta_amount r_delta r_claimed) ρ_eq))
@@ -274,7 +274,6 @@ theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
     spec.completeness_equal t _ (cap m) _ _ _ h rfl hX hY⟩⟩
 
-open ZkSdk.PercentageWithCap in
 /-- A2.7, completeness on the Rust: the sdk accepts the proof its `new` returns, for a witness of
     the branch `new` selects, provided none of the instance and the commitments `Y` is the
     identity (which `spec.verify` rejects). -/
@@ -284,9 +283,11 @@ theorem ZkSdk.PercentageWithCap.new_verify (C_fee : Point) (r_fee : Scalar)
     (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual)
     -- `spec.completeness`'s hypotheses, on the branch `new` selects: `R_1` if `fee < m`.
     (h : if fee.val < m.val then
-        IsEqual ![C_fee, C_delta, C_claimed] (witness r_fee delta_amount r_delta r_claimed)
+        spec.IsEqual ![C_fee, C_delta, C_claimed]
+          (witness r_fee delta_amount r_delta r_claimed)
       else
-        IsMax ![C_fee, C_delta, C_claimed] (cap m) (witness r_fee delta_amount r_delta r_claimed))
+        spec.IsMax ![C_fee, C_delta, C_claimed] (cap m)
+          (witness r_fee delta_amount r_delta r_claimed))
     (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
     (hY : spec.commitmentGuard (spec.prove t ![C_fee, C_delta, C_claimed] (cap m)
       (fee.val < m.val) (witness r_fee delta_amount r_delta r_claimed) (ρ_max, ρ_eq)))
