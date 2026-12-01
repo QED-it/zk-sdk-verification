@@ -3,19 +3,11 @@
 `Spec/Sigma/PercentageWithCap.lean`. Per proof, built by the lakefile glob, not imported from
 `libs/ZkSdk.lean` (see there).
 
-The Rust proof, witness and randomness in the spec's terms:
-- `compressProof`, `decompressProof`: the Rust proof holds `Y_max`, `Y_delta`, `Y_claimed` as
-  compressed bytes, the spec's the points;
-- `witness`: the witness `new` takes, for both branches;
-- `draw`: the randomness `new` draws (`random_nonces`, `Scalar::random`: opaque), as each
-  branch's.
-
 `verify_eq_verify`: the Rust `PercentageWithCapProof::verify` accepts exactly when the proof
 decompresses and the spec's `verify` accepts.
 
-`new_eq_prove`: the Rust `PercentageWithCapProof::new` runs both provers and keeps
-`proveEqual` when the cap exceeds the fee amount, else `proveMax`: the spec's `prove`, on
-`witness` and `draw`.
+`new_eq_prove`: the Rust `PercentageWithCapProof::new` is the spec's `prove` on `witness` and
+`draw`. It runs both provers and keeps `proveEqual` if `amount < m`, else `proveMax`.
 
 A2.7 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
@@ -72,14 +64,14 @@ theorem batch_eq (X : PointVec 3) (m : Fin (2 ^ 64)) (π : spec.Proof) (c_eq w :
 
 /-! ### Translations
 
-Between the Rust's and the spec's proof, witness and randomness. -/
+How the Rust's proof, witness, cap and randomness map to the spec's. -/
 
-/-- The Rust proof of the spec's: its commitments compressed. -/
+/-- The spec's proof `π` as a Rust proof: compress its commitments. -/
 noncomputable def compressProof (π : spec.Proof) : rust_extraction.PercentageWithCapProof :=
   ⟨⟨compress π.Y_max, π.z_max, π.c_max⟩,
     ⟨compress π.Y_delta, compress π.Y_claimed, π.z_x, π.z_delta, π.z_claimed⟩⟩
 
-/-- The spec's proof of the Rust's, if its commitments decompress. -/
+/-- The Rust proof as a spec's proof: decompress its commitments, or `none` if one fails. -/
 noncomputable def decompressProof (proof : rust_extraction.PercentageWithCapProof) :
     Option spec.Proof :=
   let ⟨⟨c0, z_max, c_max⟩, ⟨c1, c2, z_x, z_delta, z_claimed⟩⟩ := proof
@@ -104,25 +96,27 @@ theorem decompressProof_compressProof (π : spec.Proof) :
     decompressProof (compressProof π) = some π := by
   simp [decompressProof, compressProof, decompress_compress]
 
-/-- The witness `new` takes: `r_fee` for `R_0`, `[delta_amount, r_delta, r_claimed]` for `R_1`. -/
+/-- The spec's witness from `new`'s arguments:
+    - `R_0`: `r_fee`;
+    - `R_1`: `[delta_amount, r_delta, r_claimed]`. -/
 def witness (r_fee : Scalar) (delta_amount : Std.U64) (r_delta r_claimed : Scalar) :
     spec.Witness :=
   ⟨r_fee, ofNat delta_amount.val, r_delta, r_claimed⟩
 
-/-- The cap `m` `new` and `verify` take, as the spec's. -/
+/-- The spec's cap from the `u64` `m` of `new` and `verify`. -/
 def cap (m : Std.U64) : Fin (2 ^ 64) := ⟨m.val, by scalar_tac⟩
 
+/-- The spec's cap has the value of `m`. -/
 @[simp] theorem cap_val (m : Std.U64) : (cap m).val = m.val := rfl
 
-/-- The randomness `new` draws, as each prover's. For `j = 0`: `random_nonces 4` gives the
-    simulation of `R_1`, `[z_x, z_delta, z_claimed, c_eq]`, and `Scalar::random` the nonce
-    `y_max`. For `j = 1`: `random_nonces 2` gives the simulation of `R_0`, `[z_max, c_max]`,
-    and `random_nonces 3` the nonces `[y_x, y_delta, y_claimed]`. -/
+/-- The spec's randomness, drawn as the sdk's `new` draws it. -/
 def draw : Result (spec.RandMax × spec.RandEqual) := do
+  -- `proveMax`: simulate `R_1` with `[z_x, z_delta, z_claimed, c_eq]`, then the nonce `y_max`.
   let a ← rust_extraction.random_nonces 4#usize
   let (y_max, _) ← curve25519_dalek.scalar.Scalar.random
     (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
       rand_core.os.OsRng.Insts.Rand_coreRngCore) ()
+  -- `proveEqual`: simulate `R_0` with `[z_max, c_max]`, then nonces `[y_x, y_delta, y_claimed]`.
   let b ← rust_extraction.random_nonces 2#usize
   let y ← rust_extraction.random_nonces 3#usize
   ok (⟨y_max, a.val[3]!, a.val[0]!, a.val[1]!, a.val[2]!⟩,
