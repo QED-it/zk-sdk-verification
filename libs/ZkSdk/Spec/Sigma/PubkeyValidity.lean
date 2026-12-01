@@ -34,18 +34,30 @@ def protocol : Protocol 1 1 1 where
   -- Write `[P]`, with `X = [P]`.
   rhs := fun X => ![X 0]
   sep := Transcript.pubkey
-  context := [(b!"pubkey", [0])]
   commitmentLabels := ![b!"Y"]
   -- Label `z`, which the sdk never absorbs.
   responseLabels := ![b!"z"]
 
-/-! ### A2.8 -/
+/-! ### Instance absorption -/
+
+/-- The instance as the sdk's `hash_context_into_transcript` absorbs it. -/
+def context : Context 1 where
+  entries := [(b!"pubkey", [0])]
+
+/-! ### Prover and verifier -/
+
+/-- The honest proof of `X`, on the transcript after the instance. -/
+def prove (t : State) (X : PointVec 1) (s y : ScalarVec 1) : Proof 1 1 :=
+  protocol.prove (absorbContext context X t) X s y
 
 /-- A2.8, correctness: the pubkey validity verifier the sdk's `PubkeyValidityProof::verify` is
-    proven equivalent to (`verify_eq_verify`, `Bridge/Sigma/PubkeyValidity.lean`). The input guard
-    `P ≠ 0`, the commitment guard `Y ≠ 0`, then `protocol.verify`. -/
+    proven equivalent to (`verify_eq_verify`, `Bridge/Sigma/PubkeyValidity.lean`). The input
+    guard `P ≠ 0`, the commitment guard `Y ≠ 0`, then `protocol.verify` on the transcript after
+    the instance (`context`). -/
 def verify (t : State) (X : PointVec 1) (π : Proof 1 1) : Prop :=
-  X 0 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ protocol.verify t X π
+  X 0 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ protocol.verify (absorbContext context X t) X π
+
+/-! ### Properties -/
 
 /-- A2.8, completeness: for a well-formed keypair `(P, s)`, the honest proof passes `verify`,
     provided the nonce `y` is nonzero (else `Y = y·H` is the identity, which `verify`
@@ -57,10 +69,11 @@ theorem completeness (t : State) (kp : Keypair) (y : Scalar)
     (hy : y ≠ 0) :
     -- Name the instance `X = [P]`.
     let X := ![kp.publicKey]
-    verify t X (protocol.prove t X ![kp.privateKey⁻¹] ![y]) := by
+    verify t X (prove t X ![kp.privateKey⁻¹] ![y]) := by
   intro X
-  refine ⟨hkp.publicKey_ne_zero, ?_, Sigma.completeness protocol t X ![kp.privateKey⁻¹] ![y] ?_⟩
-  · simp [protocol, Protocol.prove, hy, H_ne_zero]
+  refine ⟨hkp.publicKey_ne_zero, ?_,
+    Sigma.completeness protocol (absorbContext context X t) X ![kp.privateKey⁻¹] ![y] ?_⟩
+  · simp [protocol, prove, Protocol.prove, hy, H_ne_zero]
   -- Check the constraint: `s⁻¹·H = s⁻¹·(s·P) = P`.
   simp [X, protocol, ← hkp.2, smul_smul, inv_mul_cancel₀ hkp.1]
 

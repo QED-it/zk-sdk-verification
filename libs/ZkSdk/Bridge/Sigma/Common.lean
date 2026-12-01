@@ -11,9 +11,10 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
-  labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
-  adds its proof's error conversions and separator;
-- `open ZkSdk.Bridge.Validity`: those of the validity proofs (A2.4-A2.6), with their handle reads.
+  labels, the spec's `validateAndAppendPoint` and `Protocol`'s prover and challenges, in the proofs
+  of `verify` and `new`; each bridge adds its proof's error conversions and separator;
+- `open ZkSdk.Bridge.Validity`: those of the validity proofs (A2.4-A2.6), with their handle reads
+  and A2.6's batching arithmetic.
 
 A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
@@ -145,6 +146,8 @@ theorem labels :
       bytesOf sigma_proofs.labels.FIRST_CIPHERTEXT.val = b!"first-ciphertext" ∧
       bytesOf sigma_proofs.labels.SECOND_CIPHERTEXT.val = b!"second-ciphertext" ∧
       bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT.val = b!"grouped-ciphertext" ∧
+      bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT_LO.val = b!"grouped-ciphertext-lo" ∧
+      bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT_HI.val = b!"grouped-ciphertext-hi" ∧
       bytesOf sigma_proofs.labels.COMMITMENT.val = b!"commitment" ∧
       bytesOf sigma_proofs.labels.Y.val = b!"Y" ∧
       bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
@@ -153,6 +156,7 @@ theorem labels :
       bytesOf sigma_proofs.labels.Y_1.val = b!"Y_1" ∧
       bytesOf sigma_proofs.labels.Y_2.val = b!"Y_2" ∧
       bytesOf sigma_proofs.labels.Y_3.val = b!"Y_3" ∧
+      bytesOf sigma_proofs.labels.T.val = b!"t" ∧
       bytesOf sigma_proofs.labels.C.val = b!"c" ∧
       bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
       bytesOf sigma_proofs.labels.Z_S.val = b!"z_s" ∧
@@ -201,6 +205,7 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.get_point
   Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add
   curve25519_dalek.ristretto.RistrettoPoint.compress
   curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize
+  Protocol.prove Protocol.challengeCAndW Protocol.challengeC List.finRange_succ
 
 end ZkSdk.Bridge.Unfold
 
@@ -209,7 +214,21 @@ namespace ZkSdk.Bridge.Validity
 attribute [scoped simp]
   sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
   sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromTranscriptError.from
-  Transcript.validitySep core.slice.Slice.first core.slice.Slice.get core.option.Option.unwrap
-  Array.to_slice lift
+  Transcript.validitySep Transcript.batchedValiditySep core.slice.Slice.first core.slice.Slice.get
+  core.option.Option.unwrap Array.to_slice lift
+  encryption.pedersen.PedersenCommitment.Insts.CoreOpsArithMulScalarPedersenCommitment.mul
+  Shared0PedersenCommitment.Insts.CoreOpsArithMulSharedBScalarPedersenCommitment.mul
+  encryption.pedersen.PedersenCommitment.Insts.CoreOpsArithAddPedersenCommitmentPedersenCommitment.add
+  Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add
+  SharedADecryptHandle.Insts.CoreOpsArithMulScalarDecryptHandle.mul
+  Shared0DecryptHandle.Insts.CoreOpsArithMulSharedBScalarDecryptHandle.mul
+  SharedADecryptHandle.Insts.CoreOpsArithAddDecryptHandleDecryptHandle.add
+  Shared0DecryptHandle.Insts.CoreOpsArithAddSharedBDecryptHandleDecryptHandle.add
+  Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add
+  Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul
+  curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul
+  curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add
+  Shared0PedersenOpening.Insts.CoreOpsArithMulSharedBScalarPedersenOpening.mul
+  Shared0PedersenOpening.Insts.CoreOpsArithAddSharedBPedersenOpeningPedersenOpening.add
 
 end ZkSdk.Bridge.Validity

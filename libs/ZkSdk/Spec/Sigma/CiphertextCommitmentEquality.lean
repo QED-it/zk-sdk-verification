@@ -36,20 +36,32 @@ def protocol : Protocol 4 3 3 where
   -- Write `[H, C, C']`.
   rhs := fun X => ![H, X 1, X 3]
   sep := Transcript.ciphertextCommitmentEquality
-  -- Absorb `C` and `D` as one message, their concatenation `C ‖ D`.
-  context := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2]), (b!"commitment", [3])]
   commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2"]
   responseLabels := ![b!"z_s", b!"z_x", b!"z_r"]
 
-/-! ### A2.1 -/
+/-! ### Instance absorption -/
+
+/-- The instance as the sdk's `hash_context_into_transcript` absorbs it: `C` and `D` as one message,
+    their concatenation `C ‖ D`. -/
+def context : Context 4 where
+  entries := [(b!"pubkey", [0]), (b!"ciphertext", [1, 2]), (b!"commitment", [3])]
+
+/-! ### Prover and verifier -/
+
+/-- The honest proof of `X`, on the transcript after the instance. -/
+def prove (t : State) (X : PointVec 4) (s y : ScalarVec 3) : Proof 3 3 :=
+  protocol.prove (absorbContext context X t) X s y
 
 /-- A2.1, correctness: the ciphertext-commitment equality verifier the sdk's
     `CiphertextCommitmentEqualityProof::verify` is proven equivalent to (`verify_eq_verify`,
     `Bridge/Sigma/CiphertextCommitmentEquality.lean`). The input guard `P, C, D, C' ≠ 0`, the
-    commitment guard `Y_0, Y_1, Y_2 ≠ 0`, then `protocol.verify`. -/
+    commitment guard `Y_0, Y_1, Y_2 ≠ 0`, then `protocol.verify` on the transcript after the
+    instance (`context`). -/
 def verify (t : State) (X : PointVec 4) (π : Proof 3 3) : Prop :=
   X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧
-    protocol.verify t X π
+    protocol.verify (absorbContext context X t) X π
+
+/-! ### Properties -/
 
 /-- A2.1, completeness: for a well-formed keypair `(P, s)`, an encryption `(C, D)` of `x` under
     `P` with randomness `r_enc` and a commitment `C'` to `x` with opening `r`, the honest proof
@@ -68,12 +80,14 @@ theorem completeness (t : State) (kp : Keypair) (x r_enc r y_s y_x y_r : Scalar)
     let ct := encrypt kp.publicKey x r_enc
     -- Name the instance `X = [P, C, D, C']`.
     let X := ![kp.publicKey, ct.commitment, ct.handle, commit x r]
-    verify t X (protocol.prove t X ![kp.privateKey, x, r] ![y_s, y_x, y_r]) := by
+    verify t X (prove t X ![kp.privateKey, x, r] ![y_s, y_x, y_r]) := by
   intro ct X
   have hP := hkp.publicKey_ne_zero
   refine ⟨hP, ?_, ?_, ?_, ?_, ?_, ?_,
-    Sigma.completeness protocol t X ![kp.privateKey, x, r] ![y_s, y_x, y_r] ?_⟩
-  all_goals simp [X, ct, protocol, Protocol.prove, encrypt, hC, hD, hC', hy_s, hY₁, hY₂, hP]
+    Sigma.completeness protocol (absorbContext context X t) X ![kp.privateKey, x, r]
+      ![y_s, y_x, y_r] ?_⟩
+  all_goals simp [X, ct, protocol, prove, Protocol.prove, encrypt, hC, hD, hC', hy_s, hY₁, hY₂,
+    hP]
   -- Check the constraints: `s·D = r_enc·(s·P) = r_enc·H`.
   simp [hkp.2, commit, smul_comm kp.privateKey r_enc]
 

@@ -24,8 +24,10 @@ random and checks their linear combination `Σᵢ wⁱ·Eᵢ = 0` in `Point`.
 
 Non-interactive (Fiat-Shamir): the challenges are drawn from a transcript instead of by the
 verifier. Points and scalars are absorbed as their 32-byte encodings (`compress` for points).
-1. The transcript absorbs the instance `X` as `context` lists it, then the protocol's domain
-   separator, then its handle count if any (`handles`).
+`prove` and `verify` start after the instance `X`: each spec first absorbs all of it
+(`absorbContext`) through a `Context`, whose `absorbs_instance` checks every point is listed.
+1. The transcript absorbs the protocol's domain separator, then its handle count if any
+   (`handles`).
 2. It absorbs the commitments `Y_0, ..., Y_{m-1}`, each under its label.
 3. The challenge `c ∈ Scalar` is drawn from it.
 4. It absorbs the responses `z_0, ..., z_{k-1}`, each under its label.
@@ -36,8 +38,9 @@ Sigma-Protocols in Prime-Order Groups"
 (https://docs.zkproof.org/pages/standards/accepted-workshop4/proposal-sigma.pdf).
 
 `completeness`, `batch_complete` and `batch_correct` are the properties every A2 proof built on
-`Protocol` inherits (A2.1-A2.5, A2.8). A2.8 skips steps 4-5: its check still fits, as `batch`
-ignores `w` at `m = 1`, but its final transcript is not `challengeCAndW`'s.
+`Protocol` inherits (A2.1-A2.5, A2.8; A2.6 through A2.4's and A2.5's). A2.8 skips steps 4-5: its
+check still fits, as `batch` ignores `w` at `m = 1`, but its final transcript is not
+`challengeCAndW`'s.
 -/
 import ZkSdk.Spec.Transcript
 import Mathlib.Algebra.Module.Pi
@@ -75,14 +78,8 @@ structure Protocol (n k m : ℕ) where
   /-- The proof-type name of the domain separator, absorbed under `dom-sep` (`appendDomSep`). -/
   sep : Bytes
   /-- The handle count, absorbed under `handles` after `sep`: validity proofs only
-      (`validitySep`, `batchedValiditySep`). -/
+      (`validitySep`). -/
   handles : Option Nat := none
-  /-- The instance as the transcript absorbs it: one message per entry, its label, then the
-      listed points' encodings concatenated. -/
-  context : List (Label × List (Fin n))
-  /-- Every instance point is absorbed: it is listed in some `context` entry, so the challenges
-      depend on the whole instance. Proven by `decide` for a concrete protocol. -/
-  absorbs_instance : ∀ i : Fin n, ∃ e ∈ context, i ∈ e.2 := by decide
   /-- Each commitment's label. -/
   commitmentLabels : Fin m → Label
   /-- Each response's label. -/
@@ -98,6 +95,21 @@ structure Proof (k m : ℕ) where
 /-- A point as a transcript absorbs it: its 32-byte encoding. -/
 def pointBytes (P : Point) : Bytes := cpBytes (compress P)
 
+/-! ### Instance absorption -/
+
+/-- A context: how a transcript absorbs the instance, one message per entry, its label, then the
+    listed points' encodings concatenated. -/
+structure Context (n : ℕ) where
+  /-- The messages: each one's label and the instance points it concatenates. -/
+  entries : List (Label × List (Fin n))
+  /-- Every instance point is absorbed: it is listed in some entry, so the challenges depend on
+      the whole instance. Proven by `decide` for a concrete context. -/
+  absorbs_instance : ∀ i : Fin n, ∃ e ∈ entries, i ∈ e.2 := by decide
+
+/-- The default absorption of the instance `X`, as the context lists it. -/
+def absorbContext {n : ℕ} (context : Context n) (X : PointVec n) (t : State) : State :=
+  context.entries.foldl (fun t e => absorb t e.1 (e.2.flatMap fun i => pointBytes (X i))) t
+
 /-- The constraints `Eᵢ = 0` checked as one at the challenge `w`: `Σᵢ wⁱ·Eᵢ`. -/
 def batch {m : ℕ} (w : Scalar) (E : PointVec m) : Point := ∑ i : Fin m, w ^ i.val • E i
 
@@ -107,10 +119,9 @@ variable {n k m : ℕ} (P : Protocol n k m)
 
 /-! ### Transcript -/
 
-/-- The challenge `c`, and the transcript after it. -/
-def challengeC (t : State) (X : PointVec n) (Y : PointVec m) : Scalar × State :=
-  -- Absorb the instance.
-  let t := P.context.foldl (fun t e => absorb t e.1 (e.2.flatMap fun i => pointBytes (X i))) t
+/-- The challenge `c`, and the transcript after it, from a transcript that has absorbed the
+    instance. -/
+def challengeC (t : State) (Y : PointVec m) : Scalar × State :=
   -- Absorb the domain separator, then the handle count if any.
   let t := appendDomSep t P.sep
   let t := match P.handles with
@@ -123,10 +134,10 @@ def challengeC (t : State) (X : PointVec n) (Y : PointVec m) : Scalar × State :
   challengeScalar t b!"c"
 
 /-- The challenges `c` and `w`, and the transcript after them. -/
-def challengeCAndW (t : State) (X : PointVec n) (Y : PointVec m) (z : ScalarVec k) :
+def challengeCAndW (t : State) (Y : PointVec m) (z : ScalarVec k) :
     Scalar × Scalar × State :=
-  -- Absorb the instance, the domain separator and the commitments, and draw `c`.
-  let (c, t) := P.challengeC t X Y
+  -- Absorb the domain separator and the commitments, and draw `c`.
+  let (c, t) := P.challengeC t Y
   -- Absorb the responses.
   let t := (List.finRange k).foldl (fun t j => appendScalar t (P.responseLabels j) (z j)) t
   -- Draw the challenge `w`.
@@ -138,12 +149,12 @@ def challengeCAndW (t : State) (X : PointVec n) (Y : PointVec m) (z : ScalarVec 
     draw `c`, answer `z = c·s + y`. -/
 def prove (t : State) (X : PointVec n) (s y : ScalarVec k) : Proof k m :=
   let Y := P.lhs X y
-  ⟨Y, (P.challengeC t X Y).1 • s + y⟩
+  ⟨Y, (P.challengeC t Y).1 • s + y⟩
 
 /-- The verifier: draw `c`, then `w` after the responses, and check the batched constraints
     at `w`. -/
 def verify (t : State) (X : PointVec n) (π : Proof k m) : Prop :=
-  let (c, w, _) := P.challengeCAndW t X π.Y π.z
+  let (c, w, _) := P.challengeCAndW t π.Y π.z
   batch w (P.lhs X π.z - (c • P.rhs X + π.Y)) = 0
 
 end Protocol
