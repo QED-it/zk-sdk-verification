@@ -7,7 +7,8 @@
 decompresses and the spec's `verify` accepts.
 
 `new_eq_prove`: the Rust `PercentageWithCapProof::new` is the spec's `prove` on `witness` and
-`draw`. It runs both provers and keeps `proveEqual` if `fee < m`, else `proveMax`.
+`draw`, compressed, with the transcript after it. It runs both provers and keeps `proveEqual` if
+`fee < m`, else `proveMax`.
 
 A2.7 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
@@ -43,8 +44,8 @@ end spec
 /-! ### Context -/
 
 open ZkSdk.Bridge.Encode in
-/-- `hash_context_into_transcript` is the spec's context absorption, `C_fee`, `C_delta`,
-    `C_claimed`, then the cap `m`. -/
+/-- `hash_context_into_transcript` is the spec's context absorption: `C_fee`, `C_delta`,
+    `C_claimed` (`absorbContext`), then the cap `m` (`absorbU64`). -/
 @[simp] theorem hash_context_eq (C_fee C_delta C_claimed : Point) (m : Std.U64) (t : State) :
     rust_extraction.hash_context_into_transcript C_fee C_delta C_claimed m t =
       ok (absorbU64 (absorbContext spec.context ![C_fee, C_delta, C_claimed] t) b!"max-value"

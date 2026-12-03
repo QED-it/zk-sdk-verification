@@ -114,8 +114,8 @@ def IsEqual (X : PointVec 3) (s : Witness) : Prop :=
 
 /-! ### Instance absorption -/
 
-/-- The instance as the sdk's `hash_context_into_transcript` absorbs it: `C_fee`, `C_delta`,
-    `C_claimed`, each as one message. -/
+/-- The commitments as the sdk's `hash_context_into_transcript` absorbs them: `C_fee`, `C_delta`,
+    `C_claimed`, each as one message. The cap follows in `challengeC`. -/
 def context : Context 3 where
   entries := [(b!"percentage-commitment", [0]), (b!"delta-commitment", [1]),
     (b!"claimed-commitment", [2])]
@@ -235,7 +235,7 @@ def commitmentGuard (π : Proof) : Prop := π.Y_max ≠ 0 ∧ π.Y_delta ≠ 0 �
 /-- A2.7, correctness: the percentage-with-cap verifier the sdk's
     `PercentageWithCapProof::verify` is proven equivalent to (`verify_eq_verify`,
     `Bridge/Sigma/PercentageWithCap.lean`). The input guard, the commitment guard, then the
-    batched checks at `c_eq = c - c_max`. -/
+    batched check at `c_eq = c - c_max`. -/
 def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :=
   inputGuard X ∧ commitmentGuard π ∧
     let (c, w, _) := challengeCAndW t X m π
