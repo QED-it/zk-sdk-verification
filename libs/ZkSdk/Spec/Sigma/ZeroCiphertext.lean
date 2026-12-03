@@ -15,7 +15,7 @@ A2.3 against the spec verifier `verify`:
   check to the constraints: a wrong proof passes it for at most one `w`;
 - completeness holds with high probability only: an honest proof of an encryption of `0` passes
   `verify` if it passes the commitment guard (`completeness_of_commitmentGuard`), which fails for
-  one nonce (`not_perfect_completeness`), a probability `1/ℓ` (`completeness_whp`).
+  some nonces (`not_perfect_completeness`) with probability `≤ 1/ℓ` (`completeness_whp`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal

@@ -14,7 +14,10 @@ A2.5 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - the challenges are bound to the grouped ciphertext the verifier is given, the scope's
   `grouped_elgamal` obligation (`hash_context_eq`, via `grouped_ciphertext_to_bytes`);
-- completeness is `new_verify`, the spec's `completeness` through both refinements.
+- completeness holds under the commitment guard (`new_verify_of_commitmentGuard`, from the spec's
+  `completeness_of_commitmentGuard`), but is not perfect (`new_verify_err`). For uniform nonces,
+  it fails with probability `≤ 2/ℓ` (the spec's `completeness_whp`); this is not proven on the
+  Rust, as `random_nonces` is opaque.
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.GroupedValidity3
@@ -39,7 +42,8 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.GroupedValidity3
-  (protocol context prove inputGuard commitmentGuard verify encryptionInstance completeness)
+  (protocol IsValidGroupedCiphertext3 context prove inputGuard commitmentGuard verify
+    completeness_of_commitmentGuard)
 end spec
 
 /-! ### Context -/
@@ -170,11 +174,11 @@ theorem ZkSdk.GroupedValidity3.verify_total
 /-- A2.5, refinement: `GroupedCiphertext3HandlesValidityProof::new` is the spec's honest proof
     `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
 theorem ZkSdk.GroupedValidity3.new_eq_prove {T : Type}
-    (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ P₃ : Point)
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ P₃ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (amount : T) (x r : Scalar)
     -- The amount as a scalar.
-    (hx : inst.into amount = ok x) (t : State) :
-    rust_extraction.new inst P₁ P₂ P₃ ct amount r t =
+    (hx : into.into amount = ok x) (t : State) :
+    rust_extraction.new into P₁ P₂ P₃ ct amount r t =
       (do let y ← rust_extraction.random_nonces 2#usize
           let X := ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!,
             ct.handles.val[2]!]
@@ -187,39 +191,71 @@ theorem ZkSdk.GroupedValidity3.new_eq_prove {T : Type}
   -- Unfold both provers, reading the two nonces out of the drawn array.
   simp [hD, hx, Array.index_usize, msm, spec.prove, spec.protocol]
 
-open ZkSdk.Pedersen ZkSdk.ElGamal in
-/-- A2.5, completeness on the Rust: the sdk accepts the proof its `new` returns, for a grouped
-    encryption of `x` under `P₁, P₂ ≠ 0` and `P₃` with one randomness `r`, and drawn nonces
-    `y = [y_r, y_x]`, provided neither `C` nor the commitments `Y_0`, `Y_1`, `Y_2` is the
-    identity (which `spec.verify` rejects). -/
-theorem ZkSdk.GroupedValidity3.new_verify {T : Type}
-    (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ P₃ : Point) (t : State)
-    (amount : T) (x r : Scalar) (y : Array Scalar 2#usize)
+/-- A2.5, completeness under the commitment guard on the Rust: for an honest input passing the
+    input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts
+    the proof of `new`. -/
+theorem ZkSdk.GroupedValidity3.new_verify_of_commitmentGuard {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ P₃ : Point)
+    (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (amount : T) (x r : Scalar)
+    (t : State) (y : Array Scalar 2#usize)
     -- The amount as a scalar.
-    (hx : inst.into amount = ok x)
-    -- The input guard holds: `P₁`, `P₂` and `C = x·G + r·H` are not the identity.
-    (hP₁ : P₁ ≠ 0) (hP₂ : P₂ ≠ 0) (hC : commit x r ≠ 0)
-    -- The commitment guard holds: `Y_0 = y_r·H + y_x·G` is not the identity, nor are
-    -- `Y_1 = y_r·P₁` and `Y_2 = y_r·P₂`, as `y_r ≠ 0` and `P₁, P₂ ≠ 0`.
-    (hY₀ : y.val[0]! • H + y.val[1]! • G ≠ 0) (hy_r : y.val[0]! ≠ 0)
+    (hx : into.into amount = ok x)
+    -- Define the instance `X = [P₁, P₂, P₃, C, D₁, D₂, D₃]` and the witness `s = [r, x]`.
+    (X : PointVec 7) (s : ScalarVec 2)
+    (hX_def : X = ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!,
+      ct.handles.val[2]!])
+    (hs_def : s = ![r, x])
+    -- The witness satisfies the constraints: `(C, Dᵢ)` encrypts `x` under `Pᵢ` with randomness
+    -- `r`, for each `i`.
+    (h : spec.IsValidGroupedCiphertext3 X s)
+    -- The input and commitment guards.
+    (hX : spec.inputGuard X) (hY : spec.commitmentGuard (spec.prove t X s ![y.val[0]!, y.val[1]!]))
     -- The nonces `random_nonces` draws.
     (hrand : rust_extraction.random_nonces 2#usize = ok y) :
-    let ct : rust_extraction.GroupedElGamalCiphertext 3#usize :=
-      ⟨(encrypt P₁ x r).1,
-        Array.make 3#usize [(encrypt P₁ x r).2, (encrypt P₂ x r).2, (encrypt P₃ x r).2]⟩
-    ∃ proof t₁, rust_extraction.new inst P₁ P₂ P₃ ct amount r t = ok (proof, t₁) ∧
+    ∃ proof t₁, rust_extraction.new into P₁ P₂ P₃ ct amount r t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (.Ok (), t₂) := by
-  intro ct
+  subst hX_def hs_def
   simp only [new_eq_prove (hx := hx), hrand, bind_ok]
   -- The commitments decompress: `decompress (compress Y) = some Y`.
   refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, _, _, _, decompress_compress _,
     decompress_compress _, decompress_compress _, decompress_compress _, ?_⟩⟩
-  convert spec.completeness t P₁ P₂ P₃ x r ![y.val[0]!, y.val[1]!] _ rfl ?hX ?hY using 2
-  -- The guards, from the hypotheses.
-  case hX => simp [spec.inputGuard, spec.encryptionInstance, encrypt, hP₁, hP₂, hC]
-  case hY => simpa [spec.commitmentGuard, spec.prove, Protocol.prove, spec.protocol,
-    spec.encryptionInstance, encrypt, hP₁, hP₂] using And.intro hY₀ hy_r
-  all_goals ext i; fin_cases i <;> rfl
+  convert spec.completeness_of_commitmentGuard t _ _ _ h hX hY using 2 <;>
+    (ext i; fin_cases i <;> rfl)
+
+/-- A2.5, completeness on the Rust is not perfect: even for an honest input, if `random_nonces`
+    draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
+theorem ZkSdk.GroupedValidity3.new_verify_err {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ P₃ : Point)
+    (ct : rust_extraction.GroupedElGamalCiphertext 3#usize) (amount : T) (x r : Scalar)
+    (t : State)
+    -- The amount as a scalar.
+    (hx : into.into amount = ok x)
+    -- Define the instance `X = [P₁, P₂, P₃, C, D₁, D₂, D₃]` and the witness `s = [r, x]`.
+    (X : PointVec 7) (s : ScalarVec 2)
+    (hX_def : X = ![P₁, P₂, P₃, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!,
+      ct.handles.val[2]!])
+    (hs_def : s = ![r, x])
+    -- The witness satisfies the constraints, and the input guard holds (unused in the proof).
+    (_h : spec.IsValidGroupedCiphertext3 X s) (_hX : spec.inputGuard X)
+    -- `random_nonces` draws `y = 0`.
+    (hrand : rust_extraction.random_nonces 2#usize = ok (Array.make 2#usize [0, 0])) :
+    ∃ proof t₁, rust_extraction.new into P₁ P₂ P₃ ct amount r t = ok (proof, t₁) ∧
+      ∃ e t₂, rust_extraction.verify proof P₁ P₂ P₃ ct t = ok (.Err e, t₂) := by
+  subst hX_def hs_def
+  simp only [new_eq_prove (hx := hx), hrand, bind_ok]
+  refine ⟨_, _, rfl, ?_⟩
+  -- The verifier returns a result: `Err`, or `Ok`, which the commitment guard rules out.
+  obtain ⟨res, t₂, hv⟩ := verify_total ..
+  cases res with
+  | Err e => exact ⟨e, t₂, hv⟩
+  | Ok _ =>
+    -- `Ok` gives `spec.verify`, whose commitment guard needs `Y_0 = y_r·H + y_x·G ≠ 0`; but
+    -- `y = 0`.
+    obtain ⟨_, _, _, _, h0, -, -, -, hv'⟩ := (verify_eq_verify ..).mp ⟨t₂, hv⟩
+    rw [decompress_compress, Option.some_inj] at h0
+    subst h0
+    exfalso
+    exact hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -276,7 +312,8 @@ info: 'ZkSdk.GroupedValidity3.new_eq_prove' depends on axioms: [propext,
 #print axioms ZkSdk.GroupedValidity3.new_eq_prove
 
 /--
-info: 'ZkSdk.GroupedValidity3.new_verify' depends on axioms: [propext,
+info: 'ZkSdk.GroupedValidity3.new_verify_of_commitmentGuard' depends on axioms:
+ [propext,
  Classical.choice,
  Quot.sound,
  G,
@@ -293,4 +330,25 @@ info: 'ZkSdk.GroupedValidity3.new_verify' depends on axioms: [propext,
  oracle]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.GroupedValidity3.new_verify
+#print axioms ZkSdk.GroupedValidity3.new_verify_of_commitmentGuard
+
+/--
+info: 'ZkSdk.GroupedValidity3.new_verify_err' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.GroupedValidity3.new_verify_err
