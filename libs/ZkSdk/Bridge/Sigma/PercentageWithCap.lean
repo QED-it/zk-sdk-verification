@@ -217,17 +217,16 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     spec.prove, spec.proveEqual, spec.proveMax, spec.challengeCAndW, spec.challengeC, compressProof,
     witness]
   -- Both sides draw the same nonces in the same order: fix them.
-  have bind_congr {α β : Type} (x : Result α) {f g : α → Result β} (h : ∀ a, f a = g a) :
-      x >>= f = x >>= g := by rw [funext h]
-  refine bind_congr _ fun a => bind_congr _ fun ⟨y_max, r⟩ => ?_
+  refine bind_congr fun a => bind_congr (m := Result) fun ⟨y_max, r⟩ => ?_
   -- The simulated commitments, as the sdk's multiscalar multiplications sum them.
-  have hY_max (z c k : Scalar) (C : Point) :
+  have hsim_max (z c k : Scalar) (C : Point) :
       z • H - c • (C - k • G) = z • H + (-(c • C) + (c * k) • G) := by module
-  have hY (z z' c : Scalar) (C : Point) : z • G + z' • H - c • C = z • G + (z' • H + -(c • C)) :=
-    by module
+  have hsim_equal (z z' c : Scalar) (C : Point) :
+      z • G + z' • H - c • C = z • G + (z' • H + -(c • C)) := by module
   -- Keep the selected branch: both sides are its proof and transcript.
   by_cases h : fee.val < m.val <;> simp [h] <;>
-    refine bind_congr _ fun b => bind_congr _ fun y => ?_ <;> simp [ofNat, hY_max, hY]
+    refine bind_congr fun b => bind_congr (m := Result) fun y => ?_ <;>
+    simp [ofNat, hsim_max, hsim_equal]
 
 /-- A2.7, completeness of the max branch on the Rust: the sdk accepts the proof its `new` returns
     when the fee is not below the cap `m` and `C_fee` commits to `m`, provided none of
@@ -250,7 +249,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
   simp only [new_eq_prove, hρ, bind_ok, spec.prove, not_lt.mpr hm, decide_false,
     Bool.false_eq_true, ↓reduceIte]
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness_max t _ (cap m) _ _ _ h rfl hX hY⟩⟩
+    spec.completeness_max t _ (cap m) _ _ h hX hY⟩⟩
 
 /-- A2.7, completeness of the equality branch on the Rust: the sdk accepts the proof its `new`
     returns when the fee is below the cap `m` and `C_delta` and `C_claimed` commit to
@@ -273,7 +272,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
   simp only [new_eq_prove, hρ, bind_ok, spec.prove, hm, decide_true, ↓reduceIte]
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness_equal t _ (cap m) _ _ _ h rfl hX hY⟩⟩
+    spec.completeness_equal t _ (cap m) _ _ h hX hY⟩⟩
 
 /-- A2.7, completeness on the Rust: the sdk accepts the proof its `new` returns, for a witness of
     the branch `new` selects, provided none of the instance and the commitments `Y` is the
@@ -304,7 +303,6 @@ theorem ZkSdk.PercentageWithCap.new_verify (C_fee : Point) (r_fee : Scalar)
   · exact new_verify_max _ _ _ _ _ _ _ _ _ t ρ_max ρ_eq (not_lt.mp hm) h hX hY hρ
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-
 /--
 info: 'ZkSdk.PercentageWithCap.verify_eq_verify' depends on axioms: [propext,
  Classical.choice,

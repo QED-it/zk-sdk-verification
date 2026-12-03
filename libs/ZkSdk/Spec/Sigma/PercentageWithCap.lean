@@ -247,56 +247,52 @@ def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :
     `r_max`, the honest proof passes `verify`, provided none of the instance and the
     commitments `Y` is the identity (which `verify` rejects). -/
 theorem completeness_max (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
-    (s : Witness) (ρ : RandMax) (π : Proof)
+    (s : Witness) (ρ : RandMax)
     -- The witness satisfies `R_0`.
     (h : IsMax X m s)
-    -- `π` is the honest proof for `j = 0`.
-    (hπ : π = proveMax t X m s ρ)
     -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard π) :
-    verify t X m π := by
+    (hX : inputGuard X) (hY : commitmentGuard (proveMax t X m s ρ)) :
+    verify t X m (proveMax t X m s ρ) := by
   refine ⟨hX, hY, ?_⟩
   -- The checks vanish at `c_eq = c - c_max`: `R_1` is simulated and `R_0` holds.
   unfold IsMax at h
+  generalize hπ : proveMax t X m s ρ = π
   suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
     simp [challengeCAndW, hE, batch]
-  ext i; fin_cases i <;> simp [hπ, proveMax, checks, h, commit]
+  ext i; fin_cases i <;> simp [← hπ, proveMax, checks, h, commit]
   module
 
 /-- A2.7, completeness of the equality branch: for `C_delta` and `C_claimed` commitments to
     the same `x`, the honest proof passes `verify`, provided none of the instance and the
     commitments `Y` is the identity (which `verify` rejects). -/
 theorem completeness_equal (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
-    (s : Witness) (ρ : RandEqual) (π : Proof)
+    (s : Witness) (ρ : RandEqual)
     -- The witness satisfies `R_1`.
     (h : IsEqual X s)
-    -- `π` is the honest proof for `j = 1`.
-    (hπ : π = proveEqual t X m s ρ)
     -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard π) :
-    verify t X m π := by
+    (hX : inputGuard X) (hY : commitmentGuard (proveEqual t X m s ρ)) :
+    verify t X m (proveEqual t X m s ρ) := by
   refine ⟨hX, hY, ?_⟩
   -- The checks vanish at `c_eq = c - c_max`: `R_0` is simulated and `R_1` holds.
   obtain ⟨h₁, h₂⟩ := h
+  generalize hπ : proveEqual t X m s ρ = π
   suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
     simp [challengeCAndW, hE, batch]
-  ext i; fin_cases i <;> simp [hπ, proveEqual, checks, commit, h₁, h₂] <;> module
+  ext i; fin_cases i <;> simp [← hπ, proveEqual, checks, commit, h₁, h₂] <;> module
 
 /-- A2.7, completeness: for a witness of the branch `prove` selects, the honest proof passes
     `verify`, provided none of the instance and the commitments `Y` is the identity (which
     `verify` rejects). -/
 theorem completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool)
-    (s : Witness) (ρ : RandMax × RandEqual) (π : Proof)
+    (s : Witness) (ρ : RandMax × RandEqual)
     -- The witness satisfies the selected branch: `R_1` if `equal`, else `R_0`.
     (h : if equal then IsEqual X s else IsMax X m s)
-    -- `π` is the honest proof.
-    (hπ : π = prove t X m equal s ρ)
     -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard π) :
-    verify t X m π := by
+    (hX : inputGuard X) (hY : commitmentGuard (prove t X m equal s ρ)) :
+    verify t X m (prove t X m equal s ρ) := by
   cases equal
-  · exact completeness_max t X m s ρ.1 π h hπ hX hY
-  · exact completeness_equal t X m s ρ.2 π h hπ hX hY
+  · exact completeness_max t X m s ρ.1 h hX hY
+  · exact completeness_equal t X m s ρ.2 h hX hY
 
 /-- A2.7, correctness (batching): when the checks fail, the batched check passes for at most
     two of the `ℓ` values of `w`. -/
