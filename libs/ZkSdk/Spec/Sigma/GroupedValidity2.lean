@@ -61,9 +61,9 @@ def prove (t : State) (X : PointVec 5) (s y : ScalarVec 2) : Proof 2 3 :=
   protocol.prove (absorbContext context X t) X s y
 
 /-- The input guard: `P₁, C ≠ 0` (not `P₂`: Token-2022's auditor pubkey can be the identity).
-    Risk: the handles are not checked, so a ciphertext with `Dᵢ = 0` and `Pᵢ ≠ 0` passes; then
-    `r = 0` and `C = x·G`, so `x` is hidden only by the discrete logarithm of `C`: a small `x`, or
-    one in a known set, is found by computing `x·G` for each candidate until it equals `C`. -/
+    Risk: the handles are not checked. For a ciphertext `(C, D) = (r·H + x·G, r·P)` with
+    `P ≠ 0`, `D = 0` means `r = 0`, so `C = x·G`: `x` is hidden only by the discrete logarithm of
+    `C`, and a small `x`, or one in a known set, is found by trying candidates. -/
 def inputGuard (X : PointVec 5) : Prop := X 0 ≠ 0 ∧ X 2 ≠ 0
 
 /-- The commitment guard: `Y_0, Y_1 ≠ 0`. `Y_2 = y_r·P₂` cannot be checked: if `P₂ = 0`, then

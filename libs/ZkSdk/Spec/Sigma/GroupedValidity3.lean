@@ -65,9 +65,9 @@ def prove (t : State) (X : PointVec 7) (s y : ScalarVec 2) : Proof 2 4 :=
 
 /-- The input guard: `P₁, P₂, C ≠ 0` (not `P₃`: Token-2022's auditor pubkey can be the
     identity).
-    Risk: the handles are not checked, so a ciphertext with `Dᵢ = 0` and `Pᵢ ≠ 0` passes; then
-    `r = 0` and `C = x·G`, so `x` is hidden only by the discrete logarithm of `C`: a small `x`, or
-    one in a known set, is found by computing `x·G` for each candidate until it equals `C`. -/
+    Risk: the handles are not checked. For a ciphertext `(C, D) = (r·H + x·G, r·P)` with
+    `P ≠ 0`, `D = 0` means `r = 0`, so `C = x·G`: `x` is hidden only by the discrete logarithm of
+    `C`, and a small `x`, or one in a known set, is found by trying candidates. -/
 def inputGuard (X : PointVec 7) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0
 
 /-- The commitment guard: `Y_0, Y_1, Y_2 ≠ 0`. `Y_3 = y_r·P₃` cannot be checked: if `P₃ = 0`,
