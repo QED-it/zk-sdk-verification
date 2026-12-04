@@ -138,12 +138,8 @@ theorem completeness_whp (t : State) (X : PointVec 11) (s_lo s_hi : ScalarVec 2)
       2 * ell := by
   -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the
   -- commitment guard.
-  have mono : ∀ {α : Type} [Fintype α] (p q : α → Prop) [DecidablePred p] [DecidablePred q],
-      (∀ a, p a → q a) → (Finset.univ.filter p).card ≤ (Finset.univ.filter q).card :=
-    fun p q _ _ hpq => Finset.card_le_card fun a ha => by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
-      exact hpq a ha
-  refine le_trans (mono _ (fun y => ¬ GroupedValidity3.commitmentGuard (prove t X s_lo s_hi y))
+  refine le_trans (card_filter_le_of_imp _
+    (fun y => ¬ GroupedValidity3.commitmentGuard (prove t X s_lo s_hi y))
     fun y hv hY => hv (completeness_of_commitmentGuard t X s_lo s_hi y h hX hY)) ?_
   -- With `y = [y_r, y_x]`, the guard fails iff `y` is in `A₀ = {y_r·H + y_x·G = 0}` or
   -- `A₁ = {y_r = 0}` (`Y_1 = y_r·P₁` and `Y_2 = y_r·P₂`, `P₁, P₂ ≠ 0`).
@@ -153,35 +149,20 @@ theorem completeness_whp (t : State) (X : PointVec 11) (s_lo s_hi : ScalarVec 2)
     simp [GroupedValidity3.commitmentGuard, prove, Protocol.prove, GroupedValidity3.protocol,
       batchInstance, hX.1, hX.2.1]
     tauto
-  -- Each `Aᵢ` has at most `ℓ` nonces: on it, one of `y_r, y_x` determines the other.
-  have hcard : ∀ (p : ScalarVec 2 → Prop) {_ : DecidablePred p}
-      (f : ScalarVec 2 → Scalar), (∀ y y', p y → p y' → f y = f y' → y = y') →
-      (Finset.univ.filter p).card ≤ ell := by
-    intro p _ f hf
-    have key : ∀ {α β : Type} [Fintype α] [Fintype β] (q : α → Prop) [DecidablePred q]
-        (g : α → β), (∀ a b, q a → q b → g a = g b → a = b) →
-        (Finset.univ.filter q).card ≤ Fintype.card β :=
-      fun q _ g hg => Finset.card_le_card_of_injOn g (fun _ _ => Finset.mem_univ _)
-        fun a ha b hb => by
-          simp only [Finset.coe_filter, Finset.mem_univ, true_and] at ha hb
-          exact hg a b ha hb
-    have hc : Fintype.card Scalar = ell := ZMod.card ell
-    have := key p f hf
-    rwa [hc] at this
-  -- `y = y'` when `y_r = y'_r` and `y_x = y'_x`.
-  have ext2 : ∀ y y' : ScalarVec 2, y 0 = y' 0 → y 1 = y' 1 → y = y' := by
-    intro y y' h0 h1; ext i; fin_cases i <;> assumption
   -- `|A₀ ∪ A₁| ≤ |A₀| + |A₁|`, with `|Aᵢ| ≤ ℓ` each.
   simp_rw [hY, Finset.filter_or]
   refine (Finset.card_union_le _ _).trans ?_
   refine le_trans (Nat.add_le_add ?_ ?_) (show ell + ell ≤ 2 * ell by omega)
   -- `A₀`: `y_r` gives `y`, as `y_x·G = -(y_r·H)` gives `y_x` (`smulG_injective`).
-  · refine hcard _ (fun y => y 0) fun y y' hy hy' he => ?_
-    refine ext2 y y' he (smulG_injective ?_)
+  -- So, `|A₀| ≤ ℓ`.
+  · refine card_filter_le_ell _ (fun y => y 0) fun y y' hy hy' he => ?_
+    refine scalarVec_ext2 y y' he (smulG_injective ?_)
     simp only at he ⊢
     rw [eq_neg_of_add_eq_zero_right hy, eq_neg_of_add_eq_zero_right hy', he]
   -- `A₁`: `y_x` gives `y`, as `y_r = 0`.
-  · exact hcard _ (fun y => y 1) fun y y' hy hy' he => ext2 y y' (hy.trans hy'.symm) he
+  -- So, `|A₁| ≤ ℓ`.
+  · exact card_filter_le_ell _ (fun y => y 1) fun y y' hy hy' he =>
+      scalarVec_ext2 y y' (hy.trans hy'.symm) he
 
 /-- A2.6, correctness (batching): when the constraints on the batched instance `lo + τ·hi`
     fail, the batched check passes for at most three of the `ℓ` values of `w` (A2.5's

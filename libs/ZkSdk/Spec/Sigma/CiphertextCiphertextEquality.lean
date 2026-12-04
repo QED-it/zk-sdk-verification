@@ -118,12 +118,7 @@ theorem completeness_whp (t : State) (X : PointVec 6) (s : ScalarVec 3)
       4 * ell ^ 2 := by
   -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the
   -- commitment guard.
-  have mono : ∀ {α : Type} [Fintype α] (p q : α → Prop) [DecidablePred p] [DecidablePred q],
-      (∀ a, p a → q a) → (Finset.univ.filter p).card ≤ (Finset.univ.filter q).card :=
-    fun p q _ _ hpq => Finset.card_le_card fun a ha => by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
-      exact hpq a ha
-  refine le_trans (mono _ (fun y => ¬ commitmentGuard (prove t X s y))
+  refine le_trans (card_filter_le_of_imp _ (fun y => ¬ commitmentGuard (prove t X s y))
     fun y hv hY => hv (completeness_of_commitmentGuard t X s y h hX hY)) ?_
   -- With `y = [y_s, y_x, y_r]`, the guard fails iff `y` is in `A₀ = {y_s = 0}` (`Y_0 = y_s·P₁`,
   -- `P₁ ≠ 0`), `A₁ = {y_x·G + y_s·D₁ = 0}`, `A₂ = {y_x·G + y_r·H = 0}` or `A₃ = {y_r = 0}`
@@ -133,24 +128,6 @@ theorem completeness_whp (t : State) (X : PointVec 6) (s : ScalarVec 3)
     intro y
     simp [commitmentGuard, prove, Protocol.prove, protocol, hX.1, hX.2.2.2]
     tauto
-  -- Each `Aᵢ` has at most `ℓ²` nonces: on it, two of `y_s, y_x, y_r` determine the third.
-  have hcard : ∀ (p : ScalarVec 3 → Prop) {_ : DecidablePred p}
-      (f : ScalarVec 3 → Scalar × Scalar), (∀ y y', p y → p y' → f y = f y' → y = y') →
-      (Finset.univ.filter p).card ≤ ell ^ 2 := by
-    intro p _ f hf
-    have key : ∀ {α β : Type} [Fintype α] [Fintype β] (q : α → Prop) [DecidablePred q]
-        (g : α → β), (∀ a b, q a → q b → g a = g b → a = b) →
-        (Finset.univ.filter q).card ≤ Fintype.card β :=
-      fun q _ g hg => Finset.card_le_card_of_injOn g (fun _ _ => Finset.mem_univ _)
-        fun a ha b hb => by
-          simp only [Finset.coe_filter, Finset.mem_univ, true_and] at ha hb
-          exact hg a b ha hb
-    have hc : Fintype.card Scalar = ell := ZMod.card ell
-    have := key p f hf
-    rwa [Fintype.card_prod, hc, ← sq] at this
-  -- `y = y'` when `y_s = y'_s`, `y_x = y'_x` and `y_r = y'_r`.
-  have ext3 : ∀ y y' : ScalarVec 3, y 0 = y' 0 → y 1 = y' 1 → y 2 = y' 2 → y = y' := by
-    intro y y' h0 h1 h2; ext i; fin_cases i <;> assumption
   -- `|A₀ ∪ A₁ ∪ A₂ ∪ A₃| ≤ |A₀| + |A₁| + |A₂| + |A₃|`, with `|Aᵢ| ≤ ℓ²` each.
   simp_rw [hY, Finset.filter_or]
   refine (Finset.card_union_le _ _).trans ?_
@@ -159,25 +136,29 @@ theorem completeness_whp (t : State) (X : PointVec 6) (s : ScalarVec 3)
   refine le_trans (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add ?_ ?_) ?_) ?_)
     (show ell ^ 2 + ell ^ 2 + ell ^ 2 + ell ^ 2 ≤ 4 * ell ^ 2 by omega)
   -- `A₀`: `(y_x, y_r)` gives `y`, as `y_s = 0`.
-  · refine hcard _ (fun y => (y 1, y 2)) fun y y' hy hy' he => ?_
+  -- So, `|A₀| ≤ ℓ²`.
+  · refine card_filter_le_ell_sq _ (fun y => (y 1, y 2)) fun y y' hy hy' he => ?_
     simp only [Prod.mk.injEq] at he
-    exact ext3 y y' (hy.trans hy'.symm) he.1 he.2
+    exact scalarVec_ext3 y y' (hy.trans hy'.symm) he.1 he.2
   -- `A₁`: `(y_s, y_r)` gives `y`, as `y_x·G = -(y_s·D₁)` gives `y_x` (`smulG_injective`).
-  · refine hcard _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
+  -- So, `|A₁| ≤ ℓ²`.
+  · refine card_filter_le_ell_sq _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
     simp only [Prod.mk.injEq] at he
-    refine ext3 y y' he.1 (smulG_injective ?_) he.2
+    refine scalarVec_ext3 y y' he.1 (smulG_injective ?_) he.2
     simp only
     rw [eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left hy', he.1]
   -- `A₂`: `(y_s, y_r)` gives `y`, as `y_x·G = -(y_r·H)` gives `y_x`.
-  · refine hcard _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
+  -- So, `|A₂| ≤ ℓ²`.
+  · refine card_filter_le_ell_sq _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
     simp only [Prod.mk.injEq] at he
-    refine ext3 y y' he.1 (smulG_injective ?_) he.2
+    refine scalarVec_ext3 y y' he.1 (smulG_injective ?_) he.2
     simp only
     rw [eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left hy', he.2]
   -- `A₃`: `(y_s, y_x)` gives `y`, as `y_r = 0`.
-  · refine hcard _ (fun y => (y 0, y 1)) fun y y' hy hy' he => ?_
+  -- So, `|A₃| ≤ ℓ²`.
+  · refine card_filter_le_ell_sq _ (fun y => (y 0, y 1)) fun y y' hy hy' he => ?_
     simp only [Prod.mk.injEq] at he
-    exact ext3 y y' he.1 he.2 (hy.trans hy'.symm)
+    exact scalarVec_ext3 y y' he.1 he.2 (hy.trans hy'.symm)
 
 /-- A2.2, correctness (batching): when the constraints fail, the batched check passes for at
     most three of the `ℓ` values of `w`. -/

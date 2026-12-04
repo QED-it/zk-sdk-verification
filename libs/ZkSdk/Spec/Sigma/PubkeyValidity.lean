@@ -103,15 +103,13 @@ open Classical in
 theorem completeness_whp (t : State) (X : PointVec 1) (s : ScalarVec 1)
     (h : IsValidPubkey X s) (hX : inputGuard X) :
     (Finset.univ.filter fun y : ScalarVec 1 => ¬ verify t X (prove t X s y)).card ≤ 1 := by
-  -- A set of nonces all equal to `0` has at most one element.
-  have key : ∀ {α : Type} [Fintype α] (q : α → Prop) [DecidablePred q] (a : α),
-      (∀ x, q x → x = a) → (Finset.univ.filter q).card ≤ 1 :=
-    fun q _ a hq => Finset.card_le_one.mpr fun x hx x' hx' => by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx hx'
-      rw [hq x hx, hq x' hx']
+  -- The failing nonces all equal `0`, so there is at most one: they map injectively to `Unit`.
+  suffices hy : ∀ y, ¬ verify t X (prove t X s y) → y = 0 from
+    (card_filter_le_card_of_injOn _ (fun _ => ()) fun y y' hv hv' _ =>
+      (hy y hv).trans (hy y' hv').symm).trans_eq Fintype.card_unit
   -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the
   -- commitment guard, `Y = y·H = 0`, so `y = 0` as `H ≠ 0`.
-  refine key _ 0 fun y hv => ?_
+  intro y hv
   by_contra hy0
   refine hv (completeness_of_commitmentGuard t X s y h hX ?_)
   have : y 0 ≠ 0 := fun h0 => hy0 (by ext i; fin_cases i; simpa using h0)
