@@ -12,7 +12,10 @@ of `Scalar::random` (opaque randomness), for a nonzero secret key (else it panic
 
 A2.8 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
-- completeness is `new_verify`, the spec's `completeness` through both refinements.
+- completeness holds under the commitment guard (`new_verify_of_commitmentGuard`, from the spec's
+  `completeness_of_commitmentGuard`), but is not perfect (`new_verify_err`). For a uniform nonce,
+  it fails with probability `≤ 1/ℓ` (the spec's `completeness_whp`); this is not proven on the
+  Rust, as `Scalar::random` is opaque.
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.PubkeyValidity
@@ -35,7 +38,8 @@ export curve25519_dalek.scalar.Scalar (random)
 end rust_extraction
 
 namespace spec
-export ZkSdk.PubkeyValidity (protocol context prove verify completeness)
+export ZkSdk.PubkeyValidity (protocol IsValidPubkey context prove inputGuard commitmentGuard
+  verify completeness_of_commitmentGuard)
 end spec
 
 /-! ### Context -/
@@ -81,7 +85,8 @@ theorem ZkSdk.PubkeyValidity.verify_eq_verify
       ∃ Y, decompress proof.Y = some Y ∧ spec.verify t ![P] ⟨![Y], ![proof.z]⟩ := by
   obtain ⟨c0, z⟩ := proof
   unfold rust_extraction.verify
-  simp only [spec.verify, Protocol.verify, Protocol.challengeCAndW, batch_eq]
+  simp only [spec.verify, spec.inputGuard, spec.commitmentGuard, Protocol.verify,
+    Protocol.challengeCAndW, batch_eq]
   -- Reject an identity input, then identity bytes for `Y`: both sides fail.
   by_cases hP : P = 0
   · simp [hP]
@@ -126,24 +131,64 @@ theorem ZkSdk.PubkeyValidity.new_eq_prove (kp : rust_extraction.ElGamalKeypair) 
     core.cmp.PartialEq.ne.default, curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq,
     hs, massert, curve25519_dalek.scalar.Scalar.invert, spec.prove, spec.protocol]
 
-open ZkSdk.ElGamal in
-/-- A2.8, completeness on the Rust: the sdk accepts the proof its `new` returns, for a
-    well-formed keypair and a drawn nonce `y ≠ 0` (else `Y = y·H` is the identity, which
-    `spec.verify` rejects). -/
-theorem ZkSdk.PubkeyValidity.new_verify (kp : rust_extraction.ElGamalKeypair) (t : State)
-    (y : Scalar) (g : rand_core.os.OsRng)
-    -- `spec.completeness`'s hypotheses; `IsKeypair` gives `new`'s `s ≠ 0`.
-    (hkp : IsKeypair ⟨kp.public, kp.secret⟩) (hy : y ≠ 0)
+/-- A2.8, completeness under the commitment guard on the Rust: for an honest input passing the
+    input guard, if the nonce `Scalar::random` draws passes the commitment guard, the sdk accepts
+    the proof of `new`. -/
+theorem ZkSdk.PubkeyValidity.new_verify_of_commitmentGuard (kp : rust_extraction.ElGamalKeypair)
+    (t : State) (y : Scalar) (g : rand_core.os.OsRng)
+    -- Define the instance `X = [P]` and the witness `s = [s⁻¹]`.
+    (X : PointVec 1) (s : ScalarVec 1)
+    (hX_def : X = ![kp.public]) (hs_def : s = ![kp.secret⁻¹])
+    -- The witness satisfies the constraint: `s` is the key of `P`.
+    (h : spec.IsValidPubkey X s)
+    -- The input and commitment guards.
+    (hX : spec.inputGuard X) (hY : spec.commitmentGuard (spec.prove t X s ![y]))
     -- The nonce `Scalar::random` draws.
     (hrand : rust_extraction.random
       (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
         rand_core.os.OsRng.Insts.Rand_coreRngCore) () = ok (y, g)) :
     ∃ proof t₁, rust_extraction.new kp t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof kp.public t = ok (.Ok (), t₂) := by
-  simp only [new_eq_prove kp t hkp.1, hrand, bind_ok]
+  subst hX_def hs_def
+  -- `new` asserts `s ≠ 0`: else `P = s⁻¹·H = 0`, which the input guard rejects.
+  have hs : kp.secret ≠ 0 := fun h0 => hX (by simpa [spec.IsValidPubkey, h0] using h.symm)
+  simp only [new_eq_prove kp t hs, hrand, bind_ok]
   -- The commitment decompresses: `decompress (compress Y) = some Y`.
   refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompress_compress _, ?_⟩⟩
-  convert spec.completeness t ⟨kp.public, kp.secret⟩ y hkp hy using 2 <;> (ext i; fin_cases i; rfl)
+  convert spec.completeness_of_commitmentGuard t _ _ _ h hX hY using 2 <;>
+    (ext i; fin_cases i; rfl)
+
+/-- A2.8, completeness on the Rust is not perfect: even for an honest input, if `Scalar::random`
+    draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
+theorem ZkSdk.PubkeyValidity.new_verify_err (kp : rust_extraction.ElGamalKeypair) (t : State)
+    (g : rand_core.os.OsRng)
+    -- Define the instance `X = [P]` and the witness `s = [s⁻¹]`.
+    (X : PointVec 1) (s : ScalarVec 1)
+    (hX_def : X = ![kp.public]) (hs_def : s = ![kp.secret⁻¹])
+    -- The witness satisfies the constraint, and the input guard holds.
+    (h : spec.IsValidPubkey X s) (hX : spec.inputGuard X)
+    -- `Scalar::random` draws `y = 0`.
+    (hrand : rust_extraction.random
+      (rand_core.CryptoRngCore.Blanket rand_core.os.OsRng.Insts.Rand_coreCryptoRng
+        rand_core.os.OsRng.Insts.Rand_coreRngCore) () = ok (0, g)) :
+    ∃ proof t₁, rust_extraction.new kp t = ok (proof, t₁) ∧
+      ∃ e t₂, rust_extraction.verify proof kp.public t = ok (.Err e, t₂) := by
+  subst hX_def hs_def
+  -- `new` asserts `s ≠ 0`: else `P = s⁻¹·H = 0`, which the input guard rejects.
+  have hs : kp.secret ≠ 0 := fun h0 => hX (by simpa [spec.IsValidPubkey, h0] using h.symm)
+  simp only [new_eq_prove kp t hs, hrand, bind_ok]
+  refine ⟨_, _, rfl, ?_⟩
+  -- The verifier returns a result: `Err`, or `Ok`, which the commitment guard rules out.
+  obtain ⟨res, t₂, hv⟩ := verify_total ..
+  cases res with
+  | Err e => exact ⟨e, t₂, hv⟩
+  | Ok _ =>
+    -- `Ok` gives `spec.verify`, whose commitment guard needs `Y = y·H ≠ 0`; but `y = 0`.
+    obtain ⟨_, h0, hv'⟩ := (verify_eq_verify ..).mp ⟨t₂, hv⟩
+    rw [decompress_compress, Option.some_inj] at h0
+    subst h0
+    exfalso
+    exact hv'.2.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -197,11 +242,11 @@ info: 'ZkSdk.PubkeyValidity.new_eq_prove' depends on axioms: [propext,
 #print axioms ZkSdk.PubkeyValidity.new_eq_prove
 
 /--
-info: 'ZkSdk.PubkeyValidity.new_verify' depends on axioms: [propext,
+info: 'ZkSdk.PubkeyValidity.new_verify_of_commitmentGuard' depends on axioms:
+ [propext,
  Classical.choice,
  Quot.sound,
  H,
- H_ne_zero,
  Point,
  compress,
  compress_decompress,
@@ -214,4 +259,24 @@ info: 'ZkSdk.PubkeyValidity.new_verify' depends on axioms: [propext,
  oracle]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.PubkeyValidity.new_verify
+#print axioms ZkSdk.PubkeyValidity.new_verify_of_commitmentGuard
+
+/--
+info: 'ZkSdk.PubkeyValidity.new_verify_err' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ H,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PubkeyValidity.new_verify_err
