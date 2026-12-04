@@ -65,7 +65,9 @@ def prove (t : State) (X : PointVec 6) (s y : ScalarVec 3) : Proof 3 4 :=
   protocol.prove (absorbContext context X t) X s y
 
 /-- The input guard: `P₁, C₁, D₁, P₂ ≠ 0`, not `C₂`, `D₂`: Token-2022's zero-initialized
-    ciphertext is `(0, 0)`. -/
+    ciphertext is `(0, 0)`. Risk: `D₂` is not checked even when `C₂ ≠ 0`. As `P₂ ≠ 0`, `D₂ = 0`
+    means `r = 0`, so `C₂ = x·G`: `x` is hidden only by the discrete logarithm of `C₂`, and a
+    small `x`, or one in a known set, is found by trying candidates. -/
 def inputGuard (X : PointVec 6) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0
 
 /-- The commitment guard: `Y_0, Y_1, Y_2, Y_3 ≠ 0`. -/
@@ -234,7 +236,8 @@ info: 'ZkSdk.CiphertextCiphertextEquality.completeness_whp' depends on axioms: [
  instModulePoint,
  oracle]
 -/
-#guard_msgs in #print axioms ZkSdk.CiphertextCiphertextEquality.completeness_whp
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCiphertextEquality.completeness_whp
 
 /--
 info: 'ZkSdk.CiphertextCiphertextEquality.batch_correct' depends on axioms: [propext,

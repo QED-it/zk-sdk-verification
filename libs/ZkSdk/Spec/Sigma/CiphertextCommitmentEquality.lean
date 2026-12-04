@@ -204,7 +204,8 @@ info: 'ZkSdk.CiphertextCommitmentEquality.not_perfect_completeness' depends on a
  instModulePoint,
  oracle]
 -/
-#guard_msgs in #print axioms ZkSdk.CiphertextCommitmentEquality.not_perfect_completeness
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCommitmentEquality.not_perfect_completeness
 
 /--
 info: 'ZkSdk.CiphertextCommitmentEquality.completeness_whp' depends on axioms: [propext,
@@ -220,7 +221,8 @@ info: 'ZkSdk.CiphertextCommitmentEquality.completeness_whp' depends on axioms: [
  instModulePoint,
  oracle]
 -/
-#guard_msgs in #print axioms ZkSdk.CiphertextCommitmentEquality.completeness_whp
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCommitmentEquality.completeness_whp
 
 /--
 info: 'ZkSdk.CiphertextCommitmentEquality.batch_correct' depends on axioms: [propext,
