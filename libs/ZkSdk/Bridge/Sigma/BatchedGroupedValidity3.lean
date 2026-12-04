@@ -168,9 +168,9 @@ theorem ZkSdk.BatchedGroupedValidity3.new_verify_of_commitmentGuard {T : Type}
       lo.handles.val[2]!, hi.commitment, hi.handles.val[0]!, hi.handles.val[1]!,
       hi.handles.val[2]!])
     (hs_lo : s_lo = ![r_lo, x_lo]) (hs_hi : s_hi = ![r_hi, x_hi])
-    -- The witnesses satisfy the constraints: at the challenge `τ`, the batch `lo + τ·hi`
-    -- encrypts `x_lo + τ·x_hi` under `P₁`, `P₂` and `P₃` with randomness `r_lo + τ·r_hi`.
-    (h : spec.IsValidBatchedGroupedCiphertext3 (spec.challengeT t X).1 X s_lo s_hi)
+    -- The witnesses satisfy the constraints: `lo` and `hi` encrypt `x_lo` and `x_hi` under `P₁`,
+    -- `P₂` and `P₃` with randomness `r_lo` and `r_hi`.
+    (h : spec.IsValidBatchedGroupedCiphertext3 X s_lo s_hi)
     -- The input and commitment guards.
     (hX : spec.inputGuard X)
     (hY : spec.commitmentGuard (spec.prove t X s_lo s_hi ![y.val[0]!, y.val[1]!]))
@@ -203,7 +203,7 @@ theorem ZkSdk.BatchedGroupedValidity3.new_verify_err {T : Type}
       hi.handles.val[2]!])
     (hs_lo : s_lo = ![r_lo, x_lo]) (hs_hi : s_hi = ![r_hi, x_hi])
     -- The witnesses satisfy the constraints, and the input guard holds (unused in the proof).
-    (_h : spec.IsValidBatchedGroupedCiphertext3 (spec.challengeT t X).1 X s_lo s_hi)
+    (_h : spec.IsValidBatchedGroupedCiphertext3 X s_lo s_hi)
     (_hX : spec.inputGuard X)
     -- `random_nonces` draws `y = 0`.
     (hrand : rust_extraction.random_nonces 2#usize = ok (Array.make 2#usize [0, 0])) :

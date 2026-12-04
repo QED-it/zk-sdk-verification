@@ -6,9 +6,7 @@ Statement: the grouped ciphertexts `lo = (C_lo, D₁_lo, D₂_lo, D₃_lo)` and
 `hi = (C_hi, D₁_hi, D₂_hi, D₃_hi)` under the pubkeys `P₁`, `P₂`, `P₃` are both well-formed
 (`Spec/Sigma/GroupedValidity3.lean`), proven at once: a challenge `t` batches them into
 `lo + t·hi`, proven well-formed by the grouped ciphertext validity proof, for the witness
-`[r_lo + t·r_hi, x_lo + t·x_hi]`. The relation (`IsValidBatchedGroupedCiphertext3`) is on the
-batch: a batch well-formed for a random `t` makes `lo` and `hi` well-formed with high probability
-(batching soundness, assumed).
+`[r_lo + t·r_hi, x_lo + t·x_hi]`.
 - instance `X = [P₁, P₂, P₃, C_lo, D₁_lo, D₂_lo, D₃_lo, C_hi, D₁_hi, D₂_hi, D₃_hi]`;
 - batched instance `[P₁, P₂, P₃, C_lo + t·C_hi, D₁_lo + t·D₁_hi, D₂_lo + t·D₂_hi,
   D₃_lo + t·D₃_hi]` (`batchInstance`).
@@ -56,13 +54,12 @@ def challengeT (t : State) (X : PointVec 11) : Scalar × State :=
 def batchInstance (τ : Scalar) (X : PointVec 11) : PointVec 7 :=
   ![X 0, X 1, X 2, X 3 + τ • X 7, X 4 + τ • X 8, X 5 + τ • X 9, X 6 + τ • X 10]
 
-/-- The relation the proof shows, on the challenge `τ`, the instance `X = [P₁, P₂, P₃, C_lo,
-    D₁_lo, D₂_lo, D₃_lo, C_hi, D₁_hi, D₂_hi, D₃_hi]` and the witnesses `s_lo = [r_lo, x_lo]`,
-    `s_hi = [r_hi, x_hi]`: the batch `lo + τ·hi` is a valid grouped ciphertext for the witness
-    `s_lo + τ·s_hi` (A2.5's relation on `batchInstance τ X`). -/
-def IsValidBatchedGroupedCiphertext3 (τ : Scalar) (X : PointVec 11) (s_lo s_hi : ScalarVec 2) :
-    Prop :=
-  GroupedValidity3.IsValidGroupedCiphertext3 (batchInstance τ X) (s_lo + τ • s_hi)
+/-- The relation the proof shows, on the instance `X = [P₁, P₂, P₃, C_lo, D₁_lo, D₂_lo,
+    D₃_lo, C_hi, D₁_hi, D₂_hi, D₃_hi]` and the witnesses `s_lo = [r_lo, x_lo]`,
+    `s_hi = [r_hi, x_hi]`: `lo` and `hi` are both valid grouped ciphertexts (A2.5's relation). -/
+def IsValidBatchedGroupedCiphertext3 (X : PointVec 11) (s_lo s_hi : ScalarVec 2) : Prop :=
+  GroupedValidity3.IsValidGroupedCiphertext3 ![X 0, X 1, X 2, X 3, X 4, X 5, X 6] s_lo ∧
+    GroupedValidity3.IsValidGroupedCiphertext3 ![X 0, X 1, X 2, X 7, X 8, X 9, X 10] s_hi
 
 /-! ### Prover and verifier -/
 
@@ -98,31 +95,30 @@ def verify (t : State) (X : PointVec 11) (π : Proof 2 4) : Prop :=
 /-! ### Properties -/
 
 /-- A2.6, completeness under the commitment guard: for an instance `X` and witnesses `s_lo`,
-    `s_hi` in the relation at the challenge `τ` that `challengeT` draws, that pass the input
-    guard, the honest proof passes `verify` if it passes the commitment guard. -/
+    `s_hi` in the relation that pass the input guard, the honest proof passes `verify` if it passes
+    the commitment guard. -/
 theorem completeness_of_commitmentGuard (t : State) (X : PointVec 11) (s_lo s_hi y : ScalarVec 2)
-    -- `s_lo + τ·s_hi` is a witness for the batch `lo + τ·hi`, at the challenge `τ`.
-    (h : IsValidBatchedGroupedCiphertext3 (challengeT t X).1 X s_lo s_hi)
+    -- `s_lo`, `s_hi` are witnesses for `X`.
+    (h : IsValidBatchedGroupedCiphertext3 X s_lo s_hi)
     -- The input and commitment guards.
     (hX : inputGuard X) (hY : GroupedValidity3.commitmentGuard (prove t X s_lo s_hi y)) :
     verify t X (prove t X s_lo s_hi y) := by
-  -- Check the constraints on the batch: `C = r·H + x·G` and `Dᵢ = r·Pᵢ`.
-  generalize hτ : (challengeT t X).1 = τ at h
-  obtain ⟨h₁, h₂, h₃⟩ := h
-  simp only [encrypt, commit, Prod.mk.injEq] at h₁ h₂ h₃
-  have hs : GroupedValidity3.protocol.lhs (batchInstance τ X) (s_lo + τ • s_hi) =
+  -- Check the constraints on `lo + τ·hi`: they are linear, and hold for `lo` and `hi`.
+  obtain ⟨⟨h₁, h₂, h₃⟩, h₄, h₅, h₆⟩ := h
+  simp only [encrypt, commit, Prod.mk.injEq, Matrix.cons_val] at h₁ h₂ h₃ h₄ h₅ h₆
+  have hs : ∀ τ, GroupedValidity3.protocol.lhs (batchInstance τ X) (s_lo + τ • s_hi) =
       GroupedValidity3.protocol.rhs (batchInstance τ X) := by
+    intro τ
     ext i
-    fin_cases i <;> simp_all [GroupedValidity3.protocol, add_comm]
-  subst hτ
-  exact ⟨hX, hY, Sigma.completeness GroupedValidity3.protocol _ _ _ _ hs⟩
+    fin_cases i <;> simp [batchInstance, GroupedValidity3.protocol] <;>
+      simp only [← h₁.1, ← h₁.2, ← h₂.2, ← h₃.2, ← h₄.1, ← h₄.2, ← h₅.2, ← h₆.2] <;> module
+  exact ⟨hX, hY, Sigma.completeness GroupedValidity3.protocol _ _ _ _ (hs _)⟩
 
 /-- A2.6, completeness is not perfect: for an instance `X` and witnesses `s_lo`, `s_hi` in the
-    relation at the challenge `τ`, that pass the input guard, the nonces `y = 0` make the honest
-    proof fail `verify`. -/
+    relation that pass the input guard, the nonces `y = 0` make the honest proof fail `verify`. -/
 theorem not_perfect_completeness (t : State) (X : PointVec 11) (s_lo s_hi : ScalarVec 2)
     -- The witnesses satisfy the constraints, and the input guard holds (unused in the proof).
-    (_h : IsValidBatchedGroupedCiphertext3 (challengeT t X).1 X s_lo s_hi) (_hX : inputGuard X) :
+    (_h : IsValidBatchedGroupedCiphertext3 X s_lo s_hi) (_hX : inputGuard X) :
     ¬ verify t X (prove t X s_lo s_hi 0) := by
   -- The nonces `y = 0` give `Y_0 = 0·H + 0·G = 0`, which the commitment guard rejects.
   refine fun hv => hv.2.1.1 ?_
@@ -130,10 +126,10 @@ theorem not_perfect_completeness (t : State) (X : PointVec 11) (s_lo s_hi : Scal
 
 open Classical in
 /-- A2.6, completeness with high probability: for an instance `X` and witnesses `s_lo`, `s_hi`
-    in the relation at the challenge `τ`, that pass the input guard, the honest proof fails
-    `verify` for at most `2·ℓ` of the `ℓ²` nonces, a probability `≤ 2/ℓ` for uniform nonces. -/
+    in the relation that pass the input guard, the honest proof fails `verify` for at most `2·ℓ`
+    of the `ℓ²` nonces, a probability `≤ 2/ℓ` for uniform nonces. -/
 theorem completeness_whp (t : State) (X : PointVec 11) (s_lo s_hi : ScalarVec 2)
-    (h : IsValidBatchedGroupedCiphertext3 (challengeT t X).1 X s_lo s_hi) (hX : inputGuard X) :
+    (h : IsValidBatchedGroupedCiphertext3 X s_lo s_hi) (hX : inputGuard X) :
     (Finset.univ.filter fun y : ScalarVec 2 => ¬ verify t X (prove t X s_lo s_hi y)).card ≤
       2 * ell := by
   -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the

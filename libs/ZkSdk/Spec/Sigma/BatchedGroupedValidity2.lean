@@ -5,9 +5,7 @@ with two handles. Target: `Sigma` (`targets.toml`).
 Statement: the grouped ciphertexts `lo = (C_lo, D₁_lo, D₂_lo)` and `hi = (C_hi, D₁_hi, D₂_hi)`
 under the pubkeys `P₁`, `P₂` are both well-formed (`Spec/Sigma/GroupedValidity2.lean`), proven at
 once: a challenge `t` batches them into `lo + t·hi`, proven well-formed by the grouped
-ciphertext validity proof, for the witness `[r_lo + t·r_hi, x_lo + t·x_hi]`. The relation
-(`IsValidBatchedGroupedCiphertext2`) is on the batch: a batch well-formed for a random `t` makes
-`lo` and `hi` well-formed with high probability (batching soundness, assumed).
+ciphertext validity proof, for the witness `[r_lo + t·r_hi, x_lo + t·x_hi]`.
 - instance `X = [P₁, P₂, C_lo, D₁_lo, D₂_lo, C_hi, D₁_hi, D₂_hi]`;
 - batched instance `[P₁, P₂, C_lo + t·C_hi, D₁_lo + t·D₁_hi, D₂_lo + t·D₂_hi]` (`batchInstance`).
 
@@ -53,13 +51,12 @@ def challengeT (t : State) (X : PointVec 8) : Scalar × State :=
 def batchInstance (τ : Scalar) (X : PointVec 8) : PointVec 5 :=
   ![X 0, X 1, X 2 + τ • X 5, X 3 + τ • X 6, X 4 + τ • X 7]
 
-/-- The relation the proof shows, on the challenge `τ`, the instance `X = [P₁, P₂, C_lo, D₁_lo,
-    D₂_lo, C_hi, D₁_hi, D₂_hi]` and the witnesses `s_lo = [r_lo, x_lo]`, `s_hi = [r_hi, x_hi]`: the
-    batch `lo + τ·hi` is a valid grouped ciphertext for the witness `s_lo + τ·s_hi` (A2.4's
-    relation on `batchInstance τ X`). -/
-def IsValidBatchedGroupedCiphertext2 (τ : Scalar) (X : PointVec 8) (s_lo s_hi : ScalarVec 2) :
-    Prop :=
-  GroupedValidity2.IsValidGroupedCiphertext2 (batchInstance τ X) (s_lo + τ • s_hi)
+/-- The relation the proof shows, on the instance `X = [P₁, P₂, C_lo, D₁_lo, D₂_lo, C_hi, D₁_hi,
+    D₂_hi]` and the witnesses `s_lo = [r_lo, x_lo]`,
+    `s_hi = [r_hi, x_hi]`: `lo` and `hi` are both valid grouped ciphertexts (A2.4's relation). -/
+def IsValidBatchedGroupedCiphertext2 (X : PointVec 8) (s_lo s_hi : ScalarVec 2) : Prop :=
+  GroupedValidity2.IsValidGroupedCiphertext2 ![X 0, X 1, X 2, X 3, X 4] s_lo ∧
+    GroupedValidity2.IsValidGroupedCiphertext2 ![X 0, X 1, X 5, X 6, X 7] s_hi
 
 /-! ### Prover and verifier -/
 
@@ -95,31 +92,30 @@ def verify (t : State) (X : PointVec 8) (π : Proof 2 3) : Prop :=
 /-! ### Properties -/
 
 /-- A2.6, completeness under the commitment guard: for an instance `X` and witnesses `s_lo`,
-    `s_hi` in the relation at the challenge `τ` that `challengeT` draws, that pass the input
-    guard, the honest proof passes `verify` if it passes the commitment guard. -/
+    `s_hi` in the relation that pass the input guard, the honest proof passes `verify` if it passes
+    the commitment guard. -/
 theorem completeness_of_commitmentGuard (t : State) (X : PointVec 8) (s_lo s_hi y : ScalarVec 2)
-    -- `s_lo + τ·s_hi` is a witness for the batch `lo + τ·hi`, at the challenge `τ`.
-    (h : IsValidBatchedGroupedCiphertext2 (challengeT t X).1 X s_lo s_hi)
+    -- `s_lo`, `s_hi` are witnesses for `X`.
+    (h : IsValidBatchedGroupedCiphertext2 X s_lo s_hi)
     -- The input and commitment guards.
     (hX : inputGuard X) (hY : GroupedValidity2.commitmentGuard (prove t X s_lo s_hi y)) :
     verify t X (prove t X s_lo s_hi y) := by
-  -- Check the constraints on the batch: `C = r·H + x·G`, `D₁ = r·P₁` and `D₂ = r·P₂`.
-  generalize hτ : (challengeT t X).1 = τ at h
-  obtain ⟨h₁, h₂⟩ := h
-  simp only [encrypt, commit, Prod.mk.injEq] at h₁ h₂
-  have hs : GroupedValidity2.protocol.lhs (batchInstance τ X) (s_lo + τ • s_hi) =
+  -- Check the constraints on `lo + τ·hi`: they are linear, and hold for `lo` and `hi`.
+  obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := h
+  simp only [encrypt, commit, Prod.mk.injEq, Matrix.cons_val] at h₁ h₂ h₃ h₄
+  have hs : ∀ τ, GroupedValidity2.protocol.lhs (batchInstance τ X) (s_lo + τ • s_hi) =
       GroupedValidity2.protocol.rhs (batchInstance τ X) := by
+    intro τ
     ext i
-    fin_cases i <;> simp_all [GroupedValidity2.protocol, add_comm]
-  subst hτ
-  exact ⟨hX, hY, Sigma.completeness GroupedValidity2.protocol _ _ _ _ hs⟩
+    fin_cases i <;> simp [batchInstance, GroupedValidity2.protocol] <;>
+      simp only [← h₁.1, ← h₁.2, ← h₂.2, ← h₃.1, ← h₃.2, ← h₄.2] <;> module
+  exact ⟨hX, hY, Sigma.completeness GroupedValidity2.protocol _ _ _ _ (hs _)⟩
 
 /-- A2.6, completeness is not perfect: for an instance `X` and witnesses `s_lo`, `s_hi` in the
-    relation at the challenge `τ`, that pass the input guard, the nonces `y = 0` make the honest
-    proof fail `verify`. -/
+    relation that pass the input guard, the nonces `y = 0` make the honest proof fail `verify`. -/
 theorem not_perfect_completeness (t : State) (X : PointVec 8) (s_lo s_hi : ScalarVec 2)
     -- The witnesses satisfy the constraints, and the input guard holds (unused in the proof).
-    (_h : IsValidBatchedGroupedCiphertext2 (challengeT t X).1 X s_lo s_hi) (_hX : inputGuard X) :
+    (_h : IsValidBatchedGroupedCiphertext2 X s_lo s_hi) (_hX : inputGuard X) :
     ¬ verify t X (prove t X s_lo s_hi 0) := by
   -- The nonces `y = 0` give `Y_0 = 0·H + 0·G = 0`, which the commitment guard rejects.
   refine fun hv => hv.2.1.1 ?_
@@ -127,10 +123,10 @@ theorem not_perfect_completeness (t : State) (X : PointVec 8) (s_lo s_hi : Scala
 
 open Classical in
 /-- A2.6, completeness with high probability: for an instance `X` and witnesses `s_lo`, `s_hi`
-    in the relation at the challenge `τ`, that pass the input guard, the honest proof fails
-    `verify` for at most `2·ℓ` of the `ℓ²` nonces, a probability `≤ 2/ℓ` for uniform nonces. -/
+    in the relation that pass the input guard, the honest proof fails `verify` for at most `2·ℓ`
+    of the `ℓ²` nonces, a probability `≤ 2/ℓ` for uniform nonces. -/
 theorem completeness_whp (t : State) (X : PointVec 8) (s_lo s_hi : ScalarVec 2)
-    (h : IsValidBatchedGroupedCiphertext2 (challengeT t X).1 X s_lo s_hi) (hX : inputGuard X) :
+    (h : IsValidBatchedGroupedCiphertext2 X s_lo s_hi) (hX : inputGuard X) :
     (Finset.univ.filter fun y : ScalarVec 2 => ¬ verify t X (prove t X s_lo s_hi y)).card ≤
       2 * ell := by
   -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the
