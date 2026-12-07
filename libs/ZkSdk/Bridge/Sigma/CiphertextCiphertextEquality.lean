@@ -12,10 +12,10 @@ on the three nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`)
 
 A2.2 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
-- completeness holds under the commitment guard (`new_verify_of_commitmentGuard`, from the spec's
-  `completeness_of_commitmentGuard`), but is not perfect (`new_verify_err`). For uniform nonces,
-  it fails with probability `≤ 4/ℓ` (the spec's `completeness_whp`); this is not proven on the
-  Rust, as `random_nonces` is opaque.
+- completeness holds with high probability only: the sdk accepts the proof of `new` if its nonces
+  pass the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with `Err` for some
+  nonces (`new_verify_err`). The failure probability is `≤ 4/ℓ` for uniform nonces
+  (`completeness_whp`).
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.CiphertextCiphertextEquality

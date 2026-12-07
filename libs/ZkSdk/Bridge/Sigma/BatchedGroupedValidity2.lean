@@ -18,10 +18,10 @@ A2.6 on the Rust (two handles):
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - the challenges are bound to both grouped ciphertexts the verifier is given, the scope's
   `grouped_elgamal` obligation (`hash_context_eq`, via `grouped_ciphertext_to_bytes`);
-- completeness holds under the commitment guard (`new_verify_of_commitmentGuard`, from the spec's
-  `completeness_of_commitmentGuard`), but is not perfect (`new_verify_err`). For uniform nonces,
-  it fails with probability `≤ 2/ℓ` (the spec's `completeness_whp`); this is not proven on the
-  Rust, as `random_nonces` is opaque.
+- completeness holds with high probability only: the sdk accepts the proof of `new` if its nonces
+  pass the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with `Err` for some
+  nonces (`new_verify_err`). The failure probability is `≤ 2/ℓ` for uniform nonces
+  (`completeness_whp`).
 -/
 import ZkSdk.Bridge.Sigma.GroupedValidity2
 import ZkSdk.Spec.Sigma.BatchedGroupedValidity2

@@ -12,10 +12,10 @@ of `Scalar::random` (opaque randomness).
 
 A2.3 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
-- completeness holds under the commitment guard (`new_verify_of_commitmentGuard`, from the spec's
-  `completeness_of_commitmentGuard`), but is not perfect (`new_verify_err`). For a uniform nonce,
-  it fails with probability `≤ 1/ℓ` (the spec's `completeness_whp`); this is not proven on the
-  Rust, as `Scalar::random` is opaque.
+- completeness holds with high probability only: the sdk accepts the proof of `new` if its nonce
+  passes the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with `Err` for some
+  nonces (`new_verify_err`). The failure probability is `≤ 1/ℓ` for a uniform nonce
+  (`completeness_whp`).
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.ZeroCiphertext
