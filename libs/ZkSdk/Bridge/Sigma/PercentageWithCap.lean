@@ -13,7 +13,8 @@ decompresses and the spec's `verify` accepts.
 A2.7 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness is `new_verify`, from each branch's (`new_verify_max`, `new_verify_equal`): the
-  spec's `completeness_max` and `completeness_equal` through both refinements.
+  spec's `completeness_max` and `completeness_equal` through both refinements; its `h` holds
+  for an honest caller (`honest_witness`).
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.PercentageWithCap
@@ -302,6 +303,24 @@ theorem ZkSdk.PercentageWithCap.new_verify (C_fee : Point) (r_fee : Scalar)
   · exact new_verify_equal _ _ _ _ _ _ _ _ _ t ρ_max ρ_eq hm h hX hY hρ
   · exact new_verify_max _ _ _ _ _ _ _ _ _ t ρ_max ρ_eq (not_lt.mp hm) h hX hY hρ
 
+open ZkSdk.Pedersen in
+/-- A2.7, completeness: `new_verify`'s `h` holds for an honest caller's commitments. -/
+theorem ZkSdk.PercentageWithCap.honest_witness {C_fee C_delta C_claimed : Point}
+    {r_fee r_delta r_claimed : Scalar} {fee delta_amount m : Std.U64}
+    -- `C_fee` commits to `fee ≤ m`.
+    (hfee : C_fee = commit (ofNat fee.val) r_fee) (hm : fee.val ≤ m.val)
+    -- Below the cap, `C_delta` and `C_claimed` commit to `delta_amount`.
+    (hdelta : fee.val < m.val → C_delta = commit (ofNat delta_amount.val) r_delta ∧
+      C_claimed = commit (ofNat delta_amount.val) r_claimed) :
+    let X := ![C_fee, C_delta, C_claimed]
+    let s := witness r_fee delta_amount r_delta r_claimed
+    if fee.val < m.val then spec.IsEqual X s else spec.IsMax X (cap m) s := by
+  intro X s
+  split_ifs with h
+  · simpa [X, s, spec.IsEqual, witness] using hdelta h
+  -- At the cap, `fee = m`, so `C_fee` commits to `m`.
+  · simp [X, s, spec.IsMax, witness, hfee, ofNat, le_antisymm hm (not_lt.mp h)]
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
 info: 'ZkSdk.PercentageWithCap.verify_eq_verify' depends on axioms: [propext,
@@ -415,3 +434,17 @@ info: 'ZkSdk.PercentageWithCap.new_verify' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.PercentageWithCap.new_verify
+
+/--
+info: 'ZkSdk.PercentageWithCap.honest_witness' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PercentageWithCap.honest_witness
