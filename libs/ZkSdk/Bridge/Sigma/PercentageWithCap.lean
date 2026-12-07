@@ -12,9 +12,7 @@ decompresses and the spec's `verify` accepts.
 
 A2.7 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
-- completeness is `new_verify`, from each branch's (`new_verify_max`, `new_verify_equal`): the
-  spec's `completeness_max` and `completeness_equal` through both refinements; its `h` holds
-  for an honest caller (`honest_witness`).
+- completeness is `new_verify`, the spec's `completeness` through both refinements.
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.PercentageWithCap
@@ -38,8 +36,7 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual context challengeC challengeCAndW
-  IsMax IsEqual checks proveMax proveEqual prove inputGuard commitmentGuard verify
-  completeness_max completeness_equal completeness)
+  IsMax IsEqual checks proveMax proveEqual prove inputGuard commitmentGuard verify completeness)
 end spec
 
 /-! ### Context -/
@@ -228,66 +225,20 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     refine bind_congr fun b => bind_congr (m := Result) fun y => ?_ <;>
     simp [ofNat, hsim_max, hsim_equal]
 
-/-- A2.7, completeness of the max branch on the Rust: the sdk accepts the proof its `new` returns
-    when the fee is not below the cap `m` and `C_fee` commits to `m`, provided none of
-    the instance and the commitments `Y` is the identity (which `spec.verify` rejects). -/
-theorem ZkSdk.PercentageWithCap.new_verify_max (C_fee : Point) (r_fee : Scalar)
-    (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
-    (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
-    (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual) (hm : m.val ≤ fee.val)
-    -- `spec.completeness_max`'s hypotheses.
-    (h : spec.IsMax ![C_fee, C_delta, C_claimed] (cap m)
-      (witness r_fee delta_amount r_delta r_claimed))
-    (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
-    (hY : spec.commitmentGuard (spec.proveMax t ![C_fee, C_delta, C_claimed] (cap m)
-      (witness r_fee delta_amount r_delta r_claimed) ρ_max))
-    -- The randomness `new` draws.
-    (hρ : draw = ok (ρ_max, ρ_eq)) :
-    ∃ proof t₁, rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed
-        r_claimed m t = ok (proof, t₁) ∧
-      ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
-  simp only [new_eq_prove, hρ, bind_ok, spec.prove, not_lt.mpr hm, decide_false,
-    Bool.false_eq_true, ↓reduceIte]
-  exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness_max t _ (cap m) _ _ h hX hY⟩⟩
-
-/-- A2.7, completeness of the equality branch on the Rust: the sdk accepts the proof its `new`
-    returns when the fee is below the cap `m` and `C_delta` and `C_claimed` commit to
-    `delta_amount`, provided none of the instance and the commitments `Y` is the identity (which
+open ZkSdk.Pedersen in
+/-- A2.7, completeness on the Rust: the sdk accepts the proof its `new` returns, for an honest
+    caller, provided none of the instance and the commitments `Y` is the identity (which
     `spec.verify` rejects). -/
-theorem ZkSdk.PercentageWithCap.new_verify_equal (C_fee : Point) (r_fee : Scalar)
-    (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
-    (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
-    (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual) (hm : fee.val < m.val)
-    -- `spec.completeness_equal`'s hypotheses, at `x = delta_amount`.
-    (h : spec.IsEqual ![C_fee, C_delta, C_claimed]
-      (witness r_fee delta_amount r_delta r_claimed))
-    (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
-    (hY : spec.commitmentGuard (spec.proveEqual t ![C_fee, C_delta, C_claimed] (cap m)
-      (witness r_fee delta_amount r_delta r_claimed) ρ_eq))
-    -- The randomness `new` draws.
-    (hρ : draw = ok (ρ_max, ρ_eq)) :
-    ∃ proof t₁, rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed
-        r_claimed m t = ok (proof, t₁) ∧
-      ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
-  simp only [new_eq_prove, hρ, bind_ok, spec.prove, hm, decide_true, ↓reduceIte]
-  exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness_equal t _ (cap m) _ _ h hX hY⟩⟩
-
-/-- A2.7, completeness on the Rust: the sdk accepts the proof its `new` returns, for a witness of
-    the branch `new` selects, provided none of the instance and the commitments `Y` is the
-    identity (which `spec.verify` rejects). -/
 theorem ZkSdk.PercentageWithCap.new_verify (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
     (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual)
-    -- `spec.completeness`'s hypotheses, on the branch `new` selects: `R_1` if `fee < m`.
-    (h : if fee.val < m.val then
-        spec.IsEqual ![C_fee, C_delta, C_claimed]
-          (witness r_fee delta_amount r_delta r_claimed)
-      else
-        spec.IsMax ![C_fee, C_delta, C_claimed] (cap m)
-          (witness r_fee delta_amount r_delta r_claimed))
+    -- The honest caller: `C_fee` commits to `fee ≤ m`; below the cap, `C_delta` and `C_claimed`
+    -- commit to `delta_amount`.
+    (hfee : C_fee = commit (ofNat fee.val) r_fee) (hm : fee.val ≤ m.val)
+    (hdelta : fee.val < m.val → C_delta = commit (ofNat delta_amount.val) r_delta ∧
+      C_claimed = commit (ofNat delta_amount.val) r_claimed)
+    -- `spec.completeness`'s guards.
     (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
     (hY : spec.commitmentGuard (spec.prove t ![C_fee, C_delta, C_claimed] (cap m)
       (fee.val < m.val) (witness r_fee delta_amount r_delta r_claimed) (ρ_max, ρ_eq)))
@@ -296,29 +247,13 @@ theorem ZkSdk.PercentageWithCap.new_verify (C_fee : Point) (r_fee : Scalar)
     ∃ proof t₁, rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed
         r_claimed m t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
-  -- Each branch is its own theorem.
-  by_cases hm : fee.val < m.val <;> simp only [hm, ↓reduceIte, spec.prove, decide_true,
-    decide_false, Bool.false_eq_true] at h hY
-  · exact new_verify_equal _ _ _ _ _ _ _ _ _ t ρ_max ρ_eq hm h hX hY hρ
-  · exact new_verify_max _ _ _ _ _ _ _ _ _ t ρ_max ρ_eq (not_lt.mp hm) h hX hY hρ
-
-open ZkSdk.Pedersen in
-/-- A2.7, completeness: `new_verify`'s `h` holds for an honest caller's commitments. -/
-theorem ZkSdk.PercentageWithCap.honest_witness {C_fee C_delta C_claimed : Point}
-    {r_fee r_delta r_claimed : Scalar} {fee delta_amount m : Std.U64}
-    -- `C_fee` commits to `fee ≤ m`.
-    (hfee : C_fee = commit (ofNat fee.val) r_fee) (hm : fee.val ≤ m.val)
-    -- Below the cap, `C_delta` and `C_claimed` commit to `delta_amount`.
-    (hdelta : fee.val < m.val → C_delta = commit (ofNat delta_amount.val) r_delta ∧
-      C_claimed = commit (ofNat delta_amount.val) r_claimed) :
-    let X := ![C_fee, C_delta, C_claimed]
-    let s := witness r_fee delta_amount r_delta r_claimed
-    if fee.val < m.val then spec.IsEqual X s else spec.IsMax X (cap m) s := by
-  intro X s
-  split_ifs with h
-  · simpa [X, s, spec.IsEqual, witness] using hdelta h
-  -- At the cap, `fee = m`, so `C_fee` commits to `m`.
-  · simp [X, s, spec.IsMax, witness, hfee, ofNat, le_antisymm hm (not_lt.mp h)]
+  simp only [new_eq_prove, hρ, bind_ok]
+  refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
+    spec.completeness t _ (cap m) _ _ _ ?_ hX hY⟩⟩
+  -- The witness of the branch `new` selects: `R_1` if `fee < m`, else `R_0`, as `fee = m`.
+  by_cases h : fee.val < m.val
+  · simpa [h, spec.IsEqual, witness] using hdelta h
+  · simp [spec.IsMax, witness, hfee, ofNat, le_antisymm hm (not_lt.mp h)]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -375,46 +310,6 @@ info: 'ZkSdk.PercentageWithCap.new_eq_prove' depends on axioms: [propext,
 #print axioms ZkSdk.PercentageWithCap.new_eq_prove
 
 /--
-info: 'ZkSdk.PercentageWithCap.new_verify_max' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- compress_decompress,
- compress_zero,
- decompress,
- decompress_compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.PercentageWithCap.new_verify_max
-
-/--
-info: 'ZkSdk.PercentageWithCap.new_verify_equal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- compress_decompress,
- compress_zero,
- decompress,
- decompress_compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.PercentageWithCap.new_verify_equal
-
-/--
 info: 'ZkSdk.PercentageWithCap.new_verify' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
@@ -433,17 +328,3 @@ info: 'ZkSdk.PercentageWithCap.new_verify' depends on axioms: [propext,
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.PercentageWithCap.new_verify
-
-/--
-info: 'ZkSdk.PercentageWithCap.honest_witness' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.PercentageWithCap.honest_witness

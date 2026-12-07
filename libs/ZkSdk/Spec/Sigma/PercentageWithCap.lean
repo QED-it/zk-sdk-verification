@@ -66,8 +66,7 @@ A2.7 against the spec verifier `verify`:
   (`verify_eq_verify`, `Bridge/Sigma/PercentageWithCap.lean`); `batch_correct` relates its
   batched check to the three checks: a wrong proof passes it for at most two `w`, a right one
   for every `w` (`batch_complete`);
-- completeness: an honest proof passes `verify` (`completeness`), from either branch's
-  (`completeness_max`, `completeness_equal`).
+- completeness: an honest proof passes `verify` (`completeness`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.Pedersen
@@ -243,43 +242,6 @@ def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :
 
 /-! ### Properties -/
 
-/-- A2.7, completeness of the max branch: for `C_fee` a commitment to the cap `m` with opening
-    `r_max`, the honest proof passes `verify`, provided none of the instance and the
-    commitments `Y` is the identity (which `verify` rejects). -/
-theorem completeness_max (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
-    (s : Witness) (ρ : RandMax)
-    -- The witness satisfies `R_0`.
-    (h : IsMax X m s)
-    -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard (proveMax t X m s ρ)) :
-    verify t X m (proveMax t X m s ρ) := by
-  refine ⟨hX, hY, ?_⟩
-  -- The checks vanish at `c_eq = c - c_max`: `R_1` is simulated and `R_0` holds.
-  unfold IsMax at h
-  generalize hπ : proveMax t X m s ρ = π
-  suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
-    simp [challengeCAndW, hE, batch]
-  ext i; fin_cases i <;> simp [← hπ, proveMax, checks, h, commit]
-  module
-
-/-- A2.7, completeness of the equality branch: for `C_delta` and `C_claimed` commitments to
-    the same `x`, the honest proof passes `verify`, provided none of the instance and the
-    commitments `Y` is the identity (which `verify` rejects). -/
-theorem completeness_equal (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
-    (s : Witness) (ρ : RandEqual)
-    -- The witness satisfies `R_1`.
-    (h : IsEqual X s)
-    -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard (proveEqual t X m s ρ)) :
-    verify t X m (proveEqual t X m s ρ) := by
-  refine ⟨hX, hY, ?_⟩
-  -- The checks vanish at `c_eq = c - c_max`: `R_0` is simulated and `R_1` holds.
-  obtain ⟨h₁, h₂⟩ := h
-  generalize hπ : proveEqual t X m s ρ = π
-  suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
-    simp [challengeCAndW, hE, batch]
-  ext i; fin_cases i <;> simp [← hπ, proveEqual, checks, commit, h₁, h₂] <;> module
-
 /-- A2.7, completeness: for a witness of the branch `prove` selects, the honest proof passes
     `verify`, provided none of the instance and the commitments `Y` is the identity (which
     `verify` rejects). -/
@@ -290,9 +252,19 @@ theorem completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bo
     -- The input and commitment guards.
     (hX : inputGuard X) (hY : commitmentGuard (prove t X m equal s ρ)) :
     verify t X m (prove t X m equal s ρ) := by
+  refine ⟨hX, hY, ?_⟩
+  -- The checks vanish at `c_eq = c - c_max`: one branch holds, the other is simulated.
+  generalize hπ : prove t X m equal s ρ = π
+  suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
+    simp [challengeCAndW, hE, batch]
   cases equal
-  · exact completeness_max t X m s ρ.1 h hX hY
-  · exact completeness_equal t X m s ρ.2 h hX hY
+  -- `R_0` holds.
+  · change X 0 = _ at h
+    ext i; fin_cases i <;> simp [← hπ, prove, proveMax, checks, h, commit]
+    module
+  -- `R_1` holds.
+  · obtain ⟨h₁, h₂⟩ := h
+    ext i; fin_cases i <;> simp [← hπ, prove, proveEqual, checks, commit, h₁, h₂] <;> module
 
 /-- A2.7, correctness (batching): when the checks fail, the batched check passes for at most
     two of the `ℓ` values of `w`. -/
@@ -308,36 +280,6 @@ theorem batch_complete (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : 
   simp [h, batch]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.PercentageWithCap.completeness_max' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs in #print axioms ZkSdk.PercentageWithCap.completeness_max
-
-/--
-info: 'ZkSdk.PercentageWithCap.completeness_equal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs in #print axioms ZkSdk.PercentageWithCap.completeness_equal
-
 /--
 info: 'ZkSdk.PercentageWithCap.completeness' depends on axioms: [propext,
  Classical.choice,
