@@ -196,9 +196,8 @@ theorem ZkSdk.PercentageWithCap.verify_total (proof : rust_extraction.Percentage
   -- The batched check passes or fails.
   split_ifs <;> simp
 
-/-- A2.7, refinement: `PercentageWithCapProof::new` is the spec's honest proof `spec.prove`,
-    compressed: `spec.proveEqual` when the cap `m` exceeds the fee, else
-    `spec.proveMax`, on `witness` and `draw`. -/
+/-- A2.7, refinement: `PercentageWithCapProof::new` is `spec.prove` on `witness` and `draw`,
+    compressed, with the transcript after it: `proveEqual` if `fee < m`, else `proveMax`. -/
 theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State) :
