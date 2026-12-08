@@ -66,8 +66,7 @@ A2.7 against the spec verifier `verify`:
   (`verify_eq_verify`, `Bridge/Sigma/PercentageWithCap.lean`); `batch_correct` relates its
   batched check to the three checks: a wrong proof passes it for at most two `w`, a right one
   for every `w` (`batch_complete`);
-- completeness: an honest proof passes `verify` (`completeness`), from either branch's
-  (`completeness_max`, `completeness_equal`).
+- completeness: an honest proof passes `verify` (`completeness`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.Pedersen
@@ -114,8 +113,8 @@ def IsEqual (X : PointVec 3) (s : Witness) : Prop :=
 
 /-! ### Instance absorption -/
 
-/-- The instance as the sdk's `hash_context_into_transcript` absorbs it: `C_fee`, `C_delta`,
-    `C_claimed`, each as one message. -/
+/-- The commitments as the sdk's `hash_context_into_transcript` absorbs them: `C_fee`, `C_delta`,
+    `C_claimed`, each as one message. The cap follows in `challengeC`. -/
 def context : Context 3 where
   entries := [(b!"percentage-commitment", [0]), (b!"delta-commitment", [1]),
     (b!"claimed-commitment", [2])]
@@ -235,7 +234,7 @@ def commitmentGuard (π : Proof) : Prop := π.Y_max ≠ 0 ∧ π.Y_delta ≠ 0 �
 /-- A2.7, correctness: the percentage-with-cap verifier the sdk's
     `PercentageWithCapProof::verify` is proven equivalent to (`verify_eq_verify`,
     `Bridge/Sigma/PercentageWithCap.lean`). The input guard, the commitment guard, then the
-    batched checks at `c_eq = c - c_max`. -/
+    batched check at `c_eq = c - c_max`. -/
 def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :=
   inputGuard X ∧ commitmentGuard π ∧
     let (c, w, _) := challengeCAndW t X m π
@@ -243,60 +242,29 @@ def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :
 
 /-! ### Properties -/
 
-/-- A2.7, completeness of the max branch: for `C_fee` a commitment to the cap `m` with opening
-    `r_max`, the honest proof passes `verify`, provided none of the instance and the
-    commitments `Y` is the identity (which `verify` rejects). -/
-theorem completeness_max (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
-    (s : Witness) (ρ : RandMax) (π : Proof)
-    -- The witness satisfies `R_0`.
-    (h : IsMax X m s)
-    -- `π` is the honest proof for `j = 0`.
-    (hπ : π = proveMax t X m s ρ)
-    -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard π) :
-    verify t X m π := by
-  refine ⟨hX, hY, ?_⟩
-  -- The checks vanish at `c_eq = c - c_max`: `R_1` is simulated and `R_0` holds.
-  unfold IsMax at h
-  suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
-    simp [challengeCAndW, hE, batch]
-  ext i; fin_cases i <;> simp [hπ, proveMax, checks, h, commit]
-  module
-
-/-- A2.7, completeness of the equality branch: for `C_delta` and `C_claimed` commitments to
-    the same `x`, the honest proof passes `verify`, provided none of the instance and the
-    commitments `Y` is the identity (which `verify` rejects). -/
-theorem completeness_equal (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
-    (s : Witness) (ρ : RandEqual) (π : Proof)
-    -- The witness satisfies `R_1`.
-    (h : IsEqual X s)
-    -- `π` is the honest proof for `j = 1`.
-    (hπ : π = proveEqual t X m s ρ)
-    -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard π) :
-    verify t X m π := by
-  refine ⟨hX, hY, ?_⟩
-  -- The checks vanish at `c_eq = c - c_max`: `R_0` is simulated and `R_1` holds.
-  obtain ⟨h₁, h₂⟩ := h
-  suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
-    simp [challengeCAndW, hE, batch]
-  ext i; fin_cases i <;> simp [hπ, proveEqual, checks, commit, h₁, h₂] <;> module
-
 /-- A2.7, completeness: for a witness of the branch `prove` selects, the honest proof passes
     `verify`, provided none of the instance and the commitments `Y` is the identity (which
     `verify` rejects). -/
 theorem completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool)
-    (s : Witness) (ρ : RandMax × RandEqual) (π : Proof)
+    (s : Witness) (ρ : RandMax × RandEqual)
     -- The witness satisfies the selected branch: `R_1` if `equal`, else `R_0`.
     (h : if equal then IsEqual X s else IsMax X m s)
-    -- `π` is the honest proof.
-    (hπ : π = prove t X m equal s ρ)
     -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard π) :
-    verify t X m π := by
+    (hX : inputGuard X) (hY : commitmentGuard (prove t X m equal s ρ)) :
+    verify t X m (prove t X m equal s ρ) := by
+  refine ⟨hX, hY, ?_⟩
+  -- The checks vanish at `c_eq = c - c_max`: one branch holds, the other is simulated.
+  generalize hπ : prove t X m equal s ρ = π
+  suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
+    simp [challengeCAndW, hE, batch]
   cases equal
-  · exact completeness_max t X m s ρ.1 π h hπ hX hY
-  · exact completeness_equal t X m s ρ.2 π h hπ hX hY
+  -- `R_0` holds.
+  · change X 0 = _ at h
+    ext i; fin_cases i <;> simp [← hπ, prove, proveMax, checks, h, commit]
+    module
+  -- `R_1` holds.
+  · obtain ⟨h₁, h₂⟩ := h
+    ext i; fin_cases i <;> simp [← hπ, prove, proveEqual, checks, commit, h₁, h₂] <;> module
 
 /-- A2.7, correctness (batching): when the checks fail, the batched check passes for at most
     two of the `ℓ` values of `w`. -/
@@ -312,36 +280,6 @@ theorem batch_complete (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : 
   simp [h, batch]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
-/--
-info: 'ZkSdk.PercentageWithCap.completeness_max' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs in #print axioms ZkSdk.PercentageWithCap.completeness_max
-
-/--
-info: 'ZkSdk.PercentageWithCap.completeness_equal' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs in #print axioms ZkSdk.PercentageWithCap.completeness_equal
-
 /--
 info: 'ZkSdk.PercentageWithCap.completeness' depends on axioms: [propext,
  Classical.choice,
