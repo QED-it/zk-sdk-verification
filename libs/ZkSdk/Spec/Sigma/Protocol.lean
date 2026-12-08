@@ -240,6 +240,27 @@ theorem card_filter_le_ell_sq {α : Type} [Fintype α] (p : α → Prop) [Decida
   have := card_filter_le_card_of_injOn p f hf
   rwa [Fintype.card_prod, hc, ← sq] at this
 
+/-- A set on which `f : α → Scalar⁴` is injective has at most `ℓ⁴` elements. -/
+theorem card_filter_le_ell_pow_four {α : Type} [Fintype α] (p : α → Prop) [DecidablePred p]
+    (f : α → Scalar × Scalar × Scalar × Scalar) (hf : ∀ a b, p a → p b → f a = f b → a = b) :
+    (Finset.univ.filter p).card ≤ ell ^ 4 := by
+  have := card_filter_le_card_of_injOn p f hf
+  simpa [Fintype.card_prod, ZMod.card, pow_succ, mul_assoc] using this
+
+/-- `|{(a, b) | p a}| = |{a | p a}|·|β|`. -/
+theorem card_filter_fst {α β : Type} [Fintype α] [Fintype β] (p : α → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun x : α × β => p x.1).card =
+      (Finset.univ.filter p).card * Fintype.card β := by
+  rw [← Finset.univ_product_univ, Finset.filter_product_left, Finset.card_product,
+    Finset.card_univ]
+
+/-- `|{(a, b) | p b}| = |α|·|{b | p b}|`. -/
+theorem card_filter_snd {α β : Type} [Fintype α] [Fintype β] (p : β → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun x : α × β => p x.2).card =
+      Fintype.card α * (Finset.univ.filter p).card := by
+  rw [← Finset.univ_product_univ, Finset.filter_product_right, Finset.card_product,
+    Finset.card_univ]
+
 /-- `y = y'` when their two coordinates are equal. -/
 theorem scalarVec_ext2 (y y' : ScalarVec 2) (h0 : y 0 = y' 0) (h1 : y 1 = y' 1) : y = y' := by
   ext i; fin_cases i <;> assumption

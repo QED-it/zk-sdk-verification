@@ -12,7 +12,10 @@ decompresses and the spec's `verify` accepts.
 
 A2.7 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
-- completeness is `new_verify`, the spec's `completeness` through both refinements.
+- completeness holds with high probability only: the sdk accepts the proof of `new` if its
+  randomness passes the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with
+  `Err` for some randomness (`new_verify_err`). The failure probability is `≤ 3/ℓ` for uniform
+  randomness (`completeness_whp`).
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.PercentageWithCap
@@ -36,7 +39,8 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual context challengeC challengeCAndW
-  IsMax IsEqual checks proveMax proveEqual prove inputGuard commitmentGuard verify completeness)
+  IsMax IsEqual checks proveMax proveEqual prove inputGuard commitmentGuard verify
+  completeness_of_commitmentGuard not_perfect_completeness)
 end spec
 
 /-! ### Context -/
@@ -225,31 +229,61 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     refine bind_congr fun b => bind_congr (m := Result) fun y => ?_ <;>
     simp [ofNat, hsim_max, hsim_equal]
 
-/-- A2.7, completeness on the Rust: the sdk accepts the proof its `new` returns, for a witness of
-    the branch `new` selects, provided none of the instance and the commitments `Y` is the
-    identity (which `spec.verify` rejects). -/
-theorem ZkSdk.PercentageWithCap.new_verify (C_fee : Point) (r_fee : Scalar)
+/-- A2.7, completeness under the commitment guard on the Rust: for an honest input passing the
+    input guard, if the randomness `new` draws passes the commitment guard, the sdk accepts the
+    proof of `new`. -/
+theorem ZkSdk.PercentageWithCap.new_verify_of_commitmentGuard (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
-    (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual)
-    -- `spec.completeness`'s hypotheses, on the branch `new` selects: `R_1` if `fee < m`.
-    (h : if fee.val < m.val then
-        spec.IsEqual ![C_fee, C_delta, C_claimed]
-          (witness r_fee delta_amount r_delta r_claimed)
-      else
-        spec.IsMax ![C_fee, C_delta, C_claimed] (cap m)
-          (witness r_fee delta_amount r_delta r_claimed))
-    (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
-    (hY : spec.commitmentGuard (spec.prove t ![C_fee, C_delta, C_claimed] (cap m)
-      (fee.val < m.val) (witness r_fee delta_amount r_delta r_claimed) (ρ_max, ρ_eq)))
+    (ρ : spec.RandMax × spec.RandEqual)
+    -- Define the instance `X = [C_fee, C_delta, C_claimed]` and the witness `s`.
+    (X : PointVec 3) (s : spec.Witness) (hX_def : X = ![C_fee, C_delta, C_claimed])
+    (hs_def : s = witness r_fee delta_amount r_delta r_claimed)
+    -- The witness satisfies the branch `new` selects: `R_1` if `fee < m`, else `R_0`.
+    (h : if fee.val < m.val then spec.IsEqual X s else spec.IsMax X (cap m) s)
+    -- The input and commitment guards.
+    (hX : spec.inputGuard X)
+    (hY : spec.commitmentGuard (spec.prove t X (cap m) (fee.val < m.val) s ρ))
     -- The randomness `new` draws.
-    (hρ : draw = ok (ρ_max, ρ_eq)) :
+    (hρ : draw = ok ρ) :
     ∃ proof t₁, rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed
         r_claimed m t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
+  subst hX_def hs_def
   simp only [new_eq_prove, hρ, bind_ok]
+  -- The commitments decompress: `decompress (compress Y) = some Y`.
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness t _ (cap m) _ _ _ (by simpa using h) hX hY⟩⟩
+    spec.completeness_of_commitmentGuard t _ (cap m) _ _ _ (by simpa using h) hX hY⟩⟩
+
+/-- A2.7, completeness on the Rust is not perfect: even for an honest input, if `new` draws the
+    randomness `ρ = 0`, the sdk rejects the proof of `new` with `Err`. -/
+theorem ZkSdk.PercentageWithCap.new_verify_err (C_fee : Point) (r_fee : Scalar)
+    (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
+    (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
+    -- Define the instance `X = [C_fee, C_delta, C_claimed]` and the witness `s`.
+    (X : PointVec 3) (s : spec.Witness) (hX_def : X = ![C_fee, C_delta, C_claimed])
+    (hs_def : s = witness r_fee delta_amount r_delta r_claimed)
+    -- The witness satisfies the branch `new` selects, and the input guard holds.
+    (h : if fee.val < m.val then spec.IsEqual X s else spec.IsMax X (cap m) s)
+    (hX : spec.inputGuard X)
+    -- `new` draws `ρ = 0`.
+    (hρ : draw = ok (⟨0, 0, 0, 0, 0⟩, ⟨0, 0, 0, 0, 0⟩)) :
+    ∃ proof t₁, rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed
+        r_claimed m t = ok (proof, t₁) ∧
+      ∃ e t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Err e, t₂) := by
+  subst hX_def hs_def
+  simp only [new_eq_prove, hρ, bind_ok]
+  refine ⟨_, _, rfl, ?_⟩
+  -- The verifier returns a result: `Err`, or `Ok`, which `spec.not_perfect_completeness` rules
+  -- out.
+  obtain ⟨res, t₂, hv⟩ := verify_total ..
+  cases res with
+  | Err e => exact ⟨e, t₂, hv⟩
+  | Ok _ =>
+    obtain ⟨_, hπ, hv'⟩ := (verify_eq_verify ..).mp ⟨t₂, hv⟩
+    rw [decompressProof_compressProof, Option.some_inj] at hπ
+    subst hπ
+    exact absurd hv' (spec.not_perfect_completeness t _ (cap m) _ _ (by simpa using h) hX)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -306,7 +340,8 @@ info: 'ZkSdk.PercentageWithCap.new_eq_prove' depends on axioms: [propext,
 #print axioms ZkSdk.PercentageWithCap.new_eq_prove
 
 /--
-info: 'ZkSdk.PercentageWithCap.new_verify' depends on axioms: [propext,
+info: 'ZkSdk.PercentageWithCap.new_verify_of_commitmentGuard' depends on axioms:
+ [propext,
  Classical.choice,
  Quot.sound,
  G,
@@ -323,4 +358,25 @@ info: 'ZkSdk.PercentageWithCap.new_verify' depends on axioms: [propext,
  oracle]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.PercentageWithCap.new_verify
+#print axioms ZkSdk.PercentageWithCap.new_verify_of_commitmentGuard
+
+/--
+info: 'ZkSdk.PercentageWithCap.new_verify_err' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PercentageWithCap.new_verify_err

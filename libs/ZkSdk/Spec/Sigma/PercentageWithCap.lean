@@ -66,7 +66,10 @@ A2.7 against the spec verifier `verify`:
   (`verify_eq_verify`, `Bridge/Sigma/PercentageWithCap.lean`); `batch_correct` relates its
   batched check to the three checks: a wrong proof passes it for at most two `w`, a right one
   for every `w` (`batch_complete`);
-- completeness: an honest proof passes `verify` (`completeness`).
+- completeness holds with high probability only: an honest proof for a witness of the branch it
+  selects passes `verify` if it passes the commitment guard (`completeness_of_commitmentGuard`),
+  which fails for some randomness (`not_perfect_completeness`) with probability `≤ 3/ℓ`
+  (`completeness_whp`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.Pedersen
@@ -181,6 +184,15 @@ structure RandEqual where
   c_max : Scalar
   z_max : Scalar
 
+/-- The randomness is finite, five scalars per branch, so its draws can be counted. -/
+instance : Fintype RandMax := Fintype.ofEquiv (Scalar × Scalar × Scalar × Scalar × Scalar)
+  ⟨fun (a, b, c, d, e) => ⟨a, b, c, d, e⟩, fun ρ => (ρ.y_max, ρ.c_eq, ρ.z_x, ρ.z_delta,
+    ρ.z_claimed), fun _ => rfl, fun _ => rfl⟩
+
+instance : Fintype RandEqual := Fintype.ofEquiv (Scalar × Scalar × Scalar × Scalar × Scalar)
+  ⟨fun (a, b, c, d, e) => ⟨a, b, c, d, e⟩, fun ρ => (ρ.y_x, ρ.y_delta, ρ.y_claimed, ρ.c_max,
+    ρ.z_max), fun _ => rfl, fun _ => rfl⟩
+
 /-- The honest proof of `X` for `j = 0` (the sdk's `create_proof_percentage_above_max`), from
     the witness's `r_max` and the randomness `ρ`:
     1. commit to `Y_max = y_max·H` for `R_0`;
@@ -242,11 +254,11 @@ def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :
 
 /-! ### Properties -/
 
-/-- A2.7, completeness: for a witness of the branch `prove` selects, the honest proof passes
-    `verify`, provided none of the instance and the commitments `Y` is the identity (which
-    `verify` rejects). -/
-theorem completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool)
-    (s : Witness) (ρ : RandMax × RandEqual)
+/-- A2.7, completeness under the commitment guard: for an instance `X` and a witness `s` of the
+    branch `prove` selects that pass the input guard, the honest proof passes `verify` if it
+    passes the commitment guard. -/
+theorem completeness_of_commitmentGuard (t : State) (X : PointVec 3) (m : Fin (2 ^ 64))
+    (equal : Bool) (s : Witness) (ρ : RandMax × RandEqual)
     -- The witness satisfies the selected branch: `R_1` if `equal`, else `R_0`.
     (h : if equal then IsEqual X s else IsMax X m s)
     -- The input and commitment guards.
@@ -266,6 +278,103 @@ theorem completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bo
   · obtain ⟨h₁, h₂⟩ := h
     ext i; fin_cases i <;> simp [← hπ, prove, proveEqual, checks, commit, h₁, h₂] <;> module
 
+/-- A2.7, completeness is not perfect: for an instance `X` and a witness `s` of the branch
+    `prove` selects that pass the input guard, the randomness `ρ = 0` makes the honest proof
+    fail `verify`. -/
+theorem not_perfect_completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool)
+    (s : Witness)
+    -- The witness satisfies the selected branch, and the input guard holds (unused in the
+    -- proof).
+    (_h : if equal then IsEqual X s else IsMax X m s) (_hX : inputGuard X) :
+    ¬ verify t X m (prove t X m equal s (⟨0, 0, 0, 0, 0⟩, ⟨0, 0, 0, 0, 0⟩)) := by
+  -- `ρ = 0` gives `Y_max = 0·H = 0` for `R_0` and `Y_delta = 0·G + 0·H = 0` for `R_1`, which the
+  -- commitment guard rejects.
+  refine fun hv => absurd hv.2.1 ?_
+  cases equal <;> simp [commitmentGuard, prove, proveMax, proveEqual]
+
+open Classical in
+/-- A2.7, completeness with high probability: for an instance `X` and a witness `s` of the
+    branch `prove` selects that pass the input guard, the honest proof fails `verify` for at most
+    `3·ℓ⁹` of the `ℓ¹⁰` randomness draws, a probability `≤ 3/ℓ` for uniform randomness. -/
+theorem completeness_whp (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool)
+    (s : Witness) (h : if equal then IsEqual X s else IsMax X m s) (hX : inputGuard X) :
+    (Finset.univ.filter fun ρ : RandMax × RandEqual =>
+      ¬ verify t X m (prove t X m equal s ρ)).card ≤ 3 * ell ^ 9 := by
+  -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the
+  -- commitment guard.
+  refine le_trans (card_filter_le_of_imp _ (fun ρ => ¬ commitmentGuard (prove t X m equal s ρ))
+    fun ρ hv hY => hv (completeness_of_commitmentGuard t X m equal s ρ h hX hY)) ?_
+  cases equal
+  · -- The guard depends only on `ρ.1`.
+    simp only [prove, Bool.false_eq_true, ite_false]
+    rw [card_filter_fst (fun a => ¬ commitmentGuard (proveMax t X m s a)),
+      show Fintype.card RandEqual = ell ^ 5 by simp [Fintype.ofEquiv_card, ZMod.card]; ring]
+    refine le_trans (Nat.mul_le_mul_right _ (?_ : _ ≤ 3 * ell ^ 4)) (le_of_eq (by ring))
+    -- The guard fails iff `a` is in `A₀ = {y_max = 0}` (`Y_max = y_max·H`, `H ≠ 0`),
+    -- `A₁ = {Y_delta = 0}` or `A₂ = {Y_claimed = 0}`.
+    have hY : ∀ a : RandMax, ¬ commitmentGuard (proveMax t X m s a) ↔
+        (a.y_max = 0 ∨ a.z_x • G + a.z_delta • H - a.c_eq • X 1 = 0) ∨
+          a.z_x • G + a.z_claimed • H - a.c_eq • X 2 = 0 := by
+      intro a
+      simp [commitmentGuard, proveMax, H_ne_zero]
+      tauto
+    -- `|A₀ ∪ A₁ ∪ A₂| ≤ |A₀| + |A₁| + |A₂|`, with `|Aᵢ| ≤ ℓ⁴` each.
+    simp_rw [hY, Finset.filter_or]
+    refine (Finset.card_union_le _ _).trans ?_
+    refine (Nat.add_le_add_right (Finset.card_union_le _ _) _).trans ?_
+    refine le_trans (Nat.add_le_add (Nat.add_le_add ?_ ?_) ?_)
+      (show ell ^ 4 + ell ^ 4 + ell ^ 4 ≤ 3 * ell ^ 4 by omega)
+    -- `A₀`: the other four scalars give `a`, as `y_max = 0`.
+    · refine card_filter_le_ell_pow_four _ (fun a => (a.c_eq, a.z_x, a.z_delta, a.z_claimed))
+        fun ⟨_, _, _, _, _⟩ ⟨_, _, _, _, _⟩ ha hb he => ?_
+      cases he
+      simp_all
+    -- `A₁`, `A₂`: `z_x` is determined by the others, as `z_x·G = c_eq·C_delta - z_delta·H`, and
+    -- likewise with `C_claimed`.
+    all_goals
+      refine card_filter_le_ell_pow_four _ (fun a => (a.y_max, a.c_eq, a.z_delta, a.z_claimed))
+        fun ⟨_, _, _, _, _⟩ ⟨_, _, _, _, _⟩ ha hb he => ?_
+      cases he
+      congr
+      rw [sub_eq_zero, ← eq_sub_iff_add_eq] at ha hb
+      exact smulG_injective (ha.trans hb.symm)
+  · -- The guard depends only on `ρ.2`.
+    simp only [prove, ite_true]
+    rw [card_filter_snd (fun a => ¬ commitmentGuard (proveEqual t X m s a)),
+      show Fintype.card RandMax = ell ^ 5 by simp [Fintype.ofEquiv_card, ZMod.card]; ring]
+    refine le_trans (Nat.mul_le_mul_left _ (?_ : _ ≤ 3 * ell ^ 4)) (le_of_eq (by ring))
+    -- The guard fails iff `a` is in `A₀ = {Y_max = 0}`, `A₁ = {y_x·G + y_delta·H = 0}` or
+    -- `A₂ = {y_x·G + y_claimed·H = 0}`.
+    have hY : ∀ a : RandEqual, ¬ commitmentGuard (proveEqual t X m s a) ↔
+        (a.z_max • H - a.c_max • (X 0 - (m.val : Scalar) • G) = 0 ∨
+          a.y_x • G + a.y_delta • H = 0) ∨ a.y_x • G + a.y_claimed • H = 0 := by
+      intro a
+      simp [commitmentGuard, proveEqual]
+      tauto
+    -- `|A₀ ∪ A₁ ∪ A₂| ≤ |A₀| + |A₁| + |A₂|`, with `|Aᵢ| ≤ ℓ⁴` each.
+    simp_rw [hY, Finset.filter_or]
+    refine (Finset.card_union_le _ _).trans ?_
+    refine (Nat.add_le_add_right (Finset.card_union_le _ _) _).trans ?_
+    refine le_trans (Nat.add_le_add (Nat.add_le_add ?_ ?_) ?_)
+      (show ell ^ 4 + ell ^ 4 + ell ^ 4 ≤ 3 * ell ^ 4 by omega)
+    -- `A₀`: `z_max` is determined by the others, as `z_max·H = c_max·(C_fee - m·G)` and
+    -- `H ≠ 0`.
+    · refine card_filter_le_ell_pow_four _ (fun a => (a.y_x, a.y_delta, a.y_claimed, a.c_max))
+        fun ⟨_, _, _, _, _⟩ ⟨_, _, _, _, _⟩ ha hb he => ?_
+      cases he
+      congr
+      rw [sub_eq_zero] at ha hb
+      exact smul_left_injective Scalar H_ne_zero (ha.trans hb.symm)
+    -- `A₁`, `A₂`: `y_x` is determined by the others, as `y_x·G = -(y_delta·H)`, and likewise
+    -- with `y_claimed`.
+    all_goals
+      refine card_filter_le_ell_pow_four _ (fun a => (a.y_delta, a.y_claimed, a.c_max, a.z_max))
+        fun ⟨_, _, _, _, _⟩ ⟨_, _, _, _, _⟩ ha hb he => ?_
+      cases he
+      congr
+      exact smulG_injective ((eq_neg_of_add_eq_zero_left ha).trans
+        (eq_neg_of_add_eq_zero_left hb).symm)
+
 /-- A2.7, correctness (batching): when the checks fail, the batched check passes for at most
     two of the `ℓ` values of `w`. -/
 theorem batch_correct (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : Scalar)
@@ -281,7 +390,8 @@ theorem batch_complete (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : 
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.PercentageWithCap.completeness' depends on axioms: [propext,
+info: 'ZkSdk.PercentageWithCap.completeness_of_commitmentGuard' depends on axioms:
+ [propext,
  Classical.choice,
  Quot.sound,
  G,
@@ -293,7 +403,44 @@ info: 'ZkSdk.PercentageWithCap.completeness' depends on axioms: [propext,
  instModulePoint,
  oracle]
 -/
-#guard_msgs in #print axioms ZkSdk.PercentageWithCap.completeness
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PercentageWithCap.completeness_of_commitmentGuard
+
+/--
+info: 'ZkSdk.PercentageWithCap.not_perfect_completeness' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PercentageWithCap.not_perfect_completeness
+
+/--
+info: 'ZkSdk.PercentageWithCap.completeness_whp' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ G_ne_zero,
+ H,
+ H_ne_zero,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PercentageWithCap.completeness_whp
 
 /--
 info: 'ZkSdk.PercentageWithCap.batch_correct' depends on axioms: [propext,
