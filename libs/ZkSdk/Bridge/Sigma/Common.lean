@@ -3,7 +3,8 @@
 the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 
 - `multiscalar_mul_array`, `vartime_multiscalar_mul_array`: dalek's multiscalar multiplications
-  over two arrays are the interface's `msm`;
+  over two arrays are the interface's `msm`; their `_blanket` variants, with the scalars passed by
+  value (`Borrow::Blanket`);
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
 - `grouped_ciphertext_to_bytes`: `GroupedElGamalCiphertext::to_bytes` is the commitment's bytes,
   then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
@@ -55,6 +56,31 @@ namespace ZkSdk.Bridge
       (fun _ => rfl) ps, bind_ok]
   rw [optional_multiscalar_mul_some (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
     { borrow := ok } (fun _ => rfl) (fun _ => rfl) rfl ss ps.val (by simp [ps.property]), bind_ok]
+
+/-- `multiscalar_mul_array`, with the scalars passed by value (`Borrow::Blanket`): the same by
+    definition. -/
+@[simp] theorem multiscalar_mul_array_blanket {n : Usize} (ss : Array Scalar n)
+    (ps : Array Point n) :
+    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (core.borrow.Borrow.Blanket _)
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) :=
+  multiscalar_mul_array ss ps
+
+/-- `vartime_multiscalar_mul_array`, with the scalars passed by value (`Borrow::Blanket`): the
+    same by definition. -/
+@[simp] theorem vartime_multiscalar_mul_array_blanket {n : Usize} (ss : Array Scalar n)
+    (ps : Array Point n) :
+    curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default
+      curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (core.borrow.Borrow.Blanket _)
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (Shared0T.Insts.CoreBorrowBorrow _)
+      curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone ss ps =
+      ok (msm ss.val ps.val) :=
+  vartime_multiscalar_mul_array ss ps
 
 /-! ### Encodings -/
 
@@ -149,6 +175,10 @@ theorem labels :
       bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT_LO.val = b!"grouped-ciphertext-lo" ∧
       bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT_HI.val = b!"grouped-ciphertext-hi" ∧
       bytesOf sigma_proofs.labels.COMMITMENT.val = b!"commitment" ∧
+      bytesOf sigma_proofs.labels.PERCENTAGE_COMMITMENT.val = b!"percentage-commitment" ∧
+      bytesOf sigma_proofs.labels.DELTA_COMMITMENT.val = b!"delta-commitment" ∧
+      bytesOf sigma_proofs.labels.CLAIMED_COMMITMENT.val = b!"claimed-commitment" ∧
+      bytesOf sigma_proofs.labels.MAX_VALUE.val = b!"max-value" ∧
       bytesOf sigma_proofs.labels.Y.val = b!"Y" ∧
       bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
       bytesOf sigma_proofs.labels.Y_D.val = b!"Y_D" ∧
@@ -156,13 +186,20 @@ theorem labels :
       bytesOf sigma_proofs.labels.Y_1.val = b!"Y_1" ∧
       bytesOf sigma_proofs.labels.Y_2.val = b!"Y_2" ∧
       bytesOf sigma_proofs.labels.Y_3.val = b!"Y_3" ∧
+      bytesOf sigma_proofs.labels.Y_MAX_PROOF.val = b!"Y_max_proof" ∧
+      bytesOf sigma_proofs.labels.Y_DELTA.val = b!"Y_delta" ∧
+      bytesOf sigma_proofs.labels.Y_CLAIMED.val = b!"Y_claimed" ∧
       bytesOf sigma_proofs.labels.T.val = b!"t" ∧
       bytesOf sigma_proofs.labels.C.val = b!"c" ∧
+      bytesOf sigma_proofs.labels.C_MAX_PROOF.val = b!"c_max_proof" ∧
+      bytesOf sigma_proofs.labels.W.val = b!"w" ∧
       bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
       bytesOf sigma_proofs.labels.Z_S.val = b!"z_s" ∧
       bytesOf sigma_proofs.labels.Z_X.val = b!"z_x" ∧
       bytesOf sigma_proofs.labels.Z_R.val = b!"z_r" ∧
-      bytesOf sigma_proofs.labels.W.val = b!"w" := by
+      bytesOf sigma_proofs.labels.Z_MAX.val = b!"z_max" ∧
+      bytesOf sigma_proofs.labels.Z_DELTA_REAL.val = b!"z_delta_real" ∧
+      bytesOf sigma_proofs.labels.Z_CLAIMED.val = b!"z_claimed" := by
   decide +kernel
 
 end ZkSdk.Bridge
@@ -178,8 +215,8 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.to_bytes
   ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from
   curve25519_dalek.ristretto.RistrettoPoint.compress
   curve25519_dalek.ristretto.CompressedRistretto.to_bytes liftFun1 lift Array.to_slice cpArray
-  merlin.transcript.Transcript.append_message labels pointBytes cpBytes alloc.vec.Vec.deref
-  bytesOf_append
+  merlin.transcript.Transcript.append_message merlin.transcript.Transcript.append_u64 labels
+  pointBytes cpBytes alloc.vec.Vec.deref bytesOf_append
 
 end ZkSdk.Bridge.Encode
 
