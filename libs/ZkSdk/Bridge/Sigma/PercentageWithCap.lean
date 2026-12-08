@@ -225,20 +225,20 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     refine bind_congr fun b => bind_congr (m := Result) fun y => ?_ <;>
     simp [ofNat, hsim_max, hsim_equal]
 
-open ZkSdk.Pedersen in
-/-- A2.7, completeness on the Rust: the sdk accepts the proof its `new` returns, for an honest
-    caller, provided none of the instance and the commitments `Y` is the identity (which
-    `spec.verify` rejects). -/
+/-- A2.7, completeness on the Rust: the sdk accepts the proof its `new` returns, for a witness of
+    the branch `new` selects, provided none of the instance and the commitments `Y` is the
+    identity (which `spec.verify` rejects). -/
 theorem ZkSdk.PercentageWithCap.new_verify (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
     (ρ_max : spec.RandMax) (ρ_eq : spec.RandEqual)
-    -- The honest caller: `C_fee` commits to `fee ≤ m`; below the cap, `C_delta` and `C_claimed`
-    -- commit to `delta_amount`.
-    (hfee : C_fee = commit (ofNat fee.val) r_fee) (hm : fee.val ≤ m.val)
-    (hdelta : fee.val < m.val → C_delta = commit (ofNat delta_amount.val) r_delta ∧
-      C_claimed = commit (ofNat delta_amount.val) r_claimed)
-    -- `spec.completeness`'s guards.
+    -- `spec.completeness`'s hypotheses, on the branch `new` selects: `R_1` if `fee < m`.
+    (h : if fee.val < m.val then
+        spec.IsEqual ![C_fee, C_delta, C_claimed]
+          (witness r_fee delta_amount r_delta r_claimed)
+      else
+        spec.IsMax ![C_fee, C_delta, C_claimed] (cap m)
+          (witness r_fee delta_amount r_delta r_claimed))
     (hX : spec.inputGuard ![C_fee, C_delta, C_claimed])
     (hY : spec.commitmentGuard (spec.prove t ![C_fee, C_delta, C_claimed] (cap m)
       (fee.val < m.val) (witness r_fee delta_amount r_delta r_claimed) (ρ_max, ρ_eq)))
@@ -248,12 +248,8 @@ theorem ZkSdk.PercentageWithCap.new_verify (C_fee : Point) (r_fee : Scalar)
         r_claimed m t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
   simp only [new_eq_prove, hρ, bind_ok]
-  refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    spec.completeness t _ (cap m) _ _ _ ?_ hX hY⟩⟩
-  -- The witness of the branch `new` selects: `R_1` if `fee < m`, else `R_0`, as `fee = m`.
-  by_cases h : fee.val < m.val
-  · simpa [h, spec.IsEqual, witness] using hdelta h
-  · simp [spec.IsMax, witness, hfee, ofNat, le_antisymm hm (not_lt.mp h)]
+  exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
+    spec.completeness t _ (cap m) _ _ _ (by simpa using h) hX hY⟩⟩
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
