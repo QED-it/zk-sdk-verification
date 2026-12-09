@@ -17,8 +17,9 @@ A2.2 against the spec verifier `verify`:
   relates its batched check to the constraints: a wrong proof passes it for at most three `w`;
 - completeness holds with high probability only: an honest proof for two encryptions of the
   same amount passes `verify` if it passes the commitment guard
-  (`completeness_of_commitmentGuard`), which fails for some nonces (`not_perfect_completeness`)
-  with probability `≤ 4/ℓ` (`completeness_whp`).
+  (`completeness_of_commitmentGuard`), which fails for some nonces (`not_perfect_completeness`),
+  but for at most `4·ℓ²` of the `ℓ³` (`completeness_whp`): with probability `≤ 4/ℓ` for uniform
+  nonces (`completeness_prob`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal
@@ -160,6 +161,28 @@ theorem completeness_whp (t : State) (X : PointVec 6) (s : ScalarVec 3)
     simp only [Prod.mk.injEq] at he
     exact scalarVec_ext3 y y' he.1 he.2 (hy.trans hy'.symm)
 
+open Classical in
+open scoped ENNReal in
+/-- A2.2, completeness with high probability: for an instance `X` and a witness `s` in the
+    relation that pass the input guard, the honest proof fails `verify` with probability `≤ 4/ℓ`
+    for uniform nonces. -/
+theorem completeness_prob (t : State) (X : PointVec 6) (s : ScalarVec 3)
+    (h : IsCiphertextCiphertextEqual X s) (hX : inputGuard X) :
+    -- `Pr_{y uniform} [¬ verify (prove y)] ≤ 4/ℓ`.
+    uniformNonces 3 {y | ¬ verify t X (prove t X s y)} ≤ 4 / (ell : ℝ≥0∞) := by
+  -- The probability is the share of failing nonces among the `ℓ³`.
+  rw [uniformNonces_apply, show Fintype.card (ScalarVec 3) = ell ^ 3 by simp [ZMod.card]]
+  -- At most `4·ℓ²` of them fail (`completeness_whp`), and `4·ℓ²/ℓ³ = 4/ℓ`.
+  have hℓ : (ell : ℝ≥0∞) ^ 2 ≠ 0 := by simp [ell_prime.ne_zero]
+  calc _ ≤ ((4 * ell ^ 2 : ℕ) : ℝ≥0∞) / ((ell ^ 3 : ℕ) : ℝ≥0∞) := by
+        gcongr
+        convert completeness_whp t X s h hX using 3
+        exact Iff.rfl
+    _ = 4 / (ell : ℝ≥0∞) := by
+        push_cast
+        rw [show (ell : ℝ≥0∞) ^ 3 = ell * ell ^ 2 by ring,
+          ENNReal.mul_div_mul_right _ _ hℓ (by simp)]
+
 /-- A2.2, correctness (batching): when the constraints fail, the batched check passes for at
     most three of the `ℓ` values of `w`. -/
 theorem batch_correct (X : PointVec 6) (Y : PointVec 4) (c : Scalar) (z : ScalarVec 3)
@@ -219,6 +242,23 @@ info: 'ZkSdk.CiphertextCiphertextEquality.completeness_whp' depends on axioms: [
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.CiphertextCiphertextEquality.completeness_whp
+
+/--
+info: 'ZkSdk.CiphertextCiphertextEquality.completeness_prob' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ G_ne_zero,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCiphertextEquality.completeness_prob
 
 /--
 info: 'ZkSdk.CiphertextCiphertextEquality.batch_correct' depends on axioms: [propext,

@@ -46,6 +46,7 @@ import ZkSdk.Spec.Transcript
 import Mathlib.Algebra.Module.Pi
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Probability.Distributions.Uniform
 
 /- Everything downstream of `compress` and the transcript `oracle` is noncomputable. -/
 noncomputable section
@@ -237,6 +238,29 @@ theorem card_filter_le_ell_sq {α : Type} [Fintype α] (p : α → Prop) [Decida
 theorem scalarVec_ext3 (y y' : ScalarVec 3) (h0 : y 0 = y' 0) (h1 : y 1 = y' 1)
     (h2 : y 2 = y' 2) : y = y' := by
   ext i; fin_cases i <;> assumption
+
+/-! ### Uniform nonces -/
+
+/-- The nonces `y` drawn uniformly: the uniform distribution on `n` scalars. The sdk's
+    `random_nonces(n)` is assumed to draw from it (trusted base, `docs/zk-sdk-scope.md`). -/
+noncomputable def uniformNonces (n : ℕ) : MeasureTheory.Measure (ScalarVec n) :=
+  MeasureTheory.Measure.uniformOfFinset Finset.univ
+
+/-- `uniformNonces n` is a probability distribution, so the bounds on it are not vacuous:
+    `uniformOfFinset` alone does not ensure it (on an empty set it is the zero measure). -/
+instance (n : ℕ) : MeasureTheory.IsProbabilityMeasure (uniformNonces n) := by
+  classical
+  constructor
+  rw [uniformNonces, MeasureTheory.Measure.uniformOfFinset_apply]
+  simp only [Set.mem_univ, Finset.filter_true]
+  exact ENNReal.div_self (by simp [ell_prime.ne_zero]) (by simp)
+
+open Classical in
+/-- For `y` uniform, `Pr[y ∈ S] = #{y ∈ S} / |Scalarⁿ|`: a probability bound on the nonces
+    reduces to counting them. -/
+theorem uniformNonces_apply {n : ℕ} (S : Set (ScalarVec n)) :
+    uniformNonces n S = (Finset.univ.filter fun y => y ∈ S).card / Fintype.card (ScalarVec n) := by
+  rw [uniformNonces, MeasureTheory.Measure.uniformOfFinset_apply, Finset.card_univ]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--

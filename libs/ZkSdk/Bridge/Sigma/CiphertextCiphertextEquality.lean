@@ -9,13 +9,15 @@ any that do not decompress; the spec's proof holds the decompressed points.
 
 `new_eq_prove`: the Rust `CiphertextCiphertextEqualityProof::new` is the spec's `prove`,
 on the three nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
+`new_eq_newWithNonces`: `new` draws the nonces (`random_nonces`), then runs `newWithNonces` on
+them; `newDist` is `new` with a uniform draw (`uniformNonces`, assumed of `random_nonces`).
 
 A2.2 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness holds with high probability only: the sdk accepts the proof of `new` if its nonces
   pass the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with `Err` for some
-  nonces (`new_verify_err`). The failure probability is `≤ 4/ℓ` for uniform nonces
-  (`completeness_whp`).
+  nonces (`new_verify_err`), at most `4·ℓ²` of the `ℓ³` (`newWithNonces_verify_whp`). The failure
+  probability is `≤ 4/ℓ` for uniform nonces (`new_verify_prob`).
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.CiphertextCiphertextEquality
@@ -40,7 +42,7 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.CiphertextCiphertextEquality (protocol IsCiphertextCiphertextEqual context prove
-  inputGuard commitmentGuard verify completeness_of_commitmentGuard)
+  inputGuard commitmentGuard verify completeness_of_commitmentGuard completeness_whp)
 end spec
 
 /-! ### Context -/
@@ -223,6 +225,107 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_err
     exfalso
     exact hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
 
+/-- The spec's honest proof on the nonces `y`, compressed: `CiphertextCiphertextEqualityProof::new`
+    after its nonce draw (`new_eq_newWithNonces`). -/
+noncomputable def ZkSdk.CiphertextCiphertextEquality.newWithNonces
+    (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
+    (r : Scalar) (amount : Std.U64) (t : State) (y : ScalarVec 3) :
+    Result (rust_extraction.CiphertextCiphertextEqualityProof × State) :=
+  let X := ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle]
+  let s := ![kp.secret, ofNat amount.val, r]
+  let π := spec.prove t X s y
+  ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), compress (π.Y 3), π.z 0, π.z 1,
+    π.z 2⟩, (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)
+
+/-- A2.2, refinement: `CiphertextCiphertextEqualityProof::new` draws the nonces `y` with
+    `random_nonces`, then runs `newWithNonces y`. -/
+theorem ZkSdk.CiphertextCiphertextEquality.new_eq_newWithNonces
+    (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
+    (r : Scalar) (amount : Std.U64) (t : State) :
+    rust_extraction.new kp P₂ ct₁ ct₂ r amount t =
+      (do let y ← rust_extraction.random_nonces 3#usize
+          newWithNonces kp P₂ ct₁ ct₂ r amount t ![y.val[0]!, y.val[1]!, y.val[2]!]) :=
+  new_eq_prove kp P₂ ct₁ ct₂ r amount t
+
+open Classical in
+/-- A2.2, completeness with high probability on the Rust: for an honest input passing the input
+    guard, the sdk rejects the proof of `newWithNonces y` with `Err` for at most `4·ℓ²` of the
+    `ℓ³` nonces `y` (`new_verify_prob`: a probability `≤ 4/ℓ` for uniform nonces). -/
+theorem ZkSdk.CiphertextCiphertextEquality.newWithNonces_verify_whp
+    (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
+    (r : Scalar) (amount : Std.U64) (t : State)
+    -- Define the instance `X = [P₁, C₁, D₁, P₂, C₂, D₂]` and the witness `s = [s, x, r]`.
+    (X : PointVec 6) (s : ScalarVec 3)
+    (hX_def : X = ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle])
+    (hs_def : s = ![kp.secret, ofNat amount.val, r])
+    -- The witness satisfies the constraints, and the input guard holds.
+    (h : spec.IsCiphertextCiphertextEqual X s) (hX : spec.inputGuard X) :
+    (Finset.univ.filter fun y : ScalarVec 3 =>
+      ∃ proof t₁, newWithNonces kp P₂ ct₁ ct₂ r amount t y = ok (proof, t₁) ∧
+        ∃ e t₂, rust_extraction.verify proof kp.public P₂ ct₁ ct₂ t = ok (.Err e, t₂)).card ≤
+      4 * ell ^ 2 := by
+  -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens for at most `4·ℓ²`
+  -- nonces (`spec.completeness_whp`).
+  refine le_trans (card_filter_le_of_imp _ (fun y => ¬ spec.verify t X (spec.prove t X s y))
+    ?_) (spec.completeness_whp t X s h hX)
+  subst hX_def hs_def
+  rintro y ⟨proof, t₁, hn, e, t₂, hv⟩ hok
+  simp only [newWithNonces, ok.injEq, Prod.mk.injEq] at hn
+  obtain ⟨hp, -⟩ := hn
+  -- The proof decompresses, so `spec.verify` would make the sdk return `Ok`, not `Err`.
+  refine absurd ((verify_eq_verify proof kp.public P₂ ct₁ ct₂ t).mpr ?_) ?_
+  · subst hp
+    exact ⟨_, _, _, _, decompress_compress _, decompress_compress _, decompress_compress _,
+      decompress_compress _, by convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
+  · simp [hv]
+
+/-- `CiphertextCiphertextEqualityProof::new` as a distribution: `random_nonces` draws the nonces
+    `y` uniformly (`uniformNonces`, an assumption: trusted base), then `newWithNonces` runs on
+    them. -/
+noncomputable def ZkSdk.CiphertextCiphertextEquality.newDist
+    (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
+    (r : Scalar) (amount : Std.U64) (t : State) :
+    MeasureTheory.Measure (Result (rust_extraction.CiphertextCiphertextEqualityProof × State)) :=
+  (uniformNonces 3).map (newWithNonces kp P₂ ct₁ ct₂ r amount t)
+
+/-- `newDist` is a probability distribution: the bound of `new_verify_prob` is not vacuous. -/
+instance ZkSdk.CiphertextCiphertextEquality.newDist_isProbabilityMeasure
+    (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
+    (r : Scalar) (amount : Std.U64) (t : State) :
+    MeasureTheory.IsProbabilityMeasure (newDist kp P₂ ct₁ ct₂ r amount t) := by
+  unfold newDist
+  infer_instance
+
+open scoped ENNReal in
+/-- A2.2, completeness with high probability on the Rust: for an honest input passing the input
+    guard, the sdk rejects the proof of `new` with `Err` with probability `≤ 4/ℓ`, if
+    `random_nonces` draws uniformly (`newDist`; assumed, trusted base). -/
+theorem ZkSdk.CiphertextCiphertextEquality.new_verify_prob
+    (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
+    (r : Scalar) (amount : Std.U64) (t : State)
+    -- Define the instance `X = [P₁, C₁, D₁, P₂, C₂, D₂]` and the witness `s = [s, x, r]`.
+    (X : PointVec 6) (s : ScalarVec 3)
+    (hX_def : X = ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle])
+    (hs_def : s = ![kp.secret, ofNat amount.val, r])
+    -- The witness satisfies the constraints, and the input guard holds.
+    (h : spec.IsCiphertextCiphertextEqual X s) (hX : spec.inputGuard X) :
+    -- `Pr_{y uniform} [verify (newWithNonces y) = Err] ≤ 4/ℓ`.
+    newDist kp P₂ ct₁ ct₂ r amount t {res | ∃ proof t₁, res = ok (proof, t₁) ∧
+      ∃ e t₂, rust_extraction.verify proof kp.public P₂ ct₁ ct₂ t = ok (.Err e, t₂)} ≤
+      4 / (ell : ℝ≥0∞) := by
+  -- The probability is the share of rejected nonces among the `ℓ³`.
+  rw [newDist, uniformNonces, ZkSdk.Bridge.map_uniform_apply]
+  -- At most `4·ℓ²` of them are rejected (`newWithNonces_verify_whp`), and `4·ℓ²/ℓ³ = 4/ℓ`.
+  have hℓ : (ell : ℝ≥0∞) ^ 2 ≠ 0 := by simp [ell_prime.ne_zero]
+  calc _ ≤ ((4 * ell ^ 2 : ℕ) : ℝ≥0∞) / ((ell ^ 3 : ℕ) : ℝ≥0∞) := by
+        rw [show Fintype.card (ScalarVec 3) = ell ^ 3 by simp [ZMod.card]]
+        gcongr
+        exact_mod_cast newWithNonces_verify_whp kp P₂ ct₁ ct₂ r amount t X s hX_def hs_def h hX
+    _ = 4 / (ell : ℝ≥0∞) := by
+        push_cast
+        rw [show (ell : ℝ≥0∞) ^ 3 = ell * ell ^ 2 by ring,
+          ENNReal.mul_div_mul_right _ _ hℓ (by simp)]
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
 info: 'ZkSdk.CiphertextCiphertextEquality.verify_eq_verify' depends on axioms: [propext,
@@ -318,3 +421,81 @@ info: 'ZkSdk.CiphertextCiphertextEquality.new_verify_err' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.CiphertextCiphertextEquality.new_verify_err
+
+/--
+info: 'ZkSdk.CiphertextCiphertextEquality.new_eq_newWithNonces' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCiphertextEquality.new_eq_newWithNonces
+
+/--
+info: 'ZkSdk.CiphertextCiphertextEquality.newWithNonces_verify_whp' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ G_ne_zero,
+ H,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCiphertextEquality.newWithNonces_verify_whp
+
+/--
+info: 'ZkSdk.CiphertextCiphertextEquality.new_verify_prob' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ G_ne_zero,
+ H,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCiphertextEquality.new_verify_prob
+
+/--
+info: 'ZkSdk.CiphertextCiphertextEquality.newDist_isProbabilityMeasure' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCiphertextEquality.newDist_isProbabilityMeasure
