@@ -18,8 +18,7 @@ A2.2 against the spec verifier `verify`:
 - completeness holds with high probability only: an honest proof for two encryptions of the
   same amount passes `verify` if it passes the commitment guard
   (`completeness_of_commitmentGuard`), which fails for some nonces (`not_perfect_completeness`),
-  but for at most `4·ℓ²` of the `ℓ³` (`completeness_whp`): with probability `≤ 4/ℓ` for uniform
-  nonces (`completeness_prob`).
+  with probability `≤ 4/ℓ` for uniform nonces (`completeness_prob`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal
