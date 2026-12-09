@@ -10,8 +10,9 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
   then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
-- `map_uniform_apply`: the probability of an event after a uniform draw (`random_nonces` is
-  assumed uniform, the spec's `uniformNonces`: trusted base, `docs/zk-sdk-scope.md`);
+- `MeasurableSpace (Result α)`: every set of outcomes of the extracted code is measurable, for
+  the distribution of `new` (`random_nonces` is assumed uniform, the spec's `uniformNonces`:
+  trusted base, `docs/zk-sdk-scope.md`);
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
   labels, the spec's `validateAndAppendPoint` and `Protocol`'s prover and challenges, in the proofs
@@ -208,17 +209,6 @@ theorem labels :
 
 /-- The outcomes of the extracted code are discrete: every set of them is measurable. -/
 instance (α : Type) : MeasurableSpace (Result α) := ⊤
-
-open Classical in
-/-- For `a` uniform in `α`, `Pr[f a ∈ S] = #{a | f a ∈ S} / |α|`: a probability bound on `f`
-    reduces to counting the `a` with `f a ∈ S`. -/
-theorem map_uniform_apply {α β : Type} [Fintype α] [MeasurableSpace α] [DiscreteMeasurableSpace α]
-    [MeasurableSpace β] [DiscreteMeasurableSpace β] (f : α → β) (S : Set β) :
-    (MeasureTheory.Measure.uniformOfFinset (Finset.univ : Finset α)).map f S =
-      (Finset.univ.filter fun a => f a ∈ S).card / Fintype.card α := by
-  rw [MeasureTheory.Measure.map_apply .of_discrete .of_discrete,
-    MeasureTheory.Measure.uniformOfFinset_apply]
-  rfl
 
 end ZkSdk.Bridge
 

@@ -109,73 +109,66 @@ theorem not_perfect_completeness (t : State) (X : PointVec 6) (s : ScalarVec 3)
   simp [prove, Protocol.prove, protocol]
 
 open Classical in
+open scoped ENNReal in
 /-- A2.2, completeness with high probability: for an instance `X` and a witness `s` in the
     relation that pass the input guard, the honest proof fails `verify` for at most `4·ℓ²` of the
     `ℓ³` nonces, a probability `≤ 4/ℓ` for uniform nonces. -/
-theorem completeness_whp (t : State) (X : PointVec 6) (s : ScalarVec 3)
-    (h : IsCiphertextCiphertextEqual X s) (hX : inputGuard X) :
-    (Finset.univ.filter fun y : ScalarVec 3 => ¬ verify t X (prove t X s y)).card ≤
-      4 * ell ^ 2 := by
-  -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the
-  -- commitment guard.
-  refine le_trans (card_filter_le_of_imp _ (fun y => ¬ commitmentGuard (prove t X s y))
-    fun y hv hY => hv (completeness_of_commitmentGuard t X s y h hX hY)) ?_
-  -- With `y = [y_s, y_x, y_r]`, the guard fails iff `y` is in `A₀ = {y_s = 0}` (`Y_0 = y_s·P₁`,
-  -- `P₁ ≠ 0`), `A₁ = {y_x·G + y_s·D₁ = 0}`, `A₂ = {y_x·G + y_r·H = 0}` or `A₃ = {y_r = 0}`
-  -- (`Y_3 = y_r·P₂`, `P₂ ≠ 0`).
-  have hY : ∀ y : ScalarVec 3, ¬ commitmentGuard (prove t X s y) ↔
-      ((y 0 = 0 ∨ y 1 • G + y 0 • X 2 = 0) ∨ y 1 • G + y 2 • H = 0) ∨ y 2 = 0 := by
-    intro y
-    simp [commitmentGuard, prove, Protocol.prove, protocol, hX.1, hX.2.2.2]
-    tauto
-  -- `|A₀ ∪ A₁ ∪ A₂ ∪ A₃| ≤ |A₀| + |A₁| + |A₂| + |A₃|`, with `|Aᵢ| ≤ ℓ²` each.
-  simp_rw [hY, Finset.filter_or]
-  refine (Finset.card_union_le _ _).trans ?_
-  refine (Nat.add_le_add_right (Finset.card_union_le _ _) _).trans ?_
-  refine (Nat.add_le_add_right (Nat.add_le_add_right (Finset.card_union_le _ _) _) _).trans ?_
-  refine le_trans (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add ?_ ?_) ?_) ?_)
-    (show ell ^ 2 + ell ^ 2 + ell ^ 2 + ell ^ 2 ≤ 4 * ell ^ 2 by omega)
-  -- `A₀`: `(y_x, y_r)` gives `y`, as `y_s = 0`.
-  -- So, `|A₀| ≤ ℓ²`.
-  · refine card_filter_le_ell_sq _ (fun y => (y 1, y 2)) fun y y' hy hy' he => ?_
-    simp only [Prod.mk.injEq] at he
-    exact scalarVec_ext3 y y' (hy.trans hy'.symm) he.1 he.2
-  -- `A₁`: `(y_s, y_r)` gives `y`, as `y_x·G = -(y_s·D₁)` gives `y_x` (`smulG_injective`).
-  -- So, `|A₁| ≤ ℓ²`.
-  · refine card_filter_le_ell_sq _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
-    simp only [Prod.mk.injEq] at he
-    refine scalarVec_ext3 y y' he.1 (smulG_injective ?_) he.2
-    simp only
-    rw [eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left hy', he.1]
-  -- `A₂`: `(y_s, y_r)` gives `y`, as `y_x·G = -(y_r·H)` gives `y_x`.
-  -- So, `|A₂| ≤ ℓ²`.
-  · refine card_filter_le_ell_sq _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
-    simp only [Prod.mk.injEq] at he
-    refine scalarVec_ext3 y y' he.1 (smulG_injective ?_) he.2
-    simp only
-    rw [eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left hy', he.2]
-  -- `A₃`: `(y_s, y_x)` gives `y`, as `y_r = 0`.
-  -- So, `|A₃| ≤ ℓ²`.
-  · refine card_filter_le_ell_sq _ (fun y => (y 0, y 1)) fun y y' hy hy' he => ?_
-    simp only [Prod.mk.injEq] at he
-    exact scalarVec_ext3 y y' he.1 he.2 (hy.trans hy'.symm)
-
-open Classical in
-open scoped ENNReal in
-/-- A2.2, completeness with high probability: for an instance `X` and a witness `s` in the
-    relation that pass the input guard, the honest proof fails `verify` with probability `≤ 4/ℓ`
-    for uniform nonces. -/
 theorem completeness_prob (t : State) (X : PointVec 6) (s : ScalarVec 3)
     (h : IsCiphertextCiphertextEqual X s) (hX : inputGuard X) :
     -- `Pr_{y uniform} [¬ verify (prove y)] ≤ 4/ℓ`.
     uniformNonces 3 {y | ¬ verify t X (prove t X s y)} ≤ 4 / (ell : ℝ≥0∞) := by
   -- The probability is the share of failing nonces among the `ℓ³`.
   rw [uniformNonces_apply, show Fintype.card (ScalarVec 3) = ell ^ 3 by simp [ZMod.card]]
-  -- At most `4·ℓ²` of them fail (`completeness_whp`), and `4·ℓ²/ℓ³ = 4/ℓ`.
+  -- At most `4·ℓ²` of them fail, and `4·ℓ²/ℓ³ = 4/ℓ`.
+  have hcard : (Finset.univ.filter fun y : ScalarVec 3 => ¬ verify t X (prove t X s y)).card ≤
+      4 * ell ^ 2 := by
+    -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the
+    -- commitment guard.
+    refine le_trans (card_filter_le_of_imp _ (fun y => ¬ commitmentGuard (prove t X s y))
+      fun y hv hY => hv (completeness_of_commitmentGuard t X s y h hX hY)) ?_
+    -- With `y = [y_s, y_x, y_r]`, the guard fails iff `y` is in `A₀ = {y_s = 0}` (`Y_0 = y_s·P₁`,
+    -- `P₁ ≠ 0`), `A₁ = {y_x·G + y_s·D₁ = 0}`, `A₂ = {y_x·G + y_r·H = 0}` or `A₃ = {y_r = 0}`
+    -- (`Y_3 = y_r·P₂`, `P₂ ≠ 0`).
+    have hY : ∀ y : ScalarVec 3, ¬ commitmentGuard (prove t X s y) ↔
+        ((y 0 = 0 ∨ y 1 • G + y 0 • X 2 = 0) ∨ y 1 • G + y 2 • H = 0) ∨ y 2 = 0 := by
+      intro y
+      simp [commitmentGuard, prove, Protocol.prove, protocol, hX.1, hX.2.2.2]
+      tauto
+    -- `|A₀ ∪ A₁ ∪ A₂ ∪ A₃| ≤ |A₀| + |A₁| + |A₂| + |A₃|`, with `|Aᵢ| ≤ ℓ²` each.
+    simp_rw [hY, Finset.filter_or]
+    refine (Finset.card_union_le _ _).trans ?_
+    refine (Nat.add_le_add_right (Finset.card_union_le _ _) _).trans ?_
+    refine (Nat.add_le_add_right (Nat.add_le_add_right (Finset.card_union_le _ _) _) _).trans ?_
+    refine le_trans (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add ?_ ?_) ?_) ?_)
+      (show ell ^ 2 + ell ^ 2 + ell ^ 2 + ell ^ 2 ≤ 4 * ell ^ 2 by omega)
+    -- `A₀`: `(y_x, y_r)` gives `y`, as `y_s = 0`.
+    -- So, `|A₀| ≤ ℓ²`.
+    · refine card_filter_le_ell_sq _ (fun y => (y 1, y 2)) fun y y' hy hy' he => ?_
+      simp only [Prod.mk.injEq] at he
+      exact scalarVec_ext3 y y' (hy.trans hy'.symm) he.1 he.2
+    -- `A₁`: `(y_s, y_r)` gives `y`, as `y_x·G = -(y_s·D₁)` gives `y_x` (`smulG_injective`).
+    -- So, `|A₁| ≤ ℓ²`.
+    · refine card_filter_le_ell_sq _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
+      simp only [Prod.mk.injEq] at he
+      refine scalarVec_ext3 y y' he.1 (smulG_injective ?_) he.2
+      simp only
+      rw [eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left hy', he.1]
+    -- `A₂`: `(y_s, y_r)` gives `y`, as `y_x·G = -(y_r·H)` gives `y_x`.
+    -- So, `|A₂| ≤ ℓ²`.
+    · refine card_filter_le_ell_sq _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
+      simp only [Prod.mk.injEq] at he
+      refine scalarVec_ext3 y y' he.1 (smulG_injective ?_) he.2
+      simp only
+      rw [eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left hy', he.2]
+    -- `A₃`: `(y_s, y_x)` gives `y`, as `y_r = 0`.
+    -- So, `|A₃| ≤ ℓ²`.
+    · refine card_filter_le_ell_sq _ (fun y => (y 0, y 1)) fun y y' hy hy' he => ?_
+      simp only [Prod.mk.injEq] at he
+      exact scalarVec_ext3 y y' he.1 he.2 (hy.trans hy'.symm)
   have hℓ : (ell : ℝ≥0∞) ^ 2 ≠ 0 := by simp [ell_prime.ne_zero]
   calc _ ≤ ((4 * ell ^ 2 : ℕ) : ℝ≥0∞) / ((ell ^ 3 : ℕ) : ℝ≥0∞) := by
         gcongr
-        convert completeness_whp t X s h hX using 3
+        convert hcard using 3
         exact Iff.rfl
     _ = 4 / (ell : ℝ≥0∞) := by
         push_cast
@@ -224,23 +217,6 @@ info: 'ZkSdk.CiphertextCiphertextEquality.not_perfect_completeness' depends on a
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.CiphertextCiphertextEquality.not_perfect_completeness
-
-/--
-info: 'ZkSdk.CiphertextCiphertextEquality.completeness_whp' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- G,
- G_ne_zero,
- H,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.CiphertextCiphertextEquality.completeness_whp
 
 /--
 info: 'ZkSdk.CiphertextCiphertextEquality.completeness_prob' depends on axioms: [propext,

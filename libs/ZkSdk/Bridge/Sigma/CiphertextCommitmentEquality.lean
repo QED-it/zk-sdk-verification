@@ -16,8 +16,7 @@ A2.1 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness holds with high probability only: the sdk accepts the proof of `new` if its nonces
   pass the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with `Err` for some
-  nonces (`new_verify_err`), at most `3·ℓ²` of the `ℓ³` (`newWithNonces_verify_whp`). The failure
-  probability is `≤ 3/ℓ` for uniform nonces (`new_verify_prob`).
+  nonces (`new_verify_err`), with probability `≤ 3/ℓ` for uniform nonces (`new_verify_prob`).
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.CiphertextCommitmentEquality
@@ -42,7 +41,7 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.CiphertextCommitmentEquality (protocol IsCiphertextCommitmentEqual context prove
-  inputGuard commitmentGuard verify completeness_of_commitmentGuard completeness_whp)
+  inputGuard commitmentGuard verify completeness_of_commitmentGuard completeness_prob)
 end spec
 
 /-! ### Context -/
@@ -230,38 +229,6 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_newWithNonces
           newWithNonces kp ct C' r amount t ![y.val[0]!, y.val[1]!, y.val[2]!]) :=
   new_eq_prove kp ct C' r amount t
 
-open Classical in
-/-- A2.1, completeness with high probability on the Rust: for an honest input passing the input
-    guard, the sdk rejects the proof of `newWithNonces y` with `Err` for at most `3·ℓ²` of the
-    `ℓ³` nonces `y` (`new_verify_prob`: a probability `≤ 3/ℓ` for uniform nonces). -/
-theorem ZkSdk.CiphertextCommitmentEquality.newWithNonces_verify_whp
-    (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGamalCiphertext) (C' : Point)
-    (r : Scalar) (amount : Std.U64) (t : State)
-    -- Define the instance `X = [P, C, D, C']` and the witness `s = [s, x, r]`.
-    (X : PointVec 4) (s : ScalarVec 3)
-    (hX_def : X = ![kp.public, ct.commitment, ct.handle, C'])
-    (hs_def : s = ![kp.secret, ofNat amount.val, r])
-    -- The witness satisfies the constraints, and the input guard holds.
-    (h : spec.IsCiphertextCommitmentEqual X s) (hX : spec.inputGuard X) :
-    (Finset.univ.filter fun y : ScalarVec 3 =>
-      ∃ proof t₁, newWithNonces kp ct C' r amount t y = ok (proof, t₁) ∧
-        ∃ e t₂, rust_extraction.verify proof kp.public ct C' t = ok (.Err e, t₂)).card ≤
-      3 * ell ^ 2 := by
-  -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens for at most `3·ℓ²`
-  -- nonces (`spec.completeness_whp`).
-  refine le_trans (card_filter_le_of_imp _ (fun y => ¬ spec.verify t X (spec.prove t X s y))
-    ?_) (spec.completeness_whp t X s h hX)
-  subst hX_def hs_def
-  rintro y ⟨proof, t₁, hn, e, t₂, hv⟩ hok
-  simp only [newWithNonces, ok.injEq, Prod.mk.injEq] at hn
-  obtain ⟨hp, -⟩ := hn
-  -- The proof decompresses, so `spec.verify` would make the sdk return `Ok`, not `Err`.
-  refine absurd ((verify_eq_verify proof kp.public ct C' t).mpr ?_) ?_
-  · subst hp
-    exact ⟨_, _, _, decompress_compress _, decompress_compress _, decompress_compress _, by
-      convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
-  · simp [hv]
-
 /-- `CiphertextCommitmentEqualityProof::new` as a distribution: `random_nonces` draws the nonces
     `y` uniformly (`uniformNonces`, an assumption: trusted base), then `newWithNonces` runs on
     them. -/
@@ -296,18 +263,20 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_prob
     newDist kp ct C' r amount t {res | ∃ proof t₁, res = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof kp.public ct C' t = ok (.Err e, t₂)} ≤
       3 / (ell : ℝ≥0∞) := by
-  -- The probability is the share of rejected nonces among the `ℓ³`.
-  rw [newDist, uniformNonces, ZkSdk.Bridge.map_uniform_apply]
-  -- At most `3·ℓ²` of them are rejected (`newWithNonces_verify_whp`), and `3·ℓ²/ℓ³ = 3/ℓ`.
-  have hℓ : (ell : ℝ≥0∞) ^ 2 ≠ 0 := by simp [ell_prime.ne_zero]
-  calc _ ≤ ((3 * ell ^ 2 : ℕ) : ℝ≥0∞) / ((ell ^ 3 : ℕ) : ℝ≥0∞) := by
-        rw [show Fintype.card (ScalarVec 3) = ell ^ 3 by simp [ZMod.card]]
-        gcongr
-        exact_mod_cast newWithNonces_verify_whp kp ct C' r amount t X s hX_def hs_def h hX
-    _ = 3 / (ell : ℝ≥0∞) := by
-        push_cast
-        rw [show (ell : ℝ≥0∞) ^ 3 = ell * ell ^ 2 by ring,
-          ENNReal.mul_div_mul_right _ _ hℓ (by simp)]
+  -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
+  -- `≤ 3/ℓ` (`spec.completeness_prob`).
+  rw [newDist, MeasureTheory.Measure.map_apply .of_discrete .of_discrete]
+  refine le_trans (MeasureTheory.measure_mono ?_) (spec.completeness_prob t X s h hX)
+  subst hX_def hs_def
+  rintro y ⟨proof, t₁, hn, e, t₂, hv⟩ hok
+  simp only [newWithNonces, ok.injEq, Prod.mk.injEq] at hn
+  obtain ⟨hp, -⟩ := hn
+  -- The proof decompresses, so `spec.verify` would make the sdk return `Ok`, not `Err`.
+  refine absurd ((verify_eq_verify proof kp.public ct C' t).mpr ?_) ?_
+  · subst hp
+    exact ⟨_, _, _, decompress_compress _, decompress_compress _, decompress_compress _, by
+      convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
+  · simp [hv]
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -421,28 +390,6 @@ info: 'ZkSdk.CiphertextCommitmentEquality.new_eq_newWithNonces' depends on axiom
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.CiphertextCommitmentEquality.new_eq_newWithNonces
-
-/--
-info: 'ZkSdk.CiphertextCommitmentEquality.newWithNonces_verify_whp' depends on axioms:
- [propext,
- Classical.choice,
- Quot.sound,
- G,
- G_ne_zero,
- H,
- Point,
- compress,
- compress_decompress,
- compress_zero,
- decompress,
- decompress_compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.CiphertextCommitmentEquality.newWithNonces_verify_whp
 
 /--
 info: 'ZkSdk.CiphertextCommitmentEquality.new_verify_prob' depends on axioms:
