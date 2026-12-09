@@ -242,7 +242,8 @@ theorem scalarVec_ext3 (y y' : ScalarVec 3) (h0 : y 0 = y' 0) (h1 : y 1 = y' 1)
 /-! ### Uniform nonces -/
 
 /-- The nonces `y` drawn uniformly: the uniform distribution on `n` scalars. The sdk's
-    `random_nonces(n)` is assumed to draw from it (trusted base, `docs/zk-sdk-scope.md`). -/
+    `random_nonces(n)` is assumed to draw from it, an idealization: each scalar is 64 `OsRng`
+    bytes mod `ℓ`, within `2^-260` of uniform (A1.8; trusted base, `docs/zk-sdk-scope.md`). -/
 noncomputable def uniformNonces (n : ℕ) : MeasureTheory.Measure (ScalarVec n) :=
   MeasureTheory.Measure.uniformOfFinset Finset.univ
 

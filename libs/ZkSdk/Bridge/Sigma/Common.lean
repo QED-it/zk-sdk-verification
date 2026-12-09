@@ -11,7 +11,7 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
 - `MeasurableSpace (Result α)`: every set of outcomes of the extracted code is measurable, for
-  the distribution of `new` (`random_nonces` is assumed uniform, the spec's `uniformNonces`:
+  the distribution of `new` (`random_nonces` is idealized as uniform, the spec's `uniformNonces`:
   trusted base, `docs/zk-sdk-scope.md`);
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
