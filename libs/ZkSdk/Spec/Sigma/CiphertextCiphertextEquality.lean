@@ -64,10 +64,8 @@ def context : Context 6 where
 def prove (t : State) (X : PointVec 6) (s y : ScalarVec 3) : Proof 3 4 :=
   protocol.prove (absorbContext context X t) X s y
 
-/-- The input guard: `P₁, C₁, D₁, P₂ ≠ 0`, not `C₂`, `D₂`: Token-2022's zero-initialized
-    ciphertext is `(0, 0)`. Risk: `D₂` is not checked even when `C₂ ≠ 0`. As `P₂ ≠ 0`, `D₂ = 0`
-    means `r = 0`, so `C₂ = x·G`: `x` is hidden only by the discrete logarithm of `C₂`, and a
-    small `x`, or one in a known set, is found by trying candidates. -/
+/-- The input guard: `P₁, C₁, D₁, P₂ ≠ 0` (not `C₂`, `D₂`: Token-2022's zero-initialized
+    ciphertext is `(0, 0)`; the unchecked `D₂`: `m0.md`, A2 findings). -/
 def inputGuard (X : PointVec 6) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0
 
 /-- The commitment guard: `Y_0, Y_1, Y_2, Y_3 ≠ 0`. -/
@@ -98,11 +96,9 @@ theorem completeness_of_commitmentGuard (t : State) (X : PointVec 6) (s y : Scal
   ext i
   fin_cases i <;> simp_all [protocol]
 
-/-- A2.2, completeness is not perfect: for an instance `X` and a witness `s` in the relation that
-    pass the input guard, the nonces `y = 0` make the honest proof fail `verify`. -/
-theorem completeness_fails (t : State) (X : PointVec 6) (s : ScalarVec 3)
-    -- The witness satisfies the constraints, and the input guard holds (unused in the proof).
-    (_h : IsCiphertextCiphertextEqual X s) (_hX : inputGuard X) :
+/-- A2.2, completeness is not perfect: for every instance `X` and witness `s`, honest ones
+    included, the nonces `y = 0` make the proof of `prove` fail `verify`. -/
+theorem completeness_fails (t : State) (X : PointVec 6) (s : ScalarVec 3) :
     ¬ verify t X (prove t X s 0) := by
   -- The nonces `y = 0` give `Y_0 = 0·P₁ = 0`, which the commitment guard rejects.
   refine fun hv => hv.2.1.1 ?_

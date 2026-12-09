@@ -194,22 +194,15 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_of_commitmentGuard
   convert spec.completeness_of_commitmentGuard t _ _ _ h hX hY using 2 <;>
     (ext i; fin_cases i <;> rfl)
 
-/-- A2.2, completeness on the Rust is not perfect: even for an honest input, if `random_nonces`
-    draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
+/-- A2.2, completeness on the Rust is not perfect: for every input, honest ones included, if
+    `random_nonces` draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
 theorem ZkSdk.CiphertextCiphertextEquality.new_verify_fails
     (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (r : Scalar) (amount : Std.U64) (t : State)
-    -- Define the instance `X = [P₁, C₁, D₁, P₂, C₂, D₂]` and the witness `s = [s, x, r]`.
-    (X : PointVec 6) (s : ScalarVec 3)
-    (hX_def : X = ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle])
-    (hs_def : s = ![kp.secret, ofNat amount.val, r])
-    -- The witness satisfies the constraints, and the input guard holds (unused in the proof).
-    (_h : spec.IsCiphertextCiphertextEqual X s) (_hX : spec.inputGuard X)
     -- `random_nonces` draws `y = 0`.
     (hrand : rust_extraction.random_nonces 3#usize = ok (Array.make 3#usize [0, 0, 0])) :
     ∃ proof t₁, rust_extraction.new kp P₂ ct₁ ct₂ r amount t = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof kp.public P₂ ct₁ ct₂ t = ok (.Err e, t₂) := by
-  subst hX_def hs_def
   simp only [new_eq_prove, hrand, bind_ok]
   refine ⟨_, _, rfl, ?_⟩
   -- The verifier returns a result: `Err`, or `Ok`, which the commitment guard rules out.
@@ -278,7 +271,9 @@ instance ZkSdk.CiphertextCiphertextEquality.newDist_isProbabilityMeasure
 open scoped ENNReal in
 /-- A2.2, completeness with high probability on the Rust: for an honest input passing the input
     guard, the sdk rejects the proof of `new` with `Err` with probability `≤ 4/ℓ`, if
-    `random_nonces` draws uniformly (trusted base: the nonces of `random_nonces` are uniform). -/
+    `random_nonces` draws uniformly (trusted base: the nonces of `random_nonces` are uniform).
+    As `new` returns and `verify` never panics (`verify_total`), the sdk accepts with probability
+    `≥ 1 - 4/ℓ`. -/
 theorem ZkSdk.CiphertextCiphertextEquality.new_verify_prob
     (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (r : Scalar) (amount : Std.U64) (t : State)

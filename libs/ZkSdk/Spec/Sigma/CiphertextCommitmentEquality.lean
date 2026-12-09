@@ -90,11 +90,9 @@ theorem completeness_of_commitmentGuard (t : State) (X : PointVec 4) (s y : Scal
   ext i
   fin_cases i <;> simp_all [protocol, IsCommitment, commit]
 
-/-- A2.1, completeness is not perfect: for an instance `X` and a witness `s` in the relation that
-    pass the input guard, the nonces `y = 0` make the honest proof fail `verify`. -/
-theorem completeness_fails (t : State) (X : PointVec 4) (s : ScalarVec 3)
-    -- The witness satisfies the constraints, and the input guard holds (unused in the proof).
-    (_h : IsCiphertextCommitmentEqual X s) (_hX : inputGuard X) :
+/-- A2.1, completeness is not perfect: for every instance `X` and witness `s`, honest ones
+    included, the nonces `y = 0` make the proof of `prove` fail `verify`. -/
+theorem completeness_fails (t : State) (X : PointVec 4) (s : ScalarVec 3) :
     ¬ verify t X (prove t X s 0) := by
   -- The nonces `y = 0` give `Y_0 = 0·P = 0`, which the commitment guard rejects.
   refine fun hv => hv.2.1.1 ?_
