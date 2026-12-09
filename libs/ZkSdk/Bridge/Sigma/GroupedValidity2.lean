@@ -41,7 +41,7 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.GroupedValidity2 (protocol IsGroupedEncryption context prove inputGuard
+export ZkSdk.GroupedValidity2 (protocol IsValidGroupedCiphertext2 context prove inputGuard
   commitmentGuard verify completeness_iff completeness_prob)
 end spec
 
@@ -176,11 +176,11 @@ noncomputable def ZkSdk.GroupedValidity2.newWithNonces (P₁ P₂ : Point)
 /-- A2.4, refinement: `GroupedCiphertext2HandlesValidityProof::new` is the spec's honest proof
     `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces` (`newWithNonces y`). -/
 theorem ZkSdk.GroupedValidity2.new_eq_prove {T : Type}
-    (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (amount : T) (x r : Scalar)
     -- The amount as a scalar.
-    (hx : inst.into amount = ok x) (t : State) :
-    rust_extraction.new inst P₁ P₂ ct amount r t =
+    (hx : into.into amount = ok x) (t : State) :
+    rust_extraction.new into P₁ P₂ ct amount r t =
       (do let y ← rust_extraction.random_nonces 2#usize
           newWithNonces P₁ P₂ ct x r t ![y.val[0]!, y.val[1]!]) := by
   obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
@@ -192,19 +192,19 @@ theorem ZkSdk.GroupedValidity2.new_eq_prove {T : Type}
     input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts
     the proof of `new`. -/
 theorem ZkSdk.GroupedValidity2.new_verify_of_commitmentGuard {T : Type}
-    (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (amount : T) (x r : Scalar) (t : State)
     (y : Array Scalar 2#usize)
     -- The amount as a scalar.
-    (hx : inst.into amount = ok x)
+    (hx : into.into amount = ok x)
     -- The witness satisfies the constraints: `(C, Dᵢ)` encrypts `x` under `Pᵢ` with randomness `r`.
-    (h : spec.IsGroupedEncryption (instanceOf P₁ P₂ ct) ![r, x])
+    (h : spec.IsValidGroupedCiphertext2 (instanceOf P₁ P₂ ct) ![r, x])
     -- The input and commitment guards.
     (hX : spec.inputGuard (instanceOf P₁ P₂ ct))
     (hY : spec.commitmentGuard (spec.prove t (instanceOf P₁ P₂ ct) ![r, x] ![y.val[0]!, y.val[1]!]))
     -- The nonces `random_nonces` draws.
     (hrand : rust_extraction.random_nonces 2#usize = ok y) :
-    ∃ proof t₁, rust_extraction.new inst P₁ P₂ ct amount r t = ok (proof, t₁) ∧
+    ∃ proof t₁, rust_extraction.new into P₁ P₂ ct amount r t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof P₁ P₂ ct t = ok (.Ok (), t₂) := by
   simp only [new_eq_prove (hx := hx), hrand, bind_ok]
   -- The commitments decompress: `decompress (compress Y) = some Y`.
@@ -215,13 +215,13 @@ theorem ZkSdk.GroupedValidity2.new_verify_of_commitmentGuard {T : Type}
 /-- A2.4, completeness on the Rust is not perfect: for every input, honest ones included, if
     `random_nonces` draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
 theorem ZkSdk.GroupedValidity2.new_verify_fails {T : Type}
-    (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (amount : T) (x r : Scalar) (t : State)
     -- The amount as a scalar.
-    (hx : inst.into amount = ok x)
+    (hx : into.into amount = ok x)
     -- `random_nonces` draws `y = 0`.
     (hrand : rust_extraction.random_nonces 2#usize = ok (Array.make 2#usize [0, 0])) :
-    ∃ proof t₁, rust_extraction.new inst P₁ P₂ ct amount r t = ok (proof, t₁) ∧
+    ∃ proof t₁, rust_extraction.new into P₁ P₂ ct amount r t = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof P₁ P₂ ct t = ok (.Err e, t₂) := by
   simp only [new_eq_prove (hx := hx), hrand, bind_ok]
   refine ⟨_, _, rfl, ?_⟩
@@ -252,7 +252,7 @@ open scoped ENNReal in
 theorem ZkSdk.GroupedValidity2.new_verify_prob (P₁ P₂ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (x r : Scalar) (t : State)
     -- The witness satisfies the constraints, and the input guard holds.
-    (h : spec.IsGroupedEncryption (instanceOf P₁ P₂ ct) ![r, x])
+    (h : spec.IsValidGroupedCiphertext2 (instanceOf P₁ P₂ ct) ![r, x])
     (hX : spec.inputGuard (instanceOf P₁ P₂ ct)) :
     -- `Pr_{y uniform} [verify (newWithNonces y) = Err] ≤ 2/ℓ`.
     uniformNonces 2 {y | ∃ proof t₁, newWithNonces P₁ P₂ ct x r t y = ok (proof, t₁) ∧
