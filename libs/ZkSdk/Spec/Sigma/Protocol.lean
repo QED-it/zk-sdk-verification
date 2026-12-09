@@ -209,6 +209,35 @@ theorem batch_correct {n k m : ℕ} (P : Protocol n k m) (X : PointVec n) (Y : P
       ≤ m - 1 :=
   schwartz_zippel_point _ fun h0 => h (sub_eq_zero.mp h0)
 
+/-! ### Counting nonces -/
+
+/-- `p → q` gives `|{p}| ≤ |{q}|`. -/
+theorem card_filter_le_of_imp {α : Type} [Fintype α] (p q : α → Prop) [DecidablePred p]
+    [DecidablePred q] (h : ∀ a, p a → q a) :
+    (Finset.univ.filter p).card ≤ (Finset.univ.filter q).card :=
+  Finset.card_le_card (Finset.monotone_filter_right _ fun a _ => h a)
+
+/-- A set on which `f : α → β` is injective has at most `|β|` elements. -/
+theorem card_filter_le_card_of_injOn {α β : Type} [Fintype α] [Fintype β] (p : α → Prop)
+    [DecidablePred p] (f : α → β) (hf : ∀ a b, p a → p b → f a = f b → a = b) :
+    (Finset.univ.filter p).card ≤ Fintype.card β :=
+  Finset.card_le_card_of_injOn f (fun _ _ => Finset.mem_univ _) fun a ha b hb => by
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and] at ha hb
+    exact hf a b ha hb
+
+/-- A set on which `f : α → Scalar × Scalar` is injective has at most `ℓ²` elements. -/
+theorem card_filter_le_ell_sq {α : Type} [Fintype α] (p : α → Prop) [DecidablePred p]
+    (f : α → Scalar × Scalar) (hf : ∀ a b, p a → p b → f a = f b → a = b) :
+    (Finset.univ.filter p).card ≤ ell ^ 2 := by
+  have hc : Fintype.card Scalar = ell := ZMod.card ell
+  have := card_filter_le_card_of_injOn p f hf
+  rwa [Fintype.card_prod, hc, ← sq] at this
+
+/-- `y = y'` when their three coordinates are equal. -/
+theorem scalarVec_ext3 (y y' : ScalarVec 3) (h0 : y 0 = y' 0) (h1 : y 1 = y' 1)
+    (h2 : y 2 = y' 2) : y = y' := by
+  ext i; fin_cases i <;> assumption
+
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
 info: 'ZkSdk.Sigma.batch_complete' depends on axioms: [propext,
