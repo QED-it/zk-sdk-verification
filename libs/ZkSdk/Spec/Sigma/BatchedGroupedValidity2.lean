@@ -31,13 +31,6 @@ namespace ZkSdk.BatchedGroupedValidity2
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 
-/-- The relation the proof shows, on the instance
-    `X = [P₁, P₂, C_lo, D₁_lo, D₂_lo, C_hi, D₁_hi, D₂_hi]` and the witnesses `s_lo`, `s_hi`: `lo`
-    and `hi` are grouped encryptions (A2.4's `IsGroupedEncryption`). -/
-def IsGroupedEncryption (X : PointVec 8) (s_lo s_hi : ScalarVec 2) : Prop :=
-  GroupedValidity2.IsGroupedEncryption ![X 0, X 1, X 2, X 3, X 4] s_lo ∧
-    GroupedValidity2.IsGroupedEncryption ![X 0, X 1, X 5, X 6, X 7] s_hi
-
 /-! ### Instance absorption -/
 
 /-- The instance as the sdk's `hash_context_into_transcript` absorbs it: both pubkeys, then each
@@ -57,6 +50,13 @@ def challengeT (t : State) (X : PointVec 8) : Scalar × State :=
 def batchInstance (τ : Scalar) (X : PointVec 8) : PointVec 5 :=
   ![X 0, X 1, X 2 + τ • X 5, X 3 + τ • X 6, X 4 + τ • X 7]
 
+/-- The relation the proof shows, on the instance `X = [P₁, P₂, C_lo, D₁_lo, D₂_lo, C_hi, D₁_hi,
+    D₂_hi]` and the witnesses `s_lo = [r_lo, x_lo]`,
+    `s_hi = [r_hi, x_hi]`: `lo` and `hi` are both valid grouped ciphertexts (A2.4's relation). -/
+def IsValidBatchedGroupedCiphertext2 (X : PointVec 8) (s_lo s_hi : ScalarVec 2) : Prop :=
+  GroupedValidity2.IsValidGroupedCiphertext2 ![X 0, X 1, X 2, X 3, X 4] s_lo ∧
+    GroupedValidity2.IsValidGroupedCiphertext2 ![X 0, X 1, X 5, X 6, X 7] s_hi
+
 /-! ### Prover and verifier -/
 
 /-- The honest proof of `X` from the witnesses `s_lo`, `s_hi` and the nonces `y`: draw `τ` (the
@@ -72,7 +72,7 @@ def prove (t : State) (X : PointVec 8) (s_lo s_hi y : ScalarVec 2) : Proof 2 3 :
   GroupedValidity2.protocol.prove t batched_instance batched_witness y
 
 /-- The input guard: `P₁, C_lo, C_hi ≠ 0` (not `P₂`: Token-2022's auditor pubkey can be the
-    identity). -/
+    identity; the unchecked handles: `m0.md`, A2 findings). -/
 def inputGuard (X : PointVec 8) : Prop := X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ X 5 ≠ 0
 
 /-- The batched grouped ciphertext validity verifier: `inputGuard`, A2.4's `commitmentGuard`, then
@@ -92,13 +92,14 @@ def verify (t : State) (X : PointVec 8) (π : Proof 2 3) : Prop :=
 /-- A2.6, completeness: for `X` passing the input guard, the honest proof passes `verify` iff it
     passes the commitment guard. Not perfect: `y = 0` gives `Y_0 = 0`. -/
 theorem completeness_iff (t : State) (X : PointVec 8) (s_lo s_hi y : ScalarVec 2)
-    (h : IsGroupedEncryption X s_lo s_hi) (hX : inputGuard X) :
+    (h : IsValidBatchedGroupedCiphertext2 X s_lo s_hi) (hX : inputGuard X) :
     verify t X (prove t X s_lo s_hi y) ↔
       GroupedValidity2.commitmentGuard (prove t X s_lo s_hi y) := by
   -- Check the constraints on `lo + τ·hi`: they are linear, and hold for `lo` and `hi`.
   have hs : ∀ τ, GroupedValidity2.protocol.lhs (batchInstance τ X) (s_lo + τ • s_hi) =
       GroupedValidity2.protocol.rhs (batchInstance τ X) := by
-    simp [IsGroupedEncryption, GroupedValidity2.IsGroupedEncryption, encrypt, commit] at h
+    simp [IsValidBatchedGroupedCiphertext2, GroupedValidity2.IsValidGroupedCiphertext2,
+      encrypt, commit] at h
     intro τ
     ext i
     fin_cases i <;> simp [batchInstance, GroupedValidity2.protocol, ← h] <;> module
@@ -109,7 +110,7 @@ open scoped ENNReal in
 /-- A2.6, completeness with high probability: the honest proof fails `verify` with probability
     `≤ 2/ℓ` over uniform nonces. -/
 theorem completeness_prob (t : State) (X : PointVec 8) (s_lo s_hi : ScalarVec 2)
-    (h : IsGroupedEncryption X s_lo s_hi) (hX : inputGuard X) :
+    (h : IsValidBatchedGroupedCiphertext2 X s_lo s_hi) (hX : inputGuard X) :
     uniformNonces 2 {y | ¬ verify t X (prove t X s_lo s_hi y)} ≤ 2 / (ell : ℝ≥0∞) := by
   -- A failing proof has `Y_0` or `Y_1` zero (`completeness_iff`).
   refine (MeasureTheory.measure_mono fun y hv => ?_).trans (commitment_zero_prob
