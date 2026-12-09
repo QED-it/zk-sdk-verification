@@ -15,9 +15,8 @@ A2.2 against the spec verifier `verify`:
 - correctness: the sdk's `CiphertextCiphertextEqualityProof::verify` is equivalent to the spec's
   `verify` (`verify_eq_verify`, `Bridge/Sigma/CiphertextCiphertextEquality.lean`); `batch_correct`
   relates its batched check to the constraints: a wrong proof passes it for at most three `w`;
-- completeness holds with high probability only: an honest proof for two encryptions of the
-  same amount passes `verify` exactly when it passes the commitment guard (`completeness_iff`),
-  which fails with probability `≤ 4/ℓ` for uniform nonces (`completeness_prob`).
+- completeness, with high probability only: an honest proof passes `verify` iff it passes the
+  commitment guard (`completeness_iff`), which fails with probability `≤ 4/ℓ` (`completeness_prob`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal
@@ -77,9 +76,8 @@ def verify (t : State) (X : PointVec 6) (π : Proof 3 4) : Prop :=
 
 /-! ### Properties -/
 
-/-- A2.2, completeness is not perfect: for an instance `X` and a witness `s` in the relation that
-    pass the input guard, the honest proof passes `verify` exactly when it passes the commitment
-    guard, which fails for some nonces (`y = 0` gives `Y_0 = 0·P₁ = 0`). -/
+/-- A2.2, completeness: for `X` passing the input guard, the honest proof passes `verify` iff it
+    passes the commitment guard. Not perfect: `y = 0` gives `Y_0 = 0`. -/
 theorem completeness_iff (t : State) (X : PointVec 6) (s y : ScalarVec 3)
     (h : IsCiphertextCiphertextEqual X s) (hX : inputGuard X) :
     verify t X (prove t X s y) ↔ commitmentGuard (prove t X s y) := by
@@ -93,21 +91,19 @@ theorem completeness_iff (t : State) (X : PointVec 6) (s y : ScalarVec 3)
   fin_cases i <;> simp_all [protocol]
 
 open scoped ENNReal in
-/-- A2.2, completeness with high probability: for an instance `X` and a witness `s` in the
-    relation that pass the input guard, the honest proof fails `verify` for at most `4·ℓ²` of the
-    `ℓ³` nonces, a probability `≤ 4/ℓ` for uniform nonces. -/
+/-- A2.2, completeness with high probability: the honest proof fails `verify` with probability
+    `≤ 4/ℓ` over uniform nonces. -/
 theorem completeness_prob (t : State) (X : PointVec 6) (s : ScalarVec 3)
     (h : IsCiphertextCiphertextEqual X s) (hX : inputGuard X) :
-    -- `Pr_{y uniform} [¬ verify (prove y)] ≤ 4/ℓ`.
     uniformNonces 3 {y | ¬ verify t X (prove t X s y)} ≤ 4 / (ell : ℝ≥0∞) := by
-  -- By `completeness_iff`, a failing proof fails the commitment guard: some `Y_i = 0`.
+  -- A failing proof has some `Y_i = 0` (`completeness_iff`).
   refine (MeasureTheory.measure_mono fun y hv => ?_).trans
     (commitment_zero_prob protocol X fun i => ?_)
   · by_contra hY
     exact hv ((completeness_iff t X s y h hX).mpr
       (by simpa [commitmentGuard, prove, Protocol.prove, Fin.forall_fin_succ, and_assoc] using hY))
-  -- No `Y_i` is zero for every `y = [y_s, y_x, y_r]`: `Y_0 = y_s·P₁` with `P₁ ≠ 0`, `Y_1` and
-  -- `Y_2` hold `y_x·G`, and `Y_3 = y_r·P₂` with `P₂ ≠ 0`.
+  -- No `Y_i` is zero for every `y`: `Y_0 = y_s·P₁`, `Y_3 = y_r·P₂`, `P₁, P₂ ≠ 0`; `Y_1`, `Y_2` hold
+  -- `y_x·G`.
   fin_cases i
   · exact ⟨![1, 0, 0], by simpa [protocol] using hX.1⟩
   · exact ⟨![0, 1, 0], by simp [protocol, G_ne_zero]⟩
