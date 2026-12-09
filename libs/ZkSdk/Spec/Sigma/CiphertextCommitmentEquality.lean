@@ -17,7 +17,7 @@ A2.1 against the spec verifier `verify`:
   relates its batched check to the constraints: a wrong proof passes it for at most two `w`;
 - completeness holds with high probability only: an honest proof for an encryption and a
   commitment of the same amount passes `verify` if it passes the commitment guard
-  (`completeness_of_commitmentGuard`), which fails for some nonces (`not_perfect_completeness`),
+  (`completeness_of_commitmentGuard`), which fails for some nonces (`completeness_fails`),
   with probability `≤ 3/ℓ` for uniform nonces (`completeness_prob`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
@@ -92,7 +92,7 @@ theorem completeness_of_commitmentGuard (t : State) (X : PointVec 4) (s y : Scal
 
 /-- A2.1, completeness is not perfect: for an instance `X` and a witness `s` in the relation that
     pass the input guard, the nonces `y = 0` make the honest proof fail `verify`. -/
-theorem not_perfect_completeness (t : State) (X : PointVec 4) (s : ScalarVec 3)
+theorem completeness_fails (t : State) (X : PointVec 4) (s : ScalarVec 3)
     -- The witness satisfies the constraints, and the input guard holds (unused in the proof).
     (_h : IsCiphertextCommitmentEqual X s) (_hX : inputGuard X) :
     ¬ verify t X (prove t X s 0) := by
@@ -187,7 +187,7 @@ info: 'ZkSdk.CiphertextCommitmentEquality.completeness_of_commitmentGuard' depen
 #print axioms ZkSdk.CiphertextCommitmentEquality.completeness_of_commitmentGuard
 
 /--
-info: 'ZkSdk.CiphertextCommitmentEquality.not_perfect_completeness' depends on axioms: [propext,
+info: 'ZkSdk.CiphertextCommitmentEquality.completeness_fails' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  G,
@@ -200,7 +200,7 @@ info: 'ZkSdk.CiphertextCommitmentEquality.not_perfect_completeness' depends on a
  oracle]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.CiphertextCommitmentEquality.not_perfect_completeness
+#print axioms ZkSdk.CiphertextCommitmentEquality.completeness_fails
 
 /--
 info: 'ZkSdk.CiphertextCommitmentEquality.completeness_prob' depends on axioms: [propext,

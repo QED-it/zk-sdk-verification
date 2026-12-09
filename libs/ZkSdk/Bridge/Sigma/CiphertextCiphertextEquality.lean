@@ -16,7 +16,7 @@ A2.2 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness holds with high probability only: the sdk accepts the proof of `new` if its nonces
   pass the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with `Err` for some
-  nonces (`new_verify_err`), with probability `≤ 4/ℓ` for uniform nonces (`new_verify_prob`).
+  nonces (`new_verify_fails`), with probability `≤ 4/ℓ` for uniform nonces (`new_verify_prob`).
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.CiphertextCiphertextEquality
@@ -196,7 +196,7 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_of_commitmentGuard
 
 /-- A2.2, completeness on the Rust is not perfect: even for an honest input, if `random_nonces`
     draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
-theorem ZkSdk.CiphertextCiphertextEquality.new_verify_err
+theorem ZkSdk.CiphertextCiphertextEquality.new_verify_fails
     (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (r : Scalar) (amount : Std.U64) (t : State)
     -- Define the instance `X = [P₁, C₁, D₁, P₂, C₂, D₂]` and the witness `s = [s, x, r]`.
@@ -383,7 +383,7 @@ info: 'ZkSdk.CiphertextCiphertextEquality.new_verify_of_commitmentGuard' depends
 #print axioms ZkSdk.CiphertextCiphertextEquality.new_verify_of_commitmentGuard
 
 /--
-info: 'ZkSdk.CiphertextCiphertextEquality.new_verify_err' depends on axioms:
+info: 'ZkSdk.CiphertextCiphertextEquality.new_verify_fails' depends on axioms:
  [propext,
  Classical.choice,
  Quot.sound,
@@ -401,7 +401,7 @@ info: 'ZkSdk.CiphertextCiphertextEquality.new_verify_err' depends on axioms:
  oracle]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.CiphertextCiphertextEquality.new_verify_err
+#print axioms ZkSdk.CiphertextCiphertextEquality.new_verify_fails
 
 /--
 info: 'ZkSdk.CiphertextCiphertextEquality.new_eq_newWithNonces' depends on axioms:
