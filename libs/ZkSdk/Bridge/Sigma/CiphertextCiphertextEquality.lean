@@ -68,6 +68,17 @@ theorem batch_eq (P₁ C₁ D₁ P₂ C₂ D₂ : Point) (Y : PointVec 4) (c w z
   simp [batch, Fin.sum_univ_four, msm, spec.protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
+/-! ### Instance and witness -/
+
+/-- The spec's instance `X = [P₁, C₁, D₁, P₂, C₂, D₂]` from `new`'s arguments. -/
+def instanceOf (kp : rust_extraction.ElGamalKeypair) (ct₁ : rust_extraction.ElGamalCiphertext)
+    (P₂ : Point) (ct₂ : rust_extraction.ElGamalCiphertext) : PointVec 6 :=
+  ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle]
+
+/-- The spec's witness `s = [s, x, r]` from `new`'s arguments. -/
+def witness (kp : rust_extraction.ElGamalKeypair) (amount : Std.U64) (r : Scalar) : ScalarVec 3 :=
+  ![kp.secret, ofNat amount.val, r]
+
 end ZkSdk.Bridge.CiphertextCiphertextEquality
 
 open ZkSdk.Bridge.CiphertextCiphertextEquality
@@ -172,21 +183,17 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_eq_prove (kp : rust_extraction.El
 theorem ZkSdk.CiphertextCiphertextEquality.new_verify_of_commitmentGuard
     (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (r : Scalar) (amount : Std.U64) (t : State) (y : Array Scalar 3#usize)
-    -- Define the instance `X = [P₁, C₁, D₁, P₂, C₂, D₂]` and the witness `s = [s, x, r]`.
-    (X : PointVec 6) (s : ScalarVec 3)
-    (hX_def : X = ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle])
-    (hs_def : s = ![kp.secret, ofNat amount.val, r])
     -- The witness satisfies the constraints: `s` is the key of `P₁`, `(C₁, D₁)` decrypts to
     -- `amount·G` under `s` and `(C₂, D₂)` encrypts `amount` under `P₂` with randomness `r`.
-    (h : spec.IsCiphertextCiphertextEqual X s)
+    (h : spec.IsCiphertextCiphertextEqual (instanceOf kp ct₁ P₂ ct₂) (witness kp amount r))
     -- The input and commitment guards.
-    (hX : spec.inputGuard X)
-    (hY : spec.commitmentGuard (spec.prove t X s ![y.val[0]!, y.val[1]!, y.val[2]!]))
+    (hX : spec.inputGuard (instanceOf kp ct₁ P₂ ct₂))
+    (hY : spec.commitmentGuard (spec.prove t (instanceOf kp ct₁ P₂ ct₂) (witness kp amount r)
+      ![y.val[0]!, y.val[1]!, y.val[2]!]))
     -- The nonces `random_nonces` draws.
     (hrand : rust_extraction.random_nonces 3#usize = ok y) :
     ∃ proof t₁, rust_extraction.new kp P₂ ct₁ ct₂ r amount t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof kp.public P₂ ct₁ ct₂ t = ok (.Ok (), t₂) := by
-  subst hX_def hs_def
   simp only [new_eq_prove, hrand, bind_ok]
   -- The commitments decompress: `decompress (compress Y) = some Y`.
   refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, _, _, _, decompress_compress _,
@@ -235,9 +242,8 @@ noncomputable def ZkSdk.CiphertextCiphertextEquality.newWithNonces
     (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (r : Scalar) (amount : Std.U64) (t : State) (y : ScalarVec 3) :
     Result (rust_extraction.CiphertextCiphertextEqualityProof × State) :=
-  let X := ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle]
-  let s := ![kp.secret, ofNat amount.val, r]
-  let π := spec.prove t X s y
+  let X := instanceOf kp ct₁ P₂ ct₂
+  let π := spec.prove t X (witness kp amount r) y
   ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), compress (π.Y 3), π.z 0, π.z 1,
     π.z 2⟩, (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)
 
@@ -277,12 +283,9 @@ open scoped ENNReal in
 theorem ZkSdk.CiphertextCiphertextEquality.new_verify_prob
     (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (r : Scalar) (amount : Std.U64) (t : State)
-    -- Define the instance `X = [P₁, C₁, D₁, P₂, C₂, D₂]` and the witness `s = [s, x, r]`.
-    (X : PointVec 6) (s : ScalarVec 3)
-    (hX_def : X = ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle])
-    (hs_def : s = ![kp.secret, ofNat amount.val, r])
     -- The witness satisfies the constraints, and the input guard holds.
-    (h : spec.IsCiphertextCiphertextEqual X s) (hX : spec.inputGuard X) :
+    (h : spec.IsCiphertextCiphertextEqual (instanceOf kp ct₁ P₂ ct₂) (witness kp amount r))
+    (hX : spec.inputGuard (instanceOf kp ct₁ P₂ ct₂)) :
     -- `Pr_{y uniform} [verify (newWithNonces y) = Err] ≤ 4/ℓ`.
     newDist kp P₂ ct₁ ct₂ r amount t {res | ∃ proof t₁, res = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof kp.public P₂ ct₁ ct₂ t = ok (.Err e, t₂)} ≤
@@ -290,8 +293,7 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_prob
   -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
   -- `≤ 4/ℓ` (`spec.completeness_prob`).
   rw [newDist, MeasureTheory.Measure.map_apply .of_discrete .of_discrete]
-  refine le_trans (MeasureTheory.measure_mono ?_) (spec.completeness_prob t X s h hX)
-  subst hX_def hs_def
+  refine le_trans (MeasureTheory.measure_mono ?_) (spec.completeness_prob t _ _ h hX)
   rintro y ⟨proof, t₁, hn, e, t₂, hv⟩ hok
   simp only [newWithNonces, ok.injEq, Prod.mk.injEq] at hn
   obtain ⟨hp, -⟩ := hn
