@@ -8,9 +8,8 @@ spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2` as compressed bytes an
 do not decompress; the spec's proof holds the decompressed points.
 
 `new_eq_prove`: the Rust `CiphertextCommitmentEqualityProof::new` is the spec's `prove`,
-on the three nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
-`new_eq_newWithNonces`: `new` draws the nonces (`random_nonces`), then runs `newWithNonces` on
-them; `newDist` is `new` with a uniform draw (`uniformNonces`, assumed of `random_nonces`).
+on the three nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`): `new` draws
+them, then runs `newWithNonces`.
 
 A2.1 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
@@ -144,21 +143,28 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   -- The batched check passes or fails.
   split_ifs <;> simp
 
+/-- The spec's honest proof on the nonces `y`, compressed: `CiphertextCommitmentEqualityProof::new`
+    after its nonce draw (`new_eq_prove`). -/
+noncomputable def ZkSdk.CiphertextCommitmentEquality.newWithNonces
+    (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGamalCiphertext) (C' : Point)
+    (r : Scalar) (amount : Std.U64) (t : State) (y : ScalarVec 3) :
+    Result (rust_extraction.CiphertextCommitmentEqualityProof × State) :=
+  let X := instanceOf kp ct C'
+  let π := spec.prove t X (witness kp amount r) y
+  ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1, π.z 2⟩,
+    (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)
+
 /-- A2.1, refinement: `CiphertextCommitmentEqualityProof::new` is the spec's honest proof
-    `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
+    `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces` (`newWithNonces y`). -/
 theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
     (ct : rust_extraction.ElGamalCiphertext) (C' : Point) (r : Scalar) (amount : Std.U64)
     (t : State) :
     rust_extraction.new kp ct C' r amount t =
       (do let y ← rust_extraction.random_nonces 3#usize
-          let X := ![kp.public, ct.commitment, ct.handle, C']
-          let π := spec.prove t X ![kp.secret, ofNat amount.val, r]
-            ![y.val[0]!, y.val[1]!, y.val[2]!]
-          ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1, π.z 2⟩,
-            (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)) := by
+          newWithNonces kp ct C' r amount t ![y.val[0]!, y.val[1]!, y.val[2]!]) := by
   unfold rust_extraction.new
   -- Unfold both provers, reading the three nonces out of the drawn array.
-  simp [Array.index_usize, msm, spec.prove, spec.protocol]
+  simp [Array.index_usize, msm, newWithNonces, instanceOf, witness, spec.prove, spec.protocol]
 
 /-- A2.1, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts
@@ -202,60 +208,16 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_fails
   | Ok _ =>
     -- `Ok` gives `spec.verify`, whose commitment guard needs `Y_0 = y_s·P ≠ 0`; but `y_s = 0`.
     obtain ⟨_, _, _, h0, -, -, hv'⟩ := (verify_eq_verify ..).mp ⟨t₂, hv⟩
-    rw [decompress_compress, Option.some_inj] at h0
-    subst h0
-    exfalso
-    exact hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
+    cases (decompress_compress _).symm.trans h0
+    exact (hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])).elim
 
 /-! ### Completeness probability
 
-`new` draws its nonces inside: to bound the probability that `verify` rejects its proof, the draw
-is taken out of `new` and made a distribution.
-1. `newWithNonces`: `new` after its nonce draw, a function of the nonces `y`
-   (`new_eq_newWithNonces`).
-2. `newDist`: `newWithNonces` on uniform nonces (`uniformNonces`, assumed of `random_nonces`), a
-   distribution on the outputs of `new`.
-3. `new_verify_prob`: a rejected proof fails `spec.verify` on `spec.prove y`
-   (`verify_eq_verify`), so the rejection probability is at most the spec's
-   (`spec.completeness_prob`), `≤ 3/ℓ`. -/
-
-/-- The spec's honest proof on the nonces `y`, compressed: `CiphertextCommitmentEqualityProof::new`
-    after its nonce draw (`new_eq_newWithNonces`). -/
-noncomputable def ZkSdk.CiphertextCommitmentEquality.newWithNonces
-    (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGamalCiphertext) (C' : Point)
-    (r : Scalar) (amount : Std.U64) (t : State) (y : ScalarVec 3) :
-    Result (rust_extraction.CiphertextCommitmentEqualityProof × State) :=
-  let X := instanceOf kp ct C'
-  let π := spec.prove t X (witness kp amount r) y
-  ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1, π.z 2⟩,
-    (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)
-
-/-- A2.1, refinement: `CiphertextCommitmentEqualityProof::new` draws the nonces `y` with
-    `random_nonces`, then runs `newWithNonces y`. -/
-theorem ZkSdk.CiphertextCommitmentEquality.new_eq_newWithNonces
-    (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGamalCiphertext) (C' : Point)
-    (r : Scalar) (amount : Std.U64) (t : State) :
-    rust_extraction.new kp ct C' r amount t =
-      (do let y ← rust_extraction.random_nonces 3#usize
-          newWithNonces kp ct C' r amount t ![y.val[0]!, y.val[1]!, y.val[2]!]) :=
-  new_eq_prove kp ct C' r amount t
-
-/-- `CiphertextCommitmentEqualityProof::new` as a distribution: `random_nonces` draws the nonces
-    `y` uniformly (`uniformNonces`, an assumption: trusted base), then `newWithNonces` runs on
-    them. -/
-noncomputable def ZkSdk.CiphertextCommitmentEquality.newDist
-    (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGamalCiphertext) (C' : Point)
-    (r : Scalar) (amount : Std.U64) (t : State) :
-    MeasureTheory.Measure (Result (rust_extraction.CiphertextCommitmentEqualityProof × State)) :=
-  (uniformNonces 3).map (newWithNonces kp ct C' r amount t)
-
-/-- `newDist` is a probability distribution: the bound of `new_verify_prob` is not vacuous. -/
-instance ZkSdk.CiphertextCommitmentEquality.newDist_isProbabilityMeasure
-    (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGamalCiphertext) (C' : Point)
-    (r : Scalar) (amount : Std.U64) (t : State) :
-    MeasureTheory.IsProbabilityMeasure (newDist kp ct C' r amount t) := by
-  unfold newDist
-  infer_instance
+`new` draws its nonces inside: `new_verify_prob` bounds the probability, over uniform nonces `y`
+(`uniformNonces`, assumed of `random_nonces`), that `verify` rejects the proof of
+`newWithNonces y`, `new` after its nonce draw (`new_eq_prove`). A rejected proof fails
+`spec.verify` on `spec.prove y` (`verify_eq_verify`), so the probability is at most the spec's
+(`spec.completeness_prob`), `≤ 3/ℓ`. -/
 
 open scoped ENNReal in
 /-- A2.1, completeness with high probability on the Rust: for an honest input passing the input
@@ -270,22 +232,19 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_prob
     (h : spec.IsCiphertextCommitmentEqual (instanceOf kp ct C') (witness kp amount r))
     (hX : spec.inputGuard (instanceOf kp ct C')) :
     -- `Pr_{y uniform} [verify (newWithNonces y) = Err] ≤ 3/ℓ`.
-    newDist kp ct C' r amount t {res | ∃ proof t₁, res = ok (proof, t₁) ∧
+    uniformNonces 3 {y | ∃ proof t₁, newWithNonces kp ct C' r amount t y = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof kp.public ct C' t = ok (.Err e, t₂)} ≤
       3 / (ell : ℝ≥0∞) := by
   -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
   -- `≤ 3/ℓ` (`spec.completeness_prob`).
-  rw [newDist, MeasureTheory.Measure.map_apply .of_discrete .of_discrete]
   refine le_trans (MeasureTheory.measure_mono ?_) (spec.completeness_prob t _ _ h hX)
   rintro y ⟨proof, t₁, hn, e, t₂, hv⟩ hok
-  simp only [newWithNonces, ok.injEq, Prod.mk.injEq] at hn
-  obtain ⟨hp, -⟩ := hn
   -- The proof decompresses, so `spec.verify` would make the sdk return `Ok`, not `Err`.
-  refine absurd ((verify_eq_verify proof kp.public ct C' t).mpr ?_) ?_
-  · subst hp
-    exact ⟨_, _, _, decompress_compress _, decompress_compress _, decompress_compress _, by
-      convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
-  · simp [hv]
+  refine (verify_eq_verify proof kp.public ct C' t).not.mp (by simp [hv]) ?_
+  simp only [newWithNonces, ok.injEq, Prod.mk.injEq] at hn
+  obtain ⟨rfl, -⟩ := hn
+  exact ⟨_, _, _, decompress_compress _, decompress_compress _, decompress_compress _, by
+    convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -384,23 +343,6 @@ info: 'ZkSdk.CiphertextCommitmentEquality.new_verify_fails' depends on axioms:
 #print axioms ZkSdk.CiphertextCommitmentEquality.new_verify_fails
 
 /--
-info: 'ZkSdk.CiphertextCommitmentEquality.new_eq_newWithNonces' depends on axioms:
- [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.CiphertextCommitmentEquality.new_eq_newWithNonces
-
-/--
 info: 'ZkSdk.CiphertextCommitmentEquality.new_verify_prob' depends on axioms:
  [propext,
  Classical.choice,
@@ -421,20 +363,3 @@ info: 'ZkSdk.CiphertextCommitmentEquality.new_verify_prob' depends on axioms:
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.CiphertextCommitmentEquality.new_verify_prob
-
-/--
-info: 'ZkSdk.CiphertextCommitmentEquality.newDist_isProbabilityMeasure' depends on axioms:
- [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.CiphertextCommitmentEquality.newDist_isProbabilityMeasure

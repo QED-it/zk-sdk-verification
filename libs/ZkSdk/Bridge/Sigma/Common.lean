@@ -10,9 +10,6 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
   then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
-- `MeasurableSpace (Result α)`: every set of outcomes of the extracted code is measurable, for
-  the distribution of `new` (`random_nonces` is idealized as uniform, the spec's `uniformNonces`:
-  trusted base, `docs/zk-sdk-scope.md`);
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
   labels, the spec's `validateAndAppendPoint` and `Protocol`'s prover and challenges, in the proofs
@@ -204,11 +201,6 @@ theorem labels :
       bytesOf sigma_proofs.labels.Z_DELTA_REAL.val = b!"z_delta_real" ∧
       bytesOf sigma_proofs.labels.Z_CLAIMED.val = b!"z_claimed" := by
   decide +kernel
-
-/-! ### Randomness -/
-
-/-- The outcomes of the extracted code are discrete: every set of them is measurable. -/
-instance (α : Type) : MeasurableSpace (Result α) := ⊤
 
 end ZkSdk.Bridge
 

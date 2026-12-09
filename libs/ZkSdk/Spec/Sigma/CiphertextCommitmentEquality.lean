@@ -98,7 +98,6 @@ theorem completeness_fails (t : State) (X : PointVec 4) (s : ScalarVec 3) :
   refine fun hv => hv.2.1.1 ?_
   simp [prove, Protocol.prove, protocol]
 
-open Classical in
 open scoped ENNReal in
 /-- A2.1, completeness with high probability: for an instance `X` and a witness `s` in the
     relation that pass the input guard, the honest proof fails `verify` for at most `3·ℓ²` of the
@@ -107,56 +106,19 @@ theorem completeness_prob (t : State) (X : PointVec 4) (s : ScalarVec 3)
     (h : IsCiphertextCommitmentEqual X s) (hX : inputGuard X) :
     -- `Pr_{y uniform} [¬ verify (prove y)] ≤ 3/ℓ`.
     uniformNonces 3 {y | ¬ verify t X (prove t X s y)} ≤ 3 / (ell : ℝ≥0∞) := by
-  -- The probability is the share of failing nonces among the `ℓ³`.
-  rw [uniformNonces_apply, show Fintype.card (ScalarVec 3) = ell ^ 3 by simp [ZMod.card]]
-  -- At most `3·ℓ²` of them fail, and `3·ℓ²/ℓ³ = 3/ℓ`.
-  have hcard : (Finset.univ.filter fun y : ScalarVec 3 => ¬ verify t X (prove t X s y)).card ≤
-      3 * ell ^ 2 := by
-    -- By `completeness_of_commitmentGuard`, the proof fails `verify` only if it fails the
-    -- commitment guard.
-    refine le_trans (card_filter_le_of_imp _ (fun y => ¬ commitmentGuard (prove t X s y))
-      fun y hv hY => hv (completeness_of_commitmentGuard t X s y h hX hY)) ?_
-    -- With `y = [y_s, y_x, y_r]`, the guard fails iff `y` is in `A₀ = {y_s = 0}` (`Y_0 = y_s·P`,
-    -- `P ≠ 0`), `A₁ = {y_x·G + y_s·D = 0}` or `A₂ = {y_x·G + y_r·H = 0}`.
-    have hY : ∀ y : ScalarVec 3, ¬ commitmentGuard (prove t X s y) ↔
-        (y 0 = 0 ∨ y 1 • G + y 0 • X 2 = 0) ∨ y 1 • G + y 2 • H = 0 := by
-      intro y
-      simp [commitmentGuard, prove, Protocol.prove, protocol, hX.1]
-      tauto
-    -- `|A₀ ∪ A₁ ∪ A₂| ≤ |A₀| + |A₁| + |A₂|`, with `|Aᵢ| ≤ ℓ²` each.
-    simp_rw [hY, Finset.filter_or]
-    refine (Finset.card_union_le _ _).trans ?_
-    refine (Nat.add_le_add_right (Finset.card_union_le _ _) _).trans ?_
-    refine le_trans (Nat.add_le_add (Nat.add_le_add ?_ ?_) ?_)
-      (show ell ^ 2 + ell ^ 2 + ell ^ 2 ≤ 3 * ell ^ 2 by omega)
-    -- `A₀`: `(y_x, y_r)` gives `y`, as `y_s = 0`.
-    -- So, `|A₀| ≤ ℓ²`.
-    · refine card_filter_le_ell_sq _ (fun y => (y 1, y 2)) fun y y' hy hy' he => ?_
-      simp only [Prod.mk.injEq] at he
-      exact scalarVec_ext3 y y' (hy.trans hy'.symm) he.1 he.2
-    -- `A₁`: `(y_s, y_r)` gives `y`, as `y_x·G = -(y_s·D)` gives `y_x` (`smulG_injective`).
-    -- So, `|A₁| ≤ ℓ²`.
-    · refine card_filter_le_ell_sq _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
-      simp only [Prod.mk.injEq] at he
-      refine scalarVec_ext3 y y' he.1 (smulG_injective ?_) he.2
-      simp only
-      rw [eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left hy', he.1]
-    -- `A₂`: `(y_s, y_r)` gives `y`, as `y_x·G = -(y_r·H)` gives `y_x`.
-    -- So, `|A₂| ≤ ℓ²`.
-    · refine card_filter_le_ell_sq _ (fun y => (y 0, y 2)) fun y y' hy hy' he => ?_
-      simp only [Prod.mk.injEq] at he
-      refine scalarVec_ext3 y y' he.1 (smulG_injective ?_) he.2
-      simp only
-      rw [eq_neg_of_add_eq_zero_left hy, eq_neg_of_add_eq_zero_left hy', he.2]
-  have hℓ : (ell : ℝ≥0∞) ^ 2 ≠ 0 := by simp [ell_prime.ne_zero]
-  calc _ ≤ ((3 * ell ^ 2 : ℕ) : ℝ≥0∞) / ((ell ^ 3 : ℕ) : ℝ≥0∞) := by
-        gcongr
-        convert hcard using 3
-        exact Iff.rfl
-    _ = 3 / (ell : ℝ≥0∞) := by
-        push_cast
-        rw [show (ell : ℝ≥0∞) ^ 3 = ell * ell ^ 2 by ring,
-          ENNReal.mul_div_mul_right _ _ hℓ (by simp)]
+  -- By `completeness_of_commitmentGuard`, a failing proof fails the commitment guard: some
+  -- `Y_i = 0`.
+  refine (MeasureTheory.measure_mono fun y hv => ?_).trans
+    (commitment_zero_prob protocol X fun i => ?_)
+  · by_contra hY
+    exact hv (completeness_of_commitmentGuard t X s y h hX
+      (by simpa [commitmentGuard, prove, Protocol.prove, Fin.forall_fin_succ, and_assoc] using hY))
+  -- No `Y_i` is zero for every `y = [y_s, y_x, y_r]`: `Y_0 = y_s·P` with `P ≠ 0`, and `Y_1`, `Y_2`
+  -- hold `y_x·G`.
+  fin_cases i
+  · exact ⟨![1, 0, 0], by simpa [protocol] using hX.1⟩
+  · exact ⟨![0, 1, 0], by simp [protocol, G_ne_zero]⟩
+  · exact ⟨![0, 1, 0], by simp [protocol, G_ne_zero]⟩
 
 /-- A2.1, correctness (batching): when the constraints fail, the batched check passes for at
     most two of the `ℓ` values of `w`. -/
