@@ -98,7 +98,7 @@ theorem completeness_prob (t : State) (X : PointVec 6) (s : ScalarVec 3)
     uniformNonces 3 {y | ¬ verify t X (prove t X s y)} ≤ 4 / (ell : ℝ≥0∞) := by
   -- A failing proof has some `Y_i = 0` (`completeness_iff`).
   refine (MeasureTheory.measure_mono fun y hv => ?_).trans
-    (commitment_zero_prob protocol X fun i => ?_)
+    (commitment_zero_prob protocol X id fun i => ?_)
   · by_contra hY
     exact hv ((completeness_iff t X s y h hX).mpr
       (by simpa [commitmentGuard, prove, Protocol.prove, Fin.forall_fin_succ, and_assoc] using hY))
