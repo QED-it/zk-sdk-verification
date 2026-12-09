@@ -16,9 +16,8 @@ A2.2 against the spec verifier `verify`:
   `verify` (`verify_eq_verify`, `Bridge/Sigma/CiphertextCiphertextEquality.lean`); `batch_correct`
   relates its batched check to the constraints: a wrong proof passes it for at most three `w`;
 - completeness holds with high probability only: an honest proof for two encryptions of the
-  same amount passes `verify` if it passes the commitment guard
-  (`completeness_of_commitmentGuard`), which fails for some nonces (`completeness_fails`),
-  with probability `≤ 4/ℓ` for uniform nonces (`completeness_prob`).
+  same amount passes `verify` exactly when it passes the commitment guard (`completeness_iff`),
+  which fails with probability `≤ 4/ℓ` for uniform nonces (`completeness_prob`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal
@@ -78,16 +77,13 @@ def verify (t : State) (X : PointVec 6) (π : Proof 3 4) : Prop :=
 
 /-! ### Properties -/
 
-/-- A2.2, completeness under the commitment guard: for an instance `X` and a witness `s` in the
-    relation that pass the input guard, the honest proof passes `verify` if it passes the
-    commitment guard. -/
-theorem completeness_of_commitmentGuard (t : State) (X : PointVec 6) (s y : ScalarVec 3)
-    -- `s` is a witness for `X`.
-    (h : IsCiphertextCiphertextEqual X s)
-    -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard (prove t X s y)) :
-    verify t X (prove t X s y) := by
-  refine ⟨hX, hY, Sigma.completeness protocol _ X s y ?_⟩
+/-- A2.2, completeness is not perfect: for an instance `X` and a witness `s` in the relation that
+    pass the input guard, the honest proof passes `verify` exactly when it passes the commitment
+    guard, which fails for some nonces (`y = 0` gives `Y_0 = 0·P₁ = 0`). -/
+theorem completeness_iff (t : State) (X : PointVec 6) (s y : ScalarVec 3)
+    (h : IsCiphertextCiphertextEqual X s) (hX : inputGuard X) :
+    verify t X (prove t X s y) ↔ commitmentGuard (prove t X s y) := by
+  refine ⟨fun hv => hv.2.1, fun hY => ⟨hX, hY, Sigma.completeness protocol _ X s y ?_⟩⟩
   -- Check the constraints: `s·P₁ = H`, `C₁ = x·G + s·D₁` (decryption), `C₂ = x·G + r·H` and
   -- `D₂ = r·P₂`.
   obtain ⟨⟨-, hP⟩, hD₁, hE₂⟩ := h
@@ -95,14 +91,6 @@ theorem completeness_of_commitmentGuard (t : State) (X : PointVec 6) (s y : Scal
   simp only [encrypt, commit, Prod.mk.injEq] at hE₂
   ext i
   fin_cases i <;> simp_all [protocol]
-
-/-- A2.2, completeness is not perfect: for every instance `X` and witness `s`, honest ones
-    included, the nonces `y = 0` make the proof of `prove` fail `verify`. -/
-theorem completeness_fails (t : State) (X : PointVec 6) (s : ScalarVec 3) :
-    ¬ verify t X (prove t X s 0) := by
-  -- The nonces `y = 0` give `Y_0 = 0·P₁ = 0`, which the commitment guard rejects.
-  refine fun hv => hv.2.1.1 ?_
-  simp [prove, Protocol.prove, protocol]
 
 open scoped ENNReal in
 /-- A2.2, completeness with high probability: for an instance `X` and a witness `s` in the
@@ -112,12 +100,11 @@ theorem completeness_prob (t : State) (X : PointVec 6) (s : ScalarVec 3)
     (h : IsCiphertextCiphertextEqual X s) (hX : inputGuard X) :
     -- `Pr_{y uniform} [¬ verify (prove y)] ≤ 4/ℓ`.
     uniformNonces 3 {y | ¬ verify t X (prove t X s y)} ≤ 4 / (ell : ℝ≥0∞) := by
-  -- By `completeness_of_commitmentGuard`, a failing proof fails the commitment guard: some
-  -- `Y_i = 0`.
+  -- By `completeness_iff`, a failing proof fails the commitment guard: some `Y_i = 0`.
   refine (MeasureTheory.measure_mono fun y hv => ?_).trans
     (commitment_zero_prob protocol X fun i => ?_)
   · by_contra hY
-    exact hv (completeness_of_commitmentGuard t X s y h hX
+    exact hv ((completeness_iff t X s y h hX).mpr
       (by simpa [commitmentGuard, prove, Protocol.prove, Fin.forall_fin_succ, and_assoc] using hY))
   -- No `Y_i` is zero for every `y = [y_s, y_x, y_r]`: `Y_0 = y_s·P₁` with `P₁ ≠ 0`, `Y_1` and
   -- `Y_2` hold `y_x·G`, and `Y_3 = y_r·P₂` with `P₂ ≠ 0`.
@@ -137,8 +124,7 @@ theorem batch_correct (X : PointVec 6) (Y : PointVec 4) (c : Scalar) (z : Scalar
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.CiphertextCiphertextEquality.completeness_of_commitmentGuard' depends on axioms:
- [propext,
+info: 'ZkSdk.CiphertextCiphertextEquality.completeness_iff' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  G,
@@ -151,24 +137,7 @@ info: 'ZkSdk.CiphertextCiphertextEquality.completeness_of_commitmentGuard' depen
  oracle]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.CiphertextCiphertextEquality.completeness_of_commitmentGuard
-
-/--
-info: 'ZkSdk.CiphertextCiphertextEquality.completeness_fails' depends on axioms:
- [propext,
- Classical.choice,
- Quot.sound,
- G,
- H,
- Point,
- compress,
- ell_prime,
- instAddCommGroupPoint,
- instModulePoint,
- oracle]
--/
-#guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.CiphertextCiphertextEquality.completeness_fails
+#print axioms ZkSdk.CiphertextCiphertextEquality.completeness_iff
 
 /--
 info: 'ZkSdk.CiphertextCiphertextEquality.completeness_prob' depends on axioms: [propext,

@@ -40,7 +40,7 @@ end rust_extraction
 
 namespace spec
 export ZkSdk.CiphertextCommitmentEquality (protocol IsCiphertextCommitmentEqual context prove
-  inputGuard commitmentGuard verify completeness_of_commitmentGuard completeness_prob)
+  inputGuard commitmentGuard verify completeness_iff completeness_prob)
 end spec
 
 /-! ### Context -/
@@ -187,8 +187,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_of_commitmentGuard
   -- The commitments decompress: `decompress (compress Y) = some Y`.
   refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, _, _, decompress_compress _,
     decompress_compress _, decompress_compress _, ?_⟩⟩
-  convert spec.completeness_of_commitmentGuard t _ _ _ h hX hY using 2 <;>
-    (ext i; fin_cases i <;> rfl)
+  convert (spec.completeness_iff t _ _ _ h hX).mpr hY using 2 <;> (ext i; fin_cases i <;> rfl)
 
 /-- A2.1, completeness on the Rust is not perfect: for every input, honest ones included, if
     `random_nonces` draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
