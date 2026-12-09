@@ -163,8 +163,8 @@ theorem ZkSdk.PubkeyValidity.new_verify_of_commitmentGuard (kp : rust_extraction
   refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompress_compress _, ?_⟩⟩
   convert (spec.completeness_iff t _ _ _ h hX).mpr hY using 2 <;> (ext i; fin_cases i; rfl)
 
-/-- A2.8, completeness on the Rust is not perfect: for every input, honest ones included, if
-    `Scalar::random` draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
+/-- A2.8, completeness on the Rust is not perfect: for every keypair with `s ≠ 0` (else `new`
+    panics), honest ones included, if `Scalar::random` draws `y = 0`, the sdk rejects with `Err`. -/
 theorem ZkSdk.PubkeyValidity.new_verify_fails (kp : rust_extraction.ElGamalKeypair) (t : State)
     (g : rand_core.os.OsRng)
     -- `new` asserts `s ≠ 0`.
