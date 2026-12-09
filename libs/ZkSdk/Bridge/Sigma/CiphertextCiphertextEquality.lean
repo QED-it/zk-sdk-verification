@@ -224,6 +224,18 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_err
     exfalso
     exact hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
 
+/-! ### Completeness probability
+
+`new` draws its nonces inside: to bound the probability that `verify` rejects its proof, the draw
+is taken out of `new` and made a distribution.
+1. `newWithNonces`: `new` after its nonce draw, a function of the nonces `y`
+   (`new_eq_newWithNonces`).
+2. `newDist`: `newWithNonces` on uniform nonces (`uniformNonces`, assumed of `random_nonces`), a
+   distribution on the outputs of `new`.
+3. `new_verify_prob`: a rejected proof fails `spec.verify` on `spec.prove y`
+   (`verify_eq_verify`), so the rejection probability is at most the spec's
+   (`spec.completeness_prob`), `≤ 4/ℓ`. -/
+
 /-- The spec's honest proof on the nonces `y`, compressed: `CiphertextCiphertextEqualityProof::new`
     after its nonce draw (`new_eq_newWithNonces`). -/
 noncomputable def ZkSdk.CiphertextCiphertextEquality.newWithNonces
@@ -266,7 +278,7 @@ instance ZkSdk.CiphertextCiphertextEquality.newDist_isProbabilityMeasure
 open scoped ENNReal in
 /-- A2.2, completeness with high probability on the Rust: for an honest input passing the input
     guard, the sdk rejects the proof of `new` with `Err` with probability `≤ 4/ℓ`, if
-    `random_nonces` draws uniformly (`newDist`; assumed, trusted base). -/
+    `random_nonces` draws uniformly (trusted base: the nonces of `random_nonces` are uniform). -/
 theorem ZkSdk.CiphertextCiphertextEquality.new_verify_prob
     (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (r : Scalar) (amount : Std.U64) (t : State)
