@@ -85,22 +85,25 @@ def eval_msm(lines: list[str]) -> list[str]:
     return output(*CARGO_RUN, "msm", stdin=lines)
 
 
-def sigma_to_lean(lines: list[str]) -> list[str]:
-    """`merlin_to_lean`, keeping the PRF bytes (the Lean's challenges); a vector the commitment
-    guard rejects keeps only its outcome: the sdk absorbs some `Y_i` first, the spec does not."""
+def rejected(lines: list[str]) -> list[str]:
+    """A sigma test's output, a vector rejected before the batched check keeping only its outcome:
+    what the sdk has absorbed by then differs per verifier, and the spec has no transcript there."""
     out: list[str] = []
-    for ln in merlin_to_lean(lines, prf=True):
+    for ln in lines:
         if ln.startswith("vector "):
             block_start = len(out)
         out.append(ln)
-        if ln == "commitment guard":
+        if ln in ("deserialization", "input guard", "commitment guard"):
             out[block_start + 1 :] = [ln]
     return out
 
 
 # A test's rewrites of its Lean output, for what only Rust evaluates, and of its Rust output into
-# the Lean's form; `list` keeps an output as is.
-REWRITES = {"transcript": (list, merlin_to_lean), "a2_1": (eval_msm, sigma_to_lean)}
+# the Lean's form, by the name's prefix (`a2`: the sigma tests); `list` keeps an output as is.
+REWRITES = {
+    "transcript": (list, merlin_to_lean),
+    "a2": (lambda ls: rejected(eval_msm(ls)), lambda ls: rejected(merlin_to_lean(ls, prf=True))),
+}
 
 
 def difftest() -> bool:
@@ -114,7 +117,7 @@ def difftest() -> bool:
     shutil.copyfile(ROOT / "vendor/zk-elgamal-proof/Cargo.lock", ROOT / DIFFTEST / "Cargo.lock")
     passed = True
     for name in names:
-        lean_rewrite, rust_rewrite = REWRITES.get(name, (list, list))
+        lean_rewrite, rust_rewrite = REWRITES.get(name.split("_")[0], (list, list))
         lean_path, rust_path = f"{DIFFTEST}/{name}/{name}.lean", f"{DIFFTEST}/{name}/main.rs"
         lean = lean_rewrite(output("lake", "lean", lean_path))  # builds its imports, if stale
         rust = rust_rewrite(output(*CARGO_RUN, name))
