@@ -34,7 +34,7 @@ theorem verify_iff (t : State) (X : PointVec 6) (π : Proof 3 4) :
   rw [noIdentity_iff, noIdentity_iff]
   simp [verify, inputGuard, commitmentGuard, Protocol.verify, hmsm]
 
--- The vectors' chunks: `P₁, P₂, C₁, D₁, C₂, D₂`, then `Y_0, …, Y_3`, then `z_s, z_x, z_r`.
+-- The vectors' chunks: `P₁, P₂, C₁, D₁, C₂, D₂`, then `Y_0, ..., Y_3`, then `z_s, z_x, z_r`.
 #eval sigmaTest "a2_2" [10, 11, 12] [0, 1, 2, 3] [6, 7, 8, 9] fun v ch =>
   let (x, y, z) : (Fin 6 → Bytes) × (Fin 4 → Bytes) × ScalarVec 3 :=
     (![v 0, v 2, v 3, v 1, v 4, v 5], fun i => v (6 + i), fun j => ofBytesWide (v (10 + j)))

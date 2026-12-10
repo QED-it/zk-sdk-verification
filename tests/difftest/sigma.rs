@@ -23,15 +23,14 @@ fn outcome(result: Result<(), ProofVerificationError>) -> &'static str {
     }
 }
 
-/// The vectors, each a name and the proof data's bytes in hex: the 32-byte `fields`, the first
-/// `instance` the instance's, then the proof's. The `honest` ones, then the first with one field
-/// replaced: by zeros (the identity, or `0`), by the second's (valid, but another proof's) and,
-/// in the proof, by an invalid encoding.
-fn vectors<T: Pod>(fields: &[&str], instance: usize, honest: &[T]) -> Vec<String> {
+/// The vectors, each a name and the proof data's bytes in hex: the 32-byte fields `instance`, then
+/// `proof`. The `honest` ones, then the first with one field replaced: by zeros (the identity, or
+/// `0`), by the second's (valid, but another proof's) and, in `proof`, by an invalid encoding.
+fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<String> {
     let line = |name: String, v: &[u8]| format!("{name} {}", hex(v));
     let mut lines: Vec<String> =
         honest.iter().enumerate().map(|(i, d)| line(format!("honest_{i}"), bytes_of(d))).collect();
-    for (i, field) in fields.iter().enumerate() {
+    for (i, field) in instance.iter().chain(proof).enumerate() {
         let range = 32 * i..32 * (i + 1);
         let mut replace = |how: &str, by: &[u8]| {
             let mut v = bytes_of(&honest[0]).to_vec();
@@ -40,26 +39,26 @@ fn vectors<T: Pod>(fields: &[&str], instance: usize, honest: &[T]) -> Vec<String
         };
         replace("zero", &[0; 32]);
         replace("other", &bytes_of(&honest[1])[range.clone()]);
-        if i >= instance {
+        if i >= instance.len() {
             replace("invalid", &[0xff; 32]);
         }
     }
     lines
 }
 
-/// The Rust half of the test `test`, on the proof data `T`, with `vectors`' `fields`, `instance`
-/// and `honest` proofs.
+/// The Rust half of the test `test`, on the proof data `T`, with `vectors`' fields and `honest`
+/// proofs.
 pub fn main<T: Pod + VerifyZkProof>(
     test: &str,
-    fields: &[&str],
-    instance: usize,
+    instance: &[&str],
+    proof: &[&str],
     honest: impl Fn() -> Vec<T>,
 ) {
     let path = format!("{}/{test}/vectors.txt", env!("CARGO_MANIFEST_DIR"));
     if env::args().nth(1).as_deref() == Some("generate") {
         // A vector's challenges follow it: the bytes merlin squeezes when `verify_proof` runs on
         // it (the `PRF` lines of a run on the vectors without them), `oracle`'s for the Lean half.
-        let vectors = vectors(fields, instance, &honest());
+        let vectors = vectors(instance, proof, &honest());
         fs::write(&path, vectors.join("\n")).unwrap();
         let run = Command::new(env::current_exe().unwrap()).output().unwrap();
         assert!(run.status.success());
@@ -71,8 +70,8 @@ pub fn main<T: Pod + VerifyZkProof>(
         return fs::write(&path, lines.collect::<String>()).unwrap();
     }
     for line in fs::read_to_string(&path).unwrap().lines() {
-        let fields: Vec<&str> = line.split(' ').collect();
-        println!("vector {}", fields[0]);
-        println!("{}", outcome(pod_read_unaligned::<T>(&unhex(fields[1])).verify_proof()));
+        let words: Vec<&str> = line.split(' ').collect();
+        println!("vector {}", words[0]);
+        println!("{}", outcome(pod_read_unaligned::<T>(&unhex(words[1])).verify_proof()));
     }
 }
