@@ -57,11 +57,11 @@ theorem verify_iff (t : State) (X : PointVec 4) (π : Proof 3 3) :
 -- then is not the spec's), else the transcript and the batched check's terms, for `msm.rs`.
 #eval show IO Unit from do
   for line in (← IO.FS.readFile "tests/difftest/a2_1/vectors.txt").splitOn "\n" do
-    let [name, p, ct, cm, proof, c, w] := line.splitOn " " | continue
+    let name :: data :: prfs := line.splitOn " " | continue
     -- `P, C, D, C', Y_0, Y_1, Y_2, z_s, z_x, z_r`
-    let chunk (i : Nat) := ((unhex (p ++ ct ++ cm ++ proof).toList).drop (32 * i)).take 32
+    let chunk (i : Nat) := ((unhex data.toList).drop (32 * i)).take 32
     let (x, y) : (Fin 4 → Bytes) × (Fin 3 → Bytes) := (fun i => chunk i, fun i => chunk (4 + i))
-    let (c, w) := (unhex c.toList, unhex w.toList)
+    let (c, w) := (unhex (prfs.getD 0 "").toList, unhex (prfs.getD 1 "").toList)
     let t := newZkElgamal b!"ciphertext-commitment-equality-instruction"
     let (ops, out) := match scalar (chunk 7), scalar (chunk 8), scalar (chunk 9) with
       | some z_s, some z_x, some z_r =>
