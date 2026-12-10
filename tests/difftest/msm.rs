@@ -1,22 +1,16 @@
-//! The sigma tests' `msm` evaluator: a Lean half's output on stdin, with each block of `msm`
-//! lines replaced by `verify`'s outcome: `ok` if the multiscalar multiplication is the identity,
-//! else `msm`. A line is `msm <scalar> <point>`: the scalar's 32 bytes in hex, the point's
-//! compressed bytes in hex, or `G` or `H`. A point that does not decompress gives
-//! `deserialization`, as `verify`'s `Deserialization` error. The Lean cannot evaluate points
-//! (`Interface/Curve.lean`'s axioms), so dalek evaluates the `msm` it builds.
+//! The sigma tests' `msm` evaluator: a Lean half's output on stdin, each block of
+//! `msm <scalar> <point>` lines (hex, or `G`/`H`) replaced by `verify`'s outcome on it: `ok` if
+//! the sum is the identity, else `msm`, or `deserialization` if a point (a `Y`) does not decompress.
 use {
     curve25519_dalek::{
         ristretto::{CompressedRistretto, RistrettoPoint},
         scalar::Scalar,
         traits::{IsIdentity, VartimeMultiscalarMul},
     },
+    difftest::unhex,
     solana_zk_sdk::encryption::pedersen::{G, H},
     std::io::BufRead,
 };
-
-fn unhex(s: &str) -> [u8; 32] {
-    std::array::from_fn(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap())
-}
 
 /// The `msm`'s point, or `None` if it does not decompress.
 fn point(s: &str) -> Option<RistrettoPoint> {
