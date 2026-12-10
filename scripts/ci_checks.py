@@ -66,17 +66,46 @@ def lint() -> bool:
     return run("uvx", "--from", f"ruff{version}", "ruff", "check", "scripts/")
 
 
-def merlin_to_lean(lines: list[str]) -> list[str]:
-    """merlin's `debug-transcript` trace, rewritten as the Lean prints `encode`."""
+def merlin_to_lean(lines: list[str], prf: bool = False) -> list[str]:
+    """merlin's `debug-transcript` trace, rewritten as the Lean prints `encode`; with `prf`, each
+    PRF keeps its squeezed bytes."""
     out = "\n".join(lines)
-    out = re.sub(r"\t#.*|(?<=PRF:).*", "", out)  # merlin's comments, PRF bytes
+    # merlin's comments, and the PRF bytes unless kept
+    out = re.sub(r"\t#.*" if prf else r"\t#.*|(?<=PRF:).*", "", out)
     out = re.sub(r"Initialize STROBE-128\((\w*)\)", r"meta-AD : \1", out)
     out = re.sub(r" \|\| LE32\((\d+)\)", lambda m: int(m[1]).to_bytes(4, "little").hex(), out)
     return [ln.strip() for ln in out.splitlines()]
 
 
+def eval_msm(lines: list[str]) -> list[str]:
+    """A sigma test's Lean output, each `msm` block replaced by `verify`'s outcome on it, which
+    dalek evaluates (`tests/difftest/msm.rs`): the Lean cannot evaluate points."""
+    cmd = ["cargo", "run", "-q", "--manifest-path", f"{DIFFTEST}/Cargo.toml", "--bin", "msm"]
+    p = subprocess.run(cmd, cwd=ROOT, input="\n".join(lines), stdout=subprocess.PIPE, text=True)
+    if p.returncode:
+        sys.exit("the msm evaluator failed")
+    return [ln.strip() for ln in p.stdout.splitlines()]
+
+
+def sigma_to_lean(lines: list[str]) -> list[str]:
+    """A sigma test's Rust output, rewritten as the Lean prints it: `merlin_to_lean`, keeping the
+    PRF bytes (the Lean's injected challenges), and only the outcome for a vector the commitment
+    guard rejects: the sdk absorbs each `Y_i` before checking the next, a transcript the spec does
+    not have."""
+    out: list[str] = []
+    for ln in merlin_to_lean(lines, prf=True):
+        if ln.startswith("vector "):
+            block_start = len(out)
+        out.append(ln)
+        if ln == "commitment guard":
+            out[block_start + 1 :] = [ln]
+    return out
+
+
 # A test's rewrite of its Rust output into the Lean's, where they differ; others compare as is.
-REWRITES = {"transcript": merlin_to_lean}
+RUST_REWRITES = {"transcript": merlin_to_lean, "a2_1": sigma_to_lean}
+# A test's rewrite of its Lean output, for what only Rust evaluates.
+LEAN_REWRITES = {"a2_1": eval_msm}
 
 
 def difftest() -> bool:
@@ -90,11 +119,12 @@ def difftest() -> bool:
     shutil.copyfile(ROOT / "vendor/zk-elgamal-proof/Cargo.lock", ROOT / DIFFTEST / "Cargo.lock")
     passed = True
     for name in names:
-        rewrite = REWRITES.get(name, lambda lines: lines)
+        rust_rewrite = RUST_REWRITES.get(name, lambda lines: lines)
+        lean_rewrite = LEAN_REWRITES.get(name, lambda lines: lines)
         lean_path, rust_path = f"{DIFFTEST}/{name}/{name}.lean", f"{DIFFTEST}/{name}/main.rs"
-        lean = output("lake", "lean", lean_path)  # builds its imports first, if stale
-        rust = rewrite(output("cargo", "run", "-q", "--manifest-path", f"{DIFFTEST}/Cargo.toml",
-                              "--bin", name))
+        lean = lean_rewrite(output("lake", "lean", lean_path))  # builds its imports, if stale
+        cargo = ("cargo", "run", "-q", "--manifest-path", f"{DIFFTEST}/Cargo.toml", "--bin", name)
+        rust = rust_rewrite(output(*cargo))
         diff = "\n".join(difflib.unified_diff(lean, rust, lean_path, rust_path, lineterm=""))
         print(diff or f"ok   {name}: {len(lean)} lines match")
         passed &= not diff
