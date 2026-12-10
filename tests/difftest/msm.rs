@@ -35,7 +35,8 @@ fn main() {
     let mut terms = vec![];
     for line in std::io::stdin().lock().lines() {
         let line = line.unwrap();
-        if let Some((s, p)) = line.strip_prefix("msm ").and_then(|t| t.split_once(' ')) {
+        if let Some(t) = line.strip_prefix("msm ") {
+            let [s, p] = t.split(' ').collect::<Vec<_>>()[..] else { panic!("{line}") };
             let s = Scalar::from_canonical_bytes(unhex(s).try_into().unwrap()).unwrap();
             terms.push((s, point(p)));
             continue;
