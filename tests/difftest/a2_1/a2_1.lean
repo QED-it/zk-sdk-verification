@@ -53,25 +53,6 @@ theorem verify_iff (t : State) (X : PointVec 4) (π : Proof 3 3) :
 
 /-! ### The test -/
 
-/-- Hex digits, two per byte, as `hex` prints them. -/
-def unhex : List Char → Bytes
-  | a :: b :: r =>
-    let d (c : Char) := if c.isDigit then c.toNat - '0'.toNat else c.toNat - 'a'.toNat + 10
-    (16 * d a + d b).toUInt8 :: unhex r
-  | _ => []
-
-/-- A scalar from its canonical 32 bytes (`Scalar::from_canonical_bytes`), `none` if they are not
-    canonical: the sdk's `from_bytes` rejects the proof. -/
-def scalar (b : Bytes) : Option Scalar :=
-  if leNat b < ell then some (leNat b : ZMod ell) else none
-
-/-- `encode`'s ops, each PRF with the bytes merlin squeezed (`prfs`, in order). -/
-def fmt (prfs : List Bytes) : List StrobeOp → List String
-  | .metaAD d :: r => s!"meta-AD : {hex d}" :: fmt prfs r
-  | .ad d :: r => s!"AD : {hex d}" :: fmt prfs r
-  | .prf _ :: r => s!"PRF: {hex (prfs.headD [])}" :: fmt prfs.tail r
-  | [] => []
-
 -- Per vector: the transcript, then the outcome or the batched check's terms, which `msm.rs`
 -- evaluates.
 #eval show IO Unit from do
