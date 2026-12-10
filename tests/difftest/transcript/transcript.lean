@@ -39,13 +39,7 @@ def chain (label : Slice Std.U8) : Result (State × List Bool) := do
   let t ← append_scalar t (sl b!"s") 1
   ok (appendChallenge t b!"c" Curve.wideLen, oks)
 
-/-- `encode`'s ops; the PRF length is already in its meta-AD. -/
-def fmt : StrobeOp → String
-  | .metaAD d => s!"meta-AD : {hex d}"
-  | .ad d => s!"AD : {hex d}"
-  | .prf _ => "PRF:"
-
 #eval show IO Unit from do
   let .ok rs := ([sl b!"", sl b!"label"].mapM chain).match | throw (.userError "the model failed")
-  for op in rs.flatMap (encode ·.1) do IO.println (fmt op)
+  for op in fmt [] (rs.flatMap (encode ·.1)) do IO.println op
   IO.println s!"validate {rs.flatMap (·.2)}"
