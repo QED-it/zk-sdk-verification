@@ -59,7 +59,8 @@ def prove (t : State) (X : PointVec 3) (s y : ScalarVec 1) : Proof 1 2 :=
 /-- The input guard: `P, C, D ≠ 0`. -/
 def inputGuard (X : PointVec 3) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0
 
-/-- The commitment guard: `Y_P ≠ 0` (not `Y_D = y·D`: nonzero iff `Y_P = y·P` is, as `P, D ≠ 0`). -/
+/-- The commitment guard: `Y_P ≠ 0` (not `Y_D`: for an honest proof, `Y_D = y·D` is nonzero iff
+    `Y_P = y·P` is, as `P, D ≠ 0`). -/
 def commitmentGuard (π : Proof 1 2) : Prop := π.Y 0 ≠ 0
 
 /-- The zero-ciphertext verifier: `inputGuard`, `commitmentGuard`, then `protocol.verify` on the

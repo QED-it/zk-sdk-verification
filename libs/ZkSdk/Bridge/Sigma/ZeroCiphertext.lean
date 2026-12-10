@@ -215,6 +215,8 @@ theorem ZkSdk.ZeroCiphertext.new_verify_prob (kp : rust_extraction.ElGamalKeypai
     uniformNonces 1 {y | ∃ proof t₁, newWithNonces kp ct t y = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof kp.public ct t = ok (.Err e, t₂)} ≤
       1 / (ell : ℝ≥0∞) := by
+  -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
+  -- `≤ 1/ℓ` (`spec.completeness_prob`).
   refine le_trans (MeasureTheory.measure_mono ?_) (spec.completeness_prob t _ _ h hX)
   rintro y ⟨proof, t₁, hn, e, t₂, hv⟩ hok
   -- The proof decompresses, so `spec.verify` would make the sdk return `Ok`, not `Err`.
