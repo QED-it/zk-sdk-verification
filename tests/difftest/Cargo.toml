@@ -35,7 +35,6 @@ curve25519-dalek = "4"
 hkdf = "0.12.4"
 merlin = { version = "3", features = ["debug-transcript"] }
 num-bigint = "=0.4.8" # not in the sdk's Cargo.lock, so pinned here
-rand = "0.8.6"
 sha2 = "0.10.9"
 solana-zk-sdk = { path = "../../vendor/zk-elgamal-proof/zk-sdk" }
 solana-zk-elgamal-proof-interface = { path = "../../vendor/zk-elgamal-proof/interface" }
