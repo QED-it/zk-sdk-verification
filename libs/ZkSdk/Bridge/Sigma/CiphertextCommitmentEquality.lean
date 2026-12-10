@@ -210,16 +210,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_fails
     cases (decompress_compress _).symm.trans h0
     exact (hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])).elim
 
-/-! ### Completeness probability
-
-`new_verify_prob`: `verify` rejects the proof of `new` with probability `≤ 3/ℓ`, so accepts it
-with probability `≥ 1 - 3/ℓ`, since:
-- `new` is `newWithNonces y` on its drawn nonces `y` (`new_eq_prove`), assumed uniform
-  (`uniformNonces`);
-- a rejected proof fails `spec.verify` (`verify_eq_verify`), with probability `≤ 3/ℓ`
-  (`spec.completeness_prob`);
-- `verify` never panics (`verify_total`): a proof it does not reject, it accepts.
--/
+/-! ### Completeness probability -/
 
 open scoped ENNReal in
 /-- A2.1, completeness with high probability on the Rust: for an honest input passing the input
