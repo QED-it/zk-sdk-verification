@@ -53,8 +53,8 @@ theorem verify_iff (t : State) (X : PointVec 4) (π : Proof 3 3) :
 
 /-! ### The test -/
 
--- Per vector: the transcript, then the outcome or the batched check's terms, which `msm.rs`
--- evaluates.
+-- Per vector: the outcome if rejected before the batched check (what the sdk has absorbed by
+-- then is not the spec's), else the transcript and the batched check's terms, for `msm.rs`.
 #eval show IO Unit from do
   for line in (← IO.FS.readFile "tests/difftest/a2_1/vectors.txt").splitOn "\n" do
     let [name, p, ct, cm, proof, c, w] := line.splitOn " " | continue
@@ -65,13 +65,12 @@ theorem verify_iff (t : State) (X : PointVec 4) (π : Proof 3 3) :
     let t := newZkElgamal b!"ciphertext-commitment-equality-instruction"
     let (ops, out) := match scalar (chunk 7), scalar (chunk 8), scalar (chunk 9) with
       | some z_s, some z_x, some z_r =>
-        if !noIdentity x then (fmt [] (encode t), ["input guard"])
-        -- The sdk absorbs `Y_i` before checking `Y_{i+1}`: its transcript is not the spec's.
+        if !noIdentity x then ([], ["input guard"])
         else if !noIdentity y then ([], ["commitment guard"])
         else
           let z := ![z_s, z_x, z_r]
           (fmt [c, w] (encode (transcript t x y z)),
             (msmTerms (hex ∘ x) (hex ∘ y) "G" "H" (ofBytesWide c) (ofBytesWide w) z).map
               fun (a, p) => s!"msm {hex (scalarBytes a)} {p}")
-      | _, _, _ => (fmt [] (encode t), ["deserialization"])
+      | _, _, _ => ([], ["deserialization"])
     for s in s!"vector {name}" :: ops ++ out do IO.println s
