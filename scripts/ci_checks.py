@@ -86,7 +86,7 @@ def eval_msm(lines: list[str]) -> list[str]:
 
 
 def rejected(lines: list[str]) -> list[str]:
-    """A sigma test's output, a vector rejected before the batched check keeping only its outcome:
+    """A sigma test's output, each vector rejected before the batched check cut to its outcome:
     what the sdk has absorbed by then differs per verifier, and the spec has no transcript there."""
     out: list[str] = []
     for ln in lines:

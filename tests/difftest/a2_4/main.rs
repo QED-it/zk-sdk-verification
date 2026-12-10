@@ -10,7 +10,8 @@ use solana_zk_sdk::{
 };
 
 fn main() {
-    let fields = ["P_1", "P_2", "C", "D_1", "D_2", "Y_0", "Y_1", "Y_2", "z_r", "z_x"];
+    let instance = ["P_1", "P_2", "C", "D_1", "D_2"];
+    let proof = ["Y_0", "Y_1", "Y_2", "z_r", "z_x"];
     let honest = |amount: u64, p_2: Option<ElGamalPubkey>| {
         let p = *ElGamalKeypair::new_rand().pubkey();
         let p_2 = p_2.unwrap_or(*ElGamalKeypair::new_rand().pubkey());
@@ -20,6 +21,7 @@ fn main() {
     };
     // The last: the identity as `P_2`, a Token-2022 auditor's, so `D_2 = Y_2 = 0`.
     let zero = ElGamalPubkey::try_from([0u8; 32].as_slice()).ok();
-    let honest = || vec![honest(55, None), honest(0, None), honest(u64::MAX, None), honest(55, zero)];
-    difftest::sigma::main("a2_4", &fields, 5, honest)
+    difftest::sigma::main("a2_4", &instance, &proof, || {
+        vec![honest(55, None), honest(0, None), honest(u64::MAX, None), honest(55, zero)]
+    })
 }

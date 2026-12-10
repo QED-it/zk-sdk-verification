@@ -1,6 +1,7 @@
 //! The sigma tests' `msm` evaluator: a Lean half's output on stdin, each block of
 //! `msm <scalar> <point>` lines (hex, or `G`/`H`) replaced by `verify`'s outcome on it: `ok` if
-//! the sum is the identity, else `msm`, or `deserialization` if a point (a `Y`) does not decompress.
+//! the sum is the identity, else `msm`, or `deserialization` if a point (a `Y`) does not
+//! decompress.
 use {
     curve25519_dalek::{
         ristretto::{CompressedRistretto, RistrettoPoint},
@@ -9,7 +10,7 @@ use {
     },
     difftest::unhex,
     solana_zk_sdk::encryption::pedersen::{G, H},
-    std::io::BufRead,
+    std::{io::BufRead, mem},
 };
 
 /// The `msm`'s point, or `None` if it does not decompress.
@@ -34,16 +35,13 @@ fn main() {
     let mut terms = vec![];
     for line in std::io::stdin().lock().lines() {
         let line = line.unwrap();
-        if let Some([s, p]) = line.strip_prefix("msm ").map(|t| {
-            <[&str; 2]>::try_from(t.split(' ').collect::<Vec<_>>()).unwrap()
-        }) {
+        if let Some((s, p)) = line.strip_prefix("msm ").and_then(|t| t.split_once(' ')) {
             let s = Scalar::from_canonical_bytes(unhex(s).try_into().unwrap()).unwrap();
             terms.push((s, point(p)));
             continue;
         }
         if !terms.is_empty() {
-            println!("{}", eval(&terms));
-            terms.clear();
+            println!("{}", eval(&mem::take(&mut terms)));
         }
         println!("{line}");
     }
