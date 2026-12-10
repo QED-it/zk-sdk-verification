@@ -90,11 +90,10 @@ def rejected(lines: list[str]) -> list[str]:
     what the sdk has absorbed by then differs per verifier, and the spec has no transcript there."""
     out: list[str] = []
     for ln in lines:
-        if ln.startswith("vector "):
-            block_start = len(out)
-        out.append(ln)
         if ln in ("deserialization", "input guard", "commitment guard"):
-            out[block_start + 1 :] = [ln]
+            while not out[-1].startswith("vector "):  # drops the vector's transcript
+                out.pop()
+        out.append(ln)
     return out
 
 
