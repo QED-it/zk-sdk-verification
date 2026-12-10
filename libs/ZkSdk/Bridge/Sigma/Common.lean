@@ -163,7 +163,7 @@ theorem decompress_cases (c : CompressedPoint) : decompress c = none ∨ ∃ Y, 
 
 /-! ### Completeness -/
 
-/-- A verifier that returns (`verify_total`), and not `Ok`, returns `Err`. -/
+/-- A verifier that returns (`verify_total`) but not `Ok` returns `Err`. -/
 theorem err_of_not_ok {E S : Type} {v : Result (core.result.Result Unit E × S)}
     (h : ∃ r s, v = ok (r, s)) (hok : ¬ ∃ s, v = ok (.Ok (), s)) : ∃ e s, v = ok (.Err e, s) := by
   obtain ⟨_ | e, s, rfl⟩ := h
