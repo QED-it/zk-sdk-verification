@@ -210,57 +210,55 @@ theorem batch_correct {n k m : ℕ} (P : Protocol n k m) (X : PointVec n) (Y : P
       ≤ m - 1 :=
   schwartz_zippel_point _ fun h0 => h (sub_eq_zero.mp h0)
 
-/-! ### Counting nonces -/
-
-/-- `p → q` gives `|{p}| ≤ |{q}|`. -/
-theorem card_filter_le_of_imp {α : Type} [Fintype α] (p q : α → Prop) [DecidablePred p]
-    [DecidablePred q] (h : ∀ a, p a → q a) :
-    (Finset.univ.filter p).card ≤ (Finset.univ.filter q).card :=
-  Finset.card_le_card (Finset.monotone_filter_right _ fun a _ => h a)
-
-/-- A set on which `f : α → β` is injective has at most `|β|` elements. -/
-theorem card_filter_le_card_of_injOn {α β : Type} [Fintype α] [Fintype β] (p : α → Prop)
-    [DecidablePred p] (f : α → β) (hf : ∀ a b, p a → p b → f a = f b → a = b) :
-    (Finset.univ.filter p).card ≤ Fintype.card β :=
-  Finset.card_le_card_of_injOn f (fun _ _ => Finset.mem_univ _) fun a ha b hb => by
-    simp only [Finset.coe_filter, Finset.mem_univ, true_and] at ha hb
-    exact hf a b ha hb
-
-/-- A set on which `f : α → Scalar × Scalar` is injective has at most `ℓ²` elements. -/
-theorem card_filter_le_ell_sq {α : Type} [Fintype α] (p : α → Prop) [DecidablePred p]
-    (f : α → Scalar × Scalar) (hf : ∀ a b, p a → p b → f a = f b → a = b) :
-    (Finset.univ.filter p).card ≤ ell ^ 2 := by
-  have hc : Fintype.card Scalar = ell := ZMod.card ell
-  have := card_filter_le_card_of_injOn p f hf
-  rwa [Fintype.card_prod, hc, ← sq] at this
-
-/-- `y = y'` when their three coordinates are equal. -/
-theorem scalarVec_ext3 (y y' : ScalarVec 3) (h0 : y 0 = y' 0) (h1 : y 1 = y' 1)
-    (h2 : y 2 = y' 2) : y = y' := by
-  ext i; fin_cases i <;> assumption
-
 /-! ### Uniform nonces -/
 
 /-- The nonces `y` drawn uniformly: the uniform distribution on `n` scalars. The sdk's
-    `random_nonces(n)` is assumed to draw from it (trusted base, `docs/zk-sdk-scope.md`). -/
+    `random_nonces(n)` is assumed to draw from it, an idealization: each scalar is 64 `OsRng`
+    bytes mod `ℓ`, within `2^-260` of uniform (A1.8; trusted base, `docs/zk-sdk-scope.md`). -/
 noncomputable def uniformNonces (n : ℕ) : MeasureTheory.Measure (ScalarVec n) :=
   MeasureTheory.Measure.uniformOfFinset Finset.univ
 
 /-- `uniformNonces n` is a probability distribution, so the bounds on it are not vacuous:
     `uniformOfFinset` alone does not ensure it (on an empty set it is the zero measure). -/
-instance (n : ℕ) : MeasureTheory.IsProbabilityMeasure (uniformNonces n) := by
+instance uniformNonces_isProbabilityMeasure (n : ℕ) :
+    MeasureTheory.IsProbabilityMeasure (uniformNonces n) := by
   classical
   constructor
   rw [uniformNonces, MeasureTheory.Measure.uniformOfFinset_apply]
   simp only [Set.mem_univ, Finset.filter_true]
   exact ENNReal.div_self (by simp [ell_prime.ne_zero]) (by simp)
 
-open Classical in
-/-- For `y` uniform, `Pr[y ∈ S] = #{y ∈ S} / |Scalarⁿ|`: a probability bound on the nonces
-    reduces to counting them. -/
-theorem uniformNonces_apply {n : ℕ} (S : Set (ScalarVec n)) :
-    uniformNonces n S = (Finset.univ.filter fun y => y ∈ S).card / Fintype.card (ScalarVec n) := by
-  rw [uniformNonces, MeasureTheory.Measure.uniformOfFinset_apply, Finset.card_univ]
+open scoped ENNReal in
+/-- For `y` uniform, some commitment `Y_i = lhs(X, y)_i` is zero with probability `≤ m/ℓ`, if no
+    `Y_i` is zero for every `y`: `Y_i` is linear in `y`, so zero for at most `ℓᵏ⁻¹` of the `ℓᵏ`
+    nonces. -/
+theorem commitment_zero_prob {n k m : ℕ} (P : Protocol n k m) (X : PointVec n)
+    (h : ∀ i, ∃ y, P.lhs X y i ≠ 0) :
+    uniformNonces k {y | ∃ i, P.lhs X y i = 0} ≤ m / (ell : ℝ≥0∞) := by
+  classical
+  -- Union bound over the `m` events `Y_i = 0`, of probability `≤ 1/ℓ` each.
+  rw [Set.ofPred_exists]
+  refine (MeasureTheory.measure_iUnion_fintype_le _ _).trans <|
+    (Finset.sum_le_sum fun i _ => ?_).trans_eq
+      (by simp [div_eq_mul_inv] : ∑ _i : Fin m, (ell : ℝ≥0∞)⁻¹ = _)
+  -- With `Y_i(y₀) ≠ 0`, `(y, a) ↦ y + a·y₀` is injective on `{Y_i = 0} × Scalar`, as
+  -- `Y_i(y + a·y₀) = a·Y_i(y₀)` gives `a`: `|{Y_i = 0}|·ℓ ≤ ℓᵏ`.
+  obtain ⟨y₀, h₀⟩ := h i
+  have hcard := Finset.card_le_card_of_injOn
+    (s := (Finset.univ.filter fun y => P.lhs X y i = 0) ×ˢ (Finset.univ : Finset Scalar))
+    (t := (Finset.univ : Finset (ScalarVec k))) (fun p => p.1 + p.2 • y₀) (fun _ _ => by simp)
+    fun ⟨y, a⟩ hy ⟨y', a'⟩ hy' he => by
+      simp at hy hy'
+      have ha := congrFun (congrArg (P.lhs X) he) i
+      simp only [(P.lhs_linear X).map_add, (P.lhs_linear X).map_smul, Pi.add_apply,
+        Pi.smul_apply, hy, hy', zero_add] at ha
+      obtain rfl := smul_left_injective Scalar h₀ ha
+      simpa using he
+  rw [Finset.card_product, Finset.card_univ, show Fintype.card Scalar = ell from ZMod.card ell]
+    at hcard
+  rw [uniformNonces, MeasureTheory.Measure.uniformOfFinset_apply, ENNReal.le_inv_iff_mul_le,
+    div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv]
+  exact ENNReal.div_le_of_le_mul (by rw [one_mul, ← Nat.cast_mul]; exact Nat.cast_le.mpr hcard)
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -308,5 +306,12 @@ info: 'ZkSdk.Sigma.batch_correct' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.Sigma.batch_correct
+
+/--
+info: 'ZkSdk.Sigma.uniformNonces_isProbabilityMeasure' depends on axioms: [propext,
+ Classical.choice, Quot.sound, ell_prime]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.Sigma.uniformNonces_isProbabilityMeasure
 
 end ZkSdk.Sigma
