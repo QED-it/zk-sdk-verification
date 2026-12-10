@@ -15,8 +15,8 @@ A2.1 against the spec verifier `verify`:
 - correctness: the sdk's `CiphertextCommitmentEqualityProof::verify` is equivalent to the spec's
   `verify` (`verify_eq_verify`, `Bridge/Sigma/CiphertextCommitmentEquality.lean`); `batch_correct`
   relates its batched check to the constraints: a wrong proof passes it for at most two `w`;
-- completeness: an honest proof for an encryption and a commitment of the same amount passes
-  `verify` (`completeness`).
+- completeness, with high probability only: an honest proof passes `verify` iff it passes the
+  commitment guard (`completeness_iff`), which fails with probability `≤ 3/ℓ` (`completeness_prob`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.ElGamal
@@ -39,6 +39,12 @@ def protocol : Protocol 4 3 3 where
   commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2"]
   responseLabels := ![b!"z_s", b!"z_x", b!"z_r"]
 
+/-- The relation the proof shows, on the instance `X = [P, C, D, C']` and the witness
+    `s = [s, x, r]`: `s` is the key of `P`, `(C, D)` decrypts to `x·G` under `s`, and `C'`
+    commits to `x` with opening `r`. -/
+def IsCiphertextCommitmentEqual (X : PointVec 4) (s : ScalarVec 3) : Prop :=
+  IsKeypair ⟨X 0, s 0⟩ ∧ decrypt (s 0) (X 1, X 2) = s 1 • G ∧ IsCommitment (X 3) (s 1) (s 2)
+
 /-! ### Instance absorption -/
 
 /-- The instance as the sdk's `hash_context_into_transcript` absorbs it: `C` and `D` as one message,
@@ -48,48 +54,53 @@ def context : Context 4 where
 
 /-! ### Prover and verifier -/
 
-/-- The honest proof of `X`, on the transcript after the instance. -/
+/-- The honest proof of `X` from the witness `s = [s, x, r]` and the nonces `y = [y_s, y_x, y_r]`,
+    on the transcript after the instance absorption. -/
 def prove (t : State) (X : PointVec 4) (s y : ScalarVec 3) : Proof 3 3 :=
   protocol.prove (absorbContext context X t) X s y
 
-/-- A2.1, correctness: the ciphertext-commitment equality verifier the sdk's
-    `CiphertextCommitmentEqualityProof::verify` is proven equivalent to (`verify_eq_verify`,
-    `Bridge/Sigma/CiphertextCommitmentEquality.lean`). The input guard `P, C, D, C' ≠ 0`, the
-    commitment guard `Y_0, Y_1, Y_2 ≠ 0`, then `protocol.verify` on the transcript after the
-    instance (`context`). -/
+/-- The input guard: `P, C, D, C' ≠ 0`. -/
+def inputGuard (X : PointVec 4) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0
+
+/-- The commitment guard: `Y_0, Y_1, Y_2 ≠ 0`. -/
+def commitmentGuard (π : Proof 3 3) : Prop := π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0
+
+/-- The ciphertext-commitment equality verifier: `inputGuard`, `commitmentGuard`, then
+    `protocol.verify` on the transcript after the instance absorption (`context`). -/
 def verify (t : State) (X : PointVec 4) (π : Proof 3 3) : Prop :=
-  X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0 ∧ π.Y 0 ≠ 0 ∧ π.Y 1 ≠ 0 ∧ π.Y 2 ≠ 0 ∧
-    protocol.verify (absorbContext context X t) X π
+  inputGuard X ∧ commitmentGuard π ∧ protocol.verify (absorbContext context X t) X π
 
 /-! ### Properties -/
 
-/-- A2.1, completeness: for a well-formed keypair `(P, s)`, an encryption `(C, D)` of `x` under
-    `P` with randomness `r_enc` and a commitment `C'` to `x` with opening `r`, the honest proof
-    passes `verify`, provided none of `C`, `D`, `C'` and the commitments `Y` is the identity
-    (which `verify` rejects). -/
-theorem completeness (t : State) (kp : Keypair) (x r_enc r y_s y_x y_r : Scalar)
-    -- `P ≠ 0` follows from `IsKeypair` (`s·P = H ≠ 0`).
-    (hkp : IsKeypair kp)
-    -- The input guard: `C = x·G + r_enc·H`, `D = r_enc·P` and `C' = x·G + r·H` are not the
-    -- identity.
-    (hC : commit x r_enc ≠ 0) (hD : r_enc ≠ 0) (hC' : commit x r ≠ 0)
-    -- The commitment guard: `Y_1 = y_x·G + y_s·D` and `Y_2 = y_x·G + y_r·H` are not the
-    -- identity, nor is `Y_0 = y_s·P`, as `y_s ≠ 0` and `P ≠ 0`.
-    (hy_s : y_s ≠ 0) (hY₁ : y_x • G + y_s • r_enc • kp.publicKey ≠ 0)
-    (hY₂ : y_x • G + y_r • H ≠ 0) :
-    let ct := encrypt kp.publicKey x r_enc
-    -- Name the instance `X = [P, C, D, C']`.
-    let X := ![kp.publicKey, ct.commitment, ct.handle, commit x r]
-    verify t X (prove t X ![kp.privateKey, x, r] ![y_s, y_x, y_r]) := by
-  intro ct X
-  have hP := hkp.publicKey_ne_zero
-  refine ⟨hP, ?_, ?_, ?_, ?_, ?_, ?_,
-    Sigma.completeness protocol (absorbContext context X t) X ![kp.privateKey, x, r]
-      ![y_s, y_x, y_r] ?_⟩
-  all_goals simp [X, ct, protocol, prove, Protocol.prove, encrypt, hC, hD, hC', hy_s, hY₁, hY₂,
-    hP]
-  -- Check the constraints: `s·D = r_enc·(s·P) = r_enc·H`.
-  simp [hkp.2, commit, smul_comm kp.privateKey r_enc]
+/-- A2.1, completeness: for `X` passing the input guard, the honest proof passes `verify` iff it
+    passes the commitment guard. Not perfect: `y = 0` gives `Y_0 = 0`. -/
+theorem completeness_iff (t : State) (X : PointVec 4) (s y : ScalarVec 3)
+    (h : IsCiphertextCommitmentEqual X s) (hX : inputGuard X) :
+    verify t X (prove t X s y) ↔ commitmentGuard (prove t X s y) := by
+  refine ⟨fun hv => hv.2.1, fun hY => ⟨hX, hY, Sigma.completeness protocol _ X s y ?_⟩⟩
+  -- Check the constraints: `s·P = H`, `C = x·G + s·D` (decryption) and `C' = x·G + r·H`.
+  obtain ⟨⟨-, hP⟩, hD, hC'⟩ := h
+  rw [decrypt, sub_eq_iff_eq_add] at hD
+  ext i
+  fin_cases i <;> simp_all [protocol, IsCommitment, commit]
+
+open scoped ENNReal in
+/-- A2.1, completeness with high probability: the honest proof fails `verify` with probability
+    `≤ 3/ℓ` over uniform nonces. -/
+theorem completeness_prob (t : State) (X : PointVec 4) (s : ScalarVec 3)
+    (h : IsCiphertextCommitmentEqual X s) (hX : inputGuard X) :
+    uniformNonces 3 {y | ¬ verify t X (prove t X s y)} ≤ 3 / (ell : ℝ≥0∞) := by
+  -- A failing proof has some `Y_i = 0` (`completeness_iff`).
+  refine (MeasureTheory.measure_mono fun y hv => ?_).trans
+    (commitment_zero_prob protocol X fun i => ?_)
+  · by_contra hY
+    exact hv ((completeness_iff t X s y h hX).mpr
+      (by simpa [commitmentGuard, prove, Protocol.prove, Fin.forall_fin_succ, and_assoc] using hY))
+  -- No `Y_i` is zero for every `y`: `Y_0 = y_s·P`, `P ≠ 0`; `Y_1`, `Y_2` hold `y_x·G`.
+  fin_cases i
+  · exact ⟨![1, 0, 0], by simpa [protocol] using hX.1⟩
+  · exact ⟨![0, 1, 0], by simp [protocol, G_ne_zero]⟩
+  · exact ⟨![0, 1, 0], by simp [protocol, G_ne_zero]⟩
 
 /-- A2.1, correctness (batching): when the constraints fail, the batched check passes for at
     most two of the `ℓ` values of `w`. -/
@@ -101,12 +112,11 @@ theorem batch_correct (X : PointVec 4) (Y : PointVec 3) (c : Scalar) (z : Scalar
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.CiphertextCommitmentEquality.completeness' depends on axioms: [propext,
+info: 'ZkSdk.CiphertextCommitmentEquality.completeness_iff' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  G,
  H,
- H_ne_zero,
  Point,
  compress,
  ell_prime,
@@ -114,7 +124,25 @@ info: 'ZkSdk.CiphertextCommitmentEquality.completeness' depends on axioms: [prop
  instModulePoint,
  oracle]
 -/
-#guard_msgs in #print axioms ZkSdk.CiphertextCommitmentEquality.completeness
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCommitmentEquality.completeness_iff
+
+/--
+info: 'ZkSdk.CiphertextCommitmentEquality.completeness_prob' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ G_ne_zero,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCommitmentEquality.completeness_prob
 
 /--
 info: 'ZkSdk.CiphertextCommitmentEquality.batch_correct' depends on axioms: [propext,
