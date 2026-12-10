@@ -21,7 +21,8 @@ A2.6 against the spec verifier `verify`:
   the spec's `verify` (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity3.lean`);
   `batch_correct` relates its batched check on `batchInstance τ X` to the constraints on
   `lo + τ·hi`: a wrong proof passes it for at most three `w`;
-- completeness: an honest proof for two grouped encryptions passes `verify` (`completeness`).
+- completeness, with high probability only: an honest proof passes `verify` iff it passes the
+  commitment guard (`completeness_iff`), which fails with probability `≤ 2/ℓ` (`completeness_prob`).
 -/
 import ZkSdk.Spec.Sigma.GroupedValidity3
 
@@ -52,6 +53,13 @@ def challengeT (t : State) (X : PointVec 11) : Scalar × State :=
 def batchInstance (τ : Scalar) (X : PointVec 11) : PointVec 7 :=
   ![X 0, X 1, X 2, X 3 + τ • X 7, X 4 + τ • X 8, X 5 + τ • X 9, X 6 + τ • X 10]
 
+/-- The relation the proof shows, on the instance `X = [P₁, P₂, P₃, C_lo, D₁_lo, D₂_lo,
+    D₃_lo, C_hi, D₁_hi, D₂_hi, D₃_hi]` and the witnesses `s_lo = [r_lo, x_lo]`,
+    `s_hi = [r_hi, x_hi]`: `lo` and `hi` are both valid grouped ciphertexts (A2.5's relation). -/
+def IsValidBatchedGroupedCiphertext3 (X : PointVec 11) (s_lo s_hi : ScalarVec 2) : Prop :=
+  GroupedValidity3.IsValidGroupedCiphertext3 ![X 0, X 1, X 2, X 3, X 4, X 5, X 6] s_lo ∧
+    GroupedValidity3.IsValidGroupedCiphertext3 ![X 0, X 1, X 2, X 7, X 8, X 9, X 10] s_hi
+
 /-! ### Prover and verifier -/
 
 /-- The honest proof of `X` from the witnesses `s_lo`, `s_hi` and the nonces `y`: draw `τ` (the
@@ -67,14 +75,11 @@ def prove (t : State) (X : PointVec 11) (s_lo s_hi y : ScalarVec 2) : Proof 2 4 
   GroupedValidity3.protocol.prove t batched_instance batched_witness y
 
 /-- The input guard: `P₁, P₂, C_lo, C_hi ≠ 0` (not `P₃`: Token-2022's auditor pubkey can be the
-    identity). -/
+    identity; the unchecked handles: `m0.md`, A2 findings). -/
 def inputGuard (X : PointVec 11) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0 ∧ X 7 ≠ 0
 
-/-- A2.6, correctness: the batched grouped ciphertext validity verifier the sdk's
-    `BatchedGroupedCiphertext3HandlesValidityProof::verify` is proven equivalent to
-    (`verify_eq_verify`, `Bridge/Sigma/BatchedGroupedValidity3.lean`). `inputGuard`, A2.5's
-    `commitmentGuard`, then the grouped ciphertext validity checks on `batchInstance τ X`, on the
-    transcript after `τ`. -/
+/-- The batched grouped ciphertext validity verifier: `inputGuard`, A2.5's `commitmentGuard`, then
+    the grouped ciphertext validity checks on `batchInstance τ X`, on the transcript after `τ`. -/
 def verify (t : State) (X : PointVec 11) (π : Proof 2 4) : Prop :=
   inputGuard X ∧ GroupedValidity3.commitmentGuard π ∧
     -- Absorb the instance, then the batched separator, and draw the challenge `t`.
@@ -87,37 +92,41 @@ def verify (t : State) (X : PointVec 11) (π : Proof 2 4) : Prop :=
 
 /-! ### Properties -/
 
-/-- The instance `[P₁, P₂, P₃, C_lo, D₁_lo, D₂_lo, D₃_lo, C_hi, D₁_hi, D₂_hi, D₃_hi]` of grouped
-    encryptions `lo` of `x_lo` and `hi` of `x_hi` under `P₁`, `P₂` and `P₃`, with randomness
-    `r_lo` and `r_hi`. -/
-def encryptionInstance (P₁ P₂ P₃ : Point) (x_lo r_lo x_hi r_hi : Scalar) : PointVec 11 :=
-  ![P₁, P₂, P₃, (encrypt P₁ x_lo r_lo).commitment, (encrypt P₁ x_lo r_lo).handle,
-    (encrypt P₂ x_lo r_lo).handle, (encrypt P₃ x_lo r_lo).handle,
-    (encrypt P₁ x_hi r_hi).commitment, (encrypt P₁ x_hi r_hi).handle,
-    (encrypt P₂ x_hi r_hi).handle, (encrypt P₃ x_hi r_hi).handle]
-
-/-- A2.6, completeness: for grouped encryptions `X` of `x_lo` with randomness `r_lo` and of `x_hi`
-    with randomness `r_hi`, the honest proof passes `verify`, provided it passes the input and
-    commitment guards. -/
-theorem completeness (t : State) (P₁ P₂ P₃ : Point) (x_lo r_lo x_hi r_hi : Scalar)
-    (y : ScalarVec 2) (X : PointVec 11)
-    -- `X` is a grouped encryption of `x_lo` with `r_lo`, then of `x_hi` with `r_hi`.
-    (h : X = encryptionInstance P₁ P₂ P₃ x_lo r_lo x_hi r_hi)
-    -- The input and commitment guards.
-    (hX : inputGuard X)
-    (hY : GroupedValidity3.commitmentGuard (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y)) :
-    verify t X (prove t X ![r_lo, x_lo] ![r_hi, x_hi] y) := by
+/-- A2.6, completeness: for `X` passing the input guard, the honest proof passes `verify` iff it
+    passes the commitment guard. Not perfect: `y = 0` gives `Y_0 = 0`. -/
+theorem completeness_iff (t : State) (X : PointVec 11) (s_lo s_hi y : ScalarVec 2)
+    (h : IsValidBatchedGroupedCiphertext3 X s_lo s_hi) (hX : inputGuard X) :
+    verify t X (prove t X s_lo s_hi y) ↔
+      GroupedValidity3.commitmentGuard (prove t X s_lo s_hi y) := by
   -- Check the constraints on `lo + τ·hi`: they are linear, and hold for `lo` and `hi`.
-  have hs : ∀ τ,
-      GroupedValidity3.protocol.lhs (batchInstance τ X) (![r_lo, x_lo] + τ • ![r_hi, x_hi]) =
-        GroupedValidity3.protocol.rhs (batchInstance τ X) := by
+  have hs : ∀ τ, GroupedValidity3.protocol.lhs (batchInstance τ X) (s_lo + τ • s_hi) =
+      GroupedValidity3.protocol.rhs (batchInstance τ X) := by
+    simp [IsValidBatchedGroupedCiphertext3, GroupedValidity3.IsValidGroupedCiphertext3,
+      encrypt, commit] at h
     intro τ
-    subst h
     ext i
-    fin_cases i <;>
-      simp [batchInstance, encryptionInstance, encrypt, commit, GroupedValidity3.protocol] <;>
-      module
-  exact ⟨hX, hY, Sigma.completeness GroupedValidity3.protocol _ _ _ _ (hs _)⟩
+    fin_cases i <;> simp [batchInstance, GroupedValidity3.protocol, ← h] <;> module
+  exact ⟨fun hv => hv.2.1, fun hY =>
+    ⟨hX, hY, Sigma.completeness GroupedValidity3.protocol _ _ _ _ (hs _)⟩⟩
+
+open scoped ENNReal in
+/-- A2.6, completeness with high probability: the honest proof fails `verify` with probability
+    `≤ 2/ℓ` over uniform nonces. -/
+theorem completeness_prob (t : State) (X : PointVec 11) (s_lo s_hi : ScalarVec 2)
+    (h : IsValidBatchedGroupedCiphertext3 X s_lo s_hi) (hX : inputGuard X) :
+    uniformNonces 2 {y | ¬ verify t X (prove t X s_lo s_hi y)} ≤ 2 / (ell : ℝ≥0∞) := by
+  -- A failing proof has `Y_0` or `Y_1` zero (`completeness_iff`): `Y_2 = y_r·P₂ = 0`, `P₂ ≠ 0`,
+  -- gives `y_r = 0`.
+  refine (MeasureTheory.measure_mono fun y hv => ?_).trans (commitment_zero_prob
+    GroupedValidity3.protocol (batchInstance (challengeT t X).1 X) ![0, 1] fun i => ?_)
+  · by_contra hY
+    exact hv ((completeness_iff t X s_lo s_hi y h hX).mpr (by
+      simpa [GroupedValidity3.commitmentGuard, prove, Protocol.prove, GroupedValidity3.protocol,
+        batchInstance, Fin.forall_fin_succ, hX.1, hX.2.1] using hY))
+  -- Neither is zero for every `y`: `Y_0` holds `y_x·G`; `Y_1 = y_r·P₁`, `P₁ ≠ 0`.
+  fin_cases i
+  · exact ⟨![0, 1], by simp [GroupedValidity3.protocol, G_ne_zero]⟩
+  · exact ⟨![1, 0], by simpa [GroupedValidity3.protocol, batchInstance] using hX.1⟩
 
 /-- A2.6, correctness (batching): when the constraints on the batched instance `lo + τ·hi`
     fail, the batched check passes for at most three of the `ℓ` values of `w` (A2.5's
@@ -133,7 +142,7 @@ theorem batch_correct (τ : Scalar) (X : PointVec 11) (Y : PointVec 4) (c : Scal
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.BatchedGroupedValidity3.completeness' depends on axioms: [propext,
+info: 'ZkSdk.BatchedGroupedValidity3.completeness_iff' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  G,
@@ -145,7 +154,25 @@ info: 'ZkSdk.BatchedGroupedValidity3.completeness' depends on axioms: [propext,
  instModulePoint,
  oracle]
 -/
-#guard_msgs in #print axioms ZkSdk.BatchedGroupedValidity3.completeness
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.BatchedGroupedValidity3.completeness_iff
+
+/--
+info: 'ZkSdk.BatchedGroupedValidity3.completeness_prob' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ G_ne_zero,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.BatchedGroupedValidity3.completeness_prob
 
 /--
 info: 'ZkSdk.BatchedGroupedValidity3.batch_correct' depends on axioms: [propext,
