@@ -7,9 +7,9 @@
 The Rust proof holds `Y` as compressed bytes and rejects it if it does not decompress; the spec's
 proof holds the decompressed point.
 
-`new_eq_prove`: for a nonzero secret key (else it panics), the Rust `PubkeyValidityProof::new` is
-the spec's `prove`, on the nonce of `Scalar::random` (opaque randomness): `new` draws it, then runs
-`newWithNonces`.
+`new_eq_prove`: the Rust `PubkeyValidityProof::new` is the spec's `prove`, on the nonce
+of `Scalar::random` (opaque randomness), for a nonzero secret key (else it panics): `new` draws
+the nonce, then runs `newWithNonces`.
 
 A2.8 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);

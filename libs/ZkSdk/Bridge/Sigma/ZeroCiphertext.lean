@@ -133,8 +133,8 @@ noncomputable def ZkSdk.ZeroCiphertext.newWithNonces (kp : rust_extraction.ElGam
   ok (⟨compress (π.Y 0), compress (π.Y 1), π.z 0⟩,
     (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)
 
-/-- A2.3, refinement: `ZeroCiphertextProof::new` is the spec's honest proof `spec.prove`,
-    compressed, on the nonce `y` drawn by `Scalar::random` (`newWithNonces ![y]`). -/
+/-- A2.3, refinement: `ZeroCiphertextProof::new` is the spec's honest proof
+    `spec.prove`, compressed, on the nonce `y` drawn by `Scalar::random` (`newWithNonces ![y]`). -/
 theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
     (ct : rust_extraction.ElGamalCiphertext) (t : State) :
     rust_extraction.new kp ct t =
