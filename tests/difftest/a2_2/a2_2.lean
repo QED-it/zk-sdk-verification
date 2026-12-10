@@ -8,8 +8,7 @@ open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.CiphertextCiphertextEq
 def labels : Labels 3 4 := (Transcript.ciphertextCiphertextEquality, none,
   ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"], ![b!"z_s", b!"z_x", b!"z_r"])
 
-example : labels =
-    (protocol.sep, protocol.handles, protocol.commitmentLabels, protocol.responseLabels) := rfl
+example : labels = protocol.labels := rfl
 
 /-- The batched check's terms on the points `X`, `Y`, `G`, `H`, in the sdk's `msm` order. -/
 def msmTerms {α : Type} (X : Fin 6 → α) (Y : Fin 4 → α) (G H : α) (c w : Scalar)
@@ -26,17 +25,14 @@ theorem verify_iff (t : State) (X : PointVec 6) (π : Proof 3 4) :
       noIdentity ([X 0, X 1, X 2, X 3].map pointBytes) ∧
       noIdentity ([π.Y 0, π.Y 1, π.Y 2, π.Y 3].map pointBytes) ∧
       let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
-      ((msmTerms X π.Y G H c w π.z).map fun (a, p) => a • p).sum = (0 : Point) := by
-  have hmsm (c w : Scalar) : ((msmTerms X π.Y G H c w π.z).map fun (a, p) => a • p).sum =
+      sumTerms (msmTerms X π.Y G H c w π.z) = 0 := by
+  have hmsm (c w : Scalar) : sumTerms (msmTerms X π.Y G H c w π.z) =
       batch w (protocol.lhs X π.z - (c • protocol.rhs X + π.Y)) := by
-    simp [msmTerms, batch, protocol, Fin.sum_univ_four, Matrix.vecHead, Matrix.vecTail]
+    simp [sumTerms, msmTerms, batch, protocol, Fin.sum_univ_four, Matrix.vecHead, Matrix.vecTail]
     module
   rw [noIdentity_iff, noIdentity_iff]
   simp [verify, inputGuard, commitmentGuard, Protocol.verify, hmsm]
 
 -- The vectors' chunks: `P₁, P₂, C₁, D₁, C₂, D₂`, then `Y_0, ..., Y_3`, then `z_s, z_x, z_r`.
-#eval sigmaTest "a2_2" [10, 11, 12] [0, 1, 2, 3] [6, 7, 8, 9] fun v ch =>
-  let (x, y, z) : (Fin 6 → Bytes) × (Fin 4 → Bytes) × ScalarVec 3 :=
-    (![v 0, v 2, v 3, v 1, v 4, v 5], fun i => v (6 + i), fun j => ofBytesWide (v (10 + j)))
-  (transcript context labels (newZkElgamal b!"ciphertext-ciphertext-equality-instruction") x y z,
-    msmTerms (hex ∘ x) (hex ∘ y) "G" "H" (ch 0) (ch 1) z)
+#eval sigmaTest "a2_2" context labels b!"ciphertext-ciphertext-equality-instruction" [0, 1, 2, 3]
+  [0, 1, 2, 3] (msmTerms · · "G" "H") (x := ![0, 2, 3, 1, 4, 5])
