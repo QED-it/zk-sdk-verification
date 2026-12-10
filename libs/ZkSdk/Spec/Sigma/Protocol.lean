@@ -229,27 +229,28 @@ instance uniformNonces_isProbabilityMeasure (n : ℕ) :
   exact ENNReal.div_self (by simp [ell_prime.ne_zero]) (by simp)
 
 open scoped ENNReal in
-/-- For `y` uniform, one of the `j` commitments `Y_{g i} = lhs(X, y)_{g i}` that `g` picks (`id`:
-    all) is zero with probability `≤ j/ℓ`, if none is zero for every `y`: each is linear in `y`,
-    so zero for at most `ℓᵏ⁻¹` of the `ℓᵏ` nonces. -/
+/-- The commitment guard rejects an honest proof with probability `≤ j/ℓ`, for uniform nonces.
+    The guard checks `j` of the commitments `Y = lhs(X, y)`, at the indices `checked` (`id`: all).
+    Each checked `Y` is linear in `y` and nonzero for some `y` (`h`), so zero with probability
+    `≤ 1/ℓ`; a union bound over the `j` gives `j/ℓ`. -/
 theorem commitment_zero_prob {n k m j : ℕ} (P : Protocol n k m) (X : PointVec n)
-    (g : Fin j → Fin m) (h : ∀ i, ∃ y, P.lhs X y (g i) ≠ 0) :
-    uniformNonces k {y | ∃ i, P.lhs X y (g i) = 0} ≤ j / (ell : ℝ≥0∞) := by
+    (checked : Fin j → Fin m) (h : ∀ i, ∃ y, P.lhs X y (checked i) ≠ 0) :
+    uniformNonces k {y | ∃ i, P.lhs X y (checked i) = 0} ≤ j / (ell : ℝ≥0∞) := by
   classical
-  -- Union bound over the `j` events `Y_{g i} = 0`, of probability `≤ 1/ℓ` each.
+  -- Union bound over the `j` events `Y_{checked i} = 0`, of probability `≤ 1/ℓ` each.
   rw [Set.ofPred_exists]
   refine (MeasureTheory.measure_iUnion_fintype_le _ _).trans <|
     (Finset.sum_le_sum fun i _ => ?_).trans_eq
       (by simp [div_eq_mul_inv] : ∑ _i : Fin j, (ell : ℝ≥0∞)⁻¹ = _)
-  -- With `Y_{g i}(y₀) ≠ 0`, `(y, a) ↦ y + a·y₀` is injective on `{Y_{g i} = 0} × Scalar`, as
-  -- `Y_{g i}(y + a·y₀) = a·Y_{g i}(y₀)` gives `a`: `|{Y_{g i} = 0}|·ℓ ≤ ℓᵏ`.
+  -- With `Y = Y_{checked i}` and `Y(y₀) ≠ 0`, `(y, a) ↦ y + a·y₀` is injective on
+  -- `{Y = 0} × Scalar`, as `Y(y + a·y₀) = a·Y(y₀)` gives `a`: `|{Y = 0}|·ℓ ≤ ℓᵏ`.
   obtain ⟨y₀, h₀⟩ := h i
   have hcard := Finset.card_le_card_of_injOn
-    (s := (Finset.univ.filter fun y => P.lhs X y (g i) = 0) ×ˢ (Finset.univ : Finset Scalar))
+    (s := (Finset.univ.filter fun y => P.lhs X y (checked i) = 0) ×ˢ (Finset.univ : Finset Scalar))
     (t := (Finset.univ : Finset (ScalarVec k))) (fun p => p.1 + p.2 • y₀) (fun _ _ => by simp)
     fun ⟨y, a⟩ hy ⟨y', a'⟩ hy' he => by
       simp at hy hy'
-      have ha := congrFun (congrArg (P.lhs X) he) (g i)
+      have ha := congrFun (congrArg (P.lhs X) he) (checked i)
       simp only [(P.lhs_linear X).map_add, (P.lhs_linear X).map_smul, Pi.add_apply,
         Pi.smul_apply, hy, hy', zero_add] at ha
       obtain rfl := smul_left_injective Scalar h₀ ha
@@ -306,6 +307,17 @@ info: 'ZkSdk.Sigma.batch_correct' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.Sigma.batch_correct
+
+/--
+info: 'ZkSdk.Sigma.commitment_zero_prob' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Sigma.commitment_zero_prob
 
 /--
 info: 'ZkSdk.Sigma.uniformNonces_isProbabilityMeasure' depends on axioms: [propext,
