@@ -308,6 +308,17 @@ info: 'ZkSdk.Sigma.batch_correct' depends on axioms: [propext,
 #guard_msgs in #print axioms ZkSdk.Sigma.batch_correct
 
 /--
+info: 'ZkSdk.Sigma.commitment_zero_prob' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Sigma.commitment_zero_prob
+
+/--
 info: 'ZkSdk.Sigma.uniformNonces_isProbabilityMeasure' depends on axioms: [propext,
  Classical.choice, Quot.sound, ell_prime]
 -/
