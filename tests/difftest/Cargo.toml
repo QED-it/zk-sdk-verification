@@ -29,6 +29,10 @@ path = "a2_1/main.rs"
 name = "a2_2"
 path = "a2_2/main.rs"
 
+[[bin]]
+name = "a2_3"
+path = "a2_3/main.rs"
+
 # The sigma tests' `msm` evaluator, run on their Lean halves' output (not a test).
 [[bin]]
 name = "msm"
