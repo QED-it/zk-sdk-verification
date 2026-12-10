@@ -1,27 +1,15 @@
--- A2.1 differential test, Lean half: the spec's `verify` on `vectors.txt`, run on the points'
--- encodings (`transcript_eq`, `verify_iff`), with merlin's challenges from the vectors.
+-- A2.1 differential test, Lean half (`DiffTest/Sigma.lean`): the spec's `verify`.
 import ZkSdk.Spec.Sigma.CiphertextCommitmentEquality
-import DiffTest
+import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.CiphertextCommitmentEquality
 
-/-! ### The spec on encodings -/
+/-- `protocol`'s separator and labels (`transcript_eq`). -/
+def labels : Labels 3 3 := (Transcript.ciphertextCommitmentEquality, none,
+  ![b!"Y_0", b!"Y_1", b!"Y_2"], ![b!"z_s", b!"z_x", b!"z_r"])
 
-/-- A guard on encodings: no `v i` encodes the identity (32 zero bytes). -/
-def noIdentity {n : ℕ} (v : Fin n → Bytes) : Bool := decide (∀ i, v i ≠ cpBytes compressedZero)
-
-/-- The transcript `verify` reaches from `t`, on the encodings `x` of `X` and `y` of `Y`, and the
-    responses `z`: the instance (`absorbContext`), then `challengeCAndW`'s, each challenge's state
-    `appendChallenge` (`challengeScalar`'s, whose scalar is `oracle`'s). -/
-def transcript (t : State) (x : Fin 4 → Bytes) (y : Fin 3 → Bytes) (z : ScalarVec 3) : State :=
-  let t := context.entries.foldl (fun t e => absorb t e.1 (e.2.flatMap x)) t
-  let t := appendDomSep t Transcript.ciphertextCommitmentEquality
-  let t := (List.finRange 3).foldl
-    (fun t i => absorb t (![b!"Y_0", b!"Y_1", b!"Y_2"] i) (y i)) t
-  let t := appendChallenge t b!"c" wideLen
-  let t := (List.finRange 3).foldl
-    (fun t j => appendScalar t (![b!"z_s", b!"z_x", b!"z_r"] j) (z j)) t
-  appendChallenge t b!"w" wideLen
+example : labels =
+    (protocol.sep, protocol.handles, protocol.commitmentLabels, protocol.responseLabels) := rfl
 
 /-- The batched check's terms on the points `X`, `Y`, `G`, `H`, in the sdk's `msm` order. -/
 def msmTerms {α : Type} (X : Fin 4 → α) (Y : Fin 3 → α) (G H : α) (c w : Scalar)
@@ -30,47 +18,24 @@ def msmTerms {α : Type} (X : Fin 4 → α) (Y : Fin 3 → α) (G H : α) (c w :
     (w * z 1, G), (w * z 0, X 2), (-w * c, X 1), (-w, Y 1),
     (w * w * z 1, G), (w * w * z 2, H), (-w * w * c, X 3), (-w * w, Y 2)]
 
-theorem transcript_eq (t : State) (X : PointVec 4) (π : Proof 3 3) :
-    transcript t (fun i => pointBytes (X i)) (fun i => pointBytes (π.Y i)) π.z =
-      (protocol.challengeCAndW (absorbContext context X t) π.Y π.z).2.2 := rfl
-
 /-- The spec's `verify` is the guards on the encodings, then the sum of `msmTerms` at the
-    challenges `c` and `w`. -/
+    challenges `c` and `w` (their transcript: `transcript_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 4) (π : Proof 3 3) :
     verify t X π ↔
-      noIdentity (fun i => pointBytes (X i)) ∧ noIdentity (fun i => pointBytes (π.Y i)) ∧
+      noIdentity ([X 0, X 1, X 2, X 3].map pointBytes) ∧
+      noIdentity ([π.Y 0, π.Y 1, π.Y 2].map pointBytes) ∧
       let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
       ((msmTerms X π.Y G H c w π.z).map fun (a, p) => a • p).sum = (0 : Point) := by
-  have h (P : Point) : pointBytes P ≠ cpBytes compressedZero ↔ P ≠ 0 := by
-    rw [ne_eq, ne_eq, ← isIdentity_compress]
-    simp [pointBytes, isIdentity, CompressedPoint.ext_iff, cpBytes]
   have hmsm (c w : Scalar) : ((msmTerms X π.Y G H c w π.z).map fun (a, p) => a • p).sum =
       batch w (protocol.lhs X π.z - (c • protocol.rhs X + π.Y)) := by
     simp [msmTerms, batch, protocol, Fin.sum_univ_three, Matrix.vecHead, Matrix.vecTail]
     module
-  simp [verify, inputGuard, commitmentGuard, Protocol.verify, noIdentity, Fin.forall_fin_succ, h,
-    hmsm]
+  rw [noIdentity_iff, noIdentity_iff]
+  simp [verify, inputGuard, commitmentGuard, Protocol.verify, hmsm]
 
-/-! ### The test -/
-
--- Per vector: the outcome if rejected before the batched check (what the sdk has absorbed by
--- then is not the spec's), else the transcript and the batched check's terms, for `msm.rs`.
-#eval show IO Unit from do
-  for line in (← IO.FS.readFile "tests/difftest/a2_1/vectors.txt").splitOn "\n" do
-    let name :: data :: prfs := line.splitOn " " | continue
-    -- `P, C, D, C', Y_0, Y_1, Y_2, z_s, z_x, z_r`
-    let chunk (i : Nat) := ((unhex data.toList).drop (32 * i)).take 32
-    let (x, y) : (Fin 4 → Bytes) × (Fin 3 → Bytes) := (fun i => chunk i, fun i => chunk (4 + i))
-    let (c, w) := (unhex (prfs.getD 0 "").toList, unhex (prfs.getD 1 "").toList)
-    let t := newZkElgamal b!"ciphertext-commitment-equality-instruction"
-    let (ops, out) := match scalar (chunk 7), scalar (chunk 8), scalar (chunk 9) with
-      | some z_s, some z_x, some z_r =>
-        if !noIdentity x then ([], ["input guard"])
-        else if !noIdentity y then ([], ["commitment guard"])
-        else
-          let z := ![z_s, z_x, z_r]
-          (fmt [c, w] (encode (transcript t x y z)),
-            (msmTerms (hex ∘ x) (hex ∘ y) "G" "H" (ofBytesWide c) (ofBytesWide w) z).map
-              fun (a, p) => s!"msm {hex (scalarBytes a)} {p}")
-      | _, _, _ => ([], ["deserialization"])
-    for s in s!"vector {name}" :: ops ++ out do IO.println s
+-- The vectors' chunks: `P, C, D, C'`, then `Y_0, Y_1, Y_2`, then `z_s, z_x, z_r`.
+#eval sigmaTest "a2_1" [7, 8, 9] [0, 1, 2, 3] [4, 5, 6] fun v ch =>
+  let (x, y, z) : (Fin 4 → Bytes) × (Fin 3 → Bytes) × ScalarVec 3 :=
+    (fun i => v i, fun i => v (4 + i), fun j => ofBytesWide (v (7 + j)))
+  (transcript context labels (newZkElgamal b!"ciphertext-commitment-equality-instruction") x y z,
+    msmTerms (hex ∘ x) (hex ∘ y) "G" "H" (ch 0) (ch 1) z)
