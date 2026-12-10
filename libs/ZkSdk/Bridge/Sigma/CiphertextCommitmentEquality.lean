@@ -212,11 +212,14 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_fails
 
 /-! ### Completeness probability
 
-`new` draws its nonces inside: `new_verify_prob` bounds the probability, over uniform nonces `y`
-(`uniformNonces`, assumed of `random_nonces`), that `verify` rejects the proof of
-`newWithNonces y`, `new` after its nonce draw (`new_eq_prove`). A rejected proof fails
-`spec.verify` on `spec.prove y` (`verify_eq_verify`), so the probability is at most the spec's
-(`spec.completeness_prob`), `≤ 3/ℓ`. -/
+`new_verify_prob`: `verify` rejects the proof of `new` with probability `≤ 3/ℓ`, so accepts it
+with probability `≥ 1 - 3/ℓ`, since:
+- `new` is `newWithNonces y` on its drawn nonces `y` (`new_eq_prove`), assumed uniform
+  (`uniformNonces`);
+- a rejected proof fails `spec.verify` (`verify_eq_verify`), with probability `≤ 3/ℓ`
+  (`spec.completeness_prob`);
+- `verify` never panics (`verify_total`): a proof it does not reject, it accepts.
+-/
 
 open scoped ENNReal in
 /-- A2.1, completeness with high probability on the Rust: for an honest input passing the input
