@@ -60,7 +60,7 @@ For each of the seven sigma verifiers: the verifier accepts exactly when the doc
 | A2.7 | Percentage-with-cap: correctness and completeness (the fee commitment opens to the cap, or the delta and claimed commitments open to the same value) |
 | A2.8 | Pubkey validity: correctness and completeness (the prover knows the secret key for a stated ElGamal pubkey) |
 
-**Acceptance:** all eight theorem pairs closed, each Lean model differentially tested against the Rust `verify` on the crate's proptest vectors.
+**Acceptance:** all eight theorem pairs closed, each spec differentially tested against the Rust `verify_proof` on generated vectors: honest proofs and one-field mutations.
 
 ### A3 - Range-proof verifier correctness
 
