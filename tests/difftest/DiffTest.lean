@@ -15,11 +15,6 @@ def unhex : List Char → Bytes
     (16 * d a + d b).toUInt8 :: unhex r
   | _ => []
 
-/-- A scalar from its canonical 32 bytes (`Scalar::from_canonical_bytes`), `none` if they are not
-    canonical. -/
-def scalar (b : Bytes) : Option Scalar :=
-  if leNat b < ell then some (leNat b : ZMod ell) else none
-
 /-- `encode`'s ops as merlin's `debug-transcript` prints them, each PRF with the bytes merlin
     squeezed (`prfs`, in order; none prints `PRF:`). -/
 def fmt (prfs : List Bytes) : List StrobeOp → List String
