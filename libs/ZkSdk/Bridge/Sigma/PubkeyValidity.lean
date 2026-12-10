@@ -189,9 +189,14 @@ theorem ZkSdk.PubkeyValidity.new_verify_fails (kp : rust_extraction.ElGamalKeypa
 
 /-! ### Completeness probability
 
-`new_verify_prob` bounds the probability, over a uniform nonce `y` (`uniformNonces`, assumed of
-`Scalar::random`), that `verify` rejects the proof of `newWithNonces y`: a rejected proof fails
-`spec.verify` (`verify_eq_verify`), so the bound is the spec's (`spec.completeness_prob`). -/
+`new_verify_prob`: `verify` rejects the proof of `new` with probability `≤ 1/ℓ`, so accepts it
+with probability `≥ 1 - 1/ℓ`, since:
+- `new` is `newWithNonces y` on its drawn nonce `y` (`new_eq_prove`), assumed uniform
+  (`uniformNonces`);
+- a rejected proof fails `spec.verify` (`verify_eq_verify`), with probability `≤ 1/ℓ`
+  (`spec.completeness_prob`);
+- `verify` never panics (`verify_total`): a proof it does not reject, it accepts.
+-/
 
 open scoped ENNReal in
 /-- A2.8, completeness with high probability on the Rust: for an honest input passing the input
