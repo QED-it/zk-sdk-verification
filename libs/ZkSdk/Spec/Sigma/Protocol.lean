@@ -229,9 +229,10 @@ instance uniformNonces_isProbabilityMeasure (n : ℕ) :
   exact ENNReal.div_self (by simp [ell_prime.ne_zero]) (by simp)
 
 open scoped ENNReal in
-/-- For `y` uniform, one of the `j` commitments `Y_{g i} = lhs(X, y)_{g i}` that `g` picks (`id`:
-    all) is zero with probability `≤ j/ℓ`, if none is zero for every `y`: each is linear in `y`,
-    so zero for at most `ℓᵏ⁻¹` of the `ℓᵏ` nonces. -/
+/-- The commitment guard rejects an honest proof with probability `≤ j/ℓ`, for uniform nonces.
+    The guard checks `j` of the commitments `Y = lhs(X, y)`, at the indices `g` (`id`: all).
+    Each checked `Y` is linear in `y` and nonzero for some `y` (`h`), so zero with probability
+    `≤ 1/ℓ`; a union bound over the `j` gives `j/ℓ`. -/
 theorem commitment_zero_prob {n k m j : ℕ} (P : Protocol n k m) (X : PointVec n)
     (g : Fin j → Fin m) (h : ∀ i, ∃ y, P.lhs X y (g i) ≠ 0) :
     uniformNonces k {y | ∃ i, P.lhs X y (g i) = 0} ≤ j / (ell : ℝ≥0∞) := by
