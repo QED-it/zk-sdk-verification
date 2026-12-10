@@ -10,6 +10,7 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
   then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
+- `err_of_not_ok`, `err_subset`: the steps of each `new_verify_fails` and `new_verify_prob`;
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
   labels, the spec's `validateAndAppendPoint` and `Protocol`'s prover and challenges, in the proofs
@@ -159,6 +160,25 @@ theorem decompress_compressedZero : decompress compressedZero = some 0 := by
 theorem decompress_cases (c : CompressedPoint) : decompress c = none ∨ ∃ Y, compress Y = c := by
   cases h : decompress c
   exacts [.inl rfl, .inr ⟨_, compress_decompress h⟩]
+
+/-! ### Completeness -/
+
+/-- A verifier that returns (`verify_total`), and not `Ok`, returns `Err`. -/
+theorem err_of_not_ok {E S : Type} {v : Result (core.result.Result Unit E × S)}
+    (h : ∃ r s, v = ok (r, s)) (hok : ¬ ∃ s, v = ok (.Ok (), s)) : ∃ e s, v = ok (.Err e, s) := by
+  obtain ⟨_ | e, s, rfl⟩ := h
+  exacts [(hok ⟨s, rfl⟩).elim, ⟨e, s, rfl⟩]
+
+/-- If `verify` accepts the proof of `newWithNonces y` whenever the spec's honest proof passes
+    (`good y`), it rejects it only when the honest proof fails. -/
+theorem err_subset {β α E S T : Type} {newWithNonces : β → Result (α × S)}
+    {verify : α → Result (core.result.Result Unit E × T)} {good : β → Prop}
+    (hacc : ∀ y, good y → ∃ p s, newWithNonces y = ok (p, s) ∧ ∃ s', verify p = ok (.Ok (), s')) :
+    {y | ∃ p s, newWithNonces y = ok (p, s) ∧ ∃ e s', verify p = ok (.Err e, s')} ⊆
+      {y | ¬ good y} := by
+  rintro y ⟨p, s, hn, e, s', hv⟩ hg
+  obtain ⟨_, _, hn', _, hv'⟩ := hacc y hg
+  simp_all
 
 /-! ### Labels -/
 

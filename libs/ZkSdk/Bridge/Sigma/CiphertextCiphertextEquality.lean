@@ -215,16 +215,12 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_fails
     ∃ proof t₁, rust_extraction.new kp P₂ ct₁ ct₂ r amount t = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof kp.public P₂ ct₁ ct₂ t = ok (.Err e, t₂) := by
   simp only [new_eq_prove, hrand, bind_ok]
-  refine ⟨_, _, rfl, ?_⟩
-  -- The verifier returns a result: `Err`, or `Ok`, which the commitment guard rules out.
-  obtain ⟨res, t₂, hv⟩ := verify_total ..
-  cases res with
-  | Err e => exact ⟨e, t₂, hv⟩
-  | Ok _ =>
-    -- `Ok` gives `spec.verify`, whose commitment guard needs `Y_0 = y_s·P₁ ≠ 0`; but `y_s = 0`.
-    obtain ⟨_, _, _, _, h0, -, -, -, hv'⟩ := (verify_eq_verify ..).mp ⟨t₂, hv⟩
-    cases (decompress_compress _).symm.trans h0
-    exact (hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])).elim
+  -- `verify` returns `Err`, or `Ok` (`verify_total`), which the commitment guard rules out.
+  refine ⟨_, _, rfl, Bridge.err_of_not_ok (verify_total ..) fun hv => ?_⟩
+  -- `Ok` gives `spec.verify`, whose commitment guard needs `Y_0 = y_s·P₁ ≠ 0`; but `y_s = 0`.
+  obtain ⟨_, _, _, _, h0, -, -, -, hv'⟩ := (verify_eq_verify ..).mp hv
+  cases (decompress_compress _).symm.trans h0
+  exact hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
 
 /-! ### Completeness probability -/
 
@@ -247,14 +243,11 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_prob
   -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
   -- `≤ 4/ℓ` (`spec.completeness_prob`).
   refine le_trans (MeasureTheory.measure_mono ?_) (spec.completeness_prob t _ _ h hX)
-  rintro y ⟨proof, t₁, hn, e, t₂, hv⟩ hok
-  -- The proof decompresses, so `spec.verify` would make the sdk return `Ok`, not `Err`.
-  refine (verify_eq_verify proof kp.public P₂ ct₁ ct₂ t).not.mp (by simp [hv]) ?_
-  simp only [newWithNonces, ok.injEq, Prod.mk.injEq] at hn
-  obtain ⟨rfl, -⟩ := hn
-  exact ⟨_, _, _, _, decompress_compress _, decompress_compress _, decompress_compress _,
-    decompress_compress _, by
-    convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
+  refine Bridge.err_subset fun y hok => ⟨_, _, rfl, ?_⟩
+  -- The proof decompresses, so `spec.verify` makes the sdk return `Ok`.
+  exact (verify_eq_verify ..).mpr ⟨_, _, _, _, decompress_compress _, decompress_compress _,
+    decompress_compress _, decompress_compress _,
+    by convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
