@@ -17,6 +17,14 @@ theorem noIdentity_iff (l : List Point) : noIdentity (l.map pointBytes) ↔ ∀ 
     `responseLabels`. A test states its protocol's, since a `Protocol` is not computable. -/
 abbrev Labels (k m : ℕ) := Bytes × Option ℕ × (Fin m → Label) × (Fin k → Label)
 
+/-- `P`'s `Labels`. -/
+def ZkSdk.Sigma.Protocol.labels {n k m : ℕ} (P : Protocol n k m) : Labels k m :=
+  (P.sep, P.handles, P.commitmentLabels, P.responseLabels)
+
+/-- The sum of a batched check's terms, each a scalar times a point. -/
+noncomputable def sumTerms (terms : List (Scalar × Point)) : Point :=
+  (terms.map fun (a, P) => a • P).sum
+
 /-- The transcript `challengeCAndW` reaches after `ctx`'s instance, on the encodings `x` of `X`
     and `y` of `Y`: each challenge's state is `appendChallenge` (`challengeScalar`'s, whose scalar
     is `oracle`'s). -/
@@ -35,26 +43,31 @@ def transcript {n k m : ℕ} (ctx : Context n) (labels : Labels k m) (t : State)
 
 theorem transcript_eq {n k m : ℕ} (P : Protocol n k m) (ctx : Context n) (t : State)
     (X : PointVec n) (π : Proof k m) :
-    transcript ctx (P.sep, P.handles, P.commitmentLabels, P.responseLabels) t
-        (fun i => pointBytes (X i)) (fun i => pointBytes (π.Y i)) π.z =
+    transcript ctx P.labels t (fun i => pointBytes (X i)) (fun i => pointBytes (π.Y i)) π.z =
       (P.challengeCAndW (absorbContext ctx X t) π.Y π.z).2.2 := rfl
 
-/-- Runs `<test>/vectors.txt`: per line a name, the instance and the proof in hex, then each
-    challenge's bytes. Per vector, on its 32-byte chunks: `deserialization` if one of `scalars` is
-    not canonical (the sdk's `from_bytes`), `input guard` or `commitment guard` if one of `input`
-    or `commitment` is the identity; else `spec`'s transcript and batched check's terms, on the
-    chunks and the challenges, for `msm.rs`. -/
-def sigmaTest (test : String) (scalars input commitment : List Nat)
-    (spec : (Nat → Bytes) → (Nat → Scalar) → State × List (Scalar × String)) : IO Unit := do
+/-- Runs `<test>/vectors.txt`: per line a name, the proof data in hex, then each challenge's
+    bytes. The data's 32-byte chunks are `X` (`X i` is chunk `x i`), then `Y`, then `z`. Per
+    vector: `deserialization` if a `z` is not canonical (the sdk's `from_bytes`), `input guard`
+    or `commitment guard` if an `X i` of `input` or a `Y i` of `commitment` is the identity; else
+    the transcript from `newZkElgamal label`, and `terms` at the challenges, for `msm.rs`. -/
+def sigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k m) (label : Label)
+    (input : List (Fin n)) (commitment : List (Fin m))
+    (terms : (Fin n → String) → (Fin m → String) → Scalar → Scalar → ScalarVec k →
+      List (Scalar × String)) (x : Fin n → ℕ := (↑)) : IO Unit := do
   for line in (← IO.FS.readFile s!"tests/difftest/{test}/vectors.txt").splitOn "\n" do
     let name :: data :: prfs := line.splitOn " " | continue
-    let chunk (i : Nat) := ((unhex data.toList).drop (32 * i)).take 32
+    let chunk (i : ℕ) := ((unhex data.toList).drop (32 * i)).take 32
+    let (X, Y, z) := (chunk ∘ x, fun i : Fin m => chunk (n + i), fun j : Fin k => chunk (n + m + j))
     let prfs := prfs.map (unhex ·.toList)
     IO.println s!"vector {name}"
-    if scalars.any fun i => ell ≤ leNat (chunk i) then IO.println "deserialization"
-    else if !noIdentity (input.map chunk) then IO.println "input guard"
-    else if !noIdentity (commitment.map chunk) then IO.println "commitment guard"
+    if (List.finRange k).any fun j => ell ≤ leNat (z j) then IO.println "deserialization"
+    else if !noIdentity (input.map X) then IO.println "input guard"
+    else if !noIdentity (commitment.map Y) then IO.println "commitment guard"
     else
-      let (t, terms) := spec chunk fun i => ofBytesWide (prfs.getD i [])
-      for s in fmt prfs (encode t) ++ terms.map fun (a, p) => s!"msm {hex (scalarBytes a)} {p}" do
+      let z := ofBytesWide ∘ z
+      let (c, w) := (ofBytesWide (prfs.getD 0 []), ofBytesWide (prfs.getD 1 []))
+      let t := transcript ctx labels (newZkElgamal label) X Y z
+      for s in fmt prfs (encode t) ++ (terms (hex ∘ X) (hex ∘ Y) c w z).map fun (a, p) =>
+          s!"msm {hex (scalarBytes a)} {p}" do
         IO.println s
