@@ -17,7 +17,7 @@ fn point(s: &str) -> Option<RistrettoPoint> {
     match s {
         "G" => Some(G),
         "H" => Some(*H),
-        _ => CompressedRistretto(unhex(s)).decompress(),
+        _ => CompressedRistretto::from_slice(&unhex(s)).unwrap().decompress(),
     }
 }
 
@@ -37,7 +37,8 @@ fn main() {
         if let Some([s, p]) = line.strip_prefix("msm ").map(|t| {
             <[&str; 2]>::try_from(t.split(' ').collect::<Vec<_>>()).unwrap()
         }) {
-            terms.push((Scalar::from_canonical_bytes(unhex(s)).unwrap(), point(p)));
+            let s = Scalar::from_canonical_bytes(unhex(s).try_into().unwrap()).unwrap();
+            terms.push((s, point(p)));
             continue;
         }
         if !terms.is_empty() {
