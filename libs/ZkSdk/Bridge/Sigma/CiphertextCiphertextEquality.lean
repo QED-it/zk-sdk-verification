@@ -75,7 +75,7 @@ def instanceOf (kp : rust_extraction.ElGamalKeypair) (ct₁ : rust_extraction.El
   ![kp.public, ct₁.commitment, ct₁.handle, P₂, ct₂.commitment, ct₂.handle]
 
 /-- The spec's witness `s = [s, x, r]` from `new`'s arguments. -/
-def witness (kp : rust_extraction.ElGamalKeypair) (amount : Std.U64) (r : Scalar) : ScalarVec 3 :=
+def witnessOf (kp : rust_extraction.ElGamalKeypair) (amount : Std.U64) (r : Scalar) : ScalarVec 3 :=
   ![kp.secret, ofNat amount.val, r]
 
 end ZkSdk.Bridge.CiphertextCiphertextEquality
@@ -166,7 +166,7 @@ noncomputable def ZkSdk.CiphertextCiphertextEquality.newWithNonces
     (r : Scalar) (amount : Std.U64) (t : State) (y : ScalarVec 3) :
     Result (rust_extraction.CiphertextCiphertextEqualityProof × State) :=
   let X := instanceOf kp ct₁ P₂ ct₂
-  let π := spec.prove t X (witness kp amount r) y
+  let π := spec.prove t X (witnessOf kp amount r) y
   ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), compress (π.Y 3), π.z 0, π.z 1,
     π.z 2⟩, (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)
 
@@ -180,7 +180,7 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_eq_prove (kp : rust_extraction.El
           newWithNonces kp P₂ ct₁ ct₂ r amount t ![y.val[0]!, y.val[1]!, y.val[2]!]) := by
   unfold rust_extraction.new
   -- Unfold both provers, reading the three nonces out of the drawn array.
-  simp [Array.index_usize, msm, newWithNonces, instanceOf, witness, spec.prove, spec.protocol]
+  simp [Array.index_usize, msm, newWithNonces, instanceOf, witnessOf, spec.prove, spec.protocol]
 
 /-- A2.2, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts
@@ -190,10 +190,10 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_of_commitmentGuard
     (r : Scalar) (amount : Std.U64) (t : State) (y : Array Scalar 3#usize)
     -- The witness satisfies the constraints: `s` is the key of `P₁`, `(C₁, D₁)` decrypts to
     -- `amount·G` under `s` and `(C₂, D₂)` encrypts `amount` under `P₂` with randomness `r`.
-    (h : spec.IsCiphertextCiphertextEqual (instanceOf kp ct₁ P₂ ct₂) (witness kp amount r))
+    (h : spec.IsCiphertextCiphertextEqual (instanceOf kp ct₁ P₂ ct₂) (witnessOf kp amount r))
     -- The input and commitment guards.
     (hX : spec.inputGuard (instanceOf kp ct₁ P₂ ct₂))
-    (hY : spec.commitmentGuard (spec.prove t (instanceOf kp ct₁ P₂ ct₂) (witness kp amount r)
+    (hY : spec.commitmentGuard (spec.prove t (instanceOf kp ct₁ P₂ ct₂) (witnessOf kp amount r)
       ![y.val[0]!, y.val[1]!, y.val[2]!]))
     -- The nonces `random_nonces` draws.
     (hrand : rust_extraction.random_nonces 3#usize = ok y) :
@@ -215,27 +215,12 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_fails
     ∃ proof t₁, rust_extraction.new kp P₂ ct₁ ct₂ r amount t = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof kp.public P₂ ct₁ ct₂ t = ok (.Err e, t₂) := by
   simp only [new_eq_prove, hrand, bind_ok]
-  refine ⟨_, _, rfl, ?_⟩
-  -- The verifier returns a result: `Err`, or `Ok`, which the commitment guard rules out.
-  obtain ⟨res, t₂, hv⟩ := verify_total ..
-  cases res with
-  | Err e => exact ⟨e, t₂, hv⟩
-  | Ok _ =>
-    -- `Ok` gives `spec.verify`, whose commitment guard needs `Y_0 = y_s·P₁ ≠ 0`; but `y_s = 0`.
-    obtain ⟨_, _, _, _, h0, -, -, -, hv'⟩ := (verify_eq_verify ..).mp ⟨t₂, hv⟩
-    cases (decompress_compress _).symm.trans h0
-    exact (hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])).elim
-
-/-! ### Completeness probability
-
-`new_verify_prob`: `verify` rejects the proof of `new` with probability `≤ 4/ℓ`, so accepts it
-with probability `≥ 1 - 4/ℓ`, since:
-- `new` is `newWithNonces y` on its drawn nonces `y` (`new_eq_prove`), assumed uniform
-  (`uniformNonces`);
-- a rejected proof fails `spec.verify` (`verify_eq_verify`), with probability `≤ 4/ℓ`
-  (`spec.completeness_prob`);
-- `verify` never panics (`verify_total`): a proof it does not reject, it accepts.
--/
+  -- `verify` returns `Err`, or `Ok` (`verify_total`), which the commitment guard rules out.
+  refine ⟨_, _, rfl, Bridge.err_of_not_ok (verify_total ..) fun hv => ?_⟩
+  -- `Ok` gives `spec.verify`, whose commitment guard needs `Y_0 = y_s·P₁ ≠ 0`; but `y_s = 0`.
+  obtain ⟨_, _, _, _, h0, -, -, -, hv'⟩ := (verify_eq_verify ..).mp hv
+  cases (decompress_compress _).symm.trans h0
+  exact hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
 
 open scoped ENNReal in
 /-- A2.2, completeness with high probability on the Rust: for an honest input passing the input
@@ -247,7 +232,7 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_prob
     (kp : rust_extraction.ElGamalKeypair) (P₂ : Point) (ct₁ ct₂ : rust_extraction.ElGamalCiphertext)
     (r : Scalar) (amount : Std.U64) (t : State)
     -- The witness satisfies the constraints, and the input guard holds.
-    (h : spec.IsCiphertextCiphertextEqual (instanceOf kp ct₁ P₂ ct₂) (witness kp amount r))
+    (h : spec.IsCiphertextCiphertextEqual (instanceOf kp ct₁ P₂ ct₂) (witnessOf kp amount r))
     (hX : spec.inputGuard (instanceOf kp ct₁ P₂ ct₂)) :
     -- `Pr_{y uniform} [verify (newWithNonces y) = Err] ≤ 4/ℓ`.
     uniformNonces 3 {y | ∃ proof t₁, newWithNonces kp P₂ ct₁ ct₂ r amount t y = ok (proof, t₁) ∧
@@ -256,14 +241,11 @@ theorem ZkSdk.CiphertextCiphertextEquality.new_verify_prob
   -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
   -- `≤ 4/ℓ` (`spec.completeness_prob`).
   refine le_trans (MeasureTheory.measure_mono ?_) (spec.completeness_prob t _ _ h hX)
-  rintro y ⟨proof, t₁, hn, e, t₂, hv⟩ hok
-  -- The proof decompresses, so `spec.verify` would make the sdk return `Ok`, not `Err`.
-  refine (verify_eq_verify proof kp.public P₂ ct₁ ct₂ t).not.mp (by simp [hv]) ?_
-  simp only [newWithNonces, ok.injEq, Prod.mk.injEq] at hn
-  obtain ⟨rfl, -⟩ := hn
-  exact ⟨_, _, _, _, decompress_compress _, decompress_compress _, decompress_compress _,
-    decompress_compress _, by
-    convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
+  refine Bridge.err_subset fun y hok => ⟨_, _, rfl, ?_⟩
+  -- The proof decompresses, so `spec.verify` makes the sdk return `Ok`.
+  exact (verify_eq_verify ..).mpr ⟨_, _, _, _, decompress_compress _, decompress_compress _,
+    decompress_compress _, decompress_compress _,
+    by convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--

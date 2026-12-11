@@ -31,9 +31,9 @@ prover holds a witness of; the other, `1 - j`, is simulated:
    - `z_x·G + z_claimed·H = c_eq·C_claimed + Y_claimed`.
 A simulated branch passes its checks for any instance, and the honest one by its witness, so
 an honest proof passes both. The prover is defined once per choice of `j`, on one `Witness`
-for both and its own randomness: `proveMax` (`RandMax`) when it holds `r_max` (`j = 0`),
-`proveEqual` (`RandEqual`) when it holds `[x, r_delta, r_claimed]` (`j = 1`); `prove` selects
-one.
+for both and five scalars of randomness `ρ`, branch `j`'s nonces and branch `1 - j`'s challenge
+and responses: `proveMax` when it holds `r_max` (`j = 0`), `proveEqual` when it holds
+`[x, r_delta, r_claimed]` (`j = 1`); `prove` selects one.
 
 Batching, as in `Protocol.lean`: step 4 is replaced by one check. Let `E ∈ Point³` be the
 three checks as differences (`checks`), so that they are `Eᵢ = 0`:
@@ -66,7 +66,8 @@ A2.7 against the spec verifier `verify`:
   (`verify_eq_verify`, `Bridge/Sigma/PercentageWithCap.lean`); `batch_correct` relates its
   batched check to the three checks: a wrong proof passes it for at most two `w`, a right one
   for every `w` (`batch_complete`);
-- completeness: an honest proof passes `verify` (`completeness`).
+- completeness, with high probability only: an honest proof passes `verify` iff it passes the
+  commitment guard (`completeness_iff`), which fails with probability `≤ 3/ℓ` (`completeness_prob`).
 -/
 import ZkSdk.Spec.Sigma.Protocol
 import ZkSdk.Spec.Pedersen
@@ -161,80 +162,58 @@ def checks (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : Scalar) : Po
     π.z_x • G + π.z_delta • H - (c_eq • X 1 + π.Y_delta),
     π.z_x • G + π.z_claimed • H - (c_eq • X 2 + π.Y_claimed)]
 
-/-- The prover's randomness for `j = 0`:
-    - to commit to `R_0`: the nonce `y_max`;
-    - to simulate `R_1`: the challenge `c_eq` and the responses `z_x`, `z_delta`, `z_claimed`. -/
-structure RandMax where
-  y_max : Scalar
-  c_eq : Scalar
-  z_x : Scalar
-  z_delta : Scalar
-  z_claimed : Scalar
-
-/-- The prover's randomness for `j = 1`:
-    - to commit to `R_1`: the nonces `y_x`, `y_delta`, `y_claimed`;
-    - to simulate `R_0`: the challenge `c_max` and the response `z_max`. -/
-structure RandEqual where
-  y_x : Scalar
-  y_delta : Scalar
-  y_claimed : Scalar
-  c_max : Scalar
-  z_max : Scalar
-
 /-- The honest proof of `X` for `j = 0` (the sdk's `create_proof_percentage_above_max`), from
-    the witness's `r_max` and the randomness `ρ`:
+    the witness's `r_max` and the randomness `ρ = [y_max, c_eq, z_x, z_delta, z_claimed]`:
     1. commit to `Y_max = y_max·H` for `R_0`;
-    2. simulate `R_1` at `c_eq`;
+    2. simulate `R_1` at `c_eq`, with the responses `[z_x, z_delta, z_claimed]`;
     3. draw `c`, and answer `z_max = c_max·r_max + y_max` at `c_max = c - c_eq`. -/
-def proveMax (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ : RandMax) :
+def proveMax (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ : ScalarVec 5) :
     Proof :=
   -- Commit to `y_max` for `R_0`.
-  let Y_max := ρ.y_max • H
+  let Y_max := ρ 0 • H
   -- Simulate `R_1`: solve its checks for `Y_delta` and `Y_claimed`.
-  let Y_delta := ρ.z_x • G + ρ.z_delta • H - ρ.c_eq • X 1
-  let Y_claimed := ρ.z_x • G + ρ.z_claimed • H - ρ.c_eq • X 2
+  let Y_delta := ρ 2 • G + ρ 3 • H - ρ 1 • X 1
+  let Y_claimed := ρ 2 • G + ρ 4 • H - ρ 1 • X 2
   -- Split `c` into `c_max + c_eq`, and answer `R_0` at `c_max`.
-  let c_max := (challengeC t X m Y_max Y_delta Y_claimed).1 - ρ.c_eq
-  let z_max := c_max * s.r_max + ρ.y_max
-  ⟨Y_max, z_max, c_max, Y_delta, Y_claimed, ρ.z_x, ρ.z_delta, ρ.z_claimed⟩
+  let c_max := (challengeC t X m Y_max Y_delta Y_claimed).1 - ρ 1
+  let z_max := c_max * s.r_max + ρ 0
+  ⟨Y_max, z_max, c_max, Y_delta, Y_claimed, ρ 2, ρ 3, ρ 4⟩
 
 /-- The honest proof of `X` for `j = 1` (the sdk's `create_proof_percentage_below_max`), from
-    the witness's `[x, r_delta, r_claimed]` and the randomness `ρ`:
-    1. simulate `R_0` at `c_max`;
+    the witness's `[x, r_delta, r_claimed]` and the randomness
+    `ρ = [y_x, y_delta, y_claimed, c_max, z_max]`:
+    1. simulate `R_0` at `c_max`, with the response `z_max`;
     2. commit to `Y_delta = y_x·G + y_delta·H` and `Y_claimed = y_x·G + y_claimed·H` for `R_1`;
     3. draw `c`, and answer `z = c_eq·[x, r_delta, r_claimed] + [y_x, y_delta, y_claimed]` at
        `c_eq = c - c_max`. -/
-def proveEqual (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ : RandEqual) :
+def proveEqual (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (s : Witness) (ρ : ScalarVec 5) :
     Proof :=
   -- Simulate `R_0`: solve its check for `Y_max`.
-  let Y_max := ρ.z_max • H - ρ.c_max • (X 0 - (m.val : Scalar) • G)
+  let Y_max := ρ 4 • H - ρ 3 • (X 0 - (m.val : Scalar) • G)
   -- Commit to the nonces for `R_1`.
-  let Y_delta := ρ.y_x • G + ρ.y_delta • H
-  let Y_claimed := ρ.y_x • G + ρ.y_claimed • H
+  let Y_delta := ρ 0 • G + ρ 1 • H
+  let Y_claimed := ρ 0 • G + ρ 2 • H
   -- Split `c` into `c_max + c_eq`, and answer `R_1` at `c_eq`.
-  let c_eq := (challengeC t X m Y_max Y_delta Y_claimed).1 - ρ.c_max
-  let z_x := c_eq * s.x + ρ.y_x
-  let z_delta := c_eq * s.r_delta + ρ.y_delta
-  let z_claimed := c_eq * s.r_claimed + ρ.y_claimed
-  ⟨Y_max, ρ.z_max, ρ.c_max, Y_delta, Y_claimed, z_x, z_delta, z_claimed⟩
+  let c_eq := (challengeC t X m Y_max Y_delta Y_claimed).1 - ρ 3
+  let z_x := c_eq * s.x + ρ 0
+  let z_delta := c_eq * s.r_delta + ρ 1
+  let z_claimed := c_eq * s.r_claimed + ρ 2
+  ⟨Y_max, ρ 4, ρ 3, Y_delta, Y_claimed, z_x, z_delta, z_claimed⟩
 
-/-- The honest proof of `X`:
-    - `proveEqual` on `ρ.2` if `equal`, i.e. the prover holds `R_1`'s witness;
-    - `proveMax` on `ρ.1` otherwise. -/
-def prove (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool) (s : Witness)
-    (ρ : RandMax × RandEqual) : Proof :=
-  if equal then proveEqual t X m s ρ.2 else proveMax t X m s ρ.1
+/-- The honest proof of `X`: `proveEqual` if `equalBranch`, i.e. the prover holds `R_1`'s witness,
+    else `proveMax`. -/
+def prove (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equalBranch : Bool) (s : Witness)
+    (ρ : ScalarVec 5) : Proof :=
+  if equalBranch then proveEqual t X m s ρ else proveMax t X m s ρ
 
-/-- The input guard: none of `C_fee`, `C_delta`, `C_claimed` is the identity. -/
+/-- The input guard: `C_fee, C_delta, C_claimed ≠ 0`. -/
 def inputGuard (X : PointVec 3) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0
 
-/-- The commitment guard: none of `Y_max`, `Y_delta`, `Y_claimed` is the identity. -/
+/-- The commitment guard: `Y_max, Y_delta, Y_claimed ≠ 0`. -/
 def commitmentGuard (π : Proof) : Prop := π.Y_max ≠ 0 ∧ π.Y_delta ≠ 0 ∧ π.Y_claimed ≠ 0
 
-/-- A2.7, correctness: the percentage-with-cap verifier the sdk's
-    `PercentageWithCapProof::verify` is proven equivalent to (`verify_eq_verify`,
-    `Bridge/Sigma/PercentageWithCap.lean`). The input guard, the commitment guard, then the
-    batched check at `c_eq = c - c_max`. -/
+/-- The percentage-with-cap verifier: `inputGuard`, `commitmentGuard`, then the batched `checks`
+    at `c_eq = c - c_max`, with `c` and `w` drawn after the instance absorption (`context`). -/
 def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :=
   inputGuard X ∧ commitmentGuard π ∧
     let (c, w, _) := challengeCAndW t X m π
@@ -242,22 +221,20 @@ def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :
 
 /-! ### Properties -/
 
-/-- A2.7, completeness: for a witness of the branch `prove` selects, the honest proof passes
-    `verify`, provided none of the instance and the commitments `Y` is the identity (which
-    `verify` rejects). -/
-theorem completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bool)
-    (s : Witness) (ρ : RandMax × RandEqual)
-    -- The witness satisfies the selected branch: `R_1` if `equal`, else `R_0`.
-    (h : if equal then IsEqual X s else IsMax X m s)
-    -- The input and commitment guards.
-    (hX : inputGuard X) (hY : commitmentGuard (prove t X m equal s ρ)) :
-    verify t X m (prove t X m equal s ρ) := by
-  refine ⟨hX, hY, ?_⟩
+/-- A2.7, completeness: for `X` and `s` of the branch `prove` selects, with `X` passing the
+    input guard, the honest proof passes `verify` iff it passes the commitment guard. Not
+    perfect: `ρ = 0` gives `Y_max = 0` (`proveMax`) or `Y_delta = 0` (`proveEqual`). -/
+theorem completeness_iff (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equalBranch : Bool)
+    (s : Witness) (ρ : ScalarVec 5)
+    -- The witness satisfies the selected branch: `R_1` if `equalBranch`, else `R_0`.
+    (h : if equalBranch then IsEqual X s else IsMax X m s) (hX : inputGuard X) :
+    verify t X m (prove t X m equalBranch s ρ) ↔ commitmentGuard (prove t X m equalBranch s ρ) := by
+  refine ⟨fun hv => hv.2.1, fun hY => ⟨hX, hY, ?_⟩⟩
   -- The checks vanish at `c_eq = c - c_max`: one branch holds, the other is simulated.
-  generalize hπ : prove t X m equal s ρ = π
+  generalize hπ : prove t X m equalBranch s ρ = π
   suffices hE : checks X m π ((challengeC t X m π.Y_max π.Y_delta π.Y_claimed).1 - π.c_max) = 0 by
     simp [challengeCAndW, hE, batch]
-  cases equal
+  cases equalBranch
   -- `R_0` holds.
   · change X 0 = _ at h
     ext i; fin_cases i <;> simp [← hπ, prove, proveMax, checks, h, commit]
@@ -265,6 +242,33 @@ theorem completeness (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal : Bo
   -- `R_1` holds.
   · obtain ⟨h₁, h₂⟩ := h
     ext i; fin_cases i <;> simp [← hπ, prove, proveEqual, checks, commit, h₁, h₂] <;> module
+
+open scoped ENNReal in
+/-- A2.7, completeness with high probability: the honest proof fails `verify` with probability
+    `≤ 3/ℓ` over uniform randomness. -/
+theorem completeness_prob (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equalBranch : Bool)
+    (s : Witness) (h : if equalBranch then IsEqual X s else IsMax X m s) (hX : inputGuard X) :
+    uniformNonces 5 {ρ | ¬ verify t X m (prove t X m equalBranch s ρ)} ≤ 3 / (ell : ℝ≥0∞) := by
+  -- A failing proof has `Y_max`, `Y_delta` or `Y_claimed` zero (`completeness_iff`), all three
+  -- linear in `ρ`.
+  let Y : ScalarVec 5 → PointVec 3 := fun ρ =>
+    ![(prove t X m equalBranch s ρ).Y_max, (prove t X m equalBranch s ρ).Y_delta,
+      (prove t X m equalBranch s ρ).Y_claimed]
+  refine (MeasureTheory.measure_mono fun ρ hv => ?_).trans (linear_zero_prob Y ?_ id fun i => ?_)
+  · by_contra hY
+    exact hv ((completeness_iff t X m equalBranch s ρ h hX).mpr
+      (by simpa [Y, commitmentGuard, Fin.forall_fin_succ] using hY))
+  -- The commitments are linear in `ρ`.
+  · cases equalBranch <;> constructor <;> intros <;> ext i <;> fin_cases i <;>
+      simp [Y, prove, proveMax, proveEqual, add_smul, mul_smul, smul_add] <;> module
+  -- No commitment is zero for every `ρ`: each holds `H` or `G` times a scalar of `ρ`.
+  · cases equalBranch <;> fin_cases i
+    · exact ⟨![1, 0, 0, 0, 0], by simp [Y, prove, proveMax, H_ne_zero]⟩
+    · exact ⟨![0, 0, 1, 0, 0], by simp [Y, prove, proveMax, G_ne_zero]⟩
+    · exact ⟨![0, 0, 1, 0, 0], by simp [Y, prove, proveMax, G_ne_zero]⟩
+    · exact ⟨![0, 0, 0, 0, 1], by simp [Y, prove, proveEqual, H_ne_zero]⟩
+    · exact ⟨![1, 0, 0, 0, 0], by simp [Y, prove, proveEqual, G_ne_zero]⟩
+    · exact ⟨![1, 0, 0, 0, 0], by simp [Y, prove, proveEqual, G_ne_zero]⟩
 
 /-- A2.7, correctness (batching): when the checks fail, the batched check passes for at most
     two of the `ℓ` values of `w`. -/
@@ -281,7 +285,7 @@ theorem batch_complete (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) (c_eq : 
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
-info: 'ZkSdk.PercentageWithCap.completeness' depends on axioms: [propext,
+info: 'ZkSdk.PercentageWithCap.completeness_iff' depends on axioms: [propext,
  Classical.choice,
  Quot.sound,
  G,
@@ -293,7 +297,26 @@ info: 'ZkSdk.PercentageWithCap.completeness' depends on axioms: [propext,
  instModulePoint,
  oracle]
 -/
-#guard_msgs in #print axioms ZkSdk.PercentageWithCap.completeness
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PercentageWithCap.completeness_iff
+
+/--
+info: 'ZkSdk.PercentageWithCap.completeness_prob' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ G_ne_zero,
+ H,
+ H_ne_zero,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.PercentageWithCap.completeness_prob
 
 /--
 info: 'ZkSdk.PercentageWithCap.batch_correct' depends on axioms: [propext,
