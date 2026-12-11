@@ -40,9 +40,9 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.PercentageWithCap (Proof Witness RandMax RandEqual context challengeC challengeCAndW
-  IsMax IsEqual checks proveMax proveEqual prove inputGuard commitmentGuard verify uniformRand
-  completeness_iff completeness_prob)
+export ZkSdk.PercentageWithCap (Proof Witness context challengeC challengeCAndW IsMax IsEqual
+  checks proveMax proveEqual prove inputGuard commitmentGuard verify completeness_iff
+  completeness_prob)
 end spec
 
 /-! ### Context -/
@@ -117,8 +117,13 @@ def cap (m : Std.U64) : Fin (2 ^ 64) := ⟨m.val, by scalar_tac⟩
 /-- The spec's cap has the value of `m`. -/
 @[simp] theorem cap_val (m : Std.U64) : (cap m).val = m.val := rfl
 
-/-- The spec's randomness, drawn as the sdk's `new` draws it. -/
-def draw : Result (spec.RandMax × spec.RandEqual) := do
+/-- The branch `new` proves, the spec's `equalBranch`: `R_1` (`proveEqual`) if `fee < m`, else
+    `R_0` (`proveMax`). -/
+def equalBranch (fee m : Std.U64) : Bool := fee.val < m.val
+
+/-- The spec's randomness `ρ`, drawn as the sdk's `new` draws it: `new` draws both provers'
+    randomness, and keeps the selected one's (`proveEqual`'s if `equalBranch`). -/
+def draw (equalBranch : Bool) : Result (ScalarVec 5) := do
   -- `proveMax`: simulate `R_1` with `[z_x, z_delta, z_claimed, c_eq]`, then the nonce `y_max`.
   let a ← rust_extraction.random_nonces 4#usize
   let (y_max, _) ← curve25519_dalek.scalar.Scalar.random
@@ -127,8 +132,8 @@ def draw : Result (spec.RandMax × spec.RandEqual) := do
   -- `proveEqual`: simulate `R_0` with `[z_max, c_max]`, then nonces `[y_x, y_delta, y_claimed]`.
   let b ← rust_extraction.random_nonces 2#usize
   let y ← rust_extraction.random_nonces 3#usize
-  ok (⟨y_max, a.val[3]!, a.val[0]!, a.val[1]!, a.val[2]!⟩,
-    ⟨y.val[0]!, y.val[1]!, y.val[2]!, b.val[1]!, b.val[0]!⟩)
+  ok (if equalBranch then ![y.val[0]!, y.val[1]!, y.val[2]!, b.val[1]!, b.val[0]!]
+    else ![y_max, a.val[3]!, a.val[0]!, a.val[1]!, a.val[2]!])
 
 end ZkSdk.Bridge.PercentageWithCap
 
@@ -207,10 +212,11 @@ theorem ZkSdk.PercentageWithCap.verify_total (proof : rust_extraction.Percentage
 noncomputable def ZkSdk.PercentageWithCap.newWithNonces (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
-    (ρ : spec.RandMax × spec.RandEqual) :
+    (ρ : ScalarVec 5) :
     Result (rust_extraction.PercentageWithCapProof × State) :=
   let X := instanceOf C_fee C_delta C_claimed
-  let π := spec.prove t X (cap m) (fee.val < m.val) (witness r_fee delta_amount r_delta r_claimed) ρ
+  let π := spec.prove t X (cap m) (equalBranch fee m)
+    (witness r_fee delta_amount r_delta r_claimed) ρ
   ok (compressProof π, (spec.challengeCAndW t X (cap m) π).2.2)
 
 /-- A2.7, refinement: `PercentageWithCapProof::new` is the spec's honest proof `spec.prove`,
@@ -220,7 +226,7 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State) :
     rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed r_claimed m t =
-      (do let ρ ← draw
+      (do let ρ ← draw (equalBranch fee m)
           newWithNonces C_fee r_fee fee C_delta r_delta delta_amount C_claimed r_claimed m t
             ρ) := by
   unfold rust_extraction.new draw
@@ -231,7 +237,7 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     sigma_proofs.percentage_with_cap.PercentageEqualityProof.Insts.SubtleConditionallySelectable.conditional_select,
     sigma_proofs.percentage_with_cap.conditional_select_ristretto, Array.index_usize, msm,
     newWithNonces, instanceOf, spec.prove, spec.proveEqual, spec.proveMax, spec.challengeCAndW,
-    spec.challengeC, compressProof, witness]
+    spec.challengeC, compressProof, witness, equalBranch]
   -- Both sides draw the same nonces in the same order: fix them.
   refine bind_congr fun a => bind_congr (m := Result) fun ⟨y_max, r⟩ => ?_
   -- The simulated commitments, as the sdk's multiscalar multiplications sum them.
@@ -250,9 +256,9 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
 theorem ZkSdk.PercentageWithCap.new_verify_of_commitmentGuard (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
-    (ρ : spec.RandMax × spec.RandEqual)
+    (ρ : ScalarVec 5)
     -- The witness satisfies the branch `new` selects: `R_1` if `fee < m`, else `R_0`.
-    (h : if fee.val < m.val then
+    (h : if equalBranch fee m then
         spec.IsEqual (instanceOf C_fee C_delta C_claimed)
           (witness r_fee delta_amount r_delta r_claimed)
       else
@@ -261,9 +267,9 @@ theorem ZkSdk.PercentageWithCap.new_verify_of_commitmentGuard (C_fee : Point) (r
     -- The input and commitment guards.
     (hX : spec.inputGuard (instanceOf C_fee C_delta C_claimed))
     (hY : spec.commitmentGuard (spec.prove t (instanceOf C_fee C_delta C_claimed) (cap m)
-      (fee.val < m.val) (witness r_fee delta_amount r_delta r_claimed) ρ))
+      (equalBranch fee m) (witness r_fee delta_amount r_delta r_claimed) ρ))
     -- The randomness `new` draws.
-    (hρ : draw = ok ρ) :
+    (hρ : draw (equalBranch fee m) = ok ρ) :
     ∃ proof t₁, rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed
         r_claimed m t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Ok (), t₂) := by
@@ -278,7 +284,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_fails (C_fee : Point) (r_fee : Scalar
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
     -- `new` draws `ρ = 0`.
-    (hρ : draw = ok (⟨0, 0, 0, 0, 0⟩, ⟨0, 0, 0, 0, 0⟩)) :
+    (hρ : draw (equalBranch fee m) = ok 0) :
     ∃ proof t₁, rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed
         r_claimed m t = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Err e, t₂) := by
@@ -290,8 +296,8 @@ theorem ZkSdk.PercentageWithCap.new_verify_fails (C_fee : Point) (r_fee : Scalar
   obtain ⟨_, hπ, hv'⟩ := (verify_eq_verify ..).mp hv
   cases (decompressProof_compressProof _).symm.trans hπ
   have hY := hv'.2.1
-  generalize decide (fee.val < m.val) = equal at hY
-  cases equal <;> simp [spec.commitmentGuard, spec.prove, spec.proveMax, spec.proveEqual] at hY
+  generalize equalBranch fee m = b at hY
+  cases b <;> simp [spec.commitmentGuard, spec.prove, spec.proveMax, spec.proveEqual] at hY
 
 open scoped ENNReal in
 /-- A2.7, completeness with high probability on the Rust: for an honest input passing the input
@@ -303,7 +309,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_prob (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
     -- The witness satisfies the branch `new` selects, and the input guard holds.
-    (h : if fee.val < m.val then
+    (h : if equalBranch fee m then
         spec.IsEqual (instanceOf C_fee C_delta C_claimed)
           (witness r_fee delta_amount r_delta r_claimed)
       else
@@ -311,14 +317,14 @@ theorem ZkSdk.PercentageWithCap.new_verify_prob (C_fee : Point) (r_fee : Scalar)
           (witness r_fee delta_amount r_delta r_claimed))
     (hX : spec.inputGuard (instanceOf C_fee C_delta C_claimed)) :
     -- `Pr_{ρ uniform} [verify (newWithNonces ρ) = Err] ≤ 3/ℓ`.
-    spec.uniformRand {ρ | ∃ proof t₁, newWithNonces C_fee r_fee fee C_delta r_delta delta_amount
+    uniformNonces 5 {ρ | ∃ proof t₁, newWithNonces C_fee r_fee fee C_delta r_delta delta_amount
         C_claimed r_claimed m t ρ = ok (proof, t₁) ∧
       ∃ e t₂, rust_extraction.verify proof C_fee C_delta C_claimed m t = ok (.Err e, t₂)} ≤
       3 / (ell : ℝ≥0∞) := by
   -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
   -- `≤ 3/ℓ` (`spec.completeness_prob`).
   refine le_trans (MeasureTheory.measure_mono ?_)
-    (spec.completeness_prob t _ (cap m) (fee.val < m.val) _ (by simpa using h) hX)
+    (spec.completeness_prob t _ (cap m) (equalBranch fee m) _ (by simpa using h) hX)
   refine Bridge.err_subset fun ρ hok => ⟨_, _, rfl, ?_⟩
   -- The proof decompresses, so `spec.verify` makes the sdk return `Ok`.
   exact (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _, hok⟩

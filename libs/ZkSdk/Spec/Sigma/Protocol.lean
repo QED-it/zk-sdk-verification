@@ -229,30 +229,28 @@ instance uniformNonces_isProbabilityMeasure (n : ℕ) :
   exact ENNReal.div_self (by simp [ell_prime.ne_zero]) (by simp)
 
 open scoped ENNReal in
-/-- The commitment guard rejects an honest proof with probability `≤ j/ℓ`, for uniform nonces.
-    The guard checks `j` of the commitments `Y = lhs(X, y)`, at the indices `checked` (`id`: all).
-    Each checked `Y` is linear in `y` and nonzero for some `y` (`h`), so zero with probability
-    `≤ 1/ℓ`; a union bound over the `j` gives `j/ℓ`. -/
-theorem commitment_zero_prob {n k m j : ℕ} (P : Protocol n k m) (X : PointVec n)
-    (checked : Fin j → Fin m) (h : ∀ i, ∃ y, P.lhs X y (checked i) ≠ 0) :
-    uniformNonces k {y | ∃ i, P.lhs X y (checked i) = 0} ≤ j / (ell : ℝ≥0∞) := by
+/-- `j` points linear in uniform nonces `y` are each zero with probability `≤ 1/ℓ`, so one of
+    them is with probability `≤ j/ℓ`. The points are `f(y)` at the indices `checked`, with `f`
+    linear and each nonzero for some `y` (`h`). -/
+theorem linear_zero_prob {k m j : ℕ} (f : ScalarVec k → PointVec m) (hf : IsLinearMap Scalar f)
+    (checked : Fin j → Fin m) (h : ∀ i, ∃ y, f y (checked i) ≠ 0) :
+    uniformNonces k {y | ∃ i, f y (checked i) = 0} ≤ j / (ell : ℝ≥0∞) := by
   classical
-  -- Union bound over the `j` events `Y_{checked i} = 0`, of probability `≤ 1/ℓ` each.
+  -- Union bound over the `j` events `f(y)_{checked i} = 0`, of probability `≤ 1/ℓ` each.
   rw [Set.ofPred_exists]
   refine (MeasureTheory.measure_iUnion_fintype_le _ _).trans <|
     (Finset.sum_le_sum fun i _ => ?_).trans_eq
       (by simp [div_eq_mul_inv] : ∑ _i : Fin j, (ell : ℝ≥0∞)⁻¹ = _)
-  -- With `Y = Y_{checked i}` and `Y(y₀) ≠ 0`, `(y, a) ↦ y + a·y₀` is injective on
+  -- With `Y = f(·)_{checked i}` and `Y(y₀) ≠ 0`, `(y, a) ↦ y + a·y₀` is injective on
   -- `{Y = 0} × Scalar`, as `Y(y + a·y₀) = a·Y(y₀)` gives `a`: `|{Y = 0}|·ℓ ≤ ℓᵏ`.
   obtain ⟨y₀, h₀⟩ := h i
   have hcard := Finset.card_le_card_of_injOn
-    (s := (Finset.univ.filter fun y => P.lhs X y (checked i) = 0) ×ˢ (Finset.univ : Finset Scalar))
+    (s := (Finset.univ.filter fun y => f y (checked i) = 0) ×ˢ (Finset.univ : Finset Scalar))
     (t := (Finset.univ : Finset (ScalarVec k))) (fun p => p.1 + p.2 • y₀) (fun _ _ => by simp)
     fun ⟨y, a⟩ hy ⟨y', a'⟩ hy' he => by
       simp at hy hy'
-      have ha := congrFun (congrArg (P.lhs X) he) (checked i)
-      simp only [(P.lhs_linear X).map_add, (P.lhs_linear X).map_smul, Pi.add_apply,
-        Pi.smul_apply, hy, hy', zero_add] at ha
+      have ha := congrFun (congrArg f he) (checked i)
+      simp only [hf.map_add, hf.map_smul, Pi.add_apply, Pi.smul_apply, hy, hy', zero_add] at ha
       obtain rfl := smul_left_injective Scalar h₀ ha
       simpa using he
   rw [Finset.card_product, Finset.card_univ, show Fintype.card Scalar = ell from ZMod.card ell]
@@ -260,6 +258,16 @@ theorem commitment_zero_prob {n k m j : ℕ} (P : Protocol n k m) (X : PointVec 
   rw [uniformNonces, MeasureTheory.Measure.uniformOfFinset_apply, ENNReal.le_inv_iff_mul_le,
     div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv]
   exact ENNReal.div_le_of_le_mul (by rw [one_mul, ← Nat.cast_mul]; exact Nat.cast_le.mpr hcard)
+
+open scoped ENNReal in
+/-- The commitment guard rejects an honest proof with probability `≤ j/ℓ`, for uniform nonces.
+    The guard checks `j` of the commitments `Y = lhs(X, y)`, at the indices `checked` (`id`: all).
+    Each checked `Y` is linear in `y` and nonzero for some `y` (`h`), so zero with probability
+    `≤ 1/ℓ` (`linear_zero_prob`); a union bound over the `j` gives `j/ℓ`. -/
+theorem commitment_zero_prob {n k m j : ℕ} (P : Protocol n k m) (X : PointVec n)
+    (checked : Fin j → Fin m) (h : ∀ i, ∃ y, P.lhs X y (checked i) ≠ 0) :
+    uniformNonces k {y | ∃ i, P.lhs X y (checked i) = 0} ≤ j / (ell : ℝ≥0∞) :=
+  linear_zero_prob (P.lhs X) (P.lhs_linear X) checked h
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -318,6 +326,17 @@ info: 'ZkSdk.Sigma.commitment_zero_prob' depends on axioms: [propext,
  instModulePoint]
 -/
 #guard_msgs in #print axioms ZkSdk.Sigma.commitment_zero_prob
+
+/--
+info: 'ZkSdk.Sigma.linear_zero_prob' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.Sigma.linear_zero_prob
 
 /--
 info: 'ZkSdk.Sigma.uniformNonces_isProbabilityMeasure' depends on axioms: [propext,
