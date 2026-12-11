@@ -46,6 +46,31 @@ fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<Strin
     lines
 }
 
+/// `vectors`, each followed by its challenges: the bytes merlin squeezes when `verify_proof` runs
+/// on it (the `PRF` lines of a run on `path` holding the vectors alone), `oracle`'s for the Lean
+/// half.
+fn with_challenges(path: &str, vectors: &[String]) -> String {
+    fs::write(path, vectors.join("\n")).unwrap();
+        let run = Command::new(env::current_exe().unwrap()).output().unwrap();
+        assert!(run.status.success());
+        let trace = String::from_utf8(run.stdout).unwrap();
+        let lines = vectors.iter().zip(trace.split("vector ").skip(1)).map(|(vector, run)| {
+            let prfs = run.lines().filter_map(|ln| ln.trim().strip_prefix("PRF: "));
+            format!("{vector}{}\n", prfs.map(|prf| format!(" {prf}")).collect::<String>())
+        });
+    lines.collect()
+}
+
+/// Runs `verify_proof` on each vector of `path`: prints its name, its transcript (merlin's
+/// `debug-transcript`), then its outcome.
+fn verify_vectors<T: Pod + VerifyZkProof>(path: &str) {
+    for line in fs::read_to_string(path).unwrap().lines() {
+        let words: Vec<&str> = line.split(' ').collect();
+        println!("vector {}", words[0]);
+        println!("{}", outcome(pod_read_unaligned::<T>(&unhex(words[1])).verify_proof()));
+    }
+}
+
 /// The Rust half of the test `test`, on the proof data `T`, with `vectors`' fields and `honest`
 /// proofs.
 pub fn main<T: Pod + VerifyZkProof>(
@@ -56,22 +81,8 @@ pub fn main<T: Pod + VerifyZkProof>(
 ) {
     let path = format!("{}/{test}/vectors.txt", env!("CARGO_MANIFEST_DIR"));
     if env::args().nth(1).as_deref() == Some("generate") {
-        // A vector's challenges follow it: the bytes merlin squeezes when `verify_proof` runs on
-        // it (the `PRF` lines of a run on the vectors without them), `oracle`'s for the Lean half.
         let vectors = vectors(instance, proof, &honest());
-        fs::write(&path, vectors.join("\n")).unwrap();
-        let run = Command::new(env::current_exe().unwrap()).output().unwrap();
-        assert!(run.status.success());
-        let trace = String::from_utf8(run.stdout).unwrap();
-        let lines = vectors.iter().zip(trace.split("vector ").skip(1)).map(|(vector, run)| {
-            let prfs = run.lines().filter_map(|ln| ln.trim().strip_prefix("PRF: "));
-            format!("{vector}{}\n", prfs.map(|prf| format!(" {prf}")).collect::<String>())
-        });
-        return fs::write(&path, lines.collect::<String>()).unwrap();
+        return fs::write(&path, with_challenges(&path, &vectors)).unwrap();
     }
-    for line in fs::read_to_string(&path).unwrap().lines() {
-        let words: Vec<&str> = line.split(' ').collect();
-        println!("vector {}", words[0]);
-        println!("{}", outcome(pod_read_unaligned::<T>(&unhex(words[1])).verify_proof()));
-    }
+    verify_vectors::<T>(&path);
 }
