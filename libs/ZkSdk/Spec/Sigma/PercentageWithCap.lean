@@ -206,16 +206,14 @@ def prove (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equalBranch : Bool) (
     (ρ : ScalarVec 5) : Proof :=
   if equalBranch then proveEqual t X m s ρ else proveMax t X m s ρ
 
-/-- The input guard: none of `C_fee`, `C_delta`, `C_claimed` is the identity. -/
+/-- The input guard: `C_fee, C_delta, C_claimed ≠ 0`. -/
 def inputGuard (X : PointVec 3) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0
 
-/-- The commitment guard: none of `Y_max`, `Y_delta`, `Y_claimed` is the identity. -/
+/-- The commitment guard: `Y_max, Y_delta, Y_claimed ≠ 0`. -/
 def commitmentGuard (π : Proof) : Prop := π.Y_max ≠ 0 ∧ π.Y_delta ≠ 0 ∧ π.Y_claimed ≠ 0
 
-/-- A2.7, correctness: the percentage-with-cap verifier the sdk's
-    `PercentageWithCapProof::verify` is proven equivalent to (`verify_eq_verify`,
-    `Bridge/Sigma/PercentageWithCap.lean`). The input guard, the commitment guard, then the
-    batched check at `c_eq = c - c_max`. -/
+/-- The percentage-with-cap verifier: `inputGuard`, `commitmentGuard`, then the batched `checks`
+    at `c_eq = c - c_max`, with `c` and `w` drawn after the instance absorption (`context`). -/
 def verify (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Proof) : Prop :=
   inputGuard X ∧ commitmentGuard π ∧
     let (c, w, _) := challengeCAndW t X m π
