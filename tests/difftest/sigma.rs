@@ -8,17 +8,17 @@ use {
     std::{env, fs, process::Command},
 };
 
-/// `verify_proof`'s outcome: `ok`, or where it rejects, from its error. `input guard` and
+/// `verify_proof`'s outcome: `accept`, or `reject: <reason>` from its error. `input guard` and
 /// `commitment guard` are `verify`'s identity checks on `X` and on `Y`; `deserialization` a `z`
 /// that is not canonical (`from_bytes`) or a `Y` that does not decompress; `msm` the batched check.
 fn outcome(result: Result<(), ProofVerificationError>) -> &'static str {
-    let Err(error) = result else { return "ok" };
+    let Err(error) = result else { return "accept" };
     let ProofVerificationError::SigmaProof(_, kind) = error else { panic!("{error:?}") };
     match format!("{kind:?}").as_str() {
-        "IdentityPoint" => "input guard",
-        "Transcript(ValidationError)" => "commitment guard",
-        "Deserialization" => "deserialization",
-        "AlgebraicRelation" => "msm",
+        "IdentityPoint" => "reject: input guard",
+        "Transcript(ValidationError)" => "reject: commitment guard",
+        "Deserialization" => "reject: deserialization",
+        "AlgebraicRelation" => "reject: msm",
         other => panic!("{other}"),
     }
 }
