@@ -187,8 +187,9 @@ theorem ZkSdk.PubkeyValidity.new_verify_fails (kp : rust_extraction.ElGamalKeypa
 open scoped ENNReal in
 /-- A2.8, completeness with high probability on the Rust: for an honest input passing the input
     guard, the sdk rejects the proof of `new` with `Err` with probability `≤ 1/ℓ`, if
-    `Scalar::random` draws uniformly (trusted base). As `new` returns and `verify` never panics
-    (`verify_total`), the sdk accepts with probability `≥ 1 - 1/ℓ`. -/
+    `Scalar::random` draws uniformly (trusted base: the nonce of `Scalar::random` is uniform).
+    As `new` returns and `verify` never panics (`verify_total`), the sdk accepts with probability
+    `≥ 1 - 1/ℓ`. -/
 theorem ZkSdk.PubkeyValidity.new_verify_prob (kp : rust_extraction.ElGamalKeypair) (t : State)
     -- The witness satisfies the constraint, and the input guard holds.
     (h : spec.IsValidPubkey (instanceOf kp) ![kp.secret⁻¹]) (hX : spec.inputGuard (instanceOf kp)) :
