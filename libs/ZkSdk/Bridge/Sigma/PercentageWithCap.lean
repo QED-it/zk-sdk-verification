@@ -112,10 +112,7 @@ def witnessOf (r_fee : Scalar) (delta_amount : Std.U64) (r_delta r_claimed : Sca
   ⟨r_fee, ofNat delta_amount.val, r_delta, r_claimed⟩
 
 /-- The spec's cap from the `u64` `m` of `new` and `verify`. -/
-def cap (m : Std.U64) : Fin (2 ^ 64) := ⟨m.val, by scalar_tac⟩
-
-/-- The spec's cap has the value of `m`. -/
-@[simp] theorem cap_val (m : Std.U64) : (cap m).val = m.val := rfl
+@[simp] def cap (m : Std.U64) : Fin (2 ^ 64) := ⟨m.val, by scalar_tac⟩
 
 /-- The branch `new` proves, the spec's `equalBranch`: `R_1` (`proveEqual`) if `fee < m`, else
     `R_0` (`proveMax`). -/
