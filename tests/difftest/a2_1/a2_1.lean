@@ -24,10 +24,11 @@ theorem verify_iff (t : State) (X : PointVec 4) (π : Proof 3 3) :
       noIdentity ([X 0, X 1, X 2, X 3].map pointBytes) ∧
       noIdentity ([π.Y 0, π.Y 1, π.Y 2].map pointBytes) ∧
       let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
-      msmPairs (msmTerms X π.Y G H c w π.z) = 0 := by
-  have hmsm (c w : Scalar) : msmPairs (msmTerms X π.Y G H c w π.z) =
+      evalMsm (msmTerms X π.Y G H c w π.z) = 0 := by
+  have hmsm (c w : Scalar) : evalMsm (msmTerms X π.Y G H c w π.z) =
       batch w (protocol.lhs X π.z - (c • protocol.rhs X + π.Y)) := by
-    simp [msmPairs, msmTerms, batch, protocol, Fin.sum_univ_three, Matrix.vecHead, Matrix.vecTail]
+    simp [evalMsm, msm, msmTerms, batch, protocol, Fin.sum_univ_three,
+      Matrix.vecHead, Matrix.vecTail]
     module
   rw [noIdentity_iff, noIdentity_iff]
   simp [verify, inputGuard, commitmentGuard, Protocol.verify, hmsm]

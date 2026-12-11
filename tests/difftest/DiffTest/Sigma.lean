@@ -21,9 +21,9 @@ abbrev Labels (k m : ℕ) := Bytes × Option ℕ × (Fin m → Label) × (Fin k 
 def ZkSdk.Sigma.Protocol.labels {n k m : ℕ} (P : Protocol n k m) : Labels k m :=
   (P.sep, P.handles, P.commitmentLabels, P.responseLabels)
 
-/-- `Curve.msm` on pairs: the sum of a batched check's terms, each a scalar times a point. -/
-noncomputable def msmPairs (terms : List (Scalar × Point)) : Point :=
-  (terms.map fun (a, P) => a • P).sum
+/-- `msm` on a batched check's terms, each a scalar and a point (evaluated by dalek, `msm.rs`). -/
+noncomputable def evalMsm (terms : List (Scalar × Point)) : Point :=
+  msm (terms.map (·.1)) (terms.map (·.2))
 
 /-- The transcript `challengeCAndW` reaches after `ctx`'s instance, on the encodings `x` of `X`
     and `y` of `Y`: each challenge's state is `appendChallenge` (`challengeScalar`'s, whose scalar
