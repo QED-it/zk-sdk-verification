@@ -243,9 +243,7 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
   have hsim_equal (z z' c : Scalar) (C : Point) :
       z • G + z' • H - c • C = z • G + (z' • H + -(c • C)) := by module
   -- Keep the selected branch: both sides are its proof and transcript.
-  by_cases h : fee.val < m.val <;> simp [h] <;>
-    refine bind_congr fun b => bind_congr (m := Result) fun y => ?_ <;>
-    simp [ofNat, hsim_max, hsim_equal]
+  by_cases h : fee.val < m.val <;> simp [h, ofNat, hsim_max, hsim_equal]
 
 /-- A2.7, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the randomness `new` draws passes the commitment guard, the sdk accepts the
