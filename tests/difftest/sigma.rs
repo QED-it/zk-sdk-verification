@@ -51,13 +51,13 @@ fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<Strin
 /// half.
 fn with_challenges(path: &str, vectors: &[String]) -> String {
     fs::write(path, vectors.join("\n")).unwrap();
-        let run = Command::new(env::current_exe().unwrap()).output().unwrap();
-        assert!(run.status.success());
-        let trace = String::from_utf8(run.stdout).unwrap();
-        let lines = vectors.iter().zip(trace.split("vector ").skip(1)).map(|(vector, run)| {
-            let prfs = run.lines().filter_map(|ln| ln.trim().strip_prefix("PRF: "));
-            format!("{vector}{}\n", prfs.map(|prf| format!(" {prf}")).collect::<String>())
-        });
+    let run = Command::new(env::current_exe().unwrap()).output().unwrap();
+    assert!(run.status.success());
+    let trace = String::from_utf8(run.stdout).unwrap();
+    let lines = vectors.iter().zip(trace.split("vector ").skip(1)).map(|(vector, run)| {
+        let prfs = run.lines().filter_map(|ln| ln.trim().strip_prefix("PRF: "));
+        format!("{vector}{}\n", prfs.map(|prf| format!(" {prf}")).collect::<String>())
+    });
     lines.collect()
 }
 
