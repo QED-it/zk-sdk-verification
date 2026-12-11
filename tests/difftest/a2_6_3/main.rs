@@ -17,22 +17,22 @@ fn main() {
         "D_3_hi",
     ];
     let proof = ["Y_0", "Y_1", "Y_2", "Y_3", "z_r", "z_x"];
-    let honest = |lo: u64, hi: u64, p_3: Option<ElGamalPubkey>| {
-        let [p, p_2] = [(); 2].map(|_| *ElGamalKeypair::new_rand().pubkey());
-        let p_3 = p_3.unwrap_or(*ElGamalKeypair::new_rand().pubkey());
+    let key = || *ElGamalKeypair::new_rand().pubkey();
+    let honest = |lo: u64, hi: u64, p_3: ElGamalPubkey| {
+        let (p, p_2) = (key(), key());
         let [op_lo, op_hi] = [(); 2].map(|_| PedersenOpening::new_rand());
         let ct_lo = GroupedElGamal::encrypt_with([&p, &p_2, &p_3], lo, &op_lo);
         let ct_hi = GroupedElGamal::encrypt_with([&p, &p_2, &p_3], hi, &op_hi);
         build(&p, &p_2, &p_3, &ct_lo, &ct_hi, lo, hi, &op_lo, &op_hi).unwrap()
     };
     // The last: the identity as `P_3`, a Token-2022 auditor's, so `D_3_lo = D_3_hi = Y_3 = 0`.
-    let zero = ElGamalPubkey::try_from([0u8; 32].as_slice()).unwrap();
+    let zero = ElGamalPubkey::default();
     difftest::sigma::main("a2_6_3", &instance, &proof, || {
         vec![
-            honest(55, 77, None),
-            honest(0, 0, None),
-            honest(u64::MAX, u64::MAX, None),
-            honest(55, 77, Some(zero)),
+            honest(55, 77, key()),
+            honest(0, 0, key()),
+            honest(u64::MAX, u64::MAX, key()),
+            honest(55, 77, zero),
         ]
     })
 }

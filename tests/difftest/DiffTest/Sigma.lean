@@ -96,9 +96,8 @@ def batchedSigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : L
     else
       let z := ofBytesWide ∘ z
       -- The challenges: `t` if batched, then `c` and `w`.
-      let τ := if batch.isSome then ofBytesWide (prfs.getD 0 []) else 0
-      let i := if batch.isSome then 1 else 0
-      let (c, w) := (ofBytesWide (prfs.getD i []), ofBytesWide (prfs.getD (i + 1) []))
+      let ch (i : ℕ) := ofBytesWide (prfs.getD i [])
+      let (τ, c, w) := if batch.isSome then (ch 0, ch 1, ch 2) else (0, ch 0, ch 1)
       let t := if drawsW then transcript ctx labels (newZkElgamal label) X Y z batch
         else transcriptC ctx labels (newZkElgamal label) X Y batch
       for s in fmt prfs (encode t) ++ (terms (hex ∘ X) (hex ∘ Y) τ c w z).map fun (a, p) =>
