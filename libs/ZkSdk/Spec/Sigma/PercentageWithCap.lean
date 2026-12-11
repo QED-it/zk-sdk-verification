@@ -260,6 +260,7 @@ theorem completeness_prob (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (equal
   · by_contra hY
     exact hv ((completeness_iff t X m equalBranch s ρ h hX).mpr
       (by simpa [Y, commitmentGuard, Fin.forall_fin_succ] using hY))
+  -- The commitments are linear in `ρ`.
   · cases equalBranch <;> constructor <;> intros <;> ext i <;> fin_cases i <;>
       simp [Y, prove, proveMax, proveEqual, add_smul, mul_smul, smul_add] <;> module
   -- No commitment is zero for every `ρ`: each holds `H` or `G` times a scalar of `ρ`.

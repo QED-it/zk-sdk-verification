@@ -9,8 +9,8 @@ any that do not decompress; the spec's proof holds the decompressed points (`dec
 
 `new_eq_prove`: the Rust `PercentageWithCapProof::new` is the spec's `prove`, on the randomness
 of `random_nonces` and `Scalar::random` (opaque randomness, `sigma-nonces.patch`): `new` draws it
-(`draw`), then runs `newWithNonces`. It runs both provers and keeps `proveEqual` if `fee < m`,
-else `proveMax`.
+(`draw`), then runs `newWithNonces`. It runs both provers and keeps `proveEqual` if `fee < m`
+(`equalBranch`), else `proveMax`.
 
 A2.7 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
@@ -69,7 +69,7 @@ theorem batch_eq (X : PointVec 3) (m : Fin (2 ^ 64)) (π : spec.Proof) (c_eq w :
 
 /-! ### Instance and witness
 
-How the Rust's instance, witness, cap, proof and randomness map to the spec's. -/
+How the Rust's instance, witness, cap, branch, proof and randomness map to the spec's. -/
 
 /-- The spec's instance `X = [C_fee, C_delta, C_claimed]` from `new`'s arguments. -/
 def instanceOf (C_fee C_delta C_claimed : Point) : PointVec 3 := ![C_fee, C_delta, C_claimed]
@@ -235,7 +235,8 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     sigma_proofs.percentage_with_cap.conditional_select_ristretto, Array.index_usize, msm,
     newWithNonces, instanceOf, spec.prove, spec.proveEqual, spec.proveMax, spec.challengeCAndW,
     spec.challengeC, compressProof, witnessOf, equalBranch]
-  -- Both sides draw the same nonces in the same order: fix them.
+  -- Both sides draw in the same order: fix the first two draws, as `simp` cannot split
+  -- `Scalar::random`'s pair.
   refine bind_congr fun a => bind_congr (m := Result) fun ⟨y_max, r⟩ => ?_
   -- The simulated commitments, as the sdk's multiscalar multiplications sum them.
   have hsim_max (z c k : Scalar) (C : Point) :
