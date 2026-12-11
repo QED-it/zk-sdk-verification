@@ -4,7 +4,7 @@ Target: `Sigma` (`targets.toml`).
 
 Statement: the ciphertext `(C, D)` under the pubkey `P` encrypts `0`.
 - instance `X = [P, C, D]`;
-- witness `[s]`, the secret key of `P`;
+- witness `[s]`: the secret key of `P`;
 - constraints `[s·P, s·D] = [H, C]`.
 Why: `s·P = H` makes `s` the key of `P`, and then `s·D = C` makes the decryption
 `C - s·D = 0·G` (`ElGamal.decrypt`).

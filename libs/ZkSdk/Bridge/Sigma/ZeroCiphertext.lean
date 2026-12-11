@@ -186,13 +186,12 @@ theorem ZkSdk.ZeroCiphertext.new_verify_fails (kp : rust_extraction.ElGamalKeypa
   cases (decompress_compress _).symm.trans h0
   exact hv'.2.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
 
-/-! ### Completeness probability -/
-
 open scoped ENNReal in
 /-- A2.3, completeness with high probability on the Rust: for an honest input passing the input
     guard, the sdk rejects the proof of `new` with `Err` with probability `≤ 1/ℓ`, if
-    `Scalar::random` draws uniformly (trusted base). As `new` returns and `verify` never panics
-    (`verify_total`), the sdk accepts with probability `≥ 1 - 1/ℓ`. -/
+    `Scalar::random` draws uniformly (trusted base: the nonce of `Scalar::random` is uniform).
+    As `new` returns and `verify` never panics (`verify_total`), the sdk accepts with probability
+    `≥ 1 - 1/ℓ`. -/
 theorem ZkSdk.ZeroCiphertext.new_verify_prob (kp : rust_extraction.ElGamalKeypair)
     (ct : rust_extraction.ElGamalCiphertext) (t : State)
     -- The witness satisfies the constraints, and the input guard holds.
