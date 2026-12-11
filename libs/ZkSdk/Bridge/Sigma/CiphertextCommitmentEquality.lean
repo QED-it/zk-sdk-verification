@@ -73,7 +73,7 @@ def instanceOf (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGam
   ![kp.public, ct.commitment, ct.handle, C']
 
 /-- The spec's witness `s = [s, x, r]` from `new`'s arguments. -/
-def witness (kp : rust_extraction.ElGamalKeypair) (amount : Std.U64) (r : Scalar) : ScalarVec 3 :=
+def witnessOf (kp : rust_extraction.ElGamalKeypair) (amount : Std.U64) (r : Scalar) : ScalarVec 3 :=
   ![kp.secret, ofNat amount.val, r]
 
 end ZkSdk.Bridge.CiphertextCommitmentEquality
@@ -150,7 +150,7 @@ noncomputable def ZkSdk.CiphertextCommitmentEquality.newWithNonces
     (r : Scalar) (amount : Std.U64) (t : State) (y : ScalarVec 3) :
     Result (rust_extraction.CiphertextCommitmentEqualityProof × State) :=
   let X := instanceOf kp ct C'
-  let π := spec.prove t X (witness kp amount r) y
+  let π := spec.prove t X (witnessOf kp amount r) y
   ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1, π.z 2⟩,
     (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)
 
@@ -164,7 +164,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : rust_extraction.El
           newWithNonces kp ct C' r amount t ![y.val[0]!, y.val[1]!, y.val[2]!]) := by
   unfold rust_extraction.new
   -- Unfold both provers, reading the three nonces out of the drawn array.
-  simp [Array.index_usize, msm, newWithNonces, instanceOf, witness, spec.prove, spec.protocol]
+  simp [Array.index_usize, msm, newWithNonces, instanceOf, witnessOf, spec.prove, spec.protocol]
 
 /-- A2.1, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts
@@ -174,10 +174,10 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_of_commitmentGuard
     (r : Scalar) (amount : Std.U64) (t : State) (y : Array Scalar 3#usize)
     -- The witness satisfies the constraints: `s` is the key of `P`, `(C, D)` decrypts to
     -- `amount·G` under `s` and `C'` commits to `amount` with opening `r`.
-    (h : spec.IsCiphertextCommitmentEqual (instanceOf kp ct C') (witness kp amount r))
+    (h : spec.IsCiphertextCommitmentEqual (instanceOf kp ct C') (witnessOf kp amount r))
     -- The input and commitment guards.
     (hX : spec.inputGuard (instanceOf kp ct C'))
-    (hY : spec.commitmentGuard (spec.prove t (instanceOf kp ct C') (witness kp amount r)
+    (hY : spec.commitmentGuard (spec.prove t (instanceOf kp ct C') (witnessOf kp amount r)
       ![y.val[0]!, y.val[1]!, y.val[2]!]))
     -- The nonces `random_nonces` draws.
     (hrand : rust_extraction.random_nonces 3#usize = ok y) :
@@ -216,7 +216,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_prob
     (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGamalCiphertext) (C' : Point)
     (r : Scalar) (amount : Std.U64) (t : State)
     -- The witness satisfies the constraints, and the input guard holds.
-    (h : spec.IsCiphertextCommitmentEqual (instanceOf kp ct C') (witness kp amount r))
+    (h : spec.IsCiphertextCommitmentEqual (instanceOf kp ct C') (witnessOf kp amount r))
     (hX : spec.inputGuard (instanceOf kp ct C')) :
     -- `Pr_{y uniform} [verify (newWithNonces y) = Err] ≤ 3/ℓ`.
     uniformNonces 3 {y | ∃ proof t₁, newWithNonces kp ct C' r amount t y = ok (proof, t₁) ∧
