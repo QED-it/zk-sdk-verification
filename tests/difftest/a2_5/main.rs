@@ -20,8 +20,8 @@ fn main() {
         build(&p, &p_2, &p_3, &ct, amount, &op).unwrap()
     };
     // The last: the identity as `P_3`, a Token-2022 auditor's, so `D_3 = Y_3 = 0`.
-    let zero = ElGamalPubkey::try_from([0u8; 32].as_slice()).ok();
+    let zero = ElGamalPubkey::try_from([0u8; 32].as_slice()).unwrap();
     difftest::sigma::main("a2_5", &instance, &proof, || {
-        vec![honest(55, None), honest(0, None), honest(u64::MAX, None), honest(55, zero)]
+        vec![honest(55, None), honest(0, None), honest(u64::MAX, None), honest(55, Some(zero))]
     })
 }

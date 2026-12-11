@@ -26,13 +26,13 @@ fn main() {
         build(&p, &p_2, &p_3, &ct_lo, &ct_hi, lo, hi, &op_lo, &op_hi).unwrap()
     };
     // The last: the identity as `P_3`, a Token-2022 auditor's, so `D_3_lo = D_3_hi = Y_3 = 0`.
-    let zero = ElGamalPubkey::try_from([0u8; 32].as_slice()).ok();
+    let zero = ElGamalPubkey::try_from([0u8; 32].as_slice()).unwrap();
     difftest::sigma::main("a2_6_3", &instance, &proof, || {
         vec![
             honest(55, 77, None),
             honest(0, 0, None),
             honest(u64::MAX, u64::MAX, None),
-            honest(55, 77, zero),
+            honest(55, 77, Some(zero)),
         ]
     })
 }

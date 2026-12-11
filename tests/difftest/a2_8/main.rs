@@ -5,7 +5,8 @@ use solana_zk_sdk::{
 };
 
 fn main() {
-    let (instance, proof) = (["P"], ["Y", "z"]);
+    let instance = ["P"];
+    let proof = ["Y", "z"];
     let honest = |_| build(&ElGamalKeypair::new_rand()).unwrap();
     difftest::sigma::main("a2_8", &instance, &proof, || [(); 3].map(honest).to_vec())
 }

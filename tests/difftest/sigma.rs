@@ -23,9 +23,12 @@ fn outcome(result: Result<(), ProofVerificationError>) -> &'static str {
     }
 }
 
+/// `ell` in hex (little-endian): the least non-canonical scalar, and no point's encoding (odd).
+const ELL: &str = "edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010";
+
 /// The vectors, each a name and the proof data's bytes in hex: the 32-byte fields `instance`, then
 /// `proof`. The `honest` ones, then the first with one field replaced: by zeros (the identity, or
-/// `0`), by the second's (valid, but another proof's) and, in `proof`, by an invalid encoding.
+/// `0`), by the second's (valid, but another proof's) and, in `proof`, by `ELL` (invalid).
 fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<String> {
     let line = |name: String, v: &[u8]| format!("{name} {}", hex(v));
     let mut lines: Vec<String> =
@@ -40,7 +43,7 @@ fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<Strin
         replace("zero", &[0; 32]);
         replace("other", &bytes_of(&honest[1])[range.clone()]);
         if i >= instance.len() {
-            replace("invalid", &[0xff; 32]);
+            replace("invalid", &unhex(ELL));
         }
     }
     lines
@@ -52,7 +55,7 @@ fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<Strin
 fn with_challenges(path: &str, vectors: &[String]) -> String {
     fs::write(path, vectors.join("\n")).unwrap();
     let run = Command::new(env::current_exe().unwrap()).output().unwrap();
-    assert!(run.status.success());
+    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
     let trace = String::from_utf8(run.stdout).unwrap();
     let lines = vectors.iter().zip(trace.split("vector ").skip(1)).map(|(vector, run)| {
         let prfs = run.lines().filter_map(|ln| ln.trim().strip_prefix("PRF: "));

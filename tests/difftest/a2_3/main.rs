@@ -5,7 +5,8 @@ use solana_zk_sdk::{
 };
 
 fn main() {
-    let (instance, proof) = (["P", "C", "D"], ["Y_P", "Y_D", "z"]);
+    let instance = ["P", "C", "D"];
+    let proof = ["Y_P", "Y_D", "z"];
     let honest = |_| {
         let kp = ElGamalKeypair::new_rand();
         build(&kp, &kp.pubkey().encrypt(0u64)).unwrap()
