@@ -1,7 +1,7 @@
 //! The sigma tests' `msm` evaluator: a Lean half's output on stdin, each block of
-//! `msm <scalar> <point>` lines (hex, or `G`/`H`) replaced by `verify`'s outcome on it: `ok` if
-//! the sum is the identity, else `msm`, or `deserialization` if a point (a `Y`) does not
-//! decompress.
+//! `msm <scalar> <point>` lines (hex, or `G`/`H`) replaced by `verify`'s outcome on it: `accept`
+//! if the multiscalar multiplication is the identity, `reject: msm` if not, or
+//! `reject: deserialization` if a point (a `Y`) does not decompress.
 use {
     curve25519_dalek::{
         ristretto::{CompressedRistretto, RistrettoPoint},
@@ -25,10 +25,10 @@ fn point(s: &str) -> Option<RistrettoPoint> {
 /// `verify`'s outcome on the `msm` of `terms`.
 fn eval(terms: &[(Scalar, Option<RistrettoPoint>)]) -> &'static str {
     let Some(points) = terms.iter().map(|t| t.1).collect::<Option<Vec<_>>>() else {
-        return "deserialization";
+        return "reject: deserialization";
     };
     let check = RistrettoPoint::vartime_multiscalar_mul(terms.iter().map(|t| t.0), points);
-    if check.is_identity() { "ok" } else { "msm" }
+    if check.is_identity() { "accept" } else { "reject: msm" }
 }
 
 fn main() {

@@ -48,9 +48,10 @@ theorem transcript_eq {n k m : ℕ} (P : Protocol n k m) (ctx : Context n) (t : 
 
 /-- Runs `<test>/vectors.txt`: per line a name, the proof data in hex, then each challenge's
     bytes. The data's 32-byte chunks are `X` (`X i` is chunk `x i`), then `Y`, then `z`. Per
-    vector: `deserialization` if a `z` is not canonical (the sdk's `from_bytes`), `input guard`
-    or `commitment guard` if an `X i` of `input` or a `Y i` of `commitment` is the identity; else
-    the transcript from `newZkElgamal label`, and `terms` at the challenges, for `msm.rs`. -/
+    vector: `reject: deserialization` if a `z` is not canonical (the sdk's `from_bytes`),
+    `reject: input guard` or `reject: commitment guard` if an `X i` of `input` or a `Y i` of
+    `commitment` is the identity; else the transcript from `newZkElgamal label`, and `terms` at
+    the challenges, for `msm.rs`. -/
 def sigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k m) (label : Label)
     (input : List (Fin n)) (commitment : List (Fin m))
     (terms : (Fin n → String) → (Fin m → String) → Scalar → Scalar → ScalarVec k →
@@ -61,9 +62,9 @@ def sigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k
     let (X, Y, z) := (chunk ∘ x, fun i : Fin m => chunk (n + i), fun j : Fin k => chunk (n + m + j))
     let prfs := prfs.map (unhex ·.toList)
     IO.println s!"vector {name}"
-    if (List.finRange k).any fun j => ell ≤ leNat (z j) then IO.println "deserialization"
-    else if !noIdentity (input.map X) then IO.println "input guard"
-    else if !noIdentity (commitment.map Y) then IO.println "commitment guard"
+    if (List.finRange k).any fun j => ell ≤ leNat (z j) then IO.println "reject: deserialization"
+    else if !noIdentity (input.map X) then IO.println "reject: input guard"
+    else if !noIdentity (commitment.map Y) then IO.println "reject: commitment guard"
     else
       let z := ofBytesWide ∘ z
       let (c, w) := (ofBytesWide (prfs.getD 0 []), ofBytesWide (prfs.getD 1 []))
