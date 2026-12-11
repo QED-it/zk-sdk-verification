@@ -212,9 +212,10 @@ theorem batch_correct {n k m : ℕ} (P : Protocol n k m) (X : PointVec n) (Y : P
 
 /-! ### Uniform nonces -/
 
-/-- The nonces `y` drawn uniformly: the uniform distribution on `n` scalars. The sdk's
-    `random_nonces(n)` is assumed to draw from it, an idealization: each scalar is 64 `OsRng`
-    bytes mod `ℓ`, within `2^-260` of uniform (A1.8; trusted base, `docs/zk-sdk-scope.md`). -/
+/-- The scalars `y` drawn uniformly, nonces (A2.7: also its simulated challenge and responses):
+    the uniform distribution on `n` scalars. The sdk's `random_nonces(n)` is assumed to draw
+    from it, an idealization: each scalar is 64 `OsRng` bytes mod `ℓ`, within `2^-260` of
+    uniform (A1.8; trusted base, `docs/zk-sdk-scope.md`). -/
 noncomputable def uniformNonces (n : ℕ) : MeasureTheory.Measure (ScalarVec n) :=
   MeasureTheory.Measure.uniformOfFinset Finset.univ
 

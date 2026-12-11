@@ -119,8 +119,8 @@ def witnessOf (r_fee : Scalar) (delta_amount : Std.U64) (r_delta r_claimed : Sca
 def equalBranch (fee m : Std.U64) : Bool := fee.val < m.val
 
 /-- The spec's randomness `ρ`, drawn as the sdk's `new` draws it: `new` draws both provers'
-    randomness, and keeps the selected one's (`proveEqual`'s if `equalBranch`). -/
-def draw (equalBranch : Bool) : Result (ScalarVec 5) := do
+    randomness, and keeps the selected one's (`proveEqual`'s if `equal`). -/
+def draw (equal : Bool) : Result (ScalarVec 5) := do
   -- `proveMax`: simulate `R_1` with `[z_x, z_delta, z_claimed, c_eq]`, then the nonce `y_max`.
   let a ← rust_extraction.random_nonces 4#usize
   let (y_max, _) ← curve25519_dalek.scalar.Scalar.random
@@ -129,7 +129,7 @@ def draw (equalBranch : Bool) : Result (ScalarVec 5) := do
   -- `proveEqual`: simulate `R_0` with `[z_max, c_max]`, then nonces `[y_x, y_delta, y_claimed]`.
   let b ← rust_extraction.random_nonces 2#usize
   let y ← rust_extraction.random_nonces 3#usize
-  ok (if equalBranch then ![y.val[0]!, y.val[1]!, y.val[2]!, b.val[1]!, b.val[0]!]
+  ok (if equal then ![y.val[0]!, y.val[1]!, y.val[2]!, b.val[1]!, b.val[0]!]
     else ![y_max, a.val[3]!, a.val[0]!, a.val[1]!, a.val[2]!])
 
 end ZkSdk.Bridge.PercentageWithCap
@@ -272,7 +272,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_of_commitmentGuard (C_fee : Point) (r
   simp only [new_eq_prove, hρ, bind_ok]
   -- The commitments decompress: `decompress (compress Y) = some Y`.
   exact ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _,
-    (spec.completeness_iff t _ (cap m) _ _ _ (by simpa using h) hX).mpr hY⟩⟩
+    (spec.completeness_iff t _ (cap m) _ _ _ h hX).mpr hY⟩⟩
 
 /-- A2.7, completeness on the Rust is not perfect: for every input, honest ones included, if
     `new` draws `ρ = 0`, the sdk rejects the proof of `new` with `Err`. -/
@@ -299,8 +299,8 @@ open scoped ENNReal in
 /-- A2.7, completeness with high probability on the Rust: for an honest input passing the input
     guard, the sdk rejects the proof of `new` with `Err` with probability `≤ 3/ℓ`, if `new` draws
     its randomness uniformly (trusted base: the scalars of `random_nonces` and `Scalar::random`
-    are uniform). As `new` returns and `verify` never panics (`verify_total`), the sdk accepts
-    with probability `≥ 1 - 3/ℓ`. -/
+    are uniform and independent). As `new` returns and `verify` never panics (`verify_total`),
+    the sdk accepts with probability `≥ 1 - 3/ℓ`. -/
 theorem ZkSdk.PercentageWithCap.new_verify_prob (C_fee : Point) (r_fee : Scalar)
     (fee : Std.U64) (C_delta : Point) (r_delta : Scalar) (delta_amount : Std.U64)
     (C_claimed : Point) (r_claimed : Scalar) (m : Std.U64) (t : State)
@@ -320,7 +320,7 @@ theorem ZkSdk.PercentageWithCap.new_verify_prob (C_fee : Point) (r_fee : Scalar)
   -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
   -- `≤ 3/ℓ` (`spec.completeness_prob`).
   refine le_trans (MeasureTheory.measure_mono ?_)
-    (spec.completeness_prob t _ (cap m) (equalBranch fee m) _ (by simpa using h) hX)
+    (spec.completeness_prob t _ (cap m) (equalBranch fee m) _ h hX)
   refine Bridge.err_subset fun ρ hok => ⟨_, _, rfl, ?_⟩
   -- The proof decompresses, so `spec.verify` makes the sdk return `Ok`.
   exact (verify_eq_verify ..).mpr ⟨_, decompressProof_compressProof _, hok⟩
