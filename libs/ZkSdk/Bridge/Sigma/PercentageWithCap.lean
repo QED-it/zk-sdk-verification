@@ -16,7 +16,7 @@ A2.7 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - completeness holds with high probability only: the sdk accepts the proof of `new` if its
   randomness passes the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with
-  `Err` for some randomness (`new_verify_fails`), with probability `≤ 3/ℓ` for uniform randomness
+  `Err` for `ρ = 0` (`new_verify_fails`), with probability `≤ 3/ℓ` for uniform randomness
   (`new_verify_prob`).
 -/
 import ZkSdk.Bridge.Sigma.Common

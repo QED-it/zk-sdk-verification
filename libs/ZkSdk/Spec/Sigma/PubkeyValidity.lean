@@ -73,6 +73,7 @@ def verify (t : State) (X : PointVec 1) (π : Proof 1 1) : Prop :=
 /-- A2.8, completeness: for `X` passing the input guard, the honest proof passes `verify` iff it
     passes the commitment guard. Not perfect: `y = 0` gives `Y = 0`. -/
 theorem completeness_iff (t : State) (X : PointVec 1) (s y : ScalarVec 1)
+    -- `hX` follows from `h` (`IsKeypair.publicKey_ne_zero`): kept as in the other sigma proofs.
     (h : IsValidPubkey X s) (hX : inputGuard X) :
     verify t X (prove t X s y) ↔ commitmentGuard (prove t X s y) := by
   refine ⟨fun hv => hv.2.1, fun hY => ⟨hX, hY, Sigma.completeness protocol _ X s y ?_⟩⟩
