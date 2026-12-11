@@ -206,8 +206,6 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_verify_fails
   cases (decompress_compress _).symm.trans h0
   exact hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
 
-/-! ### Completeness probability -/
-
 open scoped ENNReal in
 /-- A2.1, completeness with high probability on the Rust: for an honest input passing the input
     guard, the sdk rejects the proof of `new` with `Err` with probability `≤ 3/ℓ`, if
