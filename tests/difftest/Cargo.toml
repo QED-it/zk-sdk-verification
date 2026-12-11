@@ -42,6 +42,14 @@ name = "a2_5"
 path = "a2_5/main.rs"
 
 [[bin]]
+name = "a2_6_2"
+path = "a2_6_2/main.rs"
+
+[[bin]]
+name = "a2_6_3"
+path = "a2_6_3/main.rs"
+
+[[bin]]
 name = "a2_8"
 path = "a2_8/main.rs"
 
