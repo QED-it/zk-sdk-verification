@@ -34,7 +34,8 @@ theorem verify_iff (t : State) (X : PointVec 3) (π : Proof 1 2) :
       Matrix.vecHead, Matrix.vecTail]
     module
   rw [noIdentity_iff, noIdentity_iff]
-  simp [verify, inputGuardIdx, commitmentGuardIdx, Protocol.verify, hmsm, and_assoc]
+  simp [verify, inputGuard, commitmentGuard, inputGuardIdx, commitmentGuardIdx, Protocol.verify,
+    hmsm, and_assoc]
 
 -- The vectors' chunks: `P, C, D`, then `Y_P, Y_D`, then `z`.
 #eval sigmaTest "a2_3" context labels b!"zero-ciphertext-instruction"
