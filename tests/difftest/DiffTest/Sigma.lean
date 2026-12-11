@@ -25,19 +25,30 @@ def ZkSdk.Sigma.Protocol.labels {n k m : ℕ} (P : Protocol n k m) : Labels k m 
 noncomputable def evalMsm (terms : List (Scalar × Point)) : Point :=
   msm (terms.map (·.1)) (terms.map (·.2))
 
-/-- The transcript `challengeCAndW` reaches after `ctx`'s instance, on the encodings `x` of `X`
-    and `y` of `Y`: each challenge's state is `appendChallenge` (`challengeScalar`'s, whose scalar
-    is `oracle`'s). -/
-def transcript {n k m : ℕ} (ctx : Context n) (labels : Labels k m) (t : State) (x : Fin n → Bytes)
-    (y : Fin m → Bytes) (z : ScalarVec k) : State :=
-  let (sep, handles, commitmentLabels, responseLabels) := labels
+/-- The transcript `challengeC` reaches after `ctx`'s instance, on the encodings `x` of `X` and
+    `y` of `Y`: the challenge's state is `appendChallenge` (`challengeScalar`'s, whose scalar is
+    `oracle`'s). -/
+def transcriptC {n k m : ℕ} (ctx : Context n) (labels : Labels k m) (t : State)
+    (x : Fin n → Bytes) (y : Fin m → Bytes) : State :=
+  let (sep, handles, commitmentLabels, _) := labels
   let t := ctx.entries.foldl (fun t e => absorb t e.1 (e.2.flatMap x)) t
   let t := appendDomSep t sep
   let t := match handles with
     | none => t
     | some h => absorbU64 t handlesLabel h
   let t := (List.finRange m).foldl (fun t i => absorb t (commitmentLabels i) (y i)) t
-  let t := appendChallenge t b!"c" wideLen
+  appendChallenge t b!"c" wideLen
+
+theorem transcriptC_eq {n k m : ℕ} (P : Protocol n k m) (ctx : Context n) (t : State)
+    (X : PointVec n) (Y : PointVec m) :
+    transcriptC ctx P.labels t (fun i => pointBytes (X i)) (fun i => pointBytes (Y i)) =
+      (P.challengeC (absorbContext ctx X t) Y).2 := rfl
+
+/-- The transcript `challengeCAndW` reaches: `transcriptC`, then the responses `z` and `w`. -/
+def transcript {n k m : ℕ} (ctx : Context n) (labels : Labels k m) (t : State) (x : Fin n → Bytes)
+    (y : Fin m → Bytes) (z : ScalarVec k) : State :=
+  let (_, _, _, responseLabels) := labels
+  let t := transcriptC ctx labels t x y
   let t := (List.finRange k).foldl (fun t j => appendScalar t (responseLabels j) (z j)) t
   appendChallenge t b!"w" wideLen
 
@@ -51,11 +62,13 @@ theorem transcript_eq {n k m : ℕ} (P : Protocol n k m) (ctx : Context n) (t : 
     vector: `reject: deserialization` if a `z` is not canonical (the sdk's `from_bytes`),
     `reject: input guard` or `reject: commitment guard` if an `X i` of `input` or a `Y i` of
     `commitment` is the identity; else the transcript from `newZkElgamal label`, and `terms` at
-    the challenges, for `msm.rs`. -/
+    the challenges, for `msm.rs`. The transcript absorbs `z` and draws `w`, except for A2.8
+    (`drawsW := false`), whose sdk verifier has one constraint and stops at `c`
+    (`transcriptC_eq`). -/
 def sigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k m) (label : Label)
     (input : List (Fin n)) (commitment : List (Fin m))
     (terms : (Fin n → String) → (Fin m → String) → Scalar → Scalar → ScalarVec k →
-      List (Scalar × String)) (x : Fin n → ℕ := (↑)) : IO Unit := do
+      List (Scalar × String)) (x : Fin n → ℕ := (↑)) (drawsW : Bool := true) : IO Unit := do
   for line in (← IO.FS.readFile s!"tests/difftest/{test}/vectors.txt").splitOn "\n" do
     let name :: data :: prfs := line.splitOn " " | continue
     let chunk (i : ℕ) := ((unhex data.toList).drop (32 * i)).take 32
@@ -68,7 +81,8 @@ def sigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k
     else
       let z := ofBytesWide ∘ z
       let (c, w) := (ofBytesWide (prfs.getD 0 []), ofBytesWide (prfs.getD 1 []))
-      let t := transcript ctx labels (newZkElgamal label) X Y z
+      let t := if drawsW then transcript ctx labels (newZkElgamal label) X Y z
+        else transcriptC ctx labels (newZkElgamal label) X Y
       for s in fmt prfs (encode t) ++ (terms (hex ∘ X) (hex ∘ Y) c w z).map fun (a, p) =>
           s!"msm {hex (scalarBytes a)} {p}" do
         IO.println s
