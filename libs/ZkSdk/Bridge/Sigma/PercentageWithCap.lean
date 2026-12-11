@@ -107,7 +107,7 @@ theorem decompressProof_compressProof (π : spec.Proof) :
 /-- The spec's witness from `new`'s arguments:
     - `R_0`: `r_fee`;
     - `R_1`: `[delta_amount, r_delta, r_claimed]`. -/
-def witness (r_fee : Scalar) (delta_amount : Std.U64) (r_delta r_claimed : Scalar) :
+def witnessOf (r_fee : Scalar) (delta_amount : Std.U64) (r_delta r_claimed : Scalar) :
     spec.Witness :=
   ⟨r_fee, ofNat delta_amount.val, r_delta, r_claimed⟩
 
@@ -216,7 +216,7 @@ noncomputable def ZkSdk.PercentageWithCap.newWithNonces (C_fee : Point) (r_fee :
     Result (rust_extraction.PercentageWithCapProof × State) :=
   let X := instanceOf C_fee C_delta C_claimed
   let π := spec.prove t X (cap m) (equalBranch fee m)
-    (witness r_fee delta_amount r_delta r_claimed) ρ
+    (witnessOf r_fee delta_amount r_delta r_claimed) ρ
   ok (compressProof π, (spec.challengeCAndW t X (cap m) π).2.2)
 
 /-- A2.7, refinement: `PercentageWithCapProof::new` is the spec's honest proof `spec.prove`,
@@ -237,7 +237,7 @@ theorem ZkSdk.PercentageWithCap.new_eq_prove (C_fee : Point) (r_fee : Scalar)
     sigma_proofs.percentage_with_cap.PercentageEqualityProof.Insts.SubtleConditionallySelectable.conditional_select,
     sigma_proofs.percentage_with_cap.conditional_select_ristretto, Array.index_usize, msm,
     newWithNonces, instanceOf, spec.prove, spec.proveEqual, spec.proveMax, spec.challengeCAndW,
-    spec.challengeC, compressProof, witness, equalBranch]
+    spec.challengeC, compressProof, witnessOf, equalBranch]
   -- Both sides draw the same nonces in the same order: fix them.
   refine bind_congr fun a => bind_congr (m := Result) fun ⟨y_max, r⟩ => ?_
   -- The simulated commitments, as the sdk's multiscalar multiplications sum them.
@@ -260,14 +260,14 @@ theorem ZkSdk.PercentageWithCap.new_verify_of_commitmentGuard (C_fee : Point) (r
     -- The witness satisfies the branch `new` selects: `R_1` if `fee < m`, else `R_0`.
     (h : if equalBranch fee m then
         spec.IsEqual (instanceOf C_fee C_delta C_claimed)
-          (witness r_fee delta_amount r_delta r_claimed)
+          (witnessOf r_fee delta_amount r_delta r_claimed)
       else
         spec.IsMax (instanceOf C_fee C_delta C_claimed) (cap m)
-          (witness r_fee delta_amount r_delta r_claimed))
+          (witnessOf r_fee delta_amount r_delta r_claimed))
     -- The input and commitment guards.
     (hX : spec.inputGuard (instanceOf C_fee C_delta C_claimed))
     (hY : spec.commitmentGuard (spec.prove t (instanceOf C_fee C_delta C_claimed) (cap m)
-      (equalBranch fee m) (witness r_fee delta_amount r_delta r_claimed) ρ))
+      (equalBranch fee m) (witnessOf r_fee delta_amount r_delta r_claimed) ρ))
     -- The randomness `new` draws.
     (hρ : draw (equalBranch fee m) = ok ρ) :
     ∃ proof t₁, rust_extraction.new C_fee r_fee fee C_delta r_delta delta_amount C_claimed
@@ -311,10 +311,10 @@ theorem ZkSdk.PercentageWithCap.new_verify_prob (C_fee : Point) (r_fee : Scalar)
     -- The witness satisfies the branch `new` selects, and the input guard holds.
     (h : if equalBranch fee m then
         spec.IsEqual (instanceOf C_fee C_delta C_claimed)
-          (witness r_fee delta_amount r_delta r_claimed)
+          (witnessOf r_fee delta_amount r_delta r_claimed)
       else
         spec.IsMax (instanceOf C_fee C_delta C_claimed) (cap m)
-          (witness r_fee delta_amount r_delta r_claimed))
+          (witnessOf r_fee delta_amount r_delta r_claimed))
     (hX : spec.inputGuard (instanceOf C_fee C_delta C_claimed)) :
     -- `Pr_{ρ uniform} [verify (newWithNonces ρ) = Err] ≤ 3/ℓ`.
     uniformNonces 5 {ρ | ∃ proof t₁, newWithNonces C_fee r_fee fee C_delta r_delta delta_amount
