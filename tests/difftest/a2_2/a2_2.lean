@@ -10,6 +10,12 @@ def labels : Labels 3 4 := (Transcript.ciphertextCiphertextEquality, none,
 
 example : labels = protocol.labels := rfl
 
+/-- The indices of the points of `X` that `inputGuard` checks: `P₁`, `C₁`, `D₁`, `P₂`. -/
+def inputGuardIdx : List (Fin 6) := [0, 1, 2, 3]
+
+/-- The indices of the points of `Y` that `commitmentGuard` checks: all. -/
+def commitmentGuardIdx : List (Fin 4) := [0, 1, 2, 3]
+
 /-- The batched check's terms on the points `X`, `Y`, `G`, `H`, in the sdk's `msm` order. -/
 def msmTerms {α : Type} (X : Fin 6 → α) (Y : Fin 4 → α) (G H : α) (c w : Scalar)
     (z : ScalarVec 3) : List (Scalar × α) :=
@@ -22,8 +28,8 @@ def msmTerms {α : Type} (X : Fin 6 → α) (Y : Fin 4 → α) (G H : α) (c w :
     challenges `c` and `w` (their transcript: `transcript_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 6) (π : Proof 3 4) :
     verify t X π ↔
-      noIdentity ([X 0, X 1, X 2, X 3].map pointBytes) ∧
-      noIdentity ([π.Y 0, π.Y 1, π.Y 2, π.Y 3].map pointBytes) ∧
+      noIdentity ((inputGuardIdx.map X).map pointBytes) ∧
+      noIdentity ((commitmentGuardIdx.map π.Y).map pointBytes) ∧
       let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
       evalMsm (msmTerms X π.Y G H c w π.z) = 0 := by
   have hmsm (c w : Scalar) : evalMsm (msmTerms X π.Y G H c w π.z) =
@@ -32,8 +38,9 @@ theorem verify_iff (t : State) (X : PointVec 6) (π : Proof 3 4) :
       Matrix.vecHead, Matrix.vecTail]
     module
   rw [noIdentity_iff, noIdentity_iff]
-  simp [verify, inputGuard, commitmentGuard, Protocol.verify, hmsm]
+  simp [verify, inputGuard, commitmentGuard, inputGuardIdx, commitmentGuardIdx, Protocol.verify,
+    hmsm]
 
 -- The vectors' chunks: `P₁, P₂, C₁, D₁, C₂, D₂`, then `Y_0, ..., Y_3`, then `z_s, z_x, z_r`.
-#eval sigmaTest "a2_2" context labels b!"ciphertext-ciphertext-equality-instruction" [0, 1, 2, 3]
-  [0, 1, 2, 3] (msmTerms · · "G" "H") (x := ![0, 2, 3, 1, 4, 5])
+#eval sigmaTest "a2_2" context labels b!"ciphertext-ciphertext-equality-instruction"
+  inputGuardIdx commitmentGuardIdx (msmTerms · · "G" "H") (x := ![0, 2, 3, 1, 4, 5])
