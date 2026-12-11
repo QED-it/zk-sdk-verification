@@ -9,10 +9,10 @@ def labels : Labels 1 2 := (Transcript.zeroCiphertext, none, ![b!"Y_P", b!"Y_D"]
 
 example : labels = protocol.labels := rfl
 
-/-- The indices of the points of `X` that `verify`'s input guard checks: all. -/
+/-- The indices of the points of `X` that `inputGuard` checks: all. -/
 def inputGuardIdx : List (Fin 3) := [0, 1, 2]
 
-/-- The indices of the points of `Y` that `verify`'s commitment guard checks: `Y_P`. -/
+/-- The indices of the points of `Y` that `commitmentGuard` checks: `Y_P`. -/
 def commitmentGuardIdx : List (Fin 2) := [0]
 
 /-- The batched check's terms on the points `X`, `Y`, `H`, in the sdk's `msm` order. -/
