@@ -1,7 +1,8 @@
 //! The sigma tests' Rust half, shared: the sdk's `verify_proof` (`vendor/`, so with our
 //! pre-patches) on a test's vectors, printing per vector its transcript (merlin's
 //! `debug-transcript`), then its outcome. `cargo run --bin <test> -- generate` writes them to
-//! `target/<test>.vectors` from a fixed seed (`getrandom/`); `ci_checks.py difftest` runs it first.
+//! `target/<test>.vectors` from a fixed seed (`getrandom/`); `ci_checks.py difftest` runs it first
+//! and checks them against `vectors.sha256` (`sha256sum target/a2_*.vectors`).
 use {
     crate::{hex, unhex},
     bytemuck::{bytes_of, pod_read_unaligned, Pod},

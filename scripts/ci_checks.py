@@ -10,6 +10,7 @@ none, all of them. Stops at the first failing check, with exit 1.
 """
 
 import difflib
+import hashlib
 import re
 import shutil
 import subprocess
@@ -105,10 +106,35 @@ REWRITES = {
 }
 
 
+def vectors_ok(name: str) -> bool:
+    """A sigma test's vectors hash as `vectors.sha256` records: their seed is fixed, so a change
+    shows in review."""
+    path = f"target/{name}.vectors"
+    line = f"{hashlib.sha256((ROOT / DIFFTEST / path).read_bytes()).hexdigest()}  {path}"
+    if line in (ROOT / DIFFTEST / "vectors.sha256").read_text().splitlines():
+        return True
+    print(f"not in {DIFFTEST}/vectors.sha256 (changed, or not deterministic):\n{line}")
+    return False
+
+
+def outcomes_ok(lines: list[str]) -> bool:
+    """A sigma test's output accepts each honest vector and rejects each mutant."""
+    names = [ln.removeprefix("vector ") for ln in lines if ln.startswith("vector ")]
+    outcomes = [ln for ln in lines if ln == "accept" or ln.startswith("reject: ")]
+    wrong = [
+        f"wrong outcome: {name}: {outcome}"
+        for name, outcome in zip(names, outcomes, strict=True)
+        if name.startswith("honest_") != (outcome == "accept")
+    ]
+    for w in wrong:
+        print(w)
+    return not wrong
+
+
 def difftest() -> bool:
     """Each test runs its Lean half, <name>/<name>.lean, and its Rust half, <name>/main.rs, on
-    the same inputs; their outputs must match. A sigma test (`a2`) first generates its vectors,
-    from a fixed seed (`sigma.rs`). Needs vendor/."""
+    the same inputs; their outputs must match. A sigma test (`a2`) first generates its vectors
+    from a fixed seed (`sigma.rs`); `vectors_ok` and `outcomes_ok` check them. Needs vendor/."""
     # Every directory with a Rust half is a test; Cargo.toml needs a [[bin]] for it.
     names = sorted(p.parent.name for p in (ROOT / DIFFTEST).glob("*/main.rs"))
     if not names:
@@ -119,13 +145,15 @@ def difftest() -> bool:
     for name in names:
         lean_rewrite, rust_rewrite = REWRITES.get(name.split("_")[0], (list, list))
         lean_path, rust_path = f"{DIFFTEST}/{name}/{name}.lean", f"{DIFFTEST}/{name}/main.rs"
-        if name.startswith("a2"):
+        sigma = name.startswith("a2")
+        if sigma:
             output(*CARGO_RUN, name, "generate")
+            passed &= vectors_ok(name)
         lean = lean_rewrite(output("lake", "lean", lean_path))  # builds its imports, if stale
         rust = rust_rewrite(output(*CARGO_RUN, name))
         diff = "\n".join(difflib.unified_diff(lean, rust, lean_path, rust_path, lineterm=""))
         print(diff or f"ok   {name}: {len(lean)} lines match")
-        passed &= not diff
+        passed &= not diff and (not sigma or outcomes_ok(rust))
     return passed
 
 
