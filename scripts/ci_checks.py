@@ -135,7 +135,7 @@ def difftest() -> bool:
     """Each test runs its Lean half, <name>/<name>.lean, and its Rust half, <name>/main.rs, on
     the same inputs; their outputs must match. A sigma test (`a2`) first generates its vectors
     from a fixed seed (`sigma.rs`); `vectors_ok` and `outcomes_ok` check them. Needs vendor/."""
-    # Every directory with a Rust half is a test; Cargo.toml needs a [[bin]] for it.
+    # Every directory with a Rust half is a test; Cargo.toml needs a `bin` for it.
     names = sorted(p.parent.name for p in (ROOT / DIFFTEST).glob("*/main.rs"))
     if not names:
         sys.exit(f"no tests under {DIFFTEST}")
