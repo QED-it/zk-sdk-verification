@@ -12,7 +12,7 @@ use {
     num_bigint::BigUint,
     solana_zk_sdk::encryption::pedersen::H,
     std::panic,
-    subtle::{Choice, ConditionallySelectable, ConstantTimeEq},
+    subtle::{Choice, ConditionallySelectable, ConstantTimeEq, ConstantTimeGreater},
     zeroize::Zeroize,
 };
 
@@ -96,6 +96,11 @@ fn scalars() -> [Scalar; 5] {
     for n in [0u64, 1, u64::MAX] {
         println!("from_u64 {n}: {}", pr_scalar(Scalar::from(n)));
     }
+    // `u64`'s `ct_gt`: less, greater, equal, and differing only in the low bit
+    let max1 = u64::MAX - 1;
+    for (x, y) in [(0u64, 1), (1, 0), (1, 1), (u64::MAX, max1), (max1, u64::MAX)] {
+        println!("ct_gt {x} {y}: {}", bool::from(x.ct_gt(&y)));
+    }
     // `from_canonical_bytes`
     for n in [
         BigUint::from(0u8),
@@ -145,6 +150,18 @@ fn points(scalars: &[Scalar]) {
         println!("compressed_clone {c_hex}: {}", hex(c.clone().as_bytes()));
         println!("compressed_to_bytes {c_hex}: {}", hex(&c.to_bytes()));
         println!("compressed_as_bytes {c_hex}: {}", hex(c.as_bytes()));
+    }
+    // `percentage_with_cap.rs`'s `conditional_select_ristretto` is private: its per-byte select.
+    for c in compressed_points {
+        for d in compressed_points {
+            for b in [false, true] {
+                let sel: [u8; 32] = std::array::from_fn(|i| {
+                    u8::conditional_select(&c.0[i], &d.0[i], Choice::from(b as u8))
+                });
+                let cd = format!("{} {}", hex(c.as_bytes()), hex(d.as_bytes()));
+                println!("conditional_select_ristretto {cd} {b}: {}", hex(&sel));
+            }
+        }
     }
 
     // Point bindings and axioms

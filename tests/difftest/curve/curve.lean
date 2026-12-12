@@ -1,8 +1,8 @@
 -- Curve differential test, Lean half: the scalar bindings of `Model/CommonFunsExternal.lean`
--- (dalek's `Scalar`, as `Interface/Curve.lean`'s `ZMod ell`) on edge inputs, the computable
--- `CompressedRistretto` bindings, and one line per point binding, axiom and RFC 9496 vector set,
--- which the Rust half checks.
-import ZkSdk.Model.CommonFunsExternal
+-- (dalek's `Scalar`, as `Interface/Curve.lean`'s `ZMod ell`) and `ct_gt` on edge inputs, the
+-- computable `CompressedRistretto` bindings and the `Sigma` fill's `conditional_select_ristretto`,
+-- and one line per point binding, axiom and RFC 9496 vector set, which the Rust half checks.
+import ZkSdk.Model.Sigma.FunsExternal
 import DiffTest
 set_option autoImplicit false
 open Aeneas Aeneas.Std ZkSdk ZkSdk.Curve ZkSdk.Model
@@ -84,6 +84,12 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
   for n in [0#u64, 1#u64, core.num.U64.MAX] do
     let out := prScalar (curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from n)
     IO.println s!"from_u64 {n.val}: {out}"
+  -- `u64`'s `ct_gt`: less, greater, equal, and differing only in the low bit
+  let max1 := 18446744073709551614#u64
+  for (x, y) in [(0#u64, 1#u64), (1#u64, 0#u64), (1#u64, 1#u64), (core.num.U64.MAX, max1),
+      (max1, core.num.U64.MAX)] do
+    let ct_gt := U64.Insts.SubtleConstantTimeGreater.ct_gt x y
+    IO.println s!"ct_gt {x.val} {y.val}: {pr toString ct_gt}"
   -- `from_canonical_bytes`
   for n in [0, 1, ell - 1, ell, ell + 1, 2 ^ 255, 2 ^ 256 - 1] do
     let b := arrayOf (leBytes n 32) (by simp)
@@ -124,6 +130,13 @@ def compressedPoints : List CompressedPoint :=
     IO.println s!"compressed_to_bytes {hex c.bytes}: {prArray to_bytes}"
     let as_bytes := curve25519_dalek.ristretto.CompressedRistretto.as_bytes c
     IO.println s!"compressed_as_bytes {hex c.bytes}: {prArray as_bytes}"
+  -- `percentage_with_cap.rs`'s `conditional_select_ristretto`
+  for c in compressedPoints do
+    for d in compressedPoints do
+      for b in [false, true] do
+        let sel := solana_zk_sdk.sigma_proofs.percentage_with_cap.conditional_select_ristretto c d b
+        let cd := s!"{hex c.bytes} {hex d.bytes}"
+        IO.println s!"conditional_select_ristretto {cd} {b}: {pr (hex ·.bytes) sel}"
   -- The point bindings Lean cannot evaluate, with the per-target `is_identity` and
   -- `vartime_multiscalar_mul` fills.
   for n in ["point_default", "point_identity", "point_zeroize", "point_clone", "point_eq",
