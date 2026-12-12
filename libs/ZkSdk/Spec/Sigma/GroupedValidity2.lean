@@ -27,17 +27,21 @@ namespace ZkSdk.GroupedValidity2
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 
-/-- The grouped ciphertext validity proof with two handles: instance `[P₁, P₂, C, D₁, D₂]`,
-    witness `[r, x]`, constraints `[r·H + x·G, r·P₁, r·P₂] = [C, D₁, D₂]`. -/
-def protocol : Protocol 5 2 3 where
-  -- Write `[r·H + x·G, r·P₁, r·P₂]`, with `X = [P₁, P₂, C, D₁, D₂]` and `s = [r, x]`.
-  lhs := fun X s => ![s 0 • H + s 1 • G, s 0 • X 0, s 0 • X 1]
-  -- Write `[C, D₁, D₂]`.
-  rhs := fun X => ![X 2, X 3, X 4]
+/-- The transcript's separator and labels. -/
+def labels : Labels 2 3 where
   sep := Transcript.validity
   handles := some 2
   commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2"]
   responseLabels := ![b!"z_r", b!"z_x"]
+
+/-- The grouped ciphertext validity proof with two handles: instance `[P₁, P₂, C, D₁, D₂]`,
+    witness `[r, x]`, constraints `[r·H + x·G, r·P₁, r·P₂] = [C, D₁, D₂]`. -/
+def protocol : Protocol 5 2 3 where
+  toLabels := labels
+  -- Write `[r·H + x·G, r·P₁, r·P₂]`, with `X = [P₁, P₂, C, D₁, D₂]` and `s = [r, x]`.
+  lhs := fun X s => ![s 0 • H + s 1 • G, s 0 • X 0, s 0 • X 1]
+  -- Write `[C, D₁, D₂]`.
+  rhs := fun X => ![X 2, X 3, X 4]
 
 /-- The relation the proof shows, on the instance `X = [P₁, P₂, C, D₁, D₂]` and the witness
     `s = [r, x]`: `(C, Dᵢ)` encrypts `x` under `Pᵢ` with randomness `r`, for each `i`. -/

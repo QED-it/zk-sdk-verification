@@ -4,12 +4,6 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.CiphertextCiphertextEquality
 
-/-- `protocol`'s separator and labels (`transcript_eq`). -/
-def labels : Labels 3 4 := (Transcript.ciphertextCiphertextEquality, none,
-  ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"], ![b!"z_s", b!"z_x", b!"z_r"])
-
-example : labels = protocol.labels := rfl
-
 /-- The indices of the points of `X` that `inputGuard` checks: `P₁`, `C₁`, `D₁`, `P₂`. -/
 def inputGuardIdx : List (Fin 6) := [0, 1, 2, 3]
 

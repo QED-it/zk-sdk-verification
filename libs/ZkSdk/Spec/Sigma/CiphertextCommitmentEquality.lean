@@ -28,16 +28,20 @@ namespace ZkSdk.CiphertextCommitmentEquality
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 
+/-- The transcript's separator and labels. -/
+def labels : Labels 3 3 where
+  sep := Transcript.ciphertextCommitmentEquality
+  commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2"]
+  responseLabels := ![b!"z_s", b!"z_x", b!"z_r"]
+
 /-- The ciphertext-commitment equality proof: instance `[P, C, D, C']`, witness `[s, x, r]`,
     constraints `[s·P, x·G + s·D, x·G + r·H] = [H, C, C']`. -/
 def protocol : Protocol 4 3 3 where
+  toLabels := labels
   -- Write `[s·P, x·G + s·D, x·G + r·H]`, with `X = [P, C, D, C']` and `s = [s, x, r]`.
   lhs := fun X s => ![s 0 • X 0, s 1 • G + s 0 • X 2, s 1 • G + s 2 • H]
   -- Write `[H, C, C']`.
   rhs := fun X => ![H, X 1, X 3]
-  sep := Transcript.ciphertextCommitmentEquality
-  commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2"]
-  responseLabels := ![b!"z_s", b!"z_x", b!"z_r"]
 
 /-- The relation the proof shows, on the instance `X = [P, C, D, C']` and the witness
     `s = [s, x, r]`: `s` is the key of `P`, `(C, D)` decrypts to `x·G` under `s`, and `C'`

@@ -4,12 +4,6 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.GroupedValidity3
 
-/-- `protocol`'s separator and labels (`transcript_eq`). -/
-def labels : Labels 2 4 :=
-  (Transcript.validity, some 3, ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"], ![b!"z_r", b!"z_x"])
-
-example : labels = protocol.labels := rfl
-
 /-- The indices of the points of `X` that `inputGuard` checks: `P₁`, `P₂`, `C`. -/
 def inputGuardIdx : List (Fin 7) := [0, 1, 3]
 

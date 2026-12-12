@@ -28,16 +28,20 @@ namespace ZkSdk.PubkeyValidity
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 
-/-- The pubkey validity proof: instance `[P]`, witness `[s⁻¹]`, constraint `[s⁻¹·H] = [P]`. -/
-def protocol : Protocol 1 1 1 where
-  -- Write `[s⁻¹·H]`, with `s = [s⁻¹]`.
-  lhs := fun _ s => ![s 0 • H]
-  -- Write `[P]`, with `X = [P]`.
-  rhs := fun X => ![X 0]
+/-- The transcript's separator and labels. -/
+def labels : Labels 1 1 where
   sep := Transcript.pubkey
   commitmentLabels := ![b!"Y"]
   -- Label `z`, which the sdk never absorbs.
   responseLabels := ![b!"z"]
+
+/-- The pubkey validity proof: instance `[P]`, witness `[s⁻¹]`, constraint `[s⁻¹·H] = [P]`. -/
+def protocol : Protocol 1 1 1 where
+  toLabels := labels
+  -- Write `[s⁻¹·H]`, with `s = [s⁻¹]`.
+  lhs := fun _ s => ![s 0 • H]
+  -- Write `[P]`, with `X = [P]`.
+  rhs := fun X => ![X 0]
 
 /-- The relation the proof shows, on the instance `X = [P]` and the witness `s = [s⁻¹]`: `s` is
     the key of `P`. -/

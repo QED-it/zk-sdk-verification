@@ -13,14 +13,6 @@ theorem noIdentity_iff (l : List Point) : noIdentity (l.map pointBytes) ↔ ∀ 
     simp [pointBytes, isIdentity, CompressedPoint.ext_iff, cpBytes]
   simp [noIdentity, h]
 
-/-- What a transcript reads of a protocol: `sep`, `handles`, `commitmentLabels` and
-    `responseLabels`. A test states its protocol's, since a `Protocol` is not computable. -/
-abbrev Labels (k m : ℕ) := Bytes × Option ℕ × (Fin m → Label) × (Fin k → Label)
-
-/-- `P`'s `Labels`. -/
-def ZkSdk.Sigma.Protocol.labels {n k m : ℕ} (P : Protocol n k m) : Labels k m :=
-  (P.sep, P.handles, P.commitmentLabels, P.responseLabels)
-
 /-- `msm` on a batched check's terms, each a scalar and a point (evaluated by dalek, `msm.rs`). -/
 noncomputable def evalMsm (terms : List (Scalar × Point)) : Point :=
   msm (terms.map (·.1)) (terms.map (·.2))
@@ -31,32 +23,30 @@ noncomputable def evalMsm (terms : List (Scalar × Point)) : Point :=
     A2.6 draws `t`, A2.7 absorbs its cap. -/
 def transcriptC {n k m : ℕ} (ctx : Context n) (labels : Labels k m) (t : State)
     (x : Fin n → Bytes) (y : Fin m → Bytes) (after : State → State := id) : State :=
-  let (sep, handles, commitmentLabels, _) := labels
   let t := ctx.entries.foldl (fun t e => absorb t e.1 (e.2.flatMap x)) t
-  let t := appendDomSep (after t) sep
-  let t := match handles with
+  let t := appendDomSep (after t) labels.sep
+  let t := match labels.handles with
     | none => t
     | some h => absorbU64 t handlesLabel h
-  let t := (List.finRange m).foldl (fun t i => absorb t (commitmentLabels i) (y i)) t
+  let t := (List.finRange m).foldl (fun t i => absorb t (labels.commitmentLabels i) (y i)) t
   appendChallenge t b!"c" wideLen
 
 theorem transcriptC_eq {n k m : ℕ} (P : Protocol n k m) (ctx : Context n) (t : State)
     (X : PointVec n) (Y : PointVec m) (after : State → State) :
-    transcriptC ctx P.labels t (fun i => pointBytes (X i)) (fun i => pointBytes (Y i)) after =
+    transcriptC ctx P.toLabels t (fun i => pointBytes (X i)) (fun i => pointBytes (Y i)) after =
       (P.challengeC (after (absorbContext ctx X t)) Y).2 := rfl
 
 /-- The transcript `challengeCAndW` reaches: `transcriptC`, then the responses `z` and `w`. -/
 def transcript {n k m : ℕ} (ctx : Context n) (labels : Labels k m) (t : State) (x : Fin n → Bytes)
     (y : Fin m → Bytes) (z : ScalarVec k) (after : State → State := id) : State :=
-  let (_, _, _, responseLabels) := labels
   let t := transcriptC ctx labels t x y after
-  let t := (List.finRange k).foldl (fun t j => appendScalar t (responseLabels j) (z j)) t
+  let t := (List.finRange k).foldl (fun t j => appendScalar t (labels.responseLabels j) (z j)) t
   appendChallenge t b!"w" wideLen
 
 theorem transcript_eq {n k m : ℕ} (P : Protocol n k m) (ctx : Context n) (t : State)
     (X : PointVec n) (π : Proof k m) (after : State → State) :
-    transcript ctx P.labels t (fun i => pointBytes (X i)) (fun i => pointBytes (π.Y i)) π.z after =
-      (P.challengeCAndW (after (absorbContext ctx X t)) π.Y π.z).2.2 := rfl
+    transcript ctx P.toLabels t (fun i => pointBytes (X i)) (fun i => pointBytes (π.Y i)) π.z
+      after = (P.challengeCAndW (after (absorbContext ctx X t)) π.Y π.z).2.2 := rfl
 
 /-- The 32-byte chunk `i` of a vector's data. -/
 def chunk (data : Bytes) (i : ℕ) : Bytes := (data.drop (32 * i)).take 32

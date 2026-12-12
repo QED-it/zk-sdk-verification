@@ -39,8 +39,8 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.CiphertextCommitmentEquality (protocol IsCiphertextCommitmentEqual context prove
-  inputGuard commitmentGuard verify completeness_iff completeness_prob)
+export ZkSdk.CiphertextCommitmentEquality (labels protocol IsCiphertextCommitmentEqual context
+  prove inputGuard commitmentGuard verify completeness_iff completeness_prob)
 end spec
 
 /-! ### Context -/
@@ -122,7 +122,7 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_eq_verify
   obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
     obtain hd1 | ⟨Y1, rfl⟩ := Bridge.decompress_cases c1 <;>
     obtain hd2 | ⟨Y2, rfl⟩ := Bridge.decompress_cases c2 <;>
-    simp [*, decompress_compress, spec.protocol]
+    simp [*, decompress_compress, spec.protocol, spec.labels]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- A2.1, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
@@ -164,7 +164,8 @@ theorem ZkSdk.CiphertextCommitmentEquality.new_eq_prove (kp : rust_extraction.El
           newWithNonces kp ct C' r amount t ![y.val[0]!, y.val[1]!, y.val[2]!]) := by
   unfold rust_extraction.new
   -- Unfold both provers, reading the three nonces out of the drawn array.
-  simp [Array.index_usize, msm, newWithNonces, instanceOf, witnessOf, spec.prove, spec.protocol]
+  simp [Array.index_usize, msm, newWithNonces, instanceOf, witnessOf, spec.prove, spec.protocol,
+    spec.labels]
 
 /-- A2.1, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts

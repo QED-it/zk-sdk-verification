@@ -37,8 +37,8 @@ export curve25519_dalek.scalar.Scalar (random)
 end rust_extraction
 
 namespace spec
-export ZkSdk.ZeroCiphertext (protocol IsZeroCiphertext context prove inputGuard commitmentGuard
-  verify completeness_iff completeness_prob)
+export ZkSdk.ZeroCiphertext (labels protocol IsZeroCiphertext context prove inputGuard
+  commitmentGuard verify completeness_iff completeness_prob)
 end spec
 
 /-! ### Context -/
@@ -106,7 +106,7 @@ theorem ZkSdk.ZeroCiphertext.verify_eq_verify
   -- sides run the transcript and compute the same `msm`.
   obtain hdP | ⟨YP, rfl⟩ := Bridge.decompress_cases cP <;>
     obtain hdD | ⟨YD, rfl⟩ := Bridge.decompress_cases cD <;>
-    simp [*, decompress_compress, spec.protocol]
+    simp [*, decompress_compress, spec.protocol, spec.labels]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- A2.3, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
@@ -144,7 +144,7 @@ theorem ZkSdk.ZeroCiphertext.new_eq_prove (kp : rust_extraction.ElGamalKeypair)
           newWithNonces kp ct t ![y]) := by
   unfold rust_extraction.new
   -- Unfold both provers.
-  simp [newWithNonces, instanceOf, spec.prove, spec.protocol]
+  simp [newWithNonces, instanceOf, spec.prove, spec.protocol, spec.labels]
 
 /-- A2.3, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the nonce `Scalar::random` draws passes the commitment guard, the sdk accepts

@@ -5,9 +5,10 @@ set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.PercentageWithCap
 
 /-- `challengeCAndW`'s separator and labels as `Labels`, with `c_max` among the responses. -/
-def labels : Labels 5 3 := (Transcript.percentageWithCap, none,
-  ![b!"Y_max_proof", b!"Y_delta", b!"Y_claimed"],
-  ![b!"z_max", b!"c_max_proof", b!"z_x", b!"z_delta_real", b!"z_claimed"])
+def labels : Labels 5 3 where
+  sep := Transcript.percentageWithCap
+  commitmentLabels := ![b!"Y_max_proof", b!"Y_delta", b!"Y_claimed"]
+  responseLabels := ![b!"z_max", b!"c_max_proof", b!"z_x", b!"z_delta_real", b!"z_claimed"]
 
 /-- A proof's points, in the transcript's order. -/
 def Y (π : PercentageWithCap.Proof) : PointVec 3 := ![π.Y_max, π.Y_delta, π.Y_claimed]

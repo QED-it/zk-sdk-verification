@@ -4,11 +4,6 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.PubkeyValidity
 
-/-- `protocol`'s separator and labels (`transcriptC_eq`). -/
-def labels : Labels 1 1 := (Transcript.pubkey, none, ![b!"Y"], ![b!"z"])
-
-example : labels = protocol.labels := rfl
-
 /-- The indices of the points of `X` that `inputGuard` checks: `P`. -/
 def inputGuardIdx : List (Fin 1) := [0]
 

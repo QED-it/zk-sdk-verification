@@ -26,16 +26,20 @@ namespace ZkSdk.ZeroCiphertext
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 
+/-- The transcript's separator and labels. -/
+def labels : Labels 1 2 where
+  sep := Transcript.zeroCiphertext
+  commitmentLabels := ![b!"Y_P", b!"Y_D"]
+  responseLabels := ![b!"z"]
+
 /-- The zero-ciphertext proof: instance `[P, C, D]`, witness `[s]`, constraints
     `[s·P, s·D] = [H, C]`. -/
 def protocol : Protocol 3 1 2 where
+  toLabels := labels
   -- Write `[s·P, s·D]`, with `X = [P, C, D]`.
   lhs := fun X s => ![s 0 • X 0, s 0 • X 2]
   -- Write `[H, C]`.
   rhs := fun X => ![H, X 1]
-  sep := Transcript.zeroCiphertext
-  commitmentLabels := ![b!"Y_P", b!"Y_D"]
-  responseLabels := ![b!"z"]
 
 /-- The relation the proof shows, on the instance `X = [P, C, D]` and the witness `s = [s]`: `s`
     is the key of `P`, and `(C, D)` decrypts to `0` under `s`. -/

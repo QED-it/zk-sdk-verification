@@ -4,12 +4,6 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.BatchedGroupedValidity3
 
-/-- A2.5's `protocol`'s separator and labels (`transcript_eq`). -/
-def labels : Labels 2 4 :=
-  (Transcript.validity, some 3, ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"], ![b!"z_r", b!"z_x"])
-
-example : labels = GroupedValidity3.protocol.labels := rfl
-
 /-- `challengeT`'s step after the instance: the batched separator, then the draw of `t`. -/
 def drawT (t : State) : State := appendChallenge (batchedValiditySep t 3) b!"t" wideLen
 
@@ -52,6 +46,6 @@ theorem verify_iff (t : State) (X : PointVec 11) (π : Proof 2 4) :
 
 -- The vectors' chunks: `P₁, P₂, P₃, C_lo, D₁_lo, D₂_lo, D₃_lo, C_hi, D₁_hi, D₂_hi, D₃_hi`, then
 -- `Y_0, ..., Y_3`, then `z_r, z_x`.
-#eval batchedSigmaTest "a2_6_3" context labels
+#eval batchedSigmaTest "a2_6_3" context GroupedValidity3.labels
   b!"batched-grouped-ciphertext-validity-3-handles-instruction" inputGuardIdx commitmentGuardIdx
   (msmTerms · · "G" "H") (batch := some drawT)
