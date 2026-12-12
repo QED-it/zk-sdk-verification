@@ -76,20 +76,20 @@ def runVectors (test : String)
         IO.println s
 
 /-- `runVectors` on a `Protocol`'s spec. The data's chunks are `X` (`X i` is chunk `x i`), then
-    `Y`, then `z`. A vector passing `guards` (on `input` of `X` and `commitment` of `Y`) gives the
+    `Y`, then `z`. A vector passing `guards` (on the points of `X` and `Y` in `guardIdx`) gives the
     transcript from `newZkElgamal label`, and `terms` at the challenges. The transcript absorbs
     `z` and draws `w`, except for A2.8 (`drawsW := false`), whose sdk verifier has one constraint
     and stops at `c` (`transcriptC_eq`). A batched verifier (A2.6) draws `t` in `batch`, its step
     after the instance; `terms` takes `t` before `c` and `w`. -/
 def batchedSigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k m)
-    (label : Label) (input : List (Fin n)) (commitment : List (Fin m))
+    (label : Label) (guardIdx : List (Fin n) × List (Fin m))
     (terms : (Fin n → String) → (Fin m → String) → Scalar → Scalar → Scalar → ScalarVec k →
       List (Scalar × String)) (x : Fin n → ℕ := (↑)) (drawsW : Bool := true)
     (batch : Option (State → State) := none) : IO Unit :=
   runVectors test fun data ch => do
     let (X, Y, z) := (chunk data ∘ x, fun i : Fin m => chunk data (n + i),
       fun j : Fin k => chunk data (n + m + j))
-    guards (List.ofFn z) (input.map X) (commitment.map Y)
+    guards (List.ofFn z) (guardIdx.1.map X) (guardIdx.2.map Y)
     let z := ofBytesWide ∘ z
     -- The challenges: `t` if batched, then `c` and `w`.
     let (τ, c, w) := if batch.isSome then (ch 0, ch 1, ch 2) else (0, ch 0, ch 1)
@@ -99,7 +99,7 @@ def batchedSigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : L
 
 /-- `batchedSigmaTest` for a verifier that is not batched: no `t`, which `terms` does not take. -/
 def sigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k m) (label : Label)
-    (input : List (Fin n)) (commitment : List (Fin m))
+    (guardIdx : List (Fin n) × List (Fin m))
     (terms : (Fin n → String) → (Fin m → String) → Scalar → Scalar → ScalarVec k →
       List (Scalar × String)) (x : Fin n → ℕ := (↑)) (drawsW : Bool := true) : IO Unit :=
-  batchedSigmaTest test ctx labels label input commitment (fun X Y _ => terms X Y) x drawsW
+  batchedSigmaTest test ctx labels label guardIdx (fun X Y _ => terms X Y) x drawsW

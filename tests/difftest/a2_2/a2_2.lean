@@ -4,11 +4,9 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.CiphertextCiphertextEquality
 
-/-- The indices of the points of `X` that `inputGuard` checks: `P₁`, `C₁`, `D₁`, `P₂`. -/
-def inputGuardIdx : List (Fin 6) := [0, 1, 2, 3]
-
-/-- The indices of the points of `Y` that `commitmentGuard` checks: all. -/
-def commitmentGuardIdx : List (Fin 4) := [0, 1, 2, 3]
+/-- The points `inputGuard` and `commitmentGuard` check, by index:
+    `P₁`, `C₁`, `D₁`, `P₂`; all of `Y`. -/
+def guardIdx : List (Fin 6) × List (Fin 4) := ([0, 1, 2, 3], [0, 1, 2, 3])
 
 /-- The batched check's terms on the points `X`, `Y`, `G`, `H`, in the sdk's `msm` order. -/
 def msmTerms {α : Type} (X : Fin 6 → α) (Y : Fin 4 → α) (G H : α) (c w : Scalar)
@@ -22,8 +20,8 @@ def msmTerms {α : Type} (X : Fin 6 → α) (Y : Fin 4 → α) (G H : α) (c w :
     challenges `c` and `w` (their transcript: `transcript_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 6) (π : Proof 3 4) :
     verify t X π ↔
-      noIdentity ((inputGuardIdx.map X).map pointBytes) ∧
-      noIdentity ((commitmentGuardIdx.map π.Y).map pointBytes) ∧
+      noIdentity ((guardIdx.1.map X).map pointBytes) ∧
+      noIdentity ((guardIdx.2.map π.Y).map pointBytes) ∧
       let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
       evalMsm (msmTerms X π.Y G H c w π.z) = 0 := by
   have hmsm (c w : Scalar) : evalMsm (msmTerms X π.Y G H c w π.z) =
@@ -32,9 +30,8 @@ theorem verify_iff (t : State) (X : PointVec 6) (π : Proof 3 4) :
       Matrix.vecHead, Matrix.vecTail]
     module
   rw [noIdentity_iff, noIdentity_iff]
-  simp [verify, inputGuard, commitmentGuard, inputGuardIdx, commitmentGuardIdx, Protocol.verify,
-    hmsm]
+  simp [verify, inputGuard, commitmentGuard, guardIdx, Protocol.verify, hmsm]
 
 -- The vectors' chunks: `P₁, P₂, C₁, D₁, C₂, D₂`, then `Y_0, ..., Y_3`, then `z_s, z_x, z_r`.
 #eval sigmaTest "a2_2" context labels b!"ciphertext-ciphertext-equality-instruction"
-  inputGuardIdx commitmentGuardIdx (msmTerms · · "G" "H") (x := ![0, 2, 3, 1, 4, 5])
+  guardIdx (msmTerms · · "G" "H") (x := ![0, 2, 3, 1, 4, 5])

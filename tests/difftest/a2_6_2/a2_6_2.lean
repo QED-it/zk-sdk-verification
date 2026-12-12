@@ -10,11 +10,9 @@ def drawT (t : State) : State := appendChallenge (batchedValiditySep t 2) b!"t" 
 example (t : State) (X : PointVec 8) :
     (challengeT t X).2 = drawT (absorbContext context X t) := rfl
 
-/-- The indices of the points of `X` that `inputGuard` checks: `P₁`, `C_lo`, `C_hi`. -/
-def inputGuardIdx : List (Fin 8) := [0, 2, 5]
-
-/-- The indices of the points of `Y` that A2.4's `commitmentGuard` checks: `Y_0`, `Y_1`. -/
-def commitmentGuardIdx : List (Fin 3) := [0, 1]
+/-- The points `inputGuard` and `commitmentGuard` check, by index:
+    `P₁`, `C_lo`, `C_hi`; `Y_0`, `Y_1` (A2.4's `commitmentGuard`). -/
+def guardIdx : List (Fin 8) × List (Fin 3) := ([0, 2, 5], [0, 1])
 
 /-- The batched check's terms on the points `X`, `Y`, `G`, `H`: A2.4's on `batchInstance τ X`,
     each batched point `lo + τ·hi` split into its two terms. -/
@@ -28,8 +26,8 @@ def msmTerms {α : Type} (X : Fin 8 → α) (Y : Fin 3 → α) (G H : α) (τ c 
     `msmTerms` at the challenges `τ`, `c` and `w` (their transcript: `transcript_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 8) (π : Proof 2 3) :
     verify t X π ↔
-      noIdentity ((inputGuardIdx.map X).map pointBytes) ∧
-      noIdentity ((commitmentGuardIdx.map π.Y).map pointBytes) ∧
+      noIdentity ((guardIdx.1.map X).map pointBytes) ∧
+      noIdentity ((guardIdx.2.map π.Y).map pointBytes) ∧
       let (τ, t) := challengeT t X
       let (c, w, _) := GroupedValidity2.protocol.challengeCAndW t π.Y π.z
       evalMsm (msmTerms X π.Y G H τ c w π.z) = 0 := by
@@ -40,11 +38,10 @@ theorem verify_iff (t : State) (X : PointVec 8) (π : Proof 2 3) :
       Fin.sum_univ_three, Matrix.vecHead, Matrix.vecTail]
     module
   rw [noIdentity_iff, noIdentity_iff]
-  simp [verify, inputGuard, GroupedValidity2.commitmentGuard, inputGuardIdx, commitmentGuardIdx,
-    Protocol.verify, hmsm]
+  simp [verify, inputGuard, GroupedValidity2.commitmentGuard, guardIdx, Protocol.verify, hmsm]
 
 -- The vectors' chunks: `P₁, P₂, C_lo, D₁_lo, D₂_lo, C_hi, D₁_hi, D₂_hi`, then `Y_0, Y_1, Y_2`,
 -- then `z_r, z_x`.
 #eval batchedSigmaTest "a2_6_2" context GroupedValidity2.labels
-  b!"batched-grouped-ciphertext-validity-2-handles-instruction" inputGuardIdx commitmentGuardIdx
-  (msmTerms · · "G" "H") (batch := some drawT)
+  b!"batched-grouped-ciphertext-validity-2-handles-instruction" guardIdx (msmTerms · · "G" "H")
+  (batch := some drawT)

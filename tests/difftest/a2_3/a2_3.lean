@@ -4,11 +4,8 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.ZeroCiphertext
 
-/-- The indices of the points of `X` that `inputGuard` checks: all. -/
-def inputGuardIdx : List (Fin 3) := [0, 1, 2]
-
-/-- The indices of the points of `Y` that `commitmentGuard` checks: `Y_P`. -/
-def commitmentGuardIdx : List (Fin 2) := [0]
+/-- The points `inputGuard` and `commitmentGuard` check, by index: all of `X`; `Y_P`. -/
+def guardIdx : List (Fin 3) × List (Fin 2) := ([0, 1, 2], [0])
 
 /-- The batched check's terms on the points `X`, `Y`, `H`, in the sdk's `msm` order. -/
 def msmTerms {α : Type} (X : Fin 3 → α) (Y : Fin 2 → α) (H : α) (c w : Scalar)
@@ -19,8 +16,8 @@ def msmTerms {α : Type} (X : Fin 3 → α) (Y : Fin 2 → α) (H : α) (c w : S
     `msmTerms` at the challenges `c` and `w` (their transcript: `transcript_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 3) (π : Proof 1 2) :
     verify t X π ↔
-      noIdentity ((inputGuardIdx.map X).map pointBytes) ∧
-      noIdentity ((commitmentGuardIdx.map π.Y).map pointBytes) ∧
+      noIdentity ((guardIdx.1.map X).map pointBytes) ∧
+      noIdentity ((guardIdx.2.map π.Y).map pointBytes) ∧
       let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
       evalMsm (msmTerms X π.Y H c w π.z) = 0 := by
   have hmsm (c w : Scalar) : evalMsm (msmTerms X π.Y H c w π.z) =
@@ -29,9 +26,7 @@ theorem verify_iff (t : State) (X : PointVec 3) (π : Proof 1 2) :
       Matrix.vecHead, Matrix.vecTail]
     module
   rw [noIdentity_iff, noIdentity_iff]
-  simp [verify, inputGuard, commitmentGuard, inputGuardIdx, commitmentGuardIdx, Protocol.verify,
-    hmsm, and_assoc]
+  simp [verify, inputGuard, commitmentGuard, guardIdx, Protocol.verify, hmsm, and_assoc]
 
 -- The vectors' chunks: `P, C, D`, then `Y_P, Y_D`, then `z`.
-#eval sigmaTest "a2_3" context labels b!"zero-ciphertext-instruction"
-  inputGuardIdx commitmentGuardIdx (msmTerms · · "H")
+#eval sigmaTest "a2_3" context labels b!"zero-ciphertext-instruction" guardIdx (msmTerms · · "H")

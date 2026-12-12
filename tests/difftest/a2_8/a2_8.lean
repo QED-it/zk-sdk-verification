@@ -4,11 +4,8 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.PubkeyValidity
 
-/-- The indices of the points of `X` that `inputGuard` checks: `P`. -/
-def inputGuardIdx : List (Fin 1) := [0]
-
-/-- The indices of the points of `Y` that `commitmentGuard` checks: `Y`. -/
-def commitmentGuardIdx : List (Fin 1) := [0]
+/-- The points `inputGuard` and `commitmentGuard` check, by index: `P`; `Y`. -/
+def guardIdx : List (Fin 1) × List (Fin 1) := ([0], [0])
 
 /-- The check's terms on the points `X`, `Y`, `H`, in the sdk's `msm` order. One constraint, so
     no `w`. -/
@@ -21,8 +18,8 @@ def msmTerms {α : Type} (X : Fin 1 → α) (Y : Fin 1 → α) (H : α) (c _w : 
     `w`, so the test checks the transcript up to `c` only (`transcriptC_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 1) (π : Proof 1 1) :
     verify t X π ↔
-      noIdentity ((inputGuardIdx.map X).map pointBytes) ∧
-      noIdentity ((commitmentGuardIdx.map π.Y).map pointBytes) ∧
+      noIdentity ((guardIdx.1.map X).map pointBytes) ∧
+      noIdentity ((guardIdx.2.map π.Y).map pointBytes) ∧
       let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
       evalMsm (msmTerms X π.Y H c w π.z) = 0 := by
   have hmsm (c w : Scalar) : evalMsm (msmTerms X π.Y H c w π.z) =
@@ -30,9 +27,8 @@ theorem verify_iff (t : State) (X : PointVec 1) (π : Proof 1 1) :
     simp [evalMsm, msm, msmTerms, batch, protocol, Matrix.vecHead]
     module
   rw [noIdentity_iff, noIdentity_iff]
-  simp [verify, inputGuard, commitmentGuard, inputGuardIdx, commitmentGuardIdx, Protocol.verify,
-    hmsm]
+  simp [verify, inputGuard, commitmentGuard, guardIdx, Protocol.verify, hmsm]
 
 -- The vectors' chunks: `P`, then `Y`, then `z`. The sdk stops the transcript at `c`.
 #eval sigmaTest "a2_8" context labels b!"pubkey-validity-instruction"
-  inputGuardIdx commitmentGuardIdx (msmTerms · · "H") (drawsW := false)
+  guardIdx (msmTerms · · "H") (drawsW := false)
