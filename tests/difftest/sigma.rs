@@ -6,8 +6,15 @@
 use {
     crate::{hex, unhex},
     bytemuck::{bytes_of, pod_read_unaligned, Pod},
-    solana_zk_sdk::zk_elgamal_proof_program::{errors::ProofVerificationError, VerifyZkProof},
-    std::{env, fs, process::Command},
+    solana_zk_sdk::{
+        encryption::{
+            elgamal::{ElGamalKeypair, ElGamalPubkey},
+            grouped_elgamal::{GroupedElGamal, GroupedElGamalCiphertext},
+            pedersen::PedersenOpening,
+        },
+        zk_elgamal_proof_program::{errors::ProofVerificationError, VerifyZkProof},
+    },
+    std::{array, env, fs, process::Command},
 };
 
 /// `verify_proof`'s outcome: `accept`, or `reject: <reason>` from its error. `input guard` and
@@ -93,4 +100,33 @@ pub fn main<T: Pod + VerifyZkProof>(
         return fs::write(&path, with_challenges(&path, &vectors)).unwrap();
     }
     verify_vectors::<T>(&path);
+}
+
+/// `main` for a grouped-validity test (A2.4 to A2.6): `build`'s proofs of `M` amounts, each
+/// encrypted under the `N` keys with its own opening. Honest at 55 (and 77), 0 and `u64::MAX` on
+/// fresh keys, then at 55 (and 77) with the identity as the last key, a Token-2022 auditor's, so
+/// its handles and `Y` are `0`.
+pub fn grouped<T: Pod + VerifyZkProof, const N: usize, const M: usize>(
+    test: &str,
+    instance: &[&str],
+    proof: &[&str],
+    build: impl Fn(
+        [&ElGamalPubkey; N],
+        [&GroupedElGamalCiphertext<N>; M],
+        [u64; M],
+        [&PedersenOpening; M],
+    ) -> T,
+) {
+    let key = || *ElGamalKeypair::new_rand().pubkey();
+    let honest = |x: [u64; M], last: ElGamalPubkey| {
+        let keys: [_; N] = array::from_fn(|i| if i + 1 < N { key() } else { last });
+        let ops: [_; M] = array::from_fn(|_| PedersenOpening::new_rand());
+        let cts = array::from_fn(|j| GroupedElGamal::encrypt_with(keys.each_ref(), x[j], &ops[j]));
+        build(keys.each_ref(), cts.each_ref(), x, ops.each_ref())
+    };
+    let x = array::from_fn(|j| [55, 77][j]);
+    main(test, instance, proof, || {
+        let zero = ElGamalPubkey::default();
+        vec![honest(x, key()), honest([0; M], key()), honest([u64::MAX; M], key()), honest(x, zero)]
+    })
 }
