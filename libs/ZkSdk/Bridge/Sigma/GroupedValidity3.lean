@@ -41,7 +41,7 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.GroupedValidity3 (protocol IsValidGroupedCiphertext3 context prove inputGuard
+export ZkSdk.GroupedValidity3 (labels protocol IsValidGroupedCiphertext3 context prove inputGuard
   commitmentGuard verify completeness_iff completeness_prob)
 end spec
 
@@ -123,7 +123,7 @@ theorem ZkSdk.Bridge.GroupedValidity3.verify_direct_eq
     obtain hd1 | ⟨Y1, rfl⟩ := Bridge.decompress_cases c1 <;>
     obtain hd2 | ⟨Y2, rfl⟩ := Bridge.decompress_cases c2 <;>
     obtain hd3 | ⟨Y3, rfl⟩ := Bridge.decompress_cases c3 <;>
-    simp [*, decompress_compress, spec.protocol]
+    simp [*, decompress_compress, spec.protocol, spec.labels]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- `verify_direct` never panics. -/
@@ -201,7 +201,8 @@ theorem ZkSdk.GroupedValidity3.new_eq_prove {T : Type}
   obtain ⟨D₁, D₂, D₃, hD⟩ := List.length_eq_three.mp (by simp : ct.handles.val.length = 3)
   unfold rust_extraction.new rust_extraction.new_direct
   -- Unfold both provers, reading the two nonces out of the drawn array.
-  simp [hD, hx, Array.index_usize, msm, newWithNonces, instanceOf, spec.prove, spec.protocol]
+  simp [hD, hx, Array.index_usize, msm, newWithNonces, instanceOf, spec.prove, spec.protocol,
+    spec.labels]
 
 /-- A2.5, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts

@@ -28,17 +28,21 @@ namespace ZkSdk.CiphertextCiphertextEquality
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 
+/-- The transcript's separator and labels. -/
+def labels : Labels 3 4 where
+  sep := Transcript.ciphertextCiphertextEquality
+  commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"]
+  responseLabels := ![b!"z_s", b!"z_x", b!"z_r"]
+
 /-- The ciphertext-ciphertext equality proof: instance `[P₁, C₁, D₁, P₂, C₂, D₂]`, witness
     `[s, x, r]`, constraints `[s·P₁, x·G + s·D₁, x·G + r·H, r·P₂] = [H, C₁, C₂, D₂]`. -/
 def protocol : Protocol 6 3 4 where
+  toLabels := labels
   -- Write `[s·P₁, x·G + s·D₁, x·G + r·H, r·P₂]`, with `X = [P₁, C₁, D₁, P₂, C₂, D₂]` and
   -- `s = [s, x, r]`.
   lhs := fun X s => ![s 0 • X 0, s 1 • G + s 0 • X 2, s 1 • G + s 2 • H, s 2 • X 3]
   -- Write `[H, C₁, C₂, D₂]`.
   rhs := fun X => ![H, X 1, X 4, X 5]
-  sep := Transcript.ciphertextCiphertextEquality
-  commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"]
-  responseLabels := ![b!"z_s", b!"z_x", b!"z_r"]
 
 /-- The relation the proof shows, on the instance `X = [P₁, C₁, D₁, P₂, C₂, D₂]` and the witness
     `s = [s, x, r]`: `s` is the key of `P₁`, `(C₁, D₁)` decrypts to `x·G` under `s`, and

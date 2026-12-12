@@ -38,8 +38,8 @@ export curve25519_dalek.scalar.Scalar (random)
 end rust_extraction
 
 namespace spec
-export ZkSdk.PubkeyValidity (protocol IsValidPubkey context prove inputGuard commitmentGuard
-  verify completeness_iff completeness_prob)
+export ZkSdk.PubkeyValidity (labels protocol IsValidPubkey context prove inputGuard
+  commitmentGuard verify completeness_iff completeness_prob)
 end spec
 
 /-! ### Context -/
@@ -100,7 +100,7 @@ theorem ZkSdk.PubkeyValidity.verify_eq_verify
   -- A commitment that does not decompress fails both sides; else it is an encoding, and both
   -- sides run the transcript and compute the same `msm`.
   obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
-    simp [*, decompress_compress, spec.protocol]
+    simp [*, decompress_compress, spec.protocol, spec.labels]
   split_ifs <;> simp_all [isIdentity_compress]
 
 /-- A2.8, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
@@ -140,7 +140,7 @@ theorem ZkSdk.PubkeyValidity.new_eq_prove (kp : rust_extraction.ElGamalKeypair) 
   simp [curve25519_dalek.scalar.Scalar.ZERO, core.cmp.impls.PartialEqShared.ne,
     core.cmp.PartialEq.ne.default, curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq,
     hs, massert, curve25519_dalek.scalar.Scalar.invert, newWithNonces, instanceOf, spec.prove,
-    spec.protocol]
+    spec.protocol, spec.labels]
 
 /-- A2.8, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the nonce `Scalar::random` draws passes the commitment guard, the sdk accepts

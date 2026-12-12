@@ -27,19 +27,23 @@ namespace ZkSdk.GroupedValidity3
 
 open ZkSdk.Curve ZkSdk.Pedersen ZkSdk.ElGamal ZkSdk.Transcript ZkSdk.Sigma
 
+/-- The transcript's separator and labels. -/
+def labels : Labels 2 4 where
+  sep := Transcript.validity
+  handles := some 3
+  commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"]
+  responseLabels := ![b!"z_r", b!"z_x"]
+
 /-- The grouped ciphertext validity proof with three handles: instance
     `[P₁, P₂, P₃, C, D₁, D₂, D₃]`, witness `[r, x]`, constraints
     `[r·H + x·G, r·P₁, r·P₂, r·P₃] = [C, D₁, D₂, D₃]`. -/
 def protocol : Protocol 7 2 4 where
+  toLabels := labels
   -- Write `[r·H + x·G, r·P₁, r·P₂, r·P₃]`, with `X = [P₁, P₂, P₃, C, D₁, D₂, D₃]` and
   -- `s = [r, x]`.
   lhs := fun X s => ![s 0 • H + s 1 • G, s 0 • X 0, s 0 • X 1, s 0 • X 2]
   -- Write `[C, D₁, D₂, D₃]`.
   rhs := fun X => ![X 3, X 4, X 5, X 6]
-  sep := Transcript.validity
-  handles := some 3
-  commitmentLabels := ![b!"Y_0", b!"Y_1", b!"Y_2", b!"Y_3"]
-  responseLabels := ![b!"z_r", b!"z_x"]
 
 /-- The relation the proof shows, on the instance `X = [P₁, P₂, P₃, C, D₁, D₂, D₃]` and the
     witness `s = [r, x]`: `(C, Dᵢ)` encrypts `x` under `Pᵢ` with randomness `r`, for each `i`. -/

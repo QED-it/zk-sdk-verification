@@ -67,15 +67,9 @@ macro "linear_lhs" : tactic => `(tactic| (
   intro X; constructor <;> intros <;> ext i <;> fin_cases i <;>
     simp [add_smul, mul_smul, smul_add] <;> module))
 
-/-- A sigma protocol with an instance of `n` points, a witness of `k` scalars and `m`
-    constraints. -/
-structure Protocol (n k m : ℕ) where
-  /-- The left-hand sides of the constraints, `lhs(X, s)`. -/
-  lhs : PointVec n → ScalarVec k → PointVec m
-  /-- `lhs(X, s)` is linear in `s`, required for `completeness`. -/
-  lhs_linear : ∀ X, IsLinearMap Scalar (lhs X) := by linear_lhs
-  /-- The right-hand sides of the constraints, `rhs(X)`. -/
-  rhs : PointVec n → PointVec m
+/-- A protocol's separator and labels, for `k` responses and `m` commitments. Split from
+    `Protocol`, which is not computable, for the difftests. -/
+structure Labels (k m : ℕ) where
   /-- The proof-type name of the domain separator, absorbed under `dom-sep` (`appendDomSep`). -/
   sep : Bytes
   /-- The handle count, absorbed under `handles` after `sep`: validity proofs only
@@ -85,6 +79,16 @@ structure Protocol (n k m : ℕ) where
   commitmentLabels : Fin m → Label
   /-- Each response's label. -/
   responseLabels : Fin k → Label
+
+/-- A sigma protocol with an instance of `n` points, a witness of `k` scalars and `m`
+    constraints. -/
+structure Protocol (n k m : ℕ) extends Labels k m where
+  /-- The left-hand sides of the constraints, `lhs(X, s)`. -/
+  lhs : PointVec n → ScalarVec k → PointVec m
+  /-- `lhs(X, s)` is linear in `s`, required for `completeness`. -/
+  lhs_linear : ∀ X, IsLinearMap Scalar (lhs X) := by linear_lhs
+  /-- The right-hand sides of the constraints, `rhs(X)`. -/
+  rhs : PointVec n → PointVec m
 
 /-- A proof: the commitments `Y` and the responses `z`. -/
 structure Proof (k m : ℕ) where

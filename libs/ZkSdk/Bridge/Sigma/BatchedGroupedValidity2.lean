@@ -53,7 +53,7 @@ export ZkSdk.BatchedGroupedValidity2
     completeness_iff completeness_prob)
 -- The grouped ciphertext validity proof and its commitment guard, which the batched proof runs on
 -- `lo + t·hi`.
-export ZkSdk.GroupedValidity2 (protocol commitmentGuard)
+export ZkSdk.GroupedValidity2 (labels protocol commitmentGuard)
 end spec
 
 /-! ### Context -/
@@ -156,7 +156,7 @@ theorem ZkSdk.BatchedGroupedValidity2.new_eq_prove {T : Type}
   -- Unfold both provers, reading the two nonces out of the drawn array. The Rust batches the
   -- witnesses as `s_lo + s_hi·t`, the spec as `s_lo + t·s_hi`.
   simp [hlo, hhi, hx_lo, hx_hi, Array.index_usize, msm, newWithNonces, instanceOf, spec.prove,
-    spec.challengeT, spec.protocol, spec.batchInstance, mul_comm r_hi, mul_comm x_hi]
+    spec.challengeT, spec.protocol, spec.labels, spec.batchInstance, mul_comm r_hi, mul_comm x_hi]
 
 /-- A2.6, completeness under the commitment guard on the Rust: for an honest input passing the
     input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts
