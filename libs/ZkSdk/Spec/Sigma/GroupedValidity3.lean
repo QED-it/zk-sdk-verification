@@ -66,8 +66,8 @@ def context : Context 7 where
 def prove (t : State) (X : PointVec 7) (s y : ScalarVec 2) : Proof 2 4 :=
   protocol.prove (absorbContext context X t) X s y
 
-/-- The input guard: `P₁, P₂, C ≠ 0` (not `P₃`: Token-2022's auditor pubkey can be the
-    identity; the unchecked handles: `m0.md`, A2 findings). -/
+/-- The input guard: `P₁, P₂, C ≠ 0` (not `P₃`, which may be the identity by design; the
+    unchecked handles: `findings.md`, A2). -/
 def inputGuard (X : PointVec 7) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 3 ≠ 0
 
 /-- The commitment guard: `Y_0, Y_1, Y_2 ≠ 0` (not `Y_3`, the identity when `P₃` is). Nor needed:

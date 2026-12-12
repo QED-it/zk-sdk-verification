@@ -97,8 +97,8 @@ pub fn main<T: Pod + VerifyZkProof>(
 }
 
 /// `main` for a grouped-validity test (A2.4 to A2.6): `build` on `M` amounts under `N` keys.
-/// Honest at 55 (77), 0 and `u64::MAX`, then at 55 (77) with the identity as the last key, a
-/// Token-2022 auditor's, so its handles and `Y` are `0`.
+/// Honest at 55 (77), 0 and `u64::MAX`, then at 55 (77) with the identity as the last key, which
+/// the verifier allows, so its handles and `Y` are `0`.
 pub fn grouped<T: Pod + VerifyZkProof, const N: usize, const M: usize>(
     test: &str,
     instance: &[&str],

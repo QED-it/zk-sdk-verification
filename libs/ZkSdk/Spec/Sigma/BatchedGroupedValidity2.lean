@@ -71,8 +71,8 @@ def prove (t : State) (X : PointVec 8) (s_lo s_hi y : ScalarVec 2) : Proof 2 3 :
   -- absorption: the transcript has already absorbed `lo` and `hi`.
   GroupedValidity2.protocol.prove t batched_instance batched_witness y
 
-/-- The input guard: `P₁, C_lo, C_hi ≠ 0` (not `P₂`: Token-2022's auditor pubkey can be the
-    identity; the unchecked handles: `m0.md`, A2 findings). -/
+/-- The input guard: `P₁, C_lo, C_hi ≠ 0` (not `P₂`, which may be the identity by design; the
+    unchecked handles: `findings.md`, A2). -/
 def inputGuard (X : PointVec 8) : Prop := X 0 ≠ 0 ∧ X 2 ≠ 0 ∧ X 5 ≠ 0
 
 /-- The batched grouped ciphertext validity verifier: `inputGuard`, A2.4's `commitmentGuard`, then
