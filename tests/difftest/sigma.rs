@@ -1,8 +1,7 @@
-//! The sigma tests' Rust half, shared: the sdk's `verify_proof` (`vendor/`, so with our
-//! pre-patches) on a test's vectors, printing per vector its transcript (merlin's
-//! `debug-transcript`), then its outcome. `cargo run --bin <test> -- generate` writes them to
-//! `target/<test>.vectors` from a fixed seed (`getrandom/`); `ci_checks.py difftest` runs it first
-//! and checks them against `vectors.sha256` (`sha256sum target/a2_*.vectors`).
+//! The sigma tests' shared Rust half: the sdk's `verify_proof` (`vendor/`, pre-patched) on a
+//! test's vectors, printing each one's transcript (merlin's) and outcome. `-- generate` writes the
+//! vectors from a fixed seed (`getrandom/`), which `ci_checks.py difftest` checks against
+//! `vectors.sha256` (`sha256sum target/a2_*.vectors`).
 use {
     crate::{hex, unhex},
     bytemuck::{bytes_of, pod_read_unaligned, Pod},
@@ -17,9 +16,8 @@ use {
     std::{array, env, fs, process::Command},
 };
 
-/// `verify_proof`'s outcome: `accept`, or `reject: <reason>` from its error. `input guard` and
-/// `commitment guard` are `verify`'s identity checks on `X` and on `Y`; `deserialization` a `z`
-/// that is not canonical (`from_bytes`) or a `Y` that does not decompress; `msm` the batched check.
+/// `verify_proof`'s outcome: `accept`, or `reject:` `input guard` / `commitment guard` (the
+/// identity in `X` / `Y`), `deserialization` (a bad `z` or `Y`) or `msm` (the batched check).
 fn outcome(result: Result<(), ProofVerificationError>) -> &'static str {
     let Err(error) = result else { return "accept" };
     let ProofVerificationError::SigmaProof(_, kind) = error else { panic!("{error:?}") };
@@ -35,10 +33,9 @@ fn outcome(result: Result<(), ProofVerificationError>) -> &'static str {
 /// `ell` in hex (little-endian): the least non-canonical scalar, and no point's encoding (odd).
 const ELL: &str = "edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010";
 
-/// The vectors, each a name and the proof data's bytes in hex: the 32-byte fields `instance`,
-/// then `proof`, but `instance`'s last fills what the others leave (A2.7's 8-byte cap). The
-/// `honest` ones, then the first with one field replaced: by zeros (the identity, or `0`), by the
-/// second's (valid, but another proof's) and, in `proof`, by `ELL` (invalid).
+/// The vectors, each a name and the data in hex: the `honest` ones, then the first with one field
+/// replaced by zeros, by the second's and, in `proof`, by `ELL`. Fields are 32 bytes, but
+/// `instance`'s last fills the rest (A2.7's 8-byte cap).
 fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<String> {
     let line = |name: String, v: &[u8]| format!("{name} {}", hex(v));
     let mut lines: Vec<String> =
@@ -61,9 +58,8 @@ fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<Strin
     lines
 }
 
-/// `vectors`, each followed by its challenges: the bytes merlin squeezes when `verify_proof` runs
-/// on it (the `PRF` lines of a run on `path` holding the vectors alone), `oracle`'s for the Lean
-/// half.
+/// `vectors`, each followed by its challenges, `oracle`'s for the Lean half: the bytes merlin
+/// squeezes in a run on them (its `PRF` lines).
 fn with_challenges(path: &str, vectors: &[String]) -> String {
     fs::write(path, vectors.join("\n")).unwrap();
     let run = Command::new(env::current_exe().unwrap()).output().unwrap();
@@ -76,8 +72,7 @@ fn with_challenges(path: &str, vectors: &[String]) -> String {
     lines.collect()
 }
 
-/// Runs `verify_proof` on each vector of `path`: prints its name, its transcript (merlin's
-/// `debug-transcript`), then its outcome.
+/// Prints per vector of `path` its name, its transcript (merlin's) and `verify_proof`'s outcome.
 fn verify_vectors<T: Pod + VerifyZkProof>(path: &str) {
     for line in fs::read_to_string(path).unwrap().lines() {
         let words: Vec<&str> = line.split(' ').collect();
@@ -86,8 +81,7 @@ fn verify_vectors<T: Pod + VerifyZkProof>(path: &str) {
     }
 }
 
-/// The Rust half of the test `test`, on the proof data `T`, with `vectors`' fields and `honest`
-/// proofs.
+/// A test's Rust half on the proof data `T`: `generate` its vectors, or verify them.
 pub fn main<T: Pod + VerifyZkProof>(
     test: &str,
     instance: &[&str],
@@ -102,10 +96,9 @@ pub fn main<T: Pod + VerifyZkProof>(
     verify_vectors::<T>(&path);
 }
 
-/// `main` for a grouped-validity test (A2.4 to A2.6): `build`'s proofs of `M` amounts, each
-/// encrypted under the `N` keys with its own opening. Honest at 55 (and 77), 0 and `u64::MAX` on
-/// fresh keys, then at 55 (and 77) with the identity as the last key, a Token-2022 auditor's, so
-/// its handles and `Y` are `0`.
+/// `main` for a grouped-validity test (A2.4 to A2.6): `build` on `M` amounts under `N` keys.
+/// Honest at 55 (77), 0 and `u64::MAX`, then at 55 (77) with the identity as the last key, a
+/// Token-2022 auditor's, so its handles and `Y` are `0`.
 pub fn grouped<T: Pod + VerifyZkProof, const N: usize, const M: usize>(
     test: &str,
     instance: &[&str],

@@ -1,5 +1,5 @@
--- The sigma tests' Lean half, shared: a spec's `verify` on a test's vectors (`sigma.rs`), run on
--- the points' encodings since points are axioms, with merlin's challenges from the vectors.
+-- The sigma tests' shared Lean half: a spec's `verify` on `sigma.rs`'s vectors, on the points'
+-- encodings (points are axioms) and merlin's challenges.
 import ZkSdk.Spec.Sigma.Protocol
 import DiffTest
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma
@@ -13,14 +13,13 @@ theorem noIdentity_iff (l : List Point) : noIdentity (l.map pointBytes) ↔ ∀ 
     simp [pointBytes, isIdentity, CompressedPoint.ext_iff, cpBytes]
   simp [noIdentity, h]
 
-/-- `msm` on a batched check's terms, each a scalar and a point (evaluated by dalek, `msm.rs`). -/
+/-- `msm` on a batched check's terms (dalek evaluates them: `msm.rs`). -/
 noncomputable def evalMsm (terms : List (Scalar × Point)) : Point :=
   msm (terms.map (·.1)) (terms.map (·.2))
 
-/-- The transcript `challengeC` reaches after `ctx`'s instance, on the encodings `x` of `X` and
-    `y` of `Y`: each challenge's state is `appendChallenge` (`challengeScalar`'s, whose scalar is
-    `oracle`'s). Some verifiers take a step `after` the instance, before the protocol's separator:
-    A2.6 draws `t`, A2.7 absorbs its cap. -/
+/-- `challengeC`'s transcript on the encodings `x` of `X` and `y` of `Y`, each challenge's state
+    `appendChallenge` (its scalar is `oracle`'s). `after` steps between the instance and the
+    separator: A2.6 draws `t`, A2.7 absorbs its cap. -/
 def transcriptC {n k m : ℕ} (ctx : Context n) (labels : Labels k m) (t : State)
     (x : Fin n → Bytes) (y : Fin m → Bytes) (after : State → State := id) : State :=
   let t := ctx.entries.foldl (fun t e => absorb t e.1 (e.2.flatMap x)) t
@@ -51,18 +50,16 @@ theorem transcript_eq {n k m : ℕ} (P : Protocol n k m) (ctx : Context n) (t : 
 /-- The 32-byte chunk `i` of a vector's data. -/
 def chunk (data : Bytes) (i : ℕ) : Bytes := (data.drop (32 * i)).take 32
 
-/-- A vector's rejection before the batched check, if any: `deserialization` if a scalar of `z`
-    is not canonical (the sdk's `from_bytes`), `input guard` or `commitment guard` if a point of
-    `input` or of `commitment` is the identity. -/
+/-- A vector's rejection before the batched check, if any: a non-canonical `z` (`from_bytes`),
+    or the identity in `input` or `commitment`. -/
 def guards (z input commitment : List Bytes) : Except String Unit :=
   if z.any (ell ≤ leNat ·) then .error "deserialization"
   else if !noIdentity input then .error "input guard"
   else if !noIdentity commitment then .error "commitment guard"
   else .ok ()
 
-/-- Runs `target/<test>.vectors`: per line a name, the proof data in hex, then each challenge's
-    bytes. Per vector, `run` on the data and the challenges gives its outcome: `reject: <reason>`,
-    or the transcript and the batched check's terms, for `msm.rs`. -/
+/-- Runs `target/<test>.vectors` (per line a name, the data, the challenges, in hex), printing
+    per vector `run`'s rejection, or its transcript and batched-check terms (for `msm.rs`). -/
 def runVectors (test : String)
     (run : Bytes → (ℕ → Scalar) → Except String (State × List (Scalar × String))) : IO Unit := do
   for line in (← IO.FS.readFile s!"tests/difftest/target/{test}.vectors").splitOn "\n" do
@@ -75,12 +72,10 @@ def runVectors (test : String)
       for s in fmt prfs (encode t) ++ terms.map fun (a, p) => s!"msm {hex (scalarBytes a)} {p}" do
         IO.println s
 
-/-- `runVectors` on a `Protocol`'s spec. The data's chunks are `X` (`X i` is chunk `x i`), then
-    `Y`, then `z`. A vector passing `guards` (on the points of `X` and `Y` in `guardIdx`) gives the
-    transcript from `newZkElgamal label`, and `terms` at the challenges. The transcript absorbs
-    `z` and draws `w`, except for A2.8 (`drawsW := false`), whose sdk verifier has one constraint
-    and stops at `c` (`transcriptC_eq`). A batched verifier (A2.6) draws `t` in `batch`, its step
-    after the instance; `terms` takes `t` before `c` and `w`. -/
+/-- `runVectors` on a `Protocol`'s spec, the data's chunks `X` (`X i` at `x i`), `Y`, `z`. A
+    vector passing `guards` on `guardIdx` gives its transcript from `newZkElgamal label` and
+    `terms` at the challenges: `t` if `batch` (A2.6's draw after the instance), `c`, and `w`
+    unless `drawsW := false` (A2.8 stops at `c`). -/
 def batchedSigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k m)
     (label : Label) (guardIdx : List (Fin n) × List (Fin m))
     (terms : (Fin n → String) → (Fin m → String) → Scalar → Scalar → Scalar → ScalarVec k →
@@ -91,13 +86,12 @@ def batchedSigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : L
       fun j : Fin k => chunk data (n + m + j))
     guards (List.ofFn z) (guardIdx.1.map X) (guardIdx.2.map Y)
     let z := ofBytesWide ∘ z
-    -- The challenges: `t` if batched, then `c` and `w`.
     let (τ, c, w) := if batch.isSome then (ch 0, ch 1, ch 2) else (0, ch 0, ch 1)
     let t := if drawsW then transcript ctx labels (newZkElgamal label) X Y z (batch.getD id)
       else transcriptC ctx labels (newZkElgamal label) X Y (batch.getD id)
     return (t, terms (hex ∘ X) (hex ∘ Y) τ c w z)
 
-/-- `batchedSigmaTest` for a verifier that is not batched: no `t`, which `terms` does not take. -/
+/-- `batchedSigmaTest` for a verifier that is not batched: no `t`. -/
 def sigmaTest {n k m : ℕ} (test : String) (ctx : Context n) (labels : Labels k m) (label : Label)
     (guardIdx : List (Fin n) × List (Fin m))
     (terms : (Fin n → String) → (Fin m → String) → Scalar → Scalar → ScalarVec k →

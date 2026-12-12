@@ -1,4 +1,4 @@
-//! A2.3 differential test, Rust half (`sigma.rs`): the sdk's zero-ciphertext `verify_proof`.
+//! A2.3 differential test, Rust half (`sigma.rs`): the sdk's `verify_proof`.
 use solana_zk_sdk::{
     encryption::elgamal::ElGamalKeypair,
     zk_elgamal_proof_program::build_zero_ciphertext_proof_data as build,

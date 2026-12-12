@@ -147,9 +147,7 @@ jobs:
           path: vendor/aeneas/backends/lean/.lake
           key: aeneas-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.aeneas-pin.outputs.sha }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
-      # The transcript model against the sdk's merlin trace, the HKDF interface against the
-      # sdk's HKDF-SHA512, the curve bindings and point axioms against dalek, and the sigma specs
-      # against the sdk's `verify_proof`. Needs an extraction.
+      # The transcript, HKDF, curve and sigma models against the sdk and dalek. Needs an extraction.
       - name: Run the differential tests
         run: python3 scripts/ci_checks.py difftest
 

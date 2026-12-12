@@ -1,4 +1,4 @@
-//! A2.8 differential test, Rust half (`sigma.rs`): the sdk's pubkey validity `verify_proof`.
+//! A2.8 differential test, Rust half (`sigma.rs`): the sdk's `verify_proof`.
 use solana_zk_sdk::{
     encryption::elgamal::ElGamalKeypair,
     zk_elgamal_proof_program::build_pubkey_validity_proof_data as build,

@@ -1,5 +1,4 @@
-//! A2.4 differential test, Rust half (`sigma.rs`): the sdk's grouped-ciphertext validity
-//! `verify_proof`, 2 handles.
+//! A2.4 differential test, Rust half (`sigma.rs`): the sdk's `verify_proof`.
 use solana_zk_sdk::zk_elgamal_proof_program::{
     build_grouped_ciphertext_2_handles_validity_proof_data as build,
 };

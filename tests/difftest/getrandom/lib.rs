@@ -1,5 +1,4 @@
-//! A fixed-seed `getrandom` (`Cargo.toml`): SplitMix64 from 0, so the sdk's `OsRng` draws the same
-//! bytes, and `generate` writes the same vectors, on every run.
+//! A fixed-seed `getrandom`: SplitMix64 from 0, so `generate` writes the same vectors each run.
 use std::{
     fmt,
     sync::atomic::{AtomicU64, Ordering::Relaxed},

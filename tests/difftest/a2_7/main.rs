@@ -1,4 +1,4 @@
-//! A2.7 differential test, Rust half (`sigma.rs`): the sdk's percentage-with-cap `verify_proof`.
+//! A2.7 differential test, Rust half (`sigma.rs`): the sdk's `verify_proof`.
 use solana_zk_sdk::{
     encryption::pedersen::Pedersen,
     zk_elgamal_proof_program::build_percentage_with_cap_proof_data as build,
@@ -12,8 +12,7 @@ fn main() {
             [fee, delta, claimed].map(Pedersen::new);
         build(&c_fee, &o_fee, fee, &c_delta, &o_delta, claimed, &c_claimed, &o_claimed, m).unwrap()
     };
-    // A fee under the cap `m` proves the equality branch (`delta = claimed`); a fee at it, the max
-    // branch, here with `delta != claimed`.
+    // A fee under the cap `m` proves the equality branch; at it, the max one (`delta != claimed`).
     difftest::sigma::main("a2_7", &instance, &proof, || {
         vec![
             honest(1, 3, 9600, 9600),

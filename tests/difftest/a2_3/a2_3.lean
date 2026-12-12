@@ -4,7 +4,7 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.ZeroCiphertext
 
-/-- The points `inputGuard` and `commitmentGuard` check, by index: all of `X`; `Y_P`. -/
+/-- The guarded points: all of `X`; `Y_P`. -/
 def guardIdx : List (Fin 3) × List (Fin 2) := ([0, 1, 2], [0])
 
 /-- The batched check's terms on the points `X`, `Y`, `H`, in the sdk's `msm` order. -/
@@ -12,8 +12,7 @@ def msmTerms {α : Type} (X : Fin 3 → α) (Y : Fin 2 → α) (H : α) (c w : S
     (z : ScalarVec 1) : List (Scalar × α) :=
   [(z 0, X 0), (-c, H), (-1, Y 0), (w * z 0, X 2), (-w * c, X 1), (-w, Y 1)]
 
-/-- The spec's `verify` is the guards on the encodings (`Y_D` is not checked), then the sum of
-    `msmTerms` at the challenges `c` and `w` (their transcript: `transcript_eq`). -/
+/-- `verify` is the guards, then `msmTerms` summing to `0` (challenges: `transcript_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 3) (π : Proof 1 2) :
     verify t X π ↔
       noIdentity ((guardIdx.1.map X).map pointBytes) ∧
@@ -28,5 +27,5 @@ theorem verify_iff (t : State) (X : PointVec 3) (π : Proof 1 2) :
   rw [noIdentity_iff, noIdentity_iff]
   simp [verify, inputGuard, commitmentGuard, guardIdx, Protocol.verify, hmsm, and_assoc]
 
--- The vectors' chunks: `P, C, D`, then `Y_P, Y_D`, then `z`.
+-- Chunks: `P, C, D`; `Y_P, Y_D`; `z`.
 #eval sigmaTest "a2_3" context labels b!"zero-ciphertext-instruction" guardIdx (msmTerms · · "H")

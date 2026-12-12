@@ -70,10 +70,9 @@ def lint() -> bool:
 
 
 def merlin_to_lean(lines: list[str], prf: bool = False) -> list[str]:
-    """merlin's `debug-transcript` trace, rewritten as the Lean prints `encode`; with `prf`, each
-    PRF keeps its squeezed bytes."""
+    """merlin's `debug-transcript` trace, rewritten as the Lean prints `encode`; `prf` keeps the
+    PRF bytes."""
     out = "\n".join(lines)
-    # merlin's comments, and the PRF bytes unless kept
     out = re.sub(r"\t#.*" if prf else r"\t#.*|(?<=PRF:).*", "", out)
     out = re.sub(r"Initialize STROBE-128\((\w*)\)", r"meta-AD : \1", out)
     out = re.sub(r" \|\| LE32\((\d+)\)", lambda m: int(m[1]).to_bytes(4, "little").hex(), out)
@@ -81,14 +80,13 @@ def merlin_to_lean(lines: list[str], prf: bool = False) -> list[str]:
 
 
 def eval_msm(lines: list[str]) -> list[str]:
-    """A sigma test's Lean output, each `msm` block replaced by `verify`'s outcome on it, which
-    dalek evaluates (`tests/difftest/msm.rs`): the Lean cannot evaluate points."""
+    """A sigma test's Lean output, each `msm` block evaluated by dalek (`msm.rs`)."""
     return output(*CARGO_RUN, "msm", stdin=lines)
 
 
 def rejected(lines: list[str]) -> list[str]:
-    """A sigma test's output, each vector rejected before the batched check cut to its outcome:
-    what the sdk has absorbed by then differs per verifier, and the spec has no transcript there."""
+    """A sigma test's output, without the transcript of each vector rejected before the batched
+    check: the spec has none there."""
     out: list[str] = []
     for ln in lines:
         if ln in ("reject: deserialization", "reject: input guard", "reject: commitment guard"):
@@ -98,8 +96,8 @@ def rejected(lines: list[str]) -> list[str]:
     return out
 
 
-# A test's rewrites of its Lean output, for what only Rust evaluates, and of its Rust output into
-# the Lean's form, by the name's prefix (`a2`: the sigma tests); `list` keeps an output as is.
+# A test's rewrites of its Lean and Rust outputs into one form, by name prefix (`a2`: the sigma
+# tests); `list` keeps an output as is.
 REWRITES = {
     "transcript": (list, merlin_to_lean),
     "a2": (lambda ls: rejected(eval_msm(ls)), lambda ls: rejected(merlin_to_lean(ls, prf=True))),
@@ -107,8 +105,7 @@ REWRITES = {
 
 
 def vectors_ok(name: str) -> bool:
-    """A sigma test's vectors hash as `vectors.sha256` records: their seed is fixed, so a change
-    shows in review."""
+    """A sigma test's vectors match `vectors.sha256`: their seed is fixed, so changes show."""
     path = f"target/{name}.vectors"
     line = f"{hashlib.sha256((ROOT / DIFFTEST / path).read_bytes()).hexdigest()}  {path}"
     if line in (ROOT / DIFFTEST / "vectors.sha256").read_text().splitlines():
@@ -134,7 +131,7 @@ def outcomes_ok(lines: list[str]) -> bool:
 def difftest() -> bool:
     """Each test runs its Lean half, <name>/<name>.lean, and its Rust half, <name>/main.rs, on
     the same inputs; their outputs must match. A sigma test (`a2`) first generates its vectors
-    from a fixed seed (`sigma.rs`); `vectors_ok` and `outcomes_ok` check them. Needs vendor/."""
+    (`sigma.rs`), which `vectors_ok` and `outcomes_ok` check. Needs vendor/."""
     # Every directory with a Rust half is a test; Cargo.toml needs a `bin` for it.
     names = sorted(p.parent.name for p in (ROOT / DIFFTEST).glob("*/main.rs"))
     if not names:

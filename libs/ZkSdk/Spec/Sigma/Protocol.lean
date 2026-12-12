@@ -67,8 +67,8 @@ macro "linear_lhs" : tactic => `(tactic| (
   intro X; constructor <;> intros <;> ext i <;> fin_cases i <;>
     simp [add_smul, mul_smul, smul_add] <;> module))
 
-/-- What a transcript reads of a protocol with `k` responses and `m` commitments: its separator
-    and labels. Apart from `Protocol`, which is not computable, so the difftests can run it. -/
+/-- A protocol's separator and labels, for `k` responses and `m` commitments. Split from
+    `Protocol`, which is not computable, for the difftests. -/
 structure Labels (k m : ℕ) where
   /-- The proof-type name of the domain separator, absorbed under `dom-sep` (`appendDomSep`). -/
   sep : Bytes

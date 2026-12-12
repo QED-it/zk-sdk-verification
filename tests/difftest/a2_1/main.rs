@@ -1,5 +1,4 @@
-//! A2.1 differential test, Rust half (`sigma.rs`): the sdk's ciphertext-commitment equality
-//! `verify_proof`.
+//! A2.1 differential test, Rust half (`sigma.rs`): the sdk's `verify_proof`.
 use solana_zk_sdk::{
     encryption::{elgamal::ElGamalKeypair, pedersen::Pedersen},
     zk_elgamal_proof_program::build_ciphertext_commitment_equality_proof_data as build,

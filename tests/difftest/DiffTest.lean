@@ -15,8 +15,7 @@ def unhex : List Char → Bytes
     (16 * d a + d b).toUInt8 :: unhex r
   | _ => []
 
-/-- `encode`'s ops as merlin's `debug-transcript` prints them, each PRF with the next bytes merlin
-    squeezed (`prfs`), none once they run out. -/
+/-- `encode`'s ops as merlin's `debug-transcript` prints them, each PRF with the next of `prfs`. -/
 def fmt (prfs : List Bytes) : List StrobeOp → List String
   | .metaAD d :: r => s!"meta-AD : {hex d}" :: fmt prfs r
   | .ad d :: r => s!"AD : {hex d}" :: fmt prfs r

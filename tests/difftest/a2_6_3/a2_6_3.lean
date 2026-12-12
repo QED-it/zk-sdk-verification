@@ -10,12 +10,10 @@ def drawT (t : State) : State := appendChallenge (batchedValiditySep t 3) b!"t" 
 example (t : State) (X : PointVec 11) :
     (challengeT t X).2 = drawT (absorbContext context X t) := rfl
 
-/-- The points `inputGuard` and `commitmentGuard` check, by index:
-    `P₁`, `P₂`, `C_lo`, `C_hi`; `Y_0`, `Y_1`, `Y_2` (A2.5's `commitmentGuard`). -/
+/-- The guarded points: `P₁`, `P₂`, `C_lo`, `C_hi`; `Y_0`, `Y_1`, `Y_2` (A2.5's). -/
 def guardIdx : List (Fin 11) × List (Fin 4) := ([0, 1, 3, 7], [0, 1, 2])
 
-/-- The batched check's terms on the points `X`, `Y`, `G`, `H`: A2.5's on `batchInstance τ X`,
-    each batched point `lo + τ·hi` split into its two terms. -/
+/-- A2.5's terms on `batchInstance τ X`, each batched point `lo + τ·hi` split in two. -/
 def msmTerms {α : Type} (X : Fin 11 → α) (Y : Fin 4 → α) (G H : α) (τ c w : Scalar)
     (z : ScalarVec 2) : List (Scalar × α) :=
   [(z 0, H), (z 1, G), (-c, X 3), (-c * τ, X 7), (-1, Y 0),
@@ -23,8 +21,7 @@ def msmTerms {α : Type} (X : Fin 11 → α) (Y : Fin 4 → α) (G H : α) (τ c
     (w * w * z 0, X 1), (-w * w * c, X 5), (-w * w * c * τ, X 9), (-w * w, Y 2),
     (w * w * w * z 0, X 2), (-w * w * w * c, X 6), (-w * w * w * c * τ, X 10), (-w * w * w, Y 3)]
 
-/-- The spec's `verify` is the guards on the encodings (not `P₃`, `Y_3`), then the sum of
-    `msmTerms` at the challenges `τ`, `c` and `w` (their transcript: `transcript_eq`). -/
+/-- `verify` is the guards, then `msmTerms` summing to `0` (challenges: `transcript_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 11) (π : Proof 2 4) :
     verify t X π ↔
       noIdentity ((guardIdx.1.map X).map pointBytes) ∧
@@ -41,8 +38,8 @@ theorem verify_iff (t : State) (X : PointVec 11) (π : Proof 2 4) :
   rw [noIdentity_iff, noIdentity_iff]
   simp [verify, inputGuard, GroupedValidity3.commitmentGuard, guardIdx, Protocol.verify, hmsm]
 
--- The vectors' chunks: `P₁, P₂, P₃, C_lo, D₁_lo, D₂_lo, D₃_lo, C_hi, D₁_hi, D₂_hi, D₃_hi`, then
--- `Y_0, ..., Y_3`, then `z_r, z_x`.
+-- Chunks: `P₁, P₂, P₃, C_lo, D₁_lo, D₂_lo, D₃_lo, C_hi, D₁_hi, D₂_hi, D₃_hi`;
+-- `Y_0, ..., Y_3`; `z_r, z_x`.
 #eval batchedSigmaTest "a2_6_3" context GroupedValidity3.labels
   b!"batched-grouped-ciphertext-validity-3-handles-instruction" guardIdx (msmTerms · · "G" "H")
   (batch := some drawT)

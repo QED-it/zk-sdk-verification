@@ -24,7 +24,7 @@ example (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : PercentageWithCap.
     transcript context labels t (fun i => pointBytes (X i)) (fun i => pointBytes (Y π i)) (z π)
       (absorbCap m) = (challengeCAndW t X m π).2.2 := rfl
 
-/-- The points `inputGuard` and `commitmentGuard` check, by index: all. -/
+/-- The guarded points: all. -/
 def guardIdx : List (Fin 3) × List (Fin 3) := ([0, 1, 2], [0, 1, 2])
 
 /-- The batched check's terms on the points `X`, `Y`, `G`, `H`, in the sdk's `msm` order, at the
@@ -36,8 +36,7 @@ def msmTerms {α : Type} (X : Fin 3 → α) (Y : Fin 3 → α) (G H : α) (m c w
     (w * z 2, G), (w * z 3, H), (-w * c_eq, X 1), (-w, Y 1),
     (w * w * z 2, G), (w * w * z 4, H), (-w * w * c_eq, X 2), (-w * w, Y 2)]
 
-/-- The spec's `verify` is the guards on the encodings, then the sum of `msmTerms` at the cap
-    `m` and the challenges `c` and `w` (their transcript: the `example` above). -/
+/-- `verify` is the guards, then `msmTerms` summing to `0` (challenges: the `example`). -/
 theorem verify_iff (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : PercentageWithCap.Proof) :
     verify t X m π ↔
       noIdentity ((guardIdx.1.map X).map pointBytes) ∧
@@ -52,7 +51,7 @@ theorem verify_iff (t : State) (X : PointVec 3) (m : Fin (2 ^ 64)) (π : Percent
   simp only [hmsm]
   simp [verify, inputGuard, commitmentGuard, guardIdx, Y]
 
--- The vectors' data: `C_fee, C_delta, C_claimed`, the cap `m` (8 bytes), then the chunks
+-- Data: `C_fee, C_delta, C_claimed`, the cap `m` (8 bytes), then the chunks
 -- `Y_max, z_max, c_max, Y_delta, Y_claimed, z_x, z_delta, z_claimed`.
 #eval runVectors "a2_7" fun data ch => do
   let (X, m, proof) := (chunk data ∘ Fin.val, leNat ((data.drop 96).take 8), chunk (data.drop 104))
