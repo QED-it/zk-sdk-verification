@@ -1,6 +1,7 @@
 //! The sigma tests' Rust half, shared: the sdk's `verify_proof` (`vendor/`, so with our
-//! pre-patches) on a test's `vectors.txt`, printing per vector its transcript (merlin's
-//! `debug-transcript`), then its outcome. `cargo run --bin <test> -- generate` regenerates them.
+//! pre-patches) on a test's vectors, printing per vector its transcript (merlin's
+//! `debug-transcript`), then its outcome. `cargo run --bin <test> -- generate` writes them to
+//! `target/<test>.vectors` from a fixed seed (`getrandom/`); `ci_checks.py difftest` runs it first.
 use {
     crate::{hex, unhex},
     bytemuck::{bytes_of, pod_read_unaligned, Pod},
@@ -85,7 +86,7 @@ pub fn main<T: Pod + VerifyZkProof>(
     proof: &[&str],
     honest: impl Fn() -> Vec<T>,
 ) {
-    let path = format!("{}/{test}/vectors.txt", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/target/{test}.vectors", env!("CARGO_MANIFEST_DIR"));
     if env::args().nth(1).as_deref() == Some("generate") {
         let vectors = vectors(instance, proof, &honest());
         return fs::write(&path, with_challenges(&path, &vectors)).unwrap();

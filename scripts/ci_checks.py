@@ -107,7 +107,8 @@ REWRITES = {
 
 def difftest() -> bool:
     """Each test runs its Lean half, <name>/<name>.lean, and its Rust half, <name>/main.rs, on
-    the same inputs; their outputs must match. Needs vendor/."""
+    the same inputs; their outputs must match. A sigma test (`a2`) first generates its vectors,
+    from a fixed seed (`sigma.rs`). Needs vendor/."""
     # Every directory with a Rust half is a test; Cargo.toml needs a [[bin]] for it.
     names = sorted(p.parent.name for p in (ROOT / DIFFTEST).glob("*/main.rs"))
     if not names:
@@ -118,6 +119,8 @@ def difftest() -> bool:
     for name in names:
         lean_rewrite, rust_rewrite = REWRITES.get(name.split("_")[0], (list, list))
         lean_path, rust_path = f"{DIFFTEST}/{name}/{name}.lean", f"{DIFFTEST}/{name}/main.rs"
+        if name.startswith("a2"):
+            output(*CARGO_RUN, name, "generate")
         lean = lean_rewrite(output("lake", "lean", lean_path))  # builds its imports, if stale
         rust = rust_rewrite(output(*CARGO_RUN, name))
         diff = "\n".join(difflib.unified_diff(lean, rust, lean_path, rust_path, lineterm=""))

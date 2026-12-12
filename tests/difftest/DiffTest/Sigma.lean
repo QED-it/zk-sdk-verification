@@ -1,5 +1,5 @@
--- The sigma tests' Lean half, shared: a spec's `verify` on a test's `vectors.txt`, run on the
--- points' encodings since points are axioms, with merlin's challenges from the vectors.
+-- The sigma tests' Lean half, shared: a spec's `verify` on a test's vectors (`sigma.rs`), run on
+-- the points' encodings since points are axioms, with merlin's challenges from the vectors.
 import ZkSdk.Spec.Sigma.Protocol
 import DiffTest
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma
@@ -70,12 +70,12 @@ def guards (z input commitment : List Bytes) : Except String Unit :=
   else if !noIdentity commitment then .error "commitment guard"
   else .ok ()
 
-/-- Runs `<test>/vectors.txt`: per line a name, the proof data in hex, then each challenge's
+/-- Runs `target/<test>.vectors`: per line a name, the proof data in hex, then each challenge's
     bytes. Per vector, `run` on the data and the challenges gives its outcome: `reject: <reason>`,
     or the transcript and the batched check's terms, for `msm.rs`. -/
 def runVectors (test : String)
     (run : Bytes → (ℕ → Scalar) → Except String (State × List (Scalar × String))) : IO Unit := do
-  for line in (← IO.FS.readFile s!"tests/difftest/{test}/vectors.txt").splitOn "\n" do
+  for line in (← IO.FS.readFile s!"tests/difftest/target/{test}.vectors").splitOn "\n" do
     let name :: data :: prfs := line.splitOn " " | continue
     let prfs := prfs.map (unhex ·.toList)
     IO.println s!"vector {name}"

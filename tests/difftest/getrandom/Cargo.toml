@@ -1,0 +1,13 @@
+# The sdk's `getrandom`, patched in by `../Cargo.toml`: a fixed-seed stream, so the sigma tests'
+# vectors are the same on every run. Not random: for the difftests only.
+[package]
+name = "getrandom"
+version = "0.2.17"
+edition = "2021"
+
+[lib]
+path = "lib.rs"
+
+# rand_core's `std` enables it.
+[features]
+std = []

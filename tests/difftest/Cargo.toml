@@ -75,3 +75,7 @@ subtle = "2.6.1"
 zeroize = "1.8"
 
 [workspace]
+
+# The sdk's randomness (`OsRng`) from a fixed seed, for the sigma tests' vectors.
+[patch.crates-io]
+getrandom = { path = "getrandom" }
