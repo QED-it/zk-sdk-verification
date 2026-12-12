@@ -4,17 +4,17 @@ import DiffTest.Sigma
 set_option autoImplicit false
 open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.BatchedGroupedValidity2
 
-/-- A2.4's `protocol`'s separator and labels (`transcript_batch_eq`). -/
+/-- A2.4's `protocol`'s separator and labels (`transcript_eq`). -/
 def labels : Labels 2 3 :=
   (Transcript.validity, some 2, ![b!"Y_0", b!"Y_1", b!"Y_2"], ![b!"z_r", b!"z_x"])
 
 example : labels = GroupedValidity2.protocol.labels := rfl
 
-/-- The batched separator, as `challengeT` absorbs it before `t` (`transcript_batch_eq`). -/
-def batchSep (t : State) : State := batchedValiditySep t 2
+/-- `challengeT`'s step after the instance: the batched separator, then the draw of `t`. -/
+def drawT (t : State) : State := appendChallenge (batchedValiditySep t 2) b!"t" wideLen
 
 example (t : State) (X : PointVec 8) :
-    challengeT t X = challengeScalar (batchSep (absorbContext context X t)) b!"t" := rfl
+    (challengeT t X).2 = drawT (absorbContext context X t) := rfl
 
 /-- The indices of the points of `X` that `inputGuard` checks: `P₁`, `C_lo`, `C_hi`. -/
 def inputGuardIdx : List (Fin 8) := [0, 2, 5]
@@ -31,7 +31,7 @@ def msmTerms {α : Type} (X : Fin 8 → α) (Y : Fin 3 → α) (G H : α) (τ c 
     (w * w * z 0, X 1), (-w * w * c, X 4), (-w * w * c * τ, X 7), (-w * w, Y 2)]
 
 /-- The spec's `verify` is the guards on the encodings (not `P₂`, `Y_2`), then the sum of
-    `msmTerms` at the challenges `τ`, `c` and `w` (their transcript: `transcript_batch_eq`). -/
+    `msmTerms` at the challenges `τ`, `c` and `w` (their transcript: `transcript_eq`). -/
 theorem verify_iff (t : State) (X : PointVec 8) (π : Proof 2 3) :
     verify t X π ↔
       noIdentity ((inputGuardIdx.map X).map pointBytes) ∧
@@ -53,4 +53,4 @@ theorem verify_iff (t : State) (X : PointVec 8) (π : Proof 2 3) :
 -- then `z_r, z_x`.
 #eval batchedSigmaTest "a2_6_2" context labels
   b!"batched-grouped-ciphertext-validity-2-handles-instruction" inputGuardIdx commitmentGuardIdx
-  (msmTerms · · "G" "H") (batch := some batchSep)
+  (msmTerms · · "G" "H") (batch := some drawT)

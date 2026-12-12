@@ -1,6 +1,8 @@
 //! The sigma tests' Rust half, shared: the sdk's `verify_proof` (`vendor/`, so with our
-//! pre-patches) on a test's `vectors.txt`, printing per vector its transcript (merlin's
-//! `debug-transcript`), then its outcome. `cargo run --bin <test> -- generate` regenerates them.
+//! pre-patches) on a test's vectors, printing per vector its transcript (merlin's
+//! `debug-transcript`), then its outcome. `cargo run --bin <test> -- generate` writes them to
+//! `target/<test>.vectors` from a fixed seed (`getrandom/`); `ci_checks.py difftest` runs it first
+//! and checks them against `vectors.sha256` (`sha256sum target/a2_*.vectors`).
 use {
     crate::{hex, unhex},
     bytemuck::{bytes_of, pod_read_unaligned, Pod},
@@ -26,21 +28,24 @@ fn outcome(result: Result<(), ProofVerificationError>) -> &'static str {
 /// `ell` in hex (little-endian): the least non-canonical scalar, and no point's encoding (odd).
 const ELL: &str = "edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010";
 
-/// The vectors, each a name and the proof data's bytes in hex: the 32-byte fields `instance`, then
-/// `proof`. The `honest` ones, then the first with one field replaced: by zeros (the identity, or
-/// `0`), by the second's (valid, but another proof's) and, in `proof`, by `ELL` (invalid).
+/// The vectors, each a name and the proof data's bytes in hex: the 32-byte fields `instance`,
+/// then `proof`, but `instance`'s last fills what the others leave (A2.7's 8-byte cap). The
+/// `honest` ones, then the first with one field replaced: by zeros (the identity, or `0`), by the
+/// second's (valid, but another proof's) and, in `proof`, by `ELL` (invalid).
 fn vectors<T: Pod>(instance: &[&str], proof: &[&str], honest: &[T]) -> Vec<String> {
     let line = |name: String, v: &[u8]| format!("{name} {}", hex(v));
     let mut lines: Vec<String> =
         honest.iter().enumerate().map(|(i, d)| line(format!("honest_{i}"), bytes_of(d))).collect();
+    let (last, mut start) = (size_of::<T>() - 32 * (instance.len() + proof.len() - 1), 0);
     for (i, field) in instance.iter().chain(proof).enumerate() {
-        let range = 32 * i..32 * (i + 1);
+        let range = start..start + if i + 1 == instance.len() { last } else { 32 };
+        start = range.end;
         let mut replace = |how: &str, by: &[u8]| {
             let mut v = bytes_of(&honest[0]).to_vec();
             v[range.clone()].copy_from_slice(by);
             lines.push(line(format!("{field}_{how}"), &v));
         };
-        replace("zero", &[0; 32]);
+        replace("zero", &[0; 32][..range.len()]);
         replace("other", &bytes_of(&honest[1])[range.clone()]);
         if i >= instance.len() {
             replace("invalid", &unhex(ELL));
@@ -82,7 +87,7 @@ pub fn main<T: Pod + VerifyZkProof>(
     proof: &[&str],
     honest: impl Fn() -> Vec<T>,
 ) {
-    let path = format!("{}/{test}/vectors.txt", env!("CARGO_MANIFEST_DIR"));
+    let path = format!("{}/target/{test}.vectors", env!("CARGO_MANIFEST_DIR"));
     if env::args().nth(1).as_deref() == Some("generate") {
         let vectors = vectors(instance, proof, &honest());
         return fs::write(&path, with_challenges(&path, &vectors)).unwrap();
