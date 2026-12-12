@@ -66,8 +66,8 @@ def context : Context 6 where
 def prove (t : State) (X : PointVec 6) (s y : ScalarVec 3) : Proof 3 4 :=
   protocol.prove (absorbContext context X t) X s y
 
-/-- The input guard: `P₁, C₁, D₁, P₂ ≠ 0` (not `C₂`, `D₂`: Token-2022's zero-initialized
-    ciphertext is `(0, 0)`; the unchecked `D₂`: `m0.md`, A2 findings). -/
+/-- The input guard: `P₁, C₁, D₁, P₂ ≠ 0` (not `C₂`, `D₂`: the default ciphertext is `(0, 0)`;
+    the unchecked `D₂`: `findings.md`, A2). -/
 def inputGuard (X : PointVec 6) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0
 
 /-- The commitment guard: `Y_0, Y_1, Y_2, Y_3 ≠ 0`. -/

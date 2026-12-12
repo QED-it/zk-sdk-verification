@@ -63,7 +63,7 @@ def context : Context 4 where
 def prove (t : State) (X : PointVec 4) (s y : ScalarVec 3) : Proof 3 3 :=
   protocol.prove (absorbContext context X t) X s y
 
-/-- The input guard: `P, C, D, C' ≠ 0`. -/
+/-- The input guard: `P, C, D, C' ≠ 0` (the checked `D`: `findings.md`, A2). -/
 def inputGuard (X : PointVec 4) : Prop := X 0 ≠ 0 ∧ X 1 ≠ 0 ∧ X 2 ≠ 0 ∧ X 3 ≠ 0
 
 /-- The commitment guard: `Y_0, Y_1, Y_2 ≠ 0`. -/
