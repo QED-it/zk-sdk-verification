@@ -8,7 +8,7 @@ def hex (b : Bytes) : String :=
   -- 256 + x has 3 hex digits; drop the leading 1 to zero-pad
   String.ofList (b.flatMap fun x => (Nat.toDigits 16 (256 + x.toNat)).tail)
 
-/-- Hex digits, two per byte, as `hex` prints them. -/
+/-- The bytes `hex` prints, from its digits. -/
 def unhex : List Char → Bytes
   | a :: b :: r =>
     let d (c : Char) := if c.isDigit then c.toNat - '0'.toNat else c.toNat - 'a'.toNat + 10
@@ -16,7 +16,7 @@ def unhex : List Char → Bytes
   | _ => []
 
 /-- `encode`'s ops as merlin's `debug-transcript` prints them, each PRF with the next bytes merlin
-    squeezed (`prfs`), or bare `PRF:` once they run out. -/
+    squeezed (`prfs`), none once they run out. -/
 def fmt (prfs : List Bytes) : List StrobeOp → List String
   | .metaAD d :: r => s!"meta-AD : {hex d}" :: fmt prfs r
   | .ad d :: r => s!"AD : {hex d}" :: fmt prfs r

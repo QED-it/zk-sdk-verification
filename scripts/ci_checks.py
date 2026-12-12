@@ -31,7 +31,7 @@ def run(*cmd: str, **kw) -> bool:
 
 
 def output(*cmd: str, stdin: list[str] | None = None) -> list[str]:
-    """`cmd`'s stdout lines, stripped, on the lines `stdin`; exits if `cmd` fails."""
+    """`cmd`'s stdout lines, stripped, fed the lines `stdin`; exits if `cmd` fails."""
     text = None if stdin is None else "\n".join(stdin)
     p = subprocess.run(cmd, cwd=ROOT, input=text, stdout=subprocess.PIPE, text=True)
     if p.returncode:

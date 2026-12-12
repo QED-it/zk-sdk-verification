@@ -148,9 +148,9 @@ jobs:
           key: aeneas-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.aeneas-pin.outputs.sha }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
 
       # The transcript model against the sdk's merlin trace, the HKDF interface against the
-      # sdk's HKDF-SHA512, and the curve bindings and point axioms against dalek. Needs an
-      # extraction.
-      - name: Differential-test the transcript model, the HKDF interface and the curve bindings
+      # sdk's HKDF-SHA512, the curve bindings and point axioms against dalek, and the sigma specs
+      # against the sdk's `verify_proof`. Needs an extraction.
+      - name: Run the differential tests
         run: python3 scripts/ci_checks.py difftest
 
       # On failure only: the emitted Lean, the Charon and Aeneas logs (files, not stdout)
