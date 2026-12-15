@@ -69,7 +69,7 @@ none): same result and transcript. Mutation: `challenges = Err(e)` -> `{}` -> it
 @@ -551,1 +589,23 @@
 +
 +    /// `challenges` against upstream's step 1, with the identity as each `L_i` or `R_i` in turn,
-+    /// then as none (`i = 10`): same result, same transcript afterwards.
++    /// then as none of them (`i = 10`): same result, same transcript afterwards.
 +    #[test]
 +    fn test_challenges_rewrite_matches_original() {
 +        let point = || RistrettoPoint::random(&mut OsRng).compress();
