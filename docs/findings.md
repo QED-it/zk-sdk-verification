@@ -44,3 +44,8 @@ unless marked on-chain.
 - Doc errors: the batched 3-handles validity proof is documented with two handles and a
   randomized verifier (the prover is); the percentage-with-cap prover comments mislabel some
   commitments and proofs. (A2.6, A2.7)
+
+## A3
+
+- `RangeProof::verify` leaves absorbing the commitments and bit lengths to its caller, unlike
+  the sigma verifiers; a caller that skips it is open to Frozen Heart forgeries. (A3.4)
