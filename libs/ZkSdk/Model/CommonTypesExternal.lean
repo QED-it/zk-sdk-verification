@@ -2,13 +2,16 @@
 -- TypesExternal.lean).
 --
 -- Here: the dalek and `subtle` types, as `ZkSdk.Interface.Curve`'s, merlin's `Transcript`, as
--- `ZkSdk.Interface.Transcript`'s `State`, and the array and slice-chunk iterators.
+-- `ZkSdk.Interface.Transcript`'s `State`, and the `core` iterators: array, slice chunks, `Chain`,
+-- `FlatMap`, `Once`.
 -- `abbrev`, not `def`: `simp` must see through them, or bridge proofs stall.
 -- Opaque (not `axiom`): `rand_core`'s error.
 import Aeneas
 import ZkSdk.Interface.Curve
 import ZkSdk.Interface.Transcript
 open Aeneas Aeneas.Std Result
+
+universe u v w x y
 
 @[rust_type "curve25519_dalek::ristretto::RistrettoPoint"]
 abbrev curve25519_dalek.ristretto.RistrettoPoint : Type := ZkSdk.Curve.Point
@@ -41,3 +44,21 @@ abbrev core.array.iter.IntoIter (T : Type) (_ : Std.Usize) : Type := List T
 structure core.slice.iter.Chunks (T : Type) where
   rest : Slice T
   size : Std.Usize
+
+/-- `a.chain(b)`: `a` until it ends, when it is dropped, then `b`. -/
+@[rust_type "core::iter::adapters::chain::Chain"]
+structure core.iter.adapters.chain.Chain (A : Type u) (B : Type v) where
+  a : Option A
+  b : B
+
+/-- `outer.flat_map(f)`: the inner iterator being drained, if any, then the rest of `outer`. -/
+@[rust_type "core::iter::adapters::flatten::FlatMap"]
+structure core.iter.adapters.flatten.FlatMap (I : Type u) (U : Type v) (F : Type w)
+    (Item : Type x) (IntoIter : Type y) where
+  outer : I
+  f : F
+  front : Option IntoIter
+
+/-- `once(x)`: the item not yet yielded. -/
+@[rust_type "core::iter::sources::once::Once"]
+abbrev core.iter.sources.once.Once (T : Type u) : Type u := Option T
