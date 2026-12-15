@@ -153,5 +153,6 @@ proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
   { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },
   { theorem = "A3.3", item = "RangeProof::verify (bit-length vector enforcement)" },
+  # A3.4's entry points are not in `start_from` yet: docs/m0.md, Risk 2.
   { theorem = "A3.4", item = "verify_u64 / verify_u128 batched entry points" },
 ]
