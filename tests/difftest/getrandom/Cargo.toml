@@ -1,0 +1,12 @@
+# A fixed-seed `getrandom`, patched in by `../Cargo.toml`. Not random: for the difftests only.
+[package]
+name = "getrandom"
+version = "0.2.17"
+edition = "2021"
+
+[lib]
+path = "lib.rs"
+
+# rand_core's `std` enables it.
+[features]
+std = []

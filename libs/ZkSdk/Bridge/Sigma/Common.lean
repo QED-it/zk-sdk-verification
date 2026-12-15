@@ -3,17 +3,20 @@
 the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
 
 - `multiscalar_mul_array`, `vartime_multiscalar_mul_array`: dalek's multiscalar multiplications
-  over two arrays are the interface's `msm`;
+  over two arrays are the interface's `msm`; their `_blanket` variants, with the scalars passed by
+  value (`Borrow::Blanket`);
 - `ciphertext_to_bytes`: `ElGamalCiphertext::to_bytes` is the commitment's bytes, then the handle's;
 - `grouped_ciphertext_to_bytes`: `GroupedElGamalCiphertext::to_bytes` is the commitment's bytes,
   then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
+- `err_of_not_ok`, `err_subset`: the steps of each `new_verify_fails` and `new_verify_prob`;
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
-  labels, and the spec's `validateAndAppendPoint`, in the proofs of `verify` and `new`; each bridge
-  adds its proof's error conversions and separator;
-- `open ZkSdk.Bridge.Validity`: those of the validity proofs (A2.4-A2.6), with their handle reads.
+  labels, the spec's `validateAndAppendPoint` and `Protocol`'s prover and challenges, in the proofs
+  of `verify` and `new`; each bridge adds its proof's error conversions and separator;
+- `open ZkSdk.Bridge.Validity`: those of the validity proofs (A2.4-A2.6), with their handle reads
+  and A2.6's batching arithmetic.
 
 A bridge's own lemmas go in `ZkSdk.Bridge.<Proof>`, so that the bridges can be imported together.
 -/
@@ -54,6 +57,31 @@ namespace ZkSdk.Bridge
       (fun _ => rfl) ps, bind_ok]
   rw [optional_multiscalar_mul_some (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
     { borrow := ok } (fun _ => rfl) (fun _ => rfl) rfl ss ps.val (by simp [ps.property]), bind_ok]
+
+/-- `multiscalar_mul_array`, with the scalars passed by value (`Borrow::Blanket`): the same by
+    definition. -/
+@[simp] theorem multiscalar_mul_array_blanket {n : Usize} (ss : Array Scalar n)
+    (ps : Array Point n) :
+    curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsMultiscalarMulRistrettoPoint.multiscalar_mul
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (core.borrow.Borrow.Blanket _)
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (Shared0T.Insts.CoreBorrowBorrow _) ss ps = ok (msm ss.val ps.val) :=
+  multiscalar_mul_array ss ps
+
+/-- `vartime_multiscalar_mul_array`, with the scalars passed by value (`Borrow::Blanket`): the
+    same by definition. -/
+@[simp] theorem vartime_multiscalar_mul_array_blanket {n : Usize} (ss : Array Scalar n)
+    (ps : Array Point n) :
+    curve25519_dalek.traits.VartimeMultiscalarMul.vartime_multiscalar_mul.default
+      curve25519_dalek.ristretto.RistrettoPoint.Insts.Curve25519_dalekTraitsVartimeMultiscalarMulRistrettoPoint
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (core.borrow.Borrow.Blanket _)
+      (Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter _ n)
+      (Shared0T.Insts.CoreBorrowBorrow _)
+      curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreCloneClone ss ps =
+      ok (msm ss.val ps.val) :=
+  vartime_multiscalar_mul_array ss ps
 
 /-! ### Encodings -/
 
@@ -133,6 +161,25 @@ theorem decompress_cases (c : CompressedPoint) : decompress c = none ∨ ∃ Y, 
   cases h : decompress c
   exacts [.inl rfl, .inr ⟨_, compress_decompress h⟩]
 
+/-! ### Completeness -/
+
+/-- A verifier that returns (`verify_total`) but not `Ok` returns `Err`. -/
+theorem err_of_not_ok {E S : Type} {v : Result (core.result.Result Unit E × S)}
+    (h : ∃ r s, v = ok (r, s)) (hok : ¬ ∃ s, v = ok (.Ok (), s)) : ∃ e s, v = ok (.Err e, s) := by
+  obtain ⟨_ | e, s, rfl⟩ := h
+  exacts [(hok ⟨s, rfl⟩).elim, ⟨e, s, rfl⟩]
+
+/-- If `verify` accepts the proof of `newWithNonces y` whenever the spec's honest proof passes
+    (`good y`), it rejects it only when the honest proof fails. -/
+theorem err_subset {β α E S T : Type} {newWithNonces : β → Result (α × S)}
+    {verify : α → Result (core.result.Result Unit E × T)} {good : β → Prop}
+    (hacc : ∀ y, good y → ∃ p s, newWithNonces y = ok (p, s) ∧ ∃ s', verify p = ok (.Ok (), s')) :
+    {y | ∃ p s, newWithNonces y = ok (p, s) ∧ ∃ e s', verify p = ok (.Err e, s')} ⊆
+      {y | ¬ good y} := by
+  rintro y ⟨p, s, hn, e, s', hv⟩ hg
+  obtain ⟨_, _, hn', _, hv'⟩ := hacc y hg
+  simp_all
+
 /-! ### Labels -/
 
 /-- The extracted labels are the spec's. -/
@@ -145,7 +192,13 @@ theorem labels :
       bytesOf sigma_proofs.labels.FIRST_CIPHERTEXT.val = b!"first-ciphertext" ∧
       bytesOf sigma_proofs.labels.SECOND_CIPHERTEXT.val = b!"second-ciphertext" ∧
       bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT.val = b!"grouped-ciphertext" ∧
+      bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT_LO.val = b!"grouped-ciphertext-lo" ∧
+      bytesOf sigma_proofs.labels.GROUPED_CIPHERTEXT_HI.val = b!"grouped-ciphertext-hi" ∧
       bytesOf sigma_proofs.labels.COMMITMENT.val = b!"commitment" ∧
+      bytesOf sigma_proofs.labels.PERCENTAGE_COMMITMENT.val = b!"percentage-commitment" ∧
+      bytesOf sigma_proofs.labels.DELTA_COMMITMENT.val = b!"delta-commitment" ∧
+      bytesOf sigma_proofs.labels.CLAIMED_COMMITMENT.val = b!"claimed-commitment" ∧
+      bytesOf sigma_proofs.labels.MAX_VALUE.val = b!"max-value" ∧
       bytesOf sigma_proofs.labels.Y.val = b!"Y" ∧
       bytesOf sigma_proofs.labels.Y_P.val = b!"Y_P" ∧
       bytesOf sigma_proofs.labels.Y_D.val = b!"Y_D" ∧
@@ -153,12 +206,20 @@ theorem labels :
       bytesOf sigma_proofs.labels.Y_1.val = b!"Y_1" ∧
       bytesOf sigma_proofs.labels.Y_2.val = b!"Y_2" ∧
       bytesOf sigma_proofs.labels.Y_3.val = b!"Y_3" ∧
+      bytesOf sigma_proofs.labels.Y_MAX_PROOF.val = b!"Y_max_proof" ∧
+      bytesOf sigma_proofs.labels.Y_DELTA.val = b!"Y_delta" ∧
+      bytesOf sigma_proofs.labels.Y_CLAIMED.val = b!"Y_claimed" ∧
+      bytesOf sigma_proofs.labels.T.val = b!"t" ∧
       bytesOf sigma_proofs.labels.C.val = b!"c" ∧
+      bytesOf sigma_proofs.labels.C_MAX_PROOF.val = b!"c_max_proof" ∧
+      bytesOf sigma_proofs.labels.W.val = b!"w" ∧
       bytesOf sigma_proofs.labels.Z.val = b!"z" ∧
       bytesOf sigma_proofs.labels.Z_S.val = b!"z_s" ∧
       bytesOf sigma_proofs.labels.Z_X.val = b!"z_x" ∧
       bytesOf sigma_proofs.labels.Z_R.val = b!"z_r" ∧
-      bytesOf sigma_proofs.labels.W.val = b!"w" := by
+      bytesOf sigma_proofs.labels.Z_MAX.val = b!"z_max" ∧
+      bytesOf sigma_proofs.labels.Z_DELTA_REAL.val = b!"z_delta_real" ∧
+      bytesOf sigma_proofs.labels.Z_CLAIMED.val = b!"z_claimed" := by
   decide +kernel
 
 end ZkSdk.Bridge
@@ -174,8 +235,8 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.to_bytes
   ArrayU832.Insts.CoreConvertFromShared0ElGamalPubkey.from
   curve25519_dalek.ristretto.RistrettoPoint.compress
   curve25519_dalek.ristretto.CompressedRistretto.to_bytes liftFun1 lift Array.to_slice cpArray
-  merlin.transcript.Transcript.append_message labels pointBytes cpBytes alloc.vec.Vec.deref
-  bytesOf_append
+  merlin.transcript.Transcript.append_message merlin.transcript.Transcript.append_u64 labels
+  pointBytes cpBytes alloc.vec.Vec.deref bytesOf_append
 
 end ZkSdk.Bridge.Encode
 
@@ -201,6 +262,7 @@ attribute [scoped simp] encryption.elgamal.ElGamalPubkey.get_point
   Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add
   curve25519_dalek.ristretto.RistrettoPoint.compress
   curve25519_dalek.scalar.Scalar.Insts.ZeroizeZeroize.zeroize
+  Protocol.prove Protocol.challengeCAndW Protocol.challengeC List.finRange_succ
 
 end ZkSdk.Bridge.Unfold
 
@@ -209,7 +271,21 @@ namespace ZkSdk.Bridge.Validity
 attribute [scoped simp]
   sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from
   sigma_proofs.errors.ValidityProofVerificationError.Insts.CoreConvertFromTranscriptError.from
-  Transcript.validitySep core.slice.Slice.first core.slice.Slice.get core.option.Option.unwrap
-  Array.to_slice lift
+  Transcript.validitySep Transcript.batchedValiditySep core.slice.Slice.first core.slice.Slice.get
+  core.option.Option.unwrap Array.to_slice lift
+  encryption.pedersen.PedersenCommitment.Insts.CoreOpsArithMulScalarPedersenCommitment.mul
+  Shared0PedersenCommitment.Insts.CoreOpsArithMulSharedBScalarPedersenCommitment.mul
+  encryption.pedersen.PedersenCommitment.Insts.CoreOpsArithAddPedersenCommitmentPedersenCommitment.add
+  Shared0PedersenCommitment.Insts.CoreOpsArithAddSharedBPedersenCommitmentPedersenCommitment.add
+  SharedADecryptHandle.Insts.CoreOpsArithMulScalarDecryptHandle.mul
+  Shared0DecryptHandle.Insts.CoreOpsArithMulSharedBScalarDecryptHandle.mul
+  SharedADecryptHandle.Insts.CoreOpsArithAddDecryptHandleDecryptHandle.add
+  Shared0DecryptHandle.Insts.CoreOpsArithAddSharedBDecryptHandleDecryptHandle.add
+  Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add
+  Shared0RistrettoPoint.Insts.CoreOpsArithMulSharedAScalarRistrettoPoint.mul
+  curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul
+  curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add
+  Shared0PedersenOpening.Insts.CoreOpsArithMulSharedBScalarPedersenOpening.mul
+  Shared0PedersenOpening.Insts.CoreOpsArithAddSharedBPedersenOpeningPedersenOpening.add
 
 end ZkSdk.Bridge.Validity

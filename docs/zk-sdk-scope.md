@@ -47,7 +47,7 @@ Correctness of the primitives everything else rests on.
 
 ### A2 - Sigma verifier correctness
 
-For each of the seven sigma verifiers: the verifier accepts exactly when the documented algebraic verification equations hold over the transcript-derived challenges, with identity guards in force, and honest proofs are accepted (completeness).
+For each of the seven sigma verifiers: the verifier accepts exactly when the documented algebraic verification equations hold over the transcript-derived challenges, with identity guards in force, and honest proofs are accepted except with negligible probability over the prover's randomness (completeness).
 
 | # | Statement |
 | --- | --- |
@@ -57,10 +57,10 @@ For each of the seven sigma verifiers: the verifier accepts exactly when the doc
 | A2.4 | Grouped-ciphertext validity, 2 handles: correctness and completeness (a grouped ciphertext is well-formed for both decryption handles), including that the challenge is bound to the ciphertext the verifier was given, via `GroupedElGamalCiphertext::to_bytes` |
 | A2.5 | Grouped-ciphertext validity, 3 handles: correctness and completeness (well-formedness including the auditor handle), with the same binding obligation as A2.4 |
 | A2.6 | Batched grouped-ciphertext validity: correctness and completeness of the batched form (both 2- and 3-handle variants), with the same binding obligation over both the `lo` and `hi` ciphertexts |
-| A2.7 | Percentage-with-cap: correctness and completeness (the fee relation: proved amount equals the stated percentage or the cap) |
+| A2.7 | Percentage-with-cap: correctness and completeness (the fee commitment opens to the cap, or the delta and claimed commitments open to the same value) |
 | A2.8 | Pubkey validity: correctness and completeness (the prover knows the secret key for a stated ElGamal pubkey) |
 
-**Acceptance:** all eight theorem pairs closed, each Lean model differentially tested against the Rust `verify` on the crate's proptest vectors.
+**Acceptance:** all eight theorem pairs closed, each spec differentially tested against the Rust `verify_proof` on honest proofs and one-field mutations.
 
 ### A3 - Range-proof verifier correctness
 
@@ -96,6 +96,7 @@ Listed for completeness and available as separately scoped engagements on reques
 - **Pre-extraction patches** (`patches/pre/`): the translation is of the patched Rust, so that it behaves as upstream's does is assumed. CI runs the sdk's own tests on the patched source; a patch may not drop an upstream test or change what one checks.
 - **Post-extraction patches** (`patches/post/`): reviewed edits to the generated Lean; the theorems are about the patched Lean. Each must apply to every target its heading names, or the extraction stops.
 - **Hand-modeled code** for source outside the supported Rust subset: a proven refinement where a translation exists, a differentially tested modeling claim where it does not, recorded per item in the M0 translation-gap inventory.
+- **Uniform nonces**: `random_nonces` and `Scalar::random` (`OsRng`) are opaque in the model; the completeness probabilities on the Rust (`new_verify_prob`) take their draws to be uniform (`uniformNonces`), and independent across calls: A2.7's span several calls and also hold its simulated branch's challenge and responses. An idealization: `Scalar::random` reduces 64 `OsRng` bytes mod `ell`, within `2^-260` of uniform per scalar (A1.8's reduction). A modeling assumption, not an axiom.
 - **The Lean kernel** and its three standard built-in axioms, the base of the axiom whitelist.
 
 **Excluded by scope, not by axiom:** `auth_encryption.rs` and `discrete_log.rs` sit on the owner-side storage and decryption paths and are unreachable from any `verify` call graph. No theorem depends on them, and no axiom asserts anything about them. A1.4's round-trip is accordingly stated at the group-element level, with discrete-log amount recovery outside it. Exclusion is implemented as an opaque boundary (`opaque_extra` in `targets.toml`), so these items do appear in the whitelist as uninterpreted symbols carrying no properties - expected entries, not drift.

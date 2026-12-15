@@ -1,0 +1,34 @@
+-- A2.4 differential test, Lean half (`DiffTest/Sigma.lean`): the spec's `verify`.
+import ZkSdk.Spec.Sigma.GroupedValidity2
+import DiffTest.Sigma
+set_option autoImplicit false
+open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.GroupedValidity2
+
+/-- The guarded points: `P₁`, `C`; `Y_0`, `Y_1`. -/
+def guardIdx : List (Fin 5) × List (Fin 3) := ([0, 2], [0, 1])
+
+/-- The batched check's terms on the points `X`, `Y`, `G`, `H`, in the sdk's `msm` order. -/
+def msmTerms {α : Type} (X : Fin 5 → α) (Y : Fin 3 → α) (G H : α) (c w : Scalar)
+    (z : ScalarVec 2) : List (Scalar × α) :=
+  [(z 0, H), (z 1, G), (-c, X 2), (-1, Y 0),
+    (w * z 0, X 0), (-w * c, X 3), (-w, Y 1),
+    (w * w * z 0, X 1), (-w * w * c, X 4), (-w * w, Y 2)]
+
+/-- `verify` is the guards, then `msmTerms` summing to `0` (challenges: `transcript_eq`). -/
+theorem verify_iff (t : State) (X : PointVec 5) (π : Proof 2 3) :
+    verify t X π ↔
+      noIdentity ((guardIdx.1.map X).map pointBytes) ∧
+      noIdentity ((guardIdx.2.map π.Y).map pointBytes) ∧
+      let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
+      evalMsm (msmTerms X π.Y G H c w π.z) = 0 := by
+  have hmsm (c w : Scalar) : evalMsm (msmTerms X π.Y G H c w π.z) =
+      batch w (protocol.lhs X π.z - (c • protocol.rhs X + π.Y)) := by
+    simp [evalMsm, msm, msmTerms, batch, protocol, Fin.sum_univ_three,
+      Matrix.vecHead, Matrix.vecTail]
+    module
+  rw [noIdentity_iff, noIdentity_iff]
+  simp [verify, inputGuard, commitmentGuard, guardIdx, Protocol.verify, hmsm]
+
+-- Chunks: `P₁, P₂, C, D₁, D₂`; `Y_0, Y_1, Y_2`; `z_r, z_x`.
+#eval sigmaTest "a2_4" context labels b!"grouped-ciphertext-validity-2-handles-instruction"
+  guardIdx (msmTerms · · "G" "H")

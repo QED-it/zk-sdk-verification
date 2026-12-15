@@ -1,0 +1,43 @@
+-- A2.6 differential test, 2 handles, Lean half (`DiffTest/Sigma.lean`): the spec's `verify`.
+import ZkSdk.Spec.Sigma.BatchedGroupedValidity2
+import DiffTest.Sigma
+set_option autoImplicit false
+open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.BatchedGroupedValidity2
+
+/-- `challengeT`'s step after the instance: the batched separator, then the draw of `t`. -/
+def drawT (t : State) : State := appendChallenge (batchedValiditySep t 2) b!"t" wideLen
+
+example (t : State) (X : PointVec 8) :
+    (challengeT t X).2 = drawT (absorbContext context X t) := rfl
+
+/-- The guarded points: `P₁`, `C_lo`, `C_hi`; `Y_0`, `Y_1` (A2.4's). -/
+def guardIdx : List (Fin 8) × List (Fin 3) := ([0, 2, 5], [0, 1])
+
+/-- A2.4's terms on `batchInstance τ X`, each batched point `lo + τ·hi` split in two. -/
+def msmTerms {α : Type} (X : Fin 8 → α) (Y : Fin 3 → α) (G H : α) (τ c w : Scalar)
+    (z : ScalarVec 2) : List (Scalar × α) :=
+  [(z 0, H), (z 1, G), (-c, X 2), (-c * τ, X 5), (-1, Y 0),
+    (w * z 0, X 0), (-w * c, X 3), (-w * c * τ, X 6), (-w, Y 1),
+    (w * w * z 0, X 1), (-w * w * c, X 4), (-w * w * c * τ, X 7), (-w * w, Y 2)]
+
+/-- `verify` is the guards, then `msmTerms` summing to `0` (challenges: `transcript_eq`). -/
+theorem verify_iff (t : State) (X : PointVec 8) (π : Proof 2 3) :
+    verify t X π ↔
+      noIdentity ((guardIdx.1.map X).map pointBytes) ∧
+      noIdentity ((guardIdx.2.map π.Y).map pointBytes) ∧
+      let (τ, t) := challengeT t X
+      let (c, w, _) := GroupedValidity2.protocol.challengeCAndW t π.Y π.z
+      evalMsm (msmTerms X π.Y G H τ c w π.z) = 0 := by
+  have hmsm (τ c w : Scalar) : evalMsm (msmTerms X π.Y G H τ c w π.z) =
+      batch w (GroupedValidity2.protocol.lhs (batchInstance τ X) π.z -
+        (c • GroupedValidity2.protocol.rhs (batchInstance τ X) + π.Y)) := by
+    simp [evalMsm, msm, msmTerms, batch, GroupedValidity2.protocol, batchInstance,
+      Fin.sum_univ_three, Matrix.vecHead, Matrix.vecTail]
+    module
+  rw [noIdentity_iff, noIdentity_iff]
+  simp [verify, inputGuard, GroupedValidity2.commitmentGuard, guardIdx, Protocol.verify, hmsm]
+
+-- Chunks: `P₁, P₂, C_lo, D₁_lo, D₂_lo, C_hi, D₁_hi, D₂_hi`; `Y_0, Y_1, Y_2`; `z_r, z_x`.
+#eval batchedSigmaTest "a2_6_2" context GroupedValidity2.labels
+  b!"batched-grouped-ciphertext-validity-2-handles-instruction" guardIdx (msmTerms · · "G" "H")
+  (batch := some drawT)

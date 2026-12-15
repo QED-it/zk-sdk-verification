@@ -10,6 +10,7 @@ none, all of them. Stops at the first failing check, with exit 1.
 """
 
 import difflib
+import hashlib
 import re
 import shutil
 import subprocess
@@ -21,6 +22,7 @@ import gap_report
 
 ROOT = Path(__file__).resolve().parent.parent
 DIFFTEST = "tests/difftest"
+CARGO_RUN = ("cargo", "run", "-q", "--manifest-path", f"{DIFFTEST}/Cargo.toml", "--bin")
 
 
 def run(*cmd: str, **kw) -> bool:
@@ -28,9 +30,10 @@ def run(*cmd: str, **kw) -> bool:
     return subprocess.run(cmd, cwd=ROOT, **kw).returncode == 0
 
 
-def output(*cmd: str) -> list[str]:
-    """`cmd`'s stdout lines, stripped; exits if `cmd` fails."""
-    p = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, text=True)
+def output(*cmd: str, stdin: list[str] | None = None) -> list[str]:
+    """`cmd`'s stdout lines, stripped, fed the lines `stdin`; exits if `cmd` fails."""
+    text = None if stdin is None else "\n".join(stdin)
+    p = subprocess.run(cmd, cwd=ROOT, input=text, stdout=subprocess.PIPE, text=True)
     if p.returncode:
         sys.exit(f"{' '.join(cmd)} failed:\n{p.stdout}")
     return [ln.strip() for ln in p.stdout.splitlines()]
@@ -66,23 +69,70 @@ def lint() -> bool:
     return run("uvx", "--from", f"ruff{version}", "ruff", "check", "scripts/")
 
 
-def merlin_to_lean(lines: list[str]) -> list[str]:
-    """merlin's `debug-transcript` trace, rewritten as the Lean prints `encode`."""
+def merlin_to_lean(lines: list[str], prf: bool = False) -> list[str]:
+    """merlin's `debug-transcript` trace, rewritten as the Lean prints `encode`; `prf` keeps the
+    PRF bytes."""
     out = "\n".join(lines)
-    out = re.sub(r"\t#.*|(?<=PRF:).*", "", out)  # merlin's comments, PRF bytes
+    out = re.sub(r"\t#.*" if prf else r"\t#.*|(?<=PRF:).*", "", out)
     out = re.sub(r"Initialize STROBE-128\((\w*)\)", r"meta-AD : \1", out)
     out = re.sub(r" \|\| LE32\((\d+)\)", lambda m: int(m[1]).to_bytes(4, "little").hex(), out)
     return [ln.strip() for ln in out.splitlines()]
 
 
-# A test's rewrite of its Rust output into the Lean's, where they differ; others compare as is.
-REWRITES = {"transcript": merlin_to_lean}
+def eval_msm(lines: list[str]) -> list[str]:
+    """A sigma test's Lean output, each `msm` block evaluated by dalek (`msm.rs`)."""
+    return output(*CARGO_RUN, "msm", stdin=lines)
+
+
+def rejected(lines: list[str]) -> list[str]:
+    """A sigma test's output, without the transcript of each vector rejected before the batched
+    check: the spec has none there."""
+    out: list[str] = []
+    for ln in lines:
+        if ln in ("reject: deserialization", "reject: input guard", "reject: commitment guard"):
+            while not out[-1].startswith("vector "):  # drops the vector's transcript
+                out.pop()
+        out.append(ln)
+    return out
+
+
+# A test's rewrites of its Lean and Rust outputs into one form, by name prefix (`a2`: the sigma
+# tests); `list` keeps an output as is.
+REWRITES = {
+    "transcript": (list, merlin_to_lean),
+    "a2": (lambda ls: rejected(eval_msm(ls)), lambda ls: rejected(merlin_to_lean(ls, prf=True))),
+}
+
+
+def vectors_ok(name: str) -> bool:
+    """A sigma test's vectors match `vectors.sha256`: their seed is fixed, so changes show."""
+    path = f"target/{name}.vectors"
+    line = f"{hashlib.sha256((ROOT / DIFFTEST / path).read_bytes()).hexdigest()}  {path}"
+    if line in (ROOT / DIFFTEST / "vectors.sha256").read_text().splitlines():
+        return True
+    print(f"not in {DIFFTEST}/vectors.sha256 (changed, or not deterministic):\n{line}")
+    return False
+
+
+def outcomes_ok(lines: list[str]) -> bool:
+    """A sigma test's output accepts each honest vector and rejects each mutant."""
+    names = [ln.removeprefix("vector ") for ln in lines if ln.startswith("vector ")]
+    outcomes = [ln for ln in lines if ln == "accept" or ln.startswith("reject: ")]
+    wrong = [
+        f"wrong outcome: {name}: {outcome}"
+        for name, outcome in zip(names, outcomes, strict=True)
+        if name.startswith("honest_") != (outcome == "accept")
+    ]
+    for w in wrong:
+        print(w)
+    return not wrong
 
 
 def difftest() -> bool:
     """Each test runs its Lean half, <name>/<name>.lean, and its Rust half, <name>/main.rs, on
-    the same inputs; their outputs must match. Needs vendor/."""
-    # Every directory with a Rust half is a test; Cargo.toml needs a [[bin]] for it.
+    the same inputs; their outputs must match. A sigma test (`a2`) first generates its vectors
+    (`sigma.rs`), which `vectors_ok` and `outcomes_ok` check. Needs vendor/."""
+    # Every directory with a Rust half is a test; Cargo.toml needs a `bin` for it.
     names = sorted(p.parent.name for p in (ROOT / DIFFTEST).glob("*/main.rs"))
     if not names:
         sys.exit(f"no tests under {DIFFTEST}")
@@ -90,14 +140,17 @@ def difftest() -> bool:
     shutil.copyfile(ROOT / "vendor/zk-elgamal-proof/Cargo.lock", ROOT / DIFFTEST / "Cargo.lock")
     passed = True
     for name in names:
-        rewrite = REWRITES.get(name, lambda lines: lines)
+        lean_rewrite, rust_rewrite = REWRITES.get(name.split("_")[0], (list, list))
         lean_path, rust_path = f"{DIFFTEST}/{name}/{name}.lean", f"{DIFFTEST}/{name}/main.rs"
-        lean = output("lake", "lean", lean_path)  # builds its imports first, if stale
-        rust = rewrite(output("cargo", "run", "-q", "--manifest-path", f"{DIFFTEST}/Cargo.toml",
-                              "--bin", name))
+        sigma = name.startswith("a2")
+        if sigma:
+            output(*CARGO_RUN, name, "generate")
+            passed &= vectors_ok(name)
+        lean = lean_rewrite(output("lake", "lean", lean_path))  # builds its imports, if stale
+        rust = rust_rewrite(output(*CARGO_RUN, name))
         diff = "\n".join(difflib.unified_diff(lean, rust, lean_path, rust_path, lineterm=""))
         print(diff or f"ok   {name}: {len(lean)} lines match")
-        passed &= not diff
+        passed &= not diff and (not sigma or outcomes_ok(rust))
     return passed
 
 
