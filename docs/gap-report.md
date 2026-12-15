@@ -22,7 +22,7 @@ the number applied to the target's Lean (listed in section 5).
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
 | `Sigma` | ok | ok | 0 | 87 | 1 | clean |
-| `RangeProof` | ok | ok | 0 | 101 | 0 | clean |
+| `RangeProof` | ok | ok | 0 | 102 | 0 | clean |
 
 ## 2. Theorem coverage
 
@@ -49,8 +49,8 @@ names was translated - the second half is not checked here.
 | A2.8 | `Sigma` | clean | PubkeyValidityProof::verify |
 | A3.1 | `RangeProof` | clean | RangeProof::verify (aggregated equation + inner product) |
 | A3.2 | `RangeProof` | clean | RangeProof::verify (completeness on honest proofs) |
-| A3.3 | `RangeProof` | clean | BatchedRangeProofU{64,128}Data::verify_proof (bit-length sum), RangeProof::verify (bit-length vector) |
-| A3.4 | `RangeProof` | clean | BatchedRangeProofU{64,128}Data::verify_proof (same verify, sizes 64/128) |
+| A3.3 | `RangeProof` | clean | BatchedRangeProofU{64,128,256}Data::verify_proof (bit-length sum), RangeProof::verify (bit-length vector) |
+| A3.4 | `RangeProof` | clean | BatchedRangeProofU{64,128,256}Data::verify_proof (the same verify at each size) |
 
 ## 3. Trusted surface
 
@@ -264,9 +264,10 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 - `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_transcript` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_u128.build_batched_range_proof_u128_data` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_u256.build_batched_range_proof_u256_data` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_u64.build_batched_range_proof_u64_data` (FunsExternal_Template.lean) - needed by `RangeProof`
 
-**Total: 206 axiom(s).**
+**Total: 207 axiom(s).**
 
 ## 4. Where to look
 

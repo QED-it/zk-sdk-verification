@@ -1,14 +1,23 @@
 Gap: the batched range proofs' bit-length sum, `try_fold(0, checked_add)` - Aeneas dies: "Internal error" in `try_fold`'s signature
-The `u64` and `u128` entry points sum with `iter().sum()`, as `RangeProof::verify` sums the same
-vector. The `checked_add` cannot fail: `verify_batched_range_proof_context` returns at most
-`MAX_COMMITMENTS` (8) lengths, each in `1..=64`, so the sum is at most 512. The provers keep
-`try_fold` (opaque in `targets.toml`, so not translated).
-Tests: test_batched_range_proof_u{64,128}_instruction_correctness (sums of 64 and 128 accepted).
+The entry points sum with `iter().sum()`, as `RangeProof::verify` sums the same vector. The
+`checked_add` cannot fail: `verify_batched_range_proof_context` returns at most `MAX_COMMITMENTS`
+(8) lengths, each in `1..=64`, so the sum is at most 512. The provers keep `try_fold` (opaque in
+`targets.toml`, so not translated).
+Tests: test_batched_range_proof_{u64,u128,256}_instruction_correctness (each accepts its sum).
 Mutations: `.sum()` -> `.sum::<usize>() + 1` -> each fails.
 
 --- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u128.rs
 +++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u128.rs
 @@ -58,5 +58,2 @@
+-        let batched_bit_length = bit_lengths
+-            .iter()
+-            .try_fold(0_usize, |acc, &x| acc.checked_add(x))
+-            .ok_or(ProofVerificationError::ProofContext)?;
++        let batched_bit_length: usize = bit_lengths.iter().sum();
+ 
+--- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u256.rs
++++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/batched_range_proof_u256.rs
+@@ -65,5 +65,2 @@
 -        let batched_bit_length = bit_lengths
 -            .iter()
 -            .try_fold(0_usize, |acc, &x| acc.checked_add(x))

@@ -135,12 +135,13 @@ opaque_extra = [
 ]
 
 # The range proof and its batched entry points, in one model, so `verify_proof` calls the
-# extracted `RangeProof::verify`. A3.4 names the u64 and u128 entry points; u256 is left out.
+# extracted `RangeProof::verify`.
 [[target]]
 name = "RangeProof"
 start_from = ["crate::range_proof::range",   # the inner-product argument included
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64",
-              "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128"]
+              "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128",
+              "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256"]
 # Lean emission needs the .cloned() workaround:
 # patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
 opaque_extra = [
@@ -149,6 +150,7 @@ opaque_extra = [
   "crate::range_proof::inner_product::_::new",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64::build_batched_range_proof_u64_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128::build_batched_range_proof_u128_data",
+  "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256::build_batched_range_proof_u256_data",
   "crate::range_proof::range::_::from_bytes",   # `CompressedRistretto(bytes)`: opaque-ADT crash
   # the pod encoders' helper: Aeneas's Lean library lacks its `chunks_mut`
   "crate::range_proof::range::copy_range_proof_modulo_inner_product_proof",
@@ -161,6 +163,6 @@ opaque_extra = [
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
   { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },
-  { theorem = "A3.3", item = "BatchedRangeProofU{64,128}Data::verify_proof (bit-length sum), RangeProof::verify (bit-length vector)" },
-  { theorem = "A3.4", item = "BatchedRangeProofU{64,128}Data::verify_proof (same verify, sizes 64/128)" },
+  { theorem = "A3.3", item = "BatchedRangeProofU{64,128,256}Data::verify_proof (bit-length sum), RangeProof::verify (bit-length vector)" },
+  { theorem = "A3.4", item = "BatchedRangeProofU{64,128,256}Data::verify_proof (the same verify at each size)" },
 ]
