@@ -1,12 +1,10 @@
 Gap: `InnerProductProof::verification_scalars` - "Early returns inside of loops are not supported yet"
-Its step-1 loop returns early, through `?`, on a rejected `L` or `R`. The loop moves to
-`challenges` and calls `round_challenge`, which absorbs `L` and `R` and returns `u`; after the
-first rejected point it does nothing, and the error is returned after it. The transcript calls
-sit in the helper, not the loop: a loop body passing a `&'static` label to the transcript makes
-Aeneas fail ("Unreachable"). Upstream's loop stays, test-only, to compare against.
-Tests: test_challenges_rewrite_matches_original (an identity `L_i` or `R_i` at either end or in
-the middle, or none), same result and transcript. Mutation: `if rejected.is_none()` -> `if true`
--> it fails.
+Its step-1 loop returns early, through `?`, on a rejected `L` or `R`. It moves to `challenges`,
+whose loop skips the rounds after the first rejection and returns its error at the end. A round
+is `round_challenge`: a loop body passing a `&'static` label to the transcript makes Aeneas fail
+("Unreachable"). Upstream's loop stays, test-only, to compare against.
+Tests: test_challenges_rewrite_matches_original (an identity `L_i` or `R_i` at each position, or
+none): same result and transcript. Mutation: `challenges = Err(e)` -> `{}` -> it fails.
 
 --- a/zk-sdk/src/range_proof/inner_product.rs
 +++ b/zk-sdk/src/range_proof/inner_product.rs
@@ -14,7 +12,7 @@ the middle, or none), same result and transcript. Mutation: `if rejected.is_none
 -            util,
 +            labels, util,
          },
-@@ -241,1 +241,49 @@
+@@ -241,1 +241,44 @@
 +    /// One round of `challenges`: absorbs `L` and `R`, and returns `u`.
 +    fn round_challenge(
 +        L: &CompressedRistretto,
@@ -26,26 +24,21 @@ the middle, or none), same result and transcript. Mutation: `if rejected.is_none
 +        Ok(transcript.challenge_scalar(labels::U))
 +    }
 +
-+    /// Step 1 of `verification_scalars`. No early return in the loop: after the first rejected
-+    /// point it does nothing, and the error is returned after it.
++    /// Step 1 of `verification_scalars`, with no early return in its loop.
 +    fn challenges(
 +        &self,
 +        transcript: &mut Transcript,
 +    ) -> Result<Vec<Scalar>, RangeProofVerificationError> {
-+        let mut challenges = Vec::with_capacity(self.L_vec.len());
-+        let mut rejected = None;
++        let mut challenges = Ok(Vec::with_capacity(self.L_vec.len()));
 +        for (L, R) in self.L_vec.iter().zip(self.R_vec.iter()) {
-+            if rejected.is_none() {
++            if let Ok(c) = &mut challenges {
 +                match Self::round_challenge(L, R, transcript) {
-+                    Ok(u) => challenges.push(u),
-+                    Err(e) => rejected = Some(e),
++                    Ok(u) => c.push(u),
++                    Err(e) => challenges = Err(e),
 +                }
 +            }
 +        }
-+        match rejected {
-+            Some(e) => Err(e),
-+            None => Ok(challenges),
-+        }
++        challenges
 +    }
 +
 +    /// The upstream step 1, kept only to test `challenges` against.
@@ -64,7 +57,7 @@ the middle, or none), same result and transcript. Mutation: `if rejected.is_none
 +    }
 +
      /// Computes the verification scalars for a single inner product proof.
-@@ -268,7 +316,2 @@
+@@ -268,7 +311,2 @@
 -        let mut challenges = Vec::with_capacity(lg_n);
 -        for (L, R) in self.L_vec.iter().zip(self.R_vec.iter()) {
 -            transcript.validate_and_append_point(b"L", L)?;
@@ -73,10 +66,10 @@ the middle, or none), same result and transcript. Mutation: `if rejected.is_none
 -        }
 +        let mut challenges = self.challenges(transcript)?;
  
-@@ -551,1 +594,32 @@
+@@ -551,1 +589,23 @@
 +
-+    /// `challenges` against upstream's step 1, with an identity `L_i` or `R_i` at either end or
-+    /// in the middle, or none: same result, same transcript afterwards.
++    /// `challenges` against upstream's step 1, with the identity as each `L_i` or `R_i` in turn,
++    /// then as none (`i = 10`): same result, same transcript afterwards.
 +    #[test]
 +    fn test_challenges_rewrite_matches_original() {
 +        let point = || RistrettoPoint::random(&mut OsRng).compress();
@@ -86,23 +79,14 @@ the middle, or none), same result and transcript. Mutation: `if rejected.is_none
 +            a: Scalar::ZERO,
 +            b: Scalar::ZERO,
 +        };
-+        let mut cases = vec![proof.clone()];
-+        for i in [0, 2, 4] {
++        for i in 0..=10 {
 +            let mut p = proof.clone();
-+            p.L_vec[i] = CompressedRistretto([0; 32]);
-+            cases.push(p);
-+            let mut p = proof.clone();
-+            p.R_vec[i] = CompressedRistretto([0; 32]);
-+            cases.push(p);
-+        }
-+        for p in cases {
-+            let (mut rewrite, mut original) = (Transcript::new(b"test"), Transcript::new(b"test"));
-+            let result = p.challenges(&mut rewrite);
-+            assert_eq!(result, p.challenges_original(&mut original));
-+            let (mut r, mut o) = ([0u8; 32], [0u8; 32]);
-+            rewrite.challenge_bytes(b"after", &mut r);
-+            original.challenge_bytes(b"after", &mut o);
-+            assert_eq!(r, o);
++            if let Some(x) = p.L_vec.iter_mut().chain(&mut p.R_vec).nth(i) {
++                *x = CompressedRistretto([0; 32]);
++            }
++            let (mut r, mut o) = (Transcript::new(b"test"), Transcript::new(b"test"));
++            assert_eq!(p.challenges(&mut r), p.challenges_original(&mut o));
++            assert_eq!(r.challenge_scalar(b"after"), o.challenge_scalar(b"after"));
 +        }
 +    }
  }
