@@ -13,9 +13,6 @@ noncomputable section
 
 namespace ZkSdk.TranscriptProtocol
 
-@[simp] def new_zk_elgamal_transcript (label : Slice Std.U8) : Result State :=
-  ok (newZkElgamal (bytesOf label.val))
-
 @[simp] def append_scalar (t : State) (label : Slice Std.U8) (s : Scalar) : Result State :=
   ok (appendScalar t (bytesOf label.val) s)
 
