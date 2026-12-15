@@ -1,13 +1,15 @@
-Gap: `bytemuck::bytes_of` and `Zeroable::zeroed` on the batched range proof context - generic over the type, so no Lean fill can define them
-`verify_batched_range_proof_context` compares with `zeroed_commitment()`, the all-zero bytes, and
-`batched_range_proof_transcript` absorbs `commitment_bytes`, the commitments' bytes in order, and
-the bit lengths as the `u8` array they are. Same values, same bytes. `commitment_bytes` is a
+Gap: the batched range proof transcript - literal merlin labels ("Can't end abstraction ... as it owns the static region"); `bytemuck::bytes_of` and `Zeroable::zeroed`, generic over the type, so no Lean fill can define them
+Each label becomes a `const` of the same bytes in `batched_range_proof::labels`, as in
+transcript-dom-sep.patch. The transcript absorbs `commitment_bytes`, the commitments' bytes in
+order, and the bit lengths as the `u8` array they are; the context checks compare with
+`zeroed_commitment()`, the all-zero bytes. Same values, same bytes. `commitment_bytes` is a
 function of its own, with an index loop: inline, or over an iterator, Aeneas fails ("Joining
 region abstractions containing shared loans ..."). As a `const`, the zero commitment makes it
-fail in the padding check's closure ("Internal error", InterpUtils.ml).
-Tests: test_zeroed_commitment_is_zeroed, test_commitment_bytes_matches_bytes_of (distinct
-commitments and bit lengths; `bytes_of`, and upstream's transcript). Mutations: `[0; 32]` ->
-`[1; 32]`, `commitments[i]` -> `commitments[0]`, `i < MAX_COMMITMENTS` -> `- 1`,
+fail in the padding check's closure ("Internal error", InterpUtils.ml). Upstream's transcript
+stays, test-only, to compare against.
+Tests: test_transcript_matches_original (`zeroed()`; on distinct commitments and bit lengths,
+`bytes_of` and upstream's transcript). Mutations: one byte altered in each of `labels::*`,
+`[0; 32]` -> `[1; 32]`, `commitments[i]` -> `commitments[0]`, `i < MAX_COMMITMENTS` -> `- 1`,
 `&context.bit_lengths` -> `[1..]` -> each fails.
 
 --- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
@@ -16,14 +18,20 @@ commitments and bit lengths; `bytes_of`, and upstream's transcript). Mutations: 
 -    bytemuck::{bytes_of, Zeroable},
 +    bytemuck::Zeroable,
      curve25519_dalek::traits::IsIdentity,
-@@ -26,1 +26,6 @@
+@@ -26,6 +26,69 @@
 +/// `PodPedersenCommitment::zeroed()`: the all-zero bytes.
 +fn zeroed_commitment() -> PodPedersenCommitment {
 +    PodPedersenCommitment([0; 32])
 +}
 +
- // Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
-@@ -34,5 +39,16 @@
++// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
++// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
++mod labels {
++    pub const BATCHED_RANGE_PROOF_INSTRUCTION: &[u8] = b"batched-range-proof-instruction";
++    pub const COMMITMENTS: &[u8] = b"commitments";
++    pub const BIT_LENGTHS: &[u8] = b"bit-lengths";
++}
++
 +/// `bytes_of(commitments)`: the commitments' bytes, in order.
 +fn commitment_bytes(commitments: &[PodPedersenCommitment; MAX_COMMITMENTS]) -> Vec<u8> {
 +    let mut bytes = Vec::with_capacity(MAX_COMMITMENTS * 32);
@@ -36,42 +44,31 @@ commitments and bit lengths; `bytes_of`, and upstream's transcript). Mutations: 
 +}
 +
  pub(crate) fn batched_range_proof_transcript(context: &BatchedRangeProofContext) -> Transcript {
-     let mut transcript = Transcript::new_zk_elgamal_transcript(labels::BATCHED_RANGE_PROOF_INSTRUCTION);
--    transcript.append_message(labels::COMMITMENTS, bytes_of(&context.commitments));
--    transcript.append_message(labels::BIT_LENGTHS, bytes_of(&context.bit_lengths));
++    let mut transcript = Transcript::new_zk_elgamal_transcript(labels::BATCHED_RANGE_PROOF_INSTRUCTION);
 +    transcript.append_message(labels::COMMITMENTS, &commitment_bytes(&context.commitments));
 +    transcript.append_message(labels::BIT_LENGTHS, &context.bit_lengths);
-     transcript
-@@ -44,3 +60,3 @@
++    transcript
++}
++
++#[cfg(test)]
++fn batched_range_proof_transcript_original(context: &BatchedRangeProofContext) -> Transcript {
+     let mut transcript = Transcript::new_zk_elgamal_transcript(b"batched-range-proof-instruction");
 -    transcript.append_message(b"commitments", bytes_of(&context.commitments));
 -    transcript.append_message(b"bit-lengths", bytes_of(&context.bit_lengths));
 +    transcript.append_message(b"commitments", bytemuck::bytes_of(&context.commitments));
 +    transcript.append_message(b"bit-lengths", bytemuck::bytes_of(&context.bit_lengths));
      transcript
-@@ -116,2 +132,2 @@
--        .take_while(|commitment| *commitment != PodPedersenCommitment::zeroed())
-+        .take_while(|commitment| *commitment != zeroed_commitment())
-         .map(|commitment| commitment.try_into())
-@@ -145,2 +161,2 @@
--        .all(|commitment| *commitment == PodPedersenCommitment::zeroed());
-+        .all(|commitment| *commitment == zeroed_commitment());
- 
-@@ -195,1 +211,36 @@
- }
++}
 +
 +#[cfg(test)]
-+mod pod_bytes_tests {
++mod transcript_tests {
 +    use super::*;
 +
-+    #[test]
-+    fn test_zeroed_commitment_is_zeroed() {
-+        assert_eq!(zeroed_commitment(), PodPedersenCommitment::zeroed());
-+    }
-+
 +    /// On distinct commitments and bit lengths: `commitment_bytes` is `bytes_of`, and the
-+    /// transcript is upstream's.
++    /// transcript, labels included, is upstream's.
 +    #[test]
-+    fn test_commitment_bytes_matches_bytes_of() {
++    fn test_transcript_matches_original() {
++        assert_eq!(zeroed_commitment(), PodPedersenCommitment::zeroed());
 +        let mut context = BatchedRangeProofContext {
 +            commitments: [zeroed_commitment(); MAX_COMMITMENTS],
 +            bit_lengths: [1, 2, 3, 4, 5, 6, 7, 8],
@@ -92,4 +89,12 @@ commitments and bit lengths; `bytes_of`, and upstream's transcript). Mutations: 
 +        original.challenge_bytes(b"test", &mut b);
 +        assert_eq!(a, b);
 +    }
-+}
+ }
+@@ -81,2 +144,2 @@
+-        .take_while(|commitment| *commitment != PodPedersenCommitment::zeroed())
++        .take_while(|commitment| *commitment != zeroed_commitment())
+         .map(|commitment| commitment.try_into())
+@@ -110,2 +173,2 @@
+-        .all(|commitment| *commitment == PodPedersenCommitment::zeroed());
++        .all(|commitment| *commitment == zeroed_commitment());
+ 

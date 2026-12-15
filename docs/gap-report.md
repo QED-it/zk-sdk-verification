@@ -279,8 +279,7 @@ Lean before it is scanned.
 
 - pre `zk-elgamal-proof`: `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function; `random_nonces()`, a prover's nonces in one draw
 - pre `zk-elgamal-proof`: `batched-range-proof-bit-length-sum.patch` fixes the batched range proofs' bit-length sum, `try_fold(0, checked_add)` - Aeneas dies: "Internal error" in `try_fold`'s signature
-- pre `zk-elgamal-proof`: `batched-range-proof-labels.patch` fixes a literal merlin label in the batched range proof transcript - "Can't end abstraction ... as it owns the static region"
-- pre `zk-elgamal-proof`: `batched-range-proof-pod-bytes.patch` fixes `bytemuck::bytes_of` and `Zeroable::zeroed` on the batched range proof context - generic over the type, so no Lean fill can define them
+- pre `zk-elgamal-proof`: `batched-range-proof-transcript.patch` fixes the batched range proof transcript - literal merlin labels ("Can't end abstraction ... as it owns the static region"); `bytemuck::bytes_of` and `Zeroable::zeroed`, generic over the type, so no Lean fill can define them
 - pre `zk-elgamal-proof`: `derivation-hkdf.patch` fixes HKDF-SHA512 in `derive_confidential_keys_from_ikm` and `ElGamalSecretKey::from_seed`, through the generic `Hkdf<Sha512>`
 - pre `zk-elgamal-proof`: `grouped-elgamal-to-bytes.patch` fixes `GroupedElGamalCiphertext::to_bytes` - its `for_each` model drops the closure's captured buffer
 - pre `zk-elgamal-proof`: `pedersen-h-callers.patch` fixes `solana_zk_sdk::encryption::pedersen::H` - `LazyLock` static: "Arrow types are not supported yet"
