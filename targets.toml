@@ -135,28 +135,25 @@ opaque_extra = [
 
 # The range proof and its batched entry points, in one model, so `verify_proof` calls the
 # extracted `RangeProof::verify`. A3.4 names the u64 and u128 entry points; u256 is left out.
-# Lean emission needs the .cloned() workaround of docs/m0.md "Range-proof deep-dive", carried by
-# patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
-# `opaque_extra`: off the verify path, in no theorem, the provers, whose bodies Aeneas drops
-# ("Early returns inside of loops", "Could not match the contexts", "Breaks to outer loops"), the
-# parser, whose `CompressedRistretto(bytes)` would need the type included (the opaque-ADT crash,
-# deep-dive), and the pod encoders' helper, whose `chunks_mut` Aeneas's Lean library lacks; the
-# transcript, as in `Sigma`; and the generators, whose SHAKE256 derivation would pull
-# sha3/digest/typenum internals into the translation.
 [[target]]
 name = "RangeProof"
 start_from = ["crate::range_proof::range",   # the inner-product argument included
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64",
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128"]
+# Lean emission needs the .cloned() workaround of docs/m0.md "Range-proof deep-dive", carried by
+# patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
 opaque_extra = [
-  "crate::range_proof::range::_::new",
+  # Off the verify path, in no theorem:
+  "crate::range_proof::range::_::new",          # the provers: Aeneas drops their bodies
   "crate::range_proof::inner_product::_::new",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64::build_batched_range_proof_u64_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128::build_batched_range_proof_u128_data",
-  "crate::range_proof::range::_::from_bytes",
+  "crate::range_proof::range::_::from_bytes",   # `CompressedRistretto(bytes)`: opaque-ADT crash
+  # the pod encoders' helper: Aeneas's Lean library lacks its `chunks_mut`
   "crate::range_proof::range::copy_range_proof_modulo_inner_product_proof",
-  "crate::transcript::_",
-  "crate::range_proof::generators::_",
+  # Boundaries:
+  "crate::transcript::_",                       # as in `Sigma`
+  "crate::range_proof::generators::_",          # SHAKE256 would pull in sha3/digest/typenum
 ]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },

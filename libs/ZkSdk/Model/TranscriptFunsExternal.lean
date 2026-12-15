@@ -1,6 +1,7 @@
 -- The `Sigma` and `RangeProof` targets' `TranscriptProtocol` methods (hand-written;
--- `crate::transcript` is opaque there), aliased to `Model/TranscriptProtocol.lean`. `validate_and_append_point` returns the
--- target's own `TranscriptError`, so each target's fill binds it.
+-- `crate::transcript` is opaque there), aliased to `Model/TranscriptProtocol.lean`.
+-- `validate_and_append_point` returns the target's own `TranscriptError`, so each target's fill
+-- binds it.
 import ZkSdk.Model.TranscriptProtocol
 
 namespace merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol

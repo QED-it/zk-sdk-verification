@@ -4,7 +4,8 @@
 -- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
 -- Here: the `core` iterator adapters and consumers the verifiers chain, `usize::checked_shl` and
 -- `try_from`, the pod lengths and commitment, and dalek's `IsIdentity`, over this target's traits.
--- Opaque (not `axiom`): the generators, and the crate's own off-path items.
+-- Hand-modeled: the generators, over two opaque point sequences. Opaque (not `axiom`): those,
+-- and the crate's own off-path items.
 import ZkSdk.Model.RangeProof.Types
 import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Model.TranscriptFunsExternal
@@ -253,19 +254,36 @@ def curve25519_dalek.traits.IsIdentity.Blanket.is_identity {T : Type}
 
 /-! ### The generators and the crate's own opaque items (`opaque_extra` in `targets.toml`) -/
 
-/-- The generator table for a capacity; the SHAKE256 derivation is not modeled. -/
-opaque solana_zk_sdk.range_proof.generators.RangeProofGens.new : Std.Usize →
-  Result (core.result.Result range_proof.generators.RangeProofGens
-    range_proof.errors.RangeProofGeneratorError)
+/-- The `i`-th `G` and `H` generators: SHAKE256 output mapped to points, not modeled. -/
+noncomputable opaque solana_zk_sdk.range_proof.generators.gensG : Nat → Point
+noncomputable opaque solana_zk_sdk.range_proof.generators.gensH : Nat → Point
 
-opaque solana_zk_sdk.range_proof.generators.RangeProofGens.G :
-  range_proof.generators.RangeProofGens → Std.Usize → Result range_proof.generators.GensIter
+/-- `RangeProofGens::new`: the first `capacity` generators of each kind, at most `u32::MAX`. -/
+def solana_zk_sdk.range_proof.generators.RangeProofGens.new (capacity : Std.Usize) :
+    Result (core.result.Result range_proof.generators.RangeProofGens
+      range_proof.errors.RangeProofGeneratorError) :=
+  if capacity.val > U32.max then ok (.Err .MaximumGeneratorLengthExceeded)
+  else ok (.Ok ⟨capacity⟩)
 
-opaque solana_zk_sdk.range_proof.generators.RangeProofGens.H :
-  range_proof.generators.RangeProofGens → Std.Usize → Result range_proof.generators.GensIter
+noncomputable def solana_zk_sdk.range_proof.generators.RangeProofGens.G
+    (gens : range_proof.generators.RangeProofGens) (n : Std.Usize) :
+    Result range_proof.generators.GensIter :=
+  ok ⟨range_proof.generators.gensG, gens.gens_capacity, n, 0#usize⟩
 
-opaque solana_zk_sdk.range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint.next :
-  range_proof.generators.GensIter → Result (Option Point × range_proof.generators.GensIter)
+noncomputable def solana_zk_sdk.range_proof.generators.RangeProofGens.H
+    (gens : range_proof.generators.RangeProofGens) (n : Std.Usize) :
+    Result range_proof.generators.GensIter :=
+  ok ⟨range_proof.generators.gensH, gens.gens_capacity, n, 0#usize⟩
+
+/-- `GensIter::next`: `array[gen_idx]` while `gen_idx < n`; past the capacity, the index panics. -/
+def solana_zk_sdk.range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint.next
+    (it : range_proof.generators.GensIter) :
+    Result (Option Point × range_proof.generators.GensIter) :=
+  if it.gen_idx ≥ it.n then ok (none, it)
+  else if it.gen_idx < it.len then do
+    let i ← it.gen_idx + 1#usize
+    ok (some (it.array it.gen_idx.val), { it with gen_idx := i })
+  else fail .panic
 
 /-- The parser and the pod encoders' helper: off the verify path. -/
 opaque solana_zk_sdk.range_proof.range.RangeProof.from_bytes : Slice Std.U8 →

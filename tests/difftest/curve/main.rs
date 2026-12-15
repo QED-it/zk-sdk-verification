@@ -109,7 +109,7 @@ fn scalars() -> [Scalar; 5] {
     for l in [&scalars[1..], &scalars[..]] {
         let mut inverses = l.to_vec();
         let product_inverse = Scalar::batch_invert(&mut inverses);
-        let out: Vec<_> = [product_inverse].iter().chain(&inverses).map(|s| pr_scalar(*s)).collect();
+        let out: Vec<_> = [product_inverse].into_iter().chain(inverses).map(pr_scalar).collect();
         println!("batch_invert: {}", out.join(" "));
     }
     // `From<u64>`
