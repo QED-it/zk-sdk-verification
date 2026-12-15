@@ -266,10 +266,13 @@ def extract_one(t, out, aeneas, env):
     if llbc.exists():
         # -split-files also emits *External_Template.lean: the trusted surface.
         # -subdir: written to `dest`, importing each other by the module path under libs/.
+        # -filter-trait-methods: a trait impl omits the methods the Lean library's model of the
+        # trait lacks (`Iterator`'s `chain`, `map`, ...); a use of one would not elaborate.
         aeneas_cmd = [
             *aeneas,
             "-backend", "lean",
             "-split-files",
+            "-filter-trait-methods",
             "-use-lean-modules", "false",
             "-no-progress-bar",
             "-print-error-emitters",

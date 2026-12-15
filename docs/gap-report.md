@@ -22,7 +22,7 @@ the number applied to the target's Lean (listed in section 5).
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
 | `Sigma` | ok | ok | 0 | 87 | 1 | clean |
-| `RangeProof` | ok | ok | 0 | 81 | 1 | clean |
+| `RangeProof` | ok | ok | 0 | 81 | 0 | clean |
 
 ## 2. Theorem coverage
 
@@ -277,5 +277,4 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `sigma-scalar-parser.patch` fixes `canonical_scalar_from_optional_slice` - "Can't end abstraction ... as it is set as non-endable"
 - pre `zk-elgamal-proof`: `transcript-dom-sep.patch` fixes a literal merlin label - "Can't end abstraction ... as it owns the static region"
 - post `Pedersen`, `ElGamal`, `Sigma`: `rngcore-dyn-universe.patch` patches `rand_core::CryptoRngCore`
-- post `RangeProof`: `range-proof-iterator-fields.patch` patches `core::iter::traits::iterator::Iterator`
 
