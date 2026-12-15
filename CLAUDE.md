@@ -15,7 +15,7 @@ Never add a `Co-Authored-By` trailer or any Claude/AI attribution to commits or 
 
 `scripts/README.md` says which to run when. `scripts/*.py` have no dependencies beyond the
 stdlib. Lint config is `ruff.toml`; CI runs the same check. After heavy edits, lint with ruff
-(via `uvx`, so nothing is installed):
+(the `ruff` on PATH if it is `ruff.toml`'s pinned version, otherwise that version via `uvx`):
 
 ```sh
 scripts/ci_checks.py lint
