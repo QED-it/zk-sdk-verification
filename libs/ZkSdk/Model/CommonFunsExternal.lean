@@ -1,7 +1,7 @@
 -- External-function bridge shared by every target (hand-written; imported only by each
 -- target's FunsExternal.lean: the generated template redeclares these names).
 --
--- Here: the `core` iterator, slice, `Option` and `usize` helpers the sdk calls; the dalek,
+-- Here: the `core` iterator, slice, `Option` and integer helpers the sdk calls; the dalek,
 -- `subtle` and pod bindings, against `ZkSdk.Interface.Curve`; merlin's, against
 -- `ZkSdk.Interface.Transcript`.
 -- Opaque (not `axiom`): `RistrettoPoint`'s and `TryFromIntError`'s `Debug`, the provers' nonces.
@@ -26,6 +26,16 @@ def core.option.Option.map {T U F : Type} (fn : core.ops.function.FnOnce F T U) 
     Option T → F → Result (Option U)
   | none, _ => ok none
   | some x, f => do let y ← fn.call_once f x; ok (some y)
+
+@[rust_fun "core::option::{core::ops::try_trait::Try<core::option::Option<@T>>}::branch"]
+def core.option.Option.Insts.CoreOpsTry_traitTry.branch {T : Type} :
+    Option T → Result (core.ops.control_flow.ControlFlow (Option Never) T)
+  | none => ok (.Break none)
+  | some x => ok (.Continue x)
+
+@[rust_fun "core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<!>>}::from_residual"]
+def core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
+    (T : Type) : Option Never → Result (Option T) := fun _ => ok none
 
 @[rust_fun "core::array::iter::{core::iter::traits::collect::IntoIterator<[@T; @N], @T, core::array::iter::IntoIter<@T, @N>>}::into_iter"]
 def Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter {T : Type} {N : Std.Usize} :
@@ -167,6 +177,18 @@ def core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.next {T : T
     (o : core.iter.sources.once.Once T) : Result (Option T × core.iter.sources.once.Once T) :=
   ok (o, none)
 
+set_option linter.dupNamespace false in
+@[rust_fun "core::iter::sources::repeat_n::repeat_n"]
+def core.iter.sources.repeat_n.repeat_n {T : Type _} (_ : core.clone.Clone T) (x : T)
+    (n : Std.Usize) : Result (core.iter.sources.repeat_n.RepeatN T) :=
+  ok (List.replicate n.val x)
+
+@[rust_fun "core::iter::sources::repeat_n::{core::iter::traits::iterator::Iterator<core::iter::sources::repeat_n::RepeatN<@A>, @A>}::next"]
+def core.iter.sources.repeat_n.RepeatN.Insts.CoreIterTraitsIteratorIterator.next {A : Type _}
+    (_ : core.clone.Clone A) (l : core.iter.sources.repeat_n.RepeatN A) :
+    Result (Option A × core.iter.sources.repeat_n.RepeatN A) :=
+  ok (l.head?, l.tail)
+
 @[trait_default, rust_fun "core::iter::traits::iterator::Iterator::sum"]
 def core.iter.traits.iterator.Iterator.sum.default {Self S Item : Type}
     (it : core.iter.traits.iterator.Iterator Self Item)
@@ -243,6 +265,11 @@ def core.result.Result.Insts.CoreIterTraitsCollectFromIteratorResult.from_iter
 def core.num.Usize.checked_shl (x : Std.Usize) (s : Std.U32) : Result (Option Std.Usize) :=
   ok (if s.val < UScalarTy.Usize.numBits then some ⟨x.bv.shiftLeft s.val⟩ else none)
 
+/-- `None` on a shift of the width or more. -/
+@[rust_fun "core::num::{u64}::checked_shr"]
+def core.num.U64.checked_shr (x : Std.U64) (s : Std.U32) : Result (Option Std.U64) :=
+  ok (if s.val < 64 then some ⟨x.bv.ushiftRight s.val⟩ else none)
+
 /-- A `u32` fits: Aeneas's `usize` has 32 bits or more. -/
 @[rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u32, core::num::error::TryFromIntError>}::try_from"]
 def Usize.Insts.CoreConvertTryFromU32TryFromIntError.try_from (x : Std.U32) :
@@ -256,6 +283,11 @@ opaque core.num.error.TryFromIntError.Insts.CoreFmtDebug.fmt :
 
 @[rust_fun "subtle::{subtle::Choice}::unwrap_u8"]
 def subtle.Choice.unwrap_u8 (c : subtle.Choice) : Result Std.U8 := ok (if c then 1#u8 else 0#u8)
+
+/-- `subtle` debug-asserts a 0 or a 1. -/
+@[rust_fun "subtle::{core::convert::From<subtle::Choice, u8>}::from"]
+def subtle.Choice.Insts.CoreConvertFromU8.from (x : Std.U8) : Result subtle.Choice :=
+  if x.val = 0 then ok false else if x.val = 1 then ok true else fail .panic
 
 @[rust_fun "subtle::{subtle::CtOption<@T>}::into_option"]
 def subtle.CtOption.into_option {T : Type} (o : subtle.CtOption T) : Result (Option T) := ok o
@@ -344,6 +376,10 @@ def SharedAScalar.Insts.CoreOpsArithSubScalarScalar.sub :
 @[rust_fun "curve25519_dalek::scalar::{core::ops::arith::SubAssign<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::sub_assign"]
 def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubAssignScalar.sub_assign :
     Scalar → Scalar → Result Scalar := liftFun2 (· - ·)
+
+@[rust_fun "curve25519_dalek::scalar::{core::ops::arith::AddAssign<curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::add_assign"]
+def curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddAssignScalar.add_assign :
+    Scalar → Scalar → Result Scalar := liftFun2 (· + ·)
 
 @[rust_fun "curve25519_dalek::scalar::{core::ops::arith::Neg<&'0 curve25519_dalek::scalar::Scalar, curve25519_dalek::scalar::Scalar>}::neg"]
 def Shared0Scalar.Insts.CoreOpsArithNegScalar.neg : Scalar → Result Scalar := liftFun1 (- ·)
@@ -468,6 +504,20 @@ def curve25519_dalek.ristretto.CompressedRistretto.Insts.CoreCloneClone.clone :
 @[rust_fun "curve25519_dalek::ristretto::{core::ops::arith::Add<&'0 curve25519_dalek::ristretto::RistrettoPoint, &'a curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::add"]
 def Shared0RistrettoPoint.Insts.CoreOpsArithAddSharedARistrettoPointRistrettoPoint.add :
     Point → Point → Result Point := liftFun2 (· + ·)
+
+@[rust_fun "curve25519_dalek::ristretto::{core::ops::arith::AddAssign<curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::add_assign"]
+def curve25519_dalek.ristretto.RistrettoPoint.Insts.CoreOpsArithAddAssignRistrettoPoint.add_assign :
+    Point → Point → Result Point := liftFun2 (· + ·)
+
+@[rust_fun "curve25519_dalek::ristretto::{core::ops::arith::Neg<&'0 curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::neg"]
+def Shared0RistrettoPoint.Insts.CoreOpsArithNegRistrettoPoint.neg : Point → Result Point :=
+  liftFun1 (- ·)
+
+/-- `b` on a set choice, else `a`. -/
+@[rust_fun "curve25519_dalek::ristretto::{subtle::ConditionallySelectable<curve25519_dalek::ristretto::RistrettoPoint>}::conditional_select"]
+def curve25519_dalek.ristretto.RistrettoPoint.Insts.SubtleConditionallySelectable.conditional_select
+    (a b : Point) (choice : subtle.Choice) : Result Point :=
+  ok (if choice then b else a)
 
 @[rust_fun "curve25519_dalek::ristretto::{core::ops::arith::Sub<&'0 curve25519_dalek::ristretto::RistrettoPoint, &'a curve25519_dalek::ristretto::RistrettoPoint, curve25519_dalek::ristretto::RistrettoPoint>}::sub"]
 def Shared0RistrettoPoint.Insts.CoreOpsArithSubSharedARistrettoPointRistrettoPoint.sub :

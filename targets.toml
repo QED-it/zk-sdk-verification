@@ -143,9 +143,9 @@ start_from = ["crate::range_proof::range",   # the inner-product argument includ
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128",
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256"]
 opaque_extra = [
-  # Off the verify path, in no theorem:
-  "crate::range_proof::range::_::new",          # the provers: Aeneas drops their bodies
+  # Hand-modeled: Aeneas fails on its loops (docs/m0.md, Risks)
   "crate::range_proof::inner_product::_::new",
+  # Off the verify path, in no theorem:
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64::build_batched_range_proof_u64_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128::build_batched_range_proof_u128_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256::build_batched_range_proof_u256_data",
@@ -155,6 +155,7 @@ opaque_extra = [
   # Boundaries:
   "crate::transcript::_",                       # as in `Sigma`
   "crate::range_proof::generators::_",          # SHAKE256 would pull in sha3/digest/typenum
+  "crate::range_proof::range::random_vectors",  # `s_L`, `s_R`: range-prover-nonces.patch
 ]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },

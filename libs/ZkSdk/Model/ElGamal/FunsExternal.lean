@@ -2,24 +2,12 @@
 -- FunsExternal template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`.
--- Here: `Option`'s `?` and `Zeroizing`.
+-- Here: `Zeroizing`.
 -- Opaque (not `axiom`): randomness and `discrete_log`.
 import ZkSdk.Model.ElGamal.Types
 import ZkSdk.Model.CommonFunsExternal
 open Aeneas Aeneas.Std Result
 open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model
-
-/-! ### `Option`: the `?` operator. -/
-
-@[rust_fun "core::option::{core::ops::try_trait::Try<core::option::Option<@T>>}::branch"]
-def core.option.Option.Insts.CoreOpsTry_traitTry.branch {T : Type} :
-    Option T → Result (core.ops.control_flow.ControlFlow (Option Never) T)
-  | none => ok (.Break none)
-  | some x => ok (.Continue x)
-
-@[rust_fun "core::option::{core::ops::try_trait::FromResidual<core::option::Option<@T>, core::option::Option<!>>}::from_residual"]
-def core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual
-    (T : Type) : Option Never → Result (Option T) := fun _ => ok none
 
 /-! ### Randomness, `zeroize`, and the crate's own opaque items. -/
 
