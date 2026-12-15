@@ -28,6 +28,7 @@ exclude = ["{serde_core::ser::Serialize<_>}", "{serde_core::de::Deserialize<_>}"
            # the `H` LazyLock: unread since pedersen-h-callers.patch, but a module start reaches it
            "crate::encryption::pedersen::H"]
 # ADTs our code constructs or matches on (`?` reads ControlFlow); else Aeneas aborts or drops.
+# The abort: docs/issues/aeneas-opaque-adt-construction-crash.md.
 include = ["core::option::Option", "core::result::Result", "core::ops::range::_",
            "core::marker::PhantomData", "core::ops::control_flow::ControlFlow"]
 
@@ -136,7 +137,7 @@ opaque_extra = [
 [[target]]
 name = "RangeProof"
 start_from = ["crate::range_proof::range"]   # the inner-product argument included
-# Lean emission needs the .cloned() workaround of docs/m0.md "Range-proof deep-dive", carried by
+# Lean emission needs the .cloned() workaround:
 # patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
 opaque_extra = [
   # Off the verify path, in no theorem:
