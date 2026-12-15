@@ -8,13 +8,16 @@ the spec's `verify`. The Rust proof holds `Y_0`, `Y_1`, `Y_2` as compressed byte
 that do not decompress; the spec's proof holds the decompressed points.
 
 `new_eq_prove`: the Rust `GroupedCiphertext2HandlesValidityProof::new` is the spec's
-`protocol.prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`).
+`prove`, on the two nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`): `new`
+draws them, then runs `newWithNonces`.
 
 A2.4 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
 - the challenges are bound to the grouped ciphertext the verifier is given, the scope's
   `grouped_elgamal` obligation (`hash_context_eq`, via `grouped_ciphertext_to_bytes`);
-- completeness is `new_verify`, the spec's `completeness` through both refinements.
+- completeness holds with high probability only: the sdk accepts the proof of `new` if its nonces
+  pass the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with `Err` for some
+  nonces (`new_verify_fails`), with probability `≤ 2/ℓ` for uniform nonces (`new_verify_prob`).
 -/
 import ZkSdk.Bridge.Sigma.Common
 import ZkSdk.Spec.Sigma.GroupedValidity2
@@ -38,42 +41,23 @@ export sigma_proofs (random_nonces)
 end rust_extraction
 
 namespace spec
-export ZkSdk.GroupedValidity2 (protocol verify completeness)
+export ZkSdk.GroupedValidity2 (labels protocol IsValidGroupedCiphertext2 context prove inputGuard
+  commitmentGuard verify completeness_iff completeness_prob)
 end spec
 
 /-! ### Context -/
 
 open ZkSdk.Bridge.Encode in
-/-- `hash_context_into_transcript` absorbs `P₁`, `P₂`, then `C ‖ D₁ ‖ D₂`. -/
+/-- `hash_context_into_transcript` is the spec's context absorption: `P₁`, `P₂`, then
+    `C ‖ D₁ ‖ D₂`. -/
 @[simp] theorem hash_context_eq (P₁ P₂ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (t : State) :
     rust_extraction.hash_context_into_transcript P₁ P₂ ct t =
-      ok (absorb (absorb (absorb t b!"first-pubkey" (pointBytes P₁)) b!"second-pubkey"
-        (pointBytes P₂)) b!"grouped-ciphertext"
-        (pointBytes ct.commitment ++ ct.handles.val.flatMap pointBytes)) := by
+      ok (absorbContext spec.context
+        ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!] t) := by
+  obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   simp [rust_extraction.hash_context_into_transcript,
-    grouped_ciphertext_to_bytes ct (by scalar_tac)]
-
-/-! ### The spec's challenges -/
-
-/-- `c` is drawn after `P₁`, `P₂`, `C ‖ D₁ ‖ D₂`, the domain separator, `Y_0`, `Y_1` and
-    `Y_2`. -/
-theorem challengeC_eq (t : State) (P₁ P₂ C D₁ D₂ : Point) (Y : PointVec 3) :
-    spec.protocol.challengeC t ![P₁, P₂, C, D₁, D₂] Y =
-      challengeScalar (appendPoint (appendPoint (appendPoint (absorbU64 (appendDomSep
-        (absorb (absorb (absorb t b!"first-pubkey" (pointBytes P₁)) b!"second-pubkey"
-          (pointBytes P₂)) b!"grouped-ciphertext" (pointBytes C ++ pointBytes D₁ ++ pointBytes D₂))
-        Transcript.validity) handlesLabel 2) b!"Y_0" (compress (Y 0))) b!"Y_1" (compress (Y 1)))
-        b!"Y_2" (compress (Y 2))) b!"c" := by
-  simp [Protocol.challengeC, spec.protocol, List.finRange_succ]
-
-/-- `w` is drawn after `c`, `z_r` and `z_x`. -/
-theorem challengeCAndW_eq (t : State) (X : PointVec 5) (Y : PointVec 3) (z : ScalarVec 2) :
-    spec.protocol.challengeCAndW t X Y z =
-      ((spec.protocol.challengeC t X Y).1,
-        challengeScalar (appendScalar (appendScalar (spec.protocol.challengeC t X Y).2
-          b!"z_r" (z 0)) b!"z_x" (z 1)) b!"w") :=
-  rfl
+    grouped_ciphertext_to_bytes ct (by scalar_tac), absorbContext, spec.context, hD]
 
 /-! ### The batched check -/
 
@@ -86,17 +70,72 @@ theorem batch_eq (P₁ P₂ C D₁ D₂ : Point) (Y : PointVec 3) (c w z_r z_x :
   simp [batch, Fin.sum_univ_three, msm, spec.protocol, Matrix.vecHead, Matrix.vecTail]
   module
 
+/-! ### Instance -/
+
+/-- The spec's instance `X = [P₁, P₂, C, D₁, D₂]` from `new`'s arguments. -/
+noncomputable def instanceOf (P₁ P₂ : Point)
+    (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) : PointVec 5 :=
+  ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!]
+
 end ZkSdk.Bridge.GroupedValidity2
 
 open ZkSdk.Bridge.GroupedValidity2
-
-/-! ### A2.4 -/
 
 -- Unfold the model (`Bridge/Sigma/Common.lean`), with the validity proofs' error conversions,
 -- domain separator and handle reads.
 open ZkSdk.Bridge.Unfold ZkSdk.Bridge.Validity
 -- Keep `challenge_scalar`'s pair explicit (`Model/TranscriptProtocol.lean`).
 attribute [-simp] Prod.mk.eta
+
+/-! ### The direct verifier
+
+`verify_direct_eq` and `verify_direct_total` are separate from `verify_eq_verify` and
+`verify_total`, as A2.6's verifier also runs `verify_direct`, on `lo + t·hi`
+(`Bridge/Sigma/BatchedGroupedValidity2.lean`). -/
+
+/-- `verify_direct`, on a transcript that has absorbed the instance, accepts exactly when the
+    commitments decompress, and pass `spec.commitmentGuard` and `spec.protocol.verify`. -/
+theorem ZkSdk.Bridge.GroupedValidity2.verify_direct_eq
+    (proof : rust_extraction.GroupedCiphertext2HandlesValidityProof)
+    (P₁ P₂ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (t : State) :
+    (∃ t', rust_extraction.verify_direct proof P₁ P₂ ct t = ok (.Ok (), t')) ↔
+      ∃ Y_0 Y_1 Y_2, decompress proof.Y_0 = some Y_0 ∧ decompress proof.Y_1 = some Y_1 ∧
+        decompress proof.Y_2 = some Y_2 ∧
+        let π : Proof 2 3 := ⟨![Y_0, Y_1, Y_2], ![proof.z_r, proof.z_x]⟩
+        spec.commitmentGuard π ∧ spec.protocol.verify t
+          ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!] π := by
+  obtain ⟨c0, c1, c2, zr, zx⟩ := proof
+  obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
+  unfold rust_extraction.verify_direct
+  simp only [spec.commitmentGuard, Protocol.verify, batch_eq]
+  -- Reject identity bytes for `Y_0`, `Y_1` in turn: both sides fail.
+  by_cases h0 : c0 = compressedZero
+  · simp [*, Bridge.decompress_compressedZero]
+  by_cases h1 : c1 = compressedZero
+  · simp [*, Bridge.decompress_compressedZero]
+  -- A commitment that does not decompress fails both sides; else all are encodings, and both
+  -- sides run the transcript and compute the same `msm`.
+  obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
+    obtain hd1 | ⟨Y1, rfl⟩ := Bridge.decompress_cases c1 <;>
+    obtain hd2 | ⟨Y2, rfl⟩ := Bridge.decompress_cases c2 <;>
+    simp [*, decompress_compress, spec.protocol, spec.labels]
+  split_ifs <;> simp_all [isIdentity_compress]
+
+/-- `verify_direct` never panics. -/
+theorem ZkSdk.Bridge.GroupedValidity2.verify_direct_total
+    (proof : rust_extraction.GroupedCiphertext2HandlesValidityProof)
+    (P₁ P₂ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (t : State) :
+    ∃ r t', rust_extraction.verify_direct proof P₁ P₂ ct t = ok (r, t') := by
+  obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
+  unfold rust_extraction.verify_direct
+  simp [hD]
+  -- Return `Err` on identity commitment bytes or a commitment that does not decompress.
+  cases decompress proof.Y_0 <;> cases decompress proof.Y_1 <;> cases decompress proof.Y_2 <;>
+    split_ifs <;> simp
+  -- The batched check passes or fails.
+  split_ifs <;> simp
+
+/-! ### A2.4 -/
 
 /-- A2.4, correctness: the Rust verifier accepts exactly when the commitments decompress and the
     spec verifier `spec.verify` accepts. -/
@@ -108,27 +147,10 @@ theorem ZkSdk.GroupedValidity2.verify_eq_verify
         decompress proof.Y_2 = some Y_2 ∧
         spec.verify t ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!]
           ⟨![Y_0, Y_1, Y_2], ![proof.z_r, proof.z_x]⟩ := by
-  obtain ⟨c0, c1, c2, zr, zx⟩ := proof
-  obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
-  unfold rust_extraction.verify rust_extraction.verify_direct
-  simp only [spec.verify, Protocol.verify, batch_eq]
-  -- Reject an identity input: the guard fails both sides.
-  by_cases hX : P₁ = 0 ∨ ct.commitment = 0
-  · rcases hX with h | h <;> simp [h]
-  simp only [not_or] at hX
-  -- Reject identity bytes for `Y_0`, `Y_1` in turn: both sides fail. `Y_2` is appended
-  -- unvalidated.
-  by_cases h0 : c0 = compressedZero
-  · simp [*, Bridge.decompress_compressedZero]
-  by_cases h1 : c1 = compressedZero
-  · simp [*, Bridge.decompress_compressedZero]
-  -- A commitment that does not decompress fails both sides; else all are encodings, and both
-  -- sides run the transcript and compute the same `msm`.
-  obtain hd0 | ⟨Y0, rfl⟩ := Bridge.decompress_cases c0 <;>
-    obtain hd1 | ⟨Y1, rfl⟩ := Bridge.decompress_cases c1 <;>
-    obtain hd2 | ⟨Y2, rfl⟩ := Bridge.decompress_cases c2 <;>
-    simp [*, decompress_compress, challengeCAndW_eq, challengeC_eq]
-  split_ifs <;> simp_all [isIdentity_compress]
+  unfold rust_extraction.verify
+  -- Reject an identity input, else absorb the instance and run the direct verifier.
+  simp [spec.verify, spec.inputGuard]
+  split_ifs <;> simp_all [verify_direct_eq]
 
 /-- A2.4, correctness: the Rust verifier never panics, so with `verify_eq_verify` it returns
     `Err` exactly when a commitment does not decompress or `spec.verify` rejects. -/
@@ -136,65 +158,102 @@ theorem ZkSdk.GroupedValidity2.verify_total
     (proof : rust_extraction.GroupedCiphertext2HandlesValidityProof)
     (P₁ P₂ : Point) (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (t : State) :
     ∃ r t', rust_extraction.verify proof P₁ P₂ ct t = ok (r, t') := by
-  obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
-  unfold rust_extraction.verify rust_extraction.verify_direct
-  -- Return `Err` on an identity input.
-  by_cases hX : P₁ = 0 ∨ ct.commitment = 0
-  · rcases hX with h | h <;> simp [h]
-  simp only [not_or] at hX
-  simp [hX, hD]
-  -- Return `Err` on identity commitment bytes or a commitment that does not decompress.
-  cases decompress proof.Y_0 <;> cases decompress proof.Y_1 <;> cases decompress proof.Y_2 <;>
-    split_ifs <;> simp
-  -- The batched check passes or fails.
-  split_ifs <;> simp
+  unfold rust_extraction.verify
+  -- Return `Err` on an identity input, else run the direct verifier, which never panics.
+  simp
+  split_ifs <;> simp [verify_direct_total]
+
+/-- The spec's honest proof on the nonces `y`, compressed:
+    `GroupedCiphertext2HandlesValidityProof::new` after its nonce draw (`new_eq_prove`). -/
+noncomputable def ZkSdk.GroupedValidity2.newWithNonces (P₁ P₂ : Point)
+    (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (x r : Scalar) (t : State)
+    (y : ScalarVec 2) : Result (rust_extraction.GroupedCiphertext2HandlesValidityProof × State) :=
+  let X := instanceOf P₁ P₂ ct
+  let π := spec.prove t X ![r, x] y
+  ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1⟩,
+    (spec.protocol.challengeCAndW (absorbContext spec.context X t) π.Y π.z).2.2)
 
 /-- A2.4, refinement: `GroupedCiphertext2HandlesValidityProof::new` is the spec's honest proof
-    `spec.protocol.prove`, compressed, on the nonces `y` drawn by `random_nonces`. -/
+    `spec.prove`, compressed, on the nonces `y` drawn by `random_nonces` (`newWithNonces y`). -/
 theorem ZkSdk.GroupedValidity2.new_eq_prove {T : Type}
-    (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
     (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (amount : T) (x r : Scalar)
     -- The amount as a scalar.
-    (hx : inst.into amount = ok x) (t : State) :
-    rust_extraction.new inst P₁ P₂ ct amount r t =
+    (hx : into.into amount = ok x) (t : State) :
+    rust_extraction.new into P₁ P₂ ct amount r t =
       (do let y ← rust_extraction.random_nonces 2#usize
-          let X := ![P₁, P₂, ct.commitment, ct.handles.val[0]!, ct.handles.val[1]!]
-          let π := spec.protocol.prove t X ![r, x] ![y.val[0]!, y.val[1]!]
-          ok (⟨compress (π.Y 0), compress (π.Y 1), compress (π.Y 2), π.z 0, π.z 1⟩,
-            (spec.protocol.challengeCAndW t X π.Y π.z).2.2)) := by
+          newWithNonces P₁ P₂ ct x r t ![y.val[0]!, y.val[1]!]) := by
   obtain ⟨D₁, D₂, hD⟩ := List.length_eq_two.mp (by simp : ct.handles.val.length = 2)
   unfold rust_extraction.new rust_extraction.new_direct
-  -- Unfold the spec prover, rewriting its transcript before `spec.protocol` is unfolded.
-  simp only [Protocol.prove, challengeCAndW_eq, challengeC_eq]
-  -- Unfold the Rust prover, reading the two nonces out of the drawn array.
-  simp [hD, hx, Array.index_usize, msm, spec.protocol]
+  -- Unfold both provers, reading the two nonces out of the drawn array.
+  simp [hD, hx, Array.index_usize, msm, newWithNonces, instanceOf, spec.prove, spec.protocol,
+    spec.labels]
 
-open ZkSdk.Pedersen ZkSdk.ElGamal in
-/-- A2.4, completeness on the Rust: the sdk accepts the proof its `new` returns, for a grouped
-    encryption of `x` under `P₁ ≠ 0` and `P₂` with one randomness `r`, and drawn nonces
-    `y = [y_r, y_x]`, provided neither `C` nor the commitments `Y_0`, `Y_1` is the identity
-    (which `spec.verify` rejects). -/
-theorem ZkSdk.GroupedValidity2.new_verify {T : Type}
-    (inst : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point) (t : State)
-    (amount : T) (x r : Scalar) (y : Array Scalar 2#usize)
+/-- A2.4, completeness under the commitment guard on the Rust: for an honest input passing the
+    input guard, if the nonces `random_nonces` draws pass the commitment guard, the sdk accepts
+    the proof of `new`. -/
+theorem ZkSdk.GroupedValidity2.new_verify_of_commitmentGuard {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
+    (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (amount : T) (x r : Scalar) (t : State)
+    (y : Array Scalar 2#usize)
     -- The amount as a scalar.
-    (hx : inst.into amount = ok x)
-    -- `spec.completeness`'s hypotheses.
-    (hP₁ : P₁ ≠ 0) (hC : commit x r ≠ 0) (hY₀ : y.val[0]! • H + y.val[1]! • G ≠ 0)
-    (hy_r : y.val[0]! ≠ 0)
+    (hx : into.into amount = ok x)
+    -- The witness satisfies the constraints: `(C, Dᵢ)` encrypts `x` under `Pᵢ` with randomness `r`.
+    (h : spec.IsValidGroupedCiphertext2 (instanceOf P₁ P₂ ct) ![r, x])
+    -- The input and commitment guards.
+    (hX : spec.inputGuard (instanceOf P₁ P₂ ct))
+    (hY : spec.commitmentGuard (spec.prove t (instanceOf P₁ P₂ ct) ![r, x] ![y.val[0]!, y.val[1]!]))
     -- The nonces `random_nonces` draws.
     (hrand : rust_extraction.random_nonces 2#usize = ok y) :
-    let ct : rust_extraction.GroupedElGamalCiphertext 2#usize :=
-      ⟨(encrypt P₁ x r).1, Array.make 2#usize [(encrypt P₁ x r).2, (encrypt P₂ x r).2]⟩
-    ∃ proof t₁, rust_extraction.new inst P₁ P₂ ct amount r t = ok (proof, t₁) ∧
+    ∃ proof t₁, rust_extraction.new into P₁ P₂ ct amount r t = ok (proof, t₁) ∧
       ∃ t₂, rust_extraction.verify proof P₁ P₂ ct t = ok (.Ok (), t₂) := by
-  intro ct
   simp only [new_eq_prove (hx := hx), hrand, bind_ok]
   -- The commitments decompress: `decompress (compress Y) = some Y`.
   refine ⟨_, _, rfl, (verify_eq_verify ..).mpr ⟨_, _, _, decompress_compress _,
     decompress_compress _, decompress_compress _, ?_⟩⟩
-  convert spec.completeness t P₁ P₂ x r y.val[0]! y.val[1]! hP₁ hC hY₀ hy_r using 2 <;>
-    (ext i; fin_cases i <;> rfl)
+  convert (spec.completeness_iff t _ _ _ h hX).mpr hY using 2 <;> (ext i; fin_cases i <;> rfl)
+
+/-- A2.4, completeness on the Rust is not perfect: for every input, honest ones included, if
+    `random_nonces` draws `y = 0`, the sdk rejects the proof of `new` with `Err`. -/
+theorem ZkSdk.GroupedValidity2.new_verify_fails {T : Type}
+    (into : core.convert.Into T curve25519_dalek.scalar.Scalar) (P₁ P₂ : Point)
+    (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (amount : T) (x r : Scalar) (t : State)
+    -- The amount as a scalar.
+    (hx : into.into amount = ok x)
+    -- `random_nonces` draws `y = 0`.
+    (hrand : rust_extraction.random_nonces 2#usize = ok (Array.make 2#usize [0, 0])) :
+    ∃ proof t₁, rust_extraction.new into P₁ P₂ ct amount r t = ok (proof, t₁) ∧
+      ∃ e t₂, rust_extraction.verify proof P₁ P₂ ct t = ok (.Err e, t₂) := by
+  simp only [new_eq_prove (hx := hx), hrand, bind_ok]
+  -- `verify` returns `Err`, or `Ok` (`verify_total`), which the commitment guard rules out.
+  refine ⟨_, _, rfl, Bridge.err_of_not_ok (verify_total ..) fun hv => ?_⟩
+  -- `Ok` gives `spec.verify`, whose guard needs `Y_0 = y_r·H + y_x·G ≠ 0`; but `y = 0`.
+  obtain ⟨_, _, _, h0, -, -, hv'⟩ := (verify_eq_verify ..).mp hv
+  cases (decompress_compress _).symm.trans h0
+  exact hv'.2.1.1 (by simp [spec.prove, Protocol.prove, spec.protocol])
+
+open scoped ENNReal in
+/-- A2.4, completeness with high probability on the Rust: for an honest input passing the input
+    guard, the sdk rejects the proof of `new` with `Err` with probability `≤ 2/ℓ`, if
+    `random_nonces` draws uniformly (trusted base: the nonces of `random_nonces` are uniform).
+    As `new` returns and `verify` never panics (`verify_total`), the sdk accepts with probability
+    `≥ 1 - 2/ℓ`. -/
+theorem ZkSdk.GroupedValidity2.new_verify_prob (P₁ P₂ : Point)
+    (ct : rust_extraction.GroupedElGamalCiphertext 2#usize) (x r : Scalar) (t : State)
+    -- The witness satisfies the constraints, and the input guard holds.
+    (h : spec.IsValidGroupedCiphertext2 (instanceOf P₁ P₂ ct) ![r, x])
+    (hX : spec.inputGuard (instanceOf P₁ P₂ ct)) :
+    -- `Pr_{y uniform} [verify (newWithNonces y) = Err] ≤ 2/ℓ`.
+    uniformNonces 2 {y | ∃ proof t₁, newWithNonces P₁ P₂ ct x r t y = ok (proof, t₁) ∧
+      ∃ e t₂, rust_extraction.verify proof P₁ P₂ ct t = ok (.Err e, t₂)} ≤
+      2 / (ell : ℝ≥0∞) := by
+  -- A rejected proof fails `spec.verify` (`verify_eq_verify`), which happens with probability
+  -- `≤ 2/ℓ` (`spec.completeness_prob`).
+  refine le_trans (MeasureTheory.measure_mono ?_) (spec.completeness_prob t _ _ h hX)
+  refine Bridge.err_subset fun y hok => ⟨_, _, rfl, ?_⟩
+  -- The proof decompresses, so `spec.verify` makes the sdk return `Ok`.
+  exact (verify_eq_verify ..).mpr ⟨_, _, _, decompress_compress _, decompress_compress _,
+    decompress_compress _, by convert hok using 2 <;> (ext i; fin_cases i <;> rfl)⟩
 
 -- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
 /--
@@ -251,7 +310,8 @@ info: 'ZkSdk.GroupedValidity2.new_eq_prove' depends on axioms: [propext,
 #print axioms ZkSdk.GroupedValidity2.new_eq_prove
 
 /--
-info: 'ZkSdk.GroupedValidity2.new_verify' depends on axioms: [propext,
+info: 'ZkSdk.GroupedValidity2.new_verify_of_commitmentGuard' depends on axioms:
+ [propext,
  Classical.choice,
  Quot.sound,
  G,
@@ -268,4 +328,47 @@ info: 'ZkSdk.GroupedValidity2.new_verify' depends on axioms: [propext,
  oracle]
 -/
 #guard_msgs (whitespace := lax) in
-#print axioms ZkSdk.GroupedValidity2.new_verify
+#print axioms ZkSdk.GroupedValidity2.new_verify_of_commitmentGuard
+
+/--
+info: 'ZkSdk.GroupedValidity2.new_verify_fails' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.GroupedValidity2.new_verify_fails
+
+/--
+info: 'ZkSdk.GroupedValidity2.new_verify_prob' depends on axioms:
+ [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ G_ne_zero,
+ H,
+ Point,
+ compress,
+ compress_decompress,
+ compress_zero,
+ decompress,
+ decompress_compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.GroupedValidity2.new_verify_prob

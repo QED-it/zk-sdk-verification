@@ -1,7 +1,23 @@
 -- Helpers shared by the differential tests' Lean halves (the `DiffTest` library).
-import ZkSdk.Bytes
+import ZkSdk.Interface.Curve
+import ZkSdk.Interface.Transcript
+open ZkSdk ZkSdk.Curve ZkSdk.Transcript
 
 /-- Bytes in hex, two digits each, as Rust's `{:02x}` prints them. -/
-def hex (b : ZkSdk.Bytes) : String :=
+def hex (b : Bytes) : String :=
   -- 256 + x has 3 hex digits; drop the leading 1 to zero-pad
   String.ofList (b.flatMap fun x => (Nat.toDigits 16 (256 + x.toNat)).tail)
+
+/-- The bytes `hex` prints, from its digits. -/
+def unhex : List Char → Bytes
+  | a :: b :: r =>
+    let d (c : Char) := if c.isDigit then c.toNat - '0'.toNat else c.toNat - 'a'.toNat + 10
+    (16 * d a + d b).toUInt8 :: unhex r
+  | _ => []
+
+/-- `encode`'s ops as merlin's `debug-transcript` prints them, each PRF with the next of `prfs`. -/
+def fmt (prfs : List Bytes) : List StrobeOp → List String
+  | .metaAD d :: r => s!"meta-AD : {hex d}" :: fmt prfs r
+  | .ad d :: r => s!"AD : {hex d}" :: fmt prfs r
+  | .prf _ :: r => s!"PRF: {hex (prfs.headD [])}" :: fmt prfs.tail r
+  | [] => []

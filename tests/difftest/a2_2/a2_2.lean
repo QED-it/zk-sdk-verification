@@ -1,0 +1,35 @@
+-- A2.2 differential test, Lean half (`DiffTest/Sigma.lean`): the spec's `verify`.
+import ZkSdk.Spec.Sigma.CiphertextCiphertextEquality
+import DiffTest.Sigma
+set_option autoImplicit false
+open ZkSdk ZkSdk.Curve ZkSdk.Transcript ZkSdk.Sigma ZkSdk.CiphertextCiphertextEquality
+
+/-- The guarded points: `P₁`, `C₁`, `D₁`, `P₂`; all of `Y`. -/
+def guardIdx : List (Fin 6) × List (Fin 4) := ([0, 1, 2, 3], [0, 1, 2, 3])
+
+/-- The batched check's terms on the points `X`, `Y`, `G`, `H`, in the sdk's `msm` order. -/
+def msmTerms {α : Type} (X : Fin 6 → α) (Y : Fin 4 → α) (G H : α) (c w : Scalar)
+    (z : ScalarVec 3) : List (Scalar × α) :=
+  [(z 0, X 0), (-c, H), (-1, Y 0),
+    (w * z 1, G), (w * z 0, X 2), (-w * c, X 1), (-w, Y 1),
+    (w * w * z 1, G), (w * w * z 2, H), (-w * w * c, X 4), (-w * w, Y 2),
+    (w * w * w * z 2, X 3), (-w * w * w * c, X 5), (-w * w * w, Y 3)]
+
+/-- `verify` is the guards, then `msmTerms` summing to `0` (challenges: `transcript_eq`). -/
+theorem verify_iff (t : State) (X : PointVec 6) (π : Proof 3 4) :
+    verify t X π ↔
+      noIdentity ((guardIdx.1.map X).map pointBytes) ∧
+      noIdentity ((guardIdx.2.map π.Y).map pointBytes) ∧
+      let (c, w, _) := protocol.challengeCAndW (absorbContext context X t) π.Y π.z
+      evalMsm (msmTerms X π.Y G H c w π.z) = 0 := by
+  have hmsm (c w : Scalar) : evalMsm (msmTerms X π.Y G H c w π.z) =
+      batch w (protocol.lhs X π.z - (c • protocol.rhs X + π.Y)) := by
+    simp [evalMsm, msm, msmTerms, batch, protocol, Fin.sum_univ_four,
+      Matrix.vecHead, Matrix.vecTail]
+    module
+  rw [noIdentity_iff, noIdentity_iff]
+  simp [verify, inputGuard, commitmentGuard, guardIdx, Protocol.verify, hmsm]
+
+-- Chunks: `P₁, P₂, C₁, D₁, C₂, D₂`; `Y_0, ..., Y_3`; `z_s, z_x, z_r`.
+#eval sigmaTest "a2_2" context labels b!"ciphertext-ciphertext-equality-instruction"
+  guardIdx (msmTerms · · "G" "H") (x := ![0, 2, 3, 1, 4, 5])
