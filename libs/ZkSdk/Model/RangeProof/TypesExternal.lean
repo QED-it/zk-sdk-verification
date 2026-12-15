@@ -3,8 +3,8 @@
 --
 -- Shared types (curve, `subtle`, merlin): see `Model/CommonTypesExternal.lean`.
 -- Here: the `core` iterator adapters `verify` chains that Aeneas's library lacks.
--- Opaque (not `axiom`): the generator table and its iterator (`range_proof::generators`,
--- `opaque_extra` in `targets.toml`).
+-- Hand-modeled: the generator table and its iterator (`range_proof::generators`, `opaque_extra`
+-- in `targets.toml`).
 import Aeneas
 import ZkSdk.Model.CommonTypesExternal
 open Aeneas Aeneas.Std Result
@@ -29,6 +29,13 @@ structure core.iter.adapters.flatten.FlatMap (I : Type u) (U : Type v) (F : Type
 @[rust_type "core::iter::sources::once::Once"]
 abbrev core.iter.sources.once.Once (T : Type u) : Type u := Option T
 
-opaque solana_zk_sdk.range_proof.generators.RangeProofGens : Type
+/-- `RangeProofGens`: its capacity. `G_vec` and `H_vec` hold that many generators each. -/
+structure solana_zk_sdk.range_proof.generators.RangeProofGens where
+  gens_capacity : Std.Usize
 
-opaque solana_zk_sdk.range_proof.generators.GensIter : Type
+/-- `GensIter`: the generator sequence, `array.len()`, `n` and `gen_idx`. -/
+structure solana_zk_sdk.range_proof.generators.GensIter where
+  array : Nat → ZkSdk.Curve.Point
+  len : Std.Usize
+  n : Std.Usize
+  gen_idx : Std.Usize
