@@ -142,8 +142,6 @@ start_from = ["crate::range_proof::range",   # the inner-product argument includ
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64",
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128",
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256"]
-# Lean emission needs the .cloned() workaround:
-# patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
 opaque_extra = [
   # Off the verify path, in no theorem:
   "crate::range_proof::range::_::new",          # the provers: Aeneas drops their bodies
