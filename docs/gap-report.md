@@ -22,7 +22,7 @@ the number applied to the target's Lean (listed in section 5).
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
 | `Sigma` | ok | ok | 0 | 87 | 1 | clean |
-| `RangeProof` | ok | ok | 0 | 102 | 0 | clean |
+| `RangeProof` | ok | ok | 0 | 103 | 0 | clean |
 
 ## 2. Theorem coverage
 
@@ -198,12 +198,13 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.ciphertext_commitment_equality_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.grouped_ciphertext_validity_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.inner_product_proof_domain_separator` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.new_zk_elgamal_transcript` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.percentage_with_cap_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.pubkey_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.range_proof_domain_separator` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point` (FunsExternal_Template.lean) - needed by `RangeProof`, `Sigma`
 - `merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.zero_ciphertext_proof_domain_separator` (FunsExternal_Template.lean) - needed by `Sigma`
-- `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `Sigma`, `Transcript`
+- `merlin.transcript.Transcript.append_message` (FunsExternal_Template.lean) - needed by `RangeProof`, `Sigma`, `Transcript`
 - `merlin.transcript.Transcript.append_u64` (FunsExternal_Template.lean) - needed by `Sigma`, `Transcript`
 - `merlin.transcript.Transcript.challenge_bytes` (FunsExternal_Template.lean) - needed by `Transcript`
 - `merlin.transcript.Transcript.new` (FunsExternal_Template.lean) - needed by `Transcript`
@@ -262,7 +263,6 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
 - `zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut` (FunsExternal_Template.lean) - needed by `Derivation`
 - `zeroize.Zeroizing.new` (FunsExternal_Template.lean) - needed by `Derivation`, `ElGamal`
-- `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_transcript` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_u128.build_batched_range_proof_u128_data` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_u256.build_batched_range_proof_u256_data` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_u64.build_batched_range_proof_u64_data` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -280,6 +280,7 @@ Lean before it is scanned.
 
 - pre `zk-elgamal-proof`: `00-shared-helpers.patch` fixes nothing alone - helpers the other pre-patches call: `pedersen_h()`, `*H` as a function; `random_nonces()`, a prover's nonces in one draw
 - pre `zk-elgamal-proof`: `batched-range-proof-bit-length-sum.patch` fixes the batched range proofs' bit-length sum, `try_fold(0, checked_add)` - Aeneas dies: "Internal error" in `try_fold`'s signature
+- pre `zk-elgamal-proof`: `batched-range-proof-transcript.patch` fixes the batched range proof transcript - literal merlin labels ("Can't end abstraction ... as it owns the static region"); `bytemuck::bytes_of`, generic over the type, so no Lean fill can define it
 - pre `zk-elgamal-proof`: `batched-range-proof-zeroed-commitment.patch` fixes `Zeroable::zeroed` on the batched range proof commitments - generic over the type, so no Lean fill can define it
 - pre `zk-elgamal-proof`: `derivation-hkdf.patch` fixes HKDF-SHA512 in `derive_confidential_keys_from_ikm` and `ElGamalSecretKey::from_seed`, through the generic `Hkdf<Sha512>`
 - pre `zk-elgamal-proof`: `grouped-elgamal-to-bytes.patch` fixes `GroupedElGamalCiphertext::to_bytes` - its `for_each` model drops the closure's captured buffer

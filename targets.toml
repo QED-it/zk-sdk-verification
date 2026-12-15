@@ -155,8 +155,6 @@ opaque_extra = [
   # Boundaries:
   "crate::transcript::_",                       # as in `Sigma`
   "crate::range_proof::generators::_",          # SHAKE256 would pull in sha3/digest/typenum
-  # the context's transcript: the proof data's, in no target for the sigma proofs either
-  "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_transcript",
 ]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },

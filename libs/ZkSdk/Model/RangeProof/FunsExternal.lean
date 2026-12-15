@@ -5,7 +5,7 @@
 -- Here: the pod lengths and commitment, `MAX_COMMITMENTS`, and what is over this target's traits:
 -- `validate_and_append_point` and dalek's `IsIdentity`.
 -- Hand-modeled: the generators, over two opaque point sequences. Opaque (not `axiom`): those,
--- the crate's own off-path items, and the batched proofs' context transcript.
+-- and the crate's own off-path items.
 import ZkSdk.Model.RangeProof.Types
 import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Model.TranscriptFunsExternal
@@ -100,9 +100,3 @@ opaque solana_zk_sdk.range_proof.range.RangeProof.from_bytes : Slice Std.U8 →
 
 opaque solana_zk_sdk.range_proof.range.copy_range_proof_modulo_inner_product_proof :
   range_proof.range.RangeProof → Slice Std.U8 → Result (Slice Std.U8)
-
-/-- The context's transcript: a boundary, as the sigma proofs' proof-data transcripts are in no
-    target. -/
-opaque solana_zk_sdk.zk_elgamal_proof_program.batched_range_proof.batched_range_proof_transcript :
-  solana_zk_elgamal_proof_interface.proof_data.batched_range_proof.BatchedRangeProofContext →
-    Result merlin.transcript.Transcript
