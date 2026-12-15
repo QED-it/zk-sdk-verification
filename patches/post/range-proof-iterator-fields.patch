@@ -15,7 +15,7 @@ Axioms: unchanged
 diff --git a/Funs.lean b/Funs.lean
 --- a/Funs.lean
 +++ b/Funs.lean
-@@ -41,58 +41,4 @@
+@@ -40,58 +40,4 @@
 -  size_hint :=
 -    core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.size_hint
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1
@@ -74,7 +74,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1) accumSumInst
  }
-@@ -119,24 +65,1 @@
+@@ -118,24 +64,1 @@
 -  size_hint :=
 -    core.iter.adapters.flatten.FlatMap.Insts.CoreIterTraitsIteratorIterator.size_hint
 -    traitsiteratorIteratorInst traitscollectIntoIteratorInst
@@ -99,7 +99,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    traitsiteratorIteratorInst traitscollectIntoIteratorInst
 -    opsfunctionFnMutFTupleClause0_ItemUInst) opsfunctionFnMutPTuplePPInst
    take := core.iter.traits.iterator.Iterator.take.trait_default
-@@ -146,37 +69,1 @@
+@@ -145,37 +68,1 @@
 -  flat_map := fun {U1 : Type} {F1 : Type} {Clause0_Item1 : Type}
 -    {Clause0_IntoIter : Type} (collectIntoIteratorInst :
 -    core.iter.traits.collect.IntoIterator U1 Clause0_Item1 Clause0_IntoIter)
@@ -137,7 +137,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    traitsiteratorIteratorInst traitscollectIntoIteratorInst
 -    opsfunctionFnMutFTupleClause0_ItemUInst) accumSumInst
  }
-@@ -197,59 +84,4 @@
+@@ -196,59 +83,4 @@
 -  size_hint :=
 -    core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.size_hint
 -    traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst
@@ -197,7 +197,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    traitsiteratorIteratorInst opsfunctionFnMutFTupleClause0_ItemBInst)
 -    accumSumInst
  }
-@@ -270,53 +102,4 @@
+@@ -269,53 +101,4 @@
 -  size_hint :=
 -    core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.size_hint
 -    traitsdouble_endedDoubleEndedIteratorInst
@@ -251,7 +251,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator
 -    traitsdouble_endedDoubleEndedIteratorInst) accumSumInst
  }
-@@ -339,60 +122,4 @@
+@@ -338,60 +121,4 @@
 -  size_hint :=
 -    core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.size_hint
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1
@@ -312,7 +312,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair
 -    traitsiteratorIteratorInst traitsiteratorIteratorInst1) accumSumPPairInst
  }
-@@ -409,49 +136,3 @@
+@@ -408,49 +135,3 @@
 -  size_hint :=
 -    core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.size_hint
 -  chain := fun {U : Type} {Clause0_IntoIter : Type} (collectIntoIteratorInst :
@@ -362,7 +362,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    (core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator T)
 -    accumSumInst
  }
-@@ -591,55 +272,3 @@
+@@ -590,55 +271,3 @@
 -  size_hint :=
 -    range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint.size_hint
 -  chain := fun {U : Type} {Clause0_IntoIter : Type}
@@ -418,7 +418,7 @@ diff --git a/Funs.lean b/Funs.lean
 -    range_proof.generators.GensIter.Insts.CoreIterTraitsIteratorIteratorSharedARistrettoPoint
 -    accumSumPSharedRistrettoPointInst
  }
-@@ -1301,51 +930,3 @@
+@@ -1325,51 +954,3 @@
 -  size_hint :=
 -    range_proof.util.ScalarExp.Insts.CoreIterTraitsIteratorIteratorScalar.size_hint
 -  chain := fun {U : Type} {Clause0_IntoIter : Type}
