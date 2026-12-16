@@ -22,7 +22,7 @@ the number applied to the target's Lean (listed in section 5).
 | `Derivation` | ok | ok | 0 | 30 | 0 | clean |
 | `Transcript` | ok | ok | 0 | 14 | 0 | clean |
 | `Sigma` | ok | ok | 0 | 87 | 1 | clean |
-| `RangeProof` | ok | ok | 0 | 127 | 0 | clean |
+| `RangeProof` | ok | ok | 0 | 128 | 0 | clean |
 
 ## 2. Theorem coverage
 
@@ -124,6 +124,8 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `core.iter.traits.iterator.Iterator.take_while.default` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.num.U64.checked_shr` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.num.Usize.checked_shl` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `core.num.Usize.next_power_of_two` (FunsExternal_Template.lean) - needed by `RangeProof`
+- `core.num.Usize.trailing_zeros` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.num.error.TryFromIntError.Insts.CoreFmtDebug.fmt` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `core.option.Option.Insts.CoreOpsTry_traitFromResidualOptionNever.from_residual` (FunsExternal_Template.lean) - needed by `ElGamal`, `RangeProof`
 - `core.option.Option.Insts.CoreOpsTry_traitTry.branch` (FunsExternal_Template.lean) - needed by `ElGamal`, `RangeProof`
@@ -231,7 +233,6 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `range_proof.generators.RangeProofGens.G` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.generators.RangeProofGens.H` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.generators.RangeProofGens.new` (FunsExternal_Template.lean) - needed by `RangeProof`
-- `range_proof.inner_product.InnerProductProof.new` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.range.RangeProof.from_bytes` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.range.copy_range_proof_modulo_inner_product_proof` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `range_proof.range.random_vectors` (FunsExternal_Template.lean) - needed by `RangeProof`
@@ -280,7 +281,7 @@ the external boundary; an axiom in `Funs.lean` or `Types.lean` is worth a look.
 - `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_u256.build_batched_range_proof_u256_data` (FunsExternal_Template.lean) - needed by `RangeProof`
 - `zk_elgamal_proof_program.batched_range_proof.batched_range_proof_u64.build_batched_range_proof_u64_data` (FunsExternal_Template.lean) - needed by `RangeProof`
 
-**Total: 220 axiom(s).**
+**Total: 221 axiom(s).**
 
 ## 4. Where to look
 
@@ -303,6 +304,7 @@ Lean before it is scanned.
 - pre `zk-elgamal-proof`: `range-proof-transcript-labels.patch` fixes a literal merlin label in the range proof - "Can't end abstraction ... as it owns the static region"
 - pre `zk-elgamal-proof`: `range-proof-verification-scalars.patch` fixes `InnerProductProof::verification_scalars` - "Early returns inside of loops are not supported yet"
 - pre `zk-elgamal-proof`: `range-proof-verify-generators.patch` fixes `RangeProof::verify` - "Internal error, please file an issue" (Aeneas, InterpBorrows.ml)
+- pre `zk-elgamal-proof`: `range-prover-inner-product-loops.patch` fixes `InnerProductProof::new` - "Early returns inside of loops", then "Unimplemented"/"Unreachable" (Aeneas) on its folds
 - pre `zk-elgamal-proof`: `range-prover-loops.patch` fixes `RangeProof::new` - "Could not match the contexts" (Aeneas, InterpJoin.ml)
 - pre `zk-elgamal-proof`: `range-prover-nonces.patch` fixes `RangeProof::new`'s `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
 - pre `zk-elgamal-proof`: `sigma-labels.patch` fixes a literal merlin label in the sigma proofs - "Can't end abstraction ... as it owns the static region"

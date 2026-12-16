@@ -265,6 +265,17 @@ def core.result.Result.Insts.CoreIterTraitsCollectFromIteratorResult.from_iter
 def core.num.Usize.checked_shl (x : Std.Usize) (s : Std.U32) : Result (Option Std.Usize) :=
   ok (if s.val < UScalarTy.Usize.numBits then some ⟨x.bv.shiftLeft s.val⟩ else none)
 
+/-- The least power of two at least `x`; past `usize::MAX`, Rust's debug panic. -/
+@[rust_fun "core::num::{usize}::next_power_of_two"]
+def core.num.Usize.next_power_of_two (x : Std.Usize) : Result Std.Usize :=
+  UScalar.tryMk .Usize x.val.nextPowerOfTwo
+
+/-- The index of the lowest set bit; the width for `0`. -/
+@[rust_fun "core::num::{usize}::trailing_zeros"]
+def core.num.Usize.trailing_zeros (x : Std.Usize) : Result Std.U32 :=
+  let w := UScalarTy.Usize.numBits
+  UScalar.tryMk .U32 (((List.range w).find? x.val.testBit).getD w)
+
 /-- `None` on a shift of the width or more. -/
 @[rust_fun "core::num::{u64}::checked_shr"]
 def core.num.U64.checked_shr (x : Std.U64) (s : Std.U32) : Result (Option Std.U64) :=

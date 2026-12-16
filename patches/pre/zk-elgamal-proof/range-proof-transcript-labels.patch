@@ -1,11 +1,30 @@
 Gap: a literal merlin label in the range proof - "Can't end abstraction ... as it owns the static region"
-As sigma-labels.patch: each literal label `RangeProof::new` and `verify` pass to the transcript
-becomes a `const` of the same bytes in `range_proof::labels`, with `L`, `R`, `U` for
-range-proof-verification-scalars.patch. `InnerProductProof::new` (opaque) and test code keep
-their literals.
+As sigma-labels.patch: each literal label `RangeProof::{new, verify}` and `InnerProductProof::new`
+pass to the transcript becomes a `const` of the same bytes in `range_proof::labels`, `L`, `R`, `U`
+also for range-proof-verification-scalars.patch. Test code keeps its literals.
 Tests: the range proof tests (upstream's fixed proofs, and the provers', must verify). Mutations:
 one byte altered in `labels::{A, X, W, L, D}` -> each fails.
 
+--- a/zk-sdk/src/range_proof/inner_product.rs
++++ b/zk-sdk/src/range_proof/inner_product.rs
+@@ -146,5 +146,5 @@
+-            transcript.append_point(b"L", &L);
+-            transcript.append_point(b"R", &R);
++            transcript.append_point(labels::L, &L);
++            transcript.append_point(labels::R, &R);
+ 
+-            let u = transcript.challenge_scalar(b"u");
++            let u = transcript.challenge_scalar(labels::U);
+             let u_inv = u.invert();
+@@ -209,5 +209,5 @@
+-            transcript.append_point(b"L", &L);
+-            transcript.append_point(b"R", &R);
++            transcript.append_point(labels::L, &L);
++            transcript.append_point(labels::R, &R);
+ 
+-            let u = transcript.challenge_scalar(b"u");
++            let u = transcript.challenge_scalar(labels::U);
+             let u_inv = u.invert();
 --- a/zk-sdk/src/range_proof/mod.rs
 +++ b/zk-sdk/src/range_proof/mod.rs
 @@ -19,1 +19,24 @@

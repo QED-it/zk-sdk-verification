@@ -143,8 +143,6 @@ start_from = ["crate::range_proof::range",   # the inner-product argument includ
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128",
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256"]
 opaque_extra = [
-  # Hand-modeled: Aeneas fails on its loops (docs/m0.md, Risks)
-  "crate::range_proof::inner_product::_::new",
   # Off the verify path, in no theorem:
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64::build_batched_range_proof_u64_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128::build_batched_range_proof_u128_data",

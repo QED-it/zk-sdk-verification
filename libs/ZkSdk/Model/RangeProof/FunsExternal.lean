@@ -5,7 +5,7 @@
 -- Here: the pod lengths and commitment, `MAX_COMMITMENTS`, and what is over this target's traits:
 -- `validate_and_append_point`, dalek's `IsIdentity`, `subtle`'s `conditional_assign`, `Vec`'s
 -- `zeroize`.
--- Hand-modeled: the generators, over two opaque point sequences, and the inner-product prover.
+-- Hand-modeled: the generators, over two opaque point sequences.
 -- Opaque (not `axiom`): those sequences, the prover's `s_L`, `s_R` draw, and the crate's own
 -- off-path items.
 import ZkSdk.Model.RangeProof.Types
@@ -118,54 +118,3 @@ opaque solana_zk_sdk.range_proof.range.copy_range_proof_modulo_inner_product_pro
 /-- `s_L` and `s_R`, in one draw (`range-prover-nonces.patch`): off the verify path. -/
 opaque solana_zk_sdk.range_proof.range.random_vectors :
   Std.Usize → Result (alloc.vec.Vec Scalar × alloc.vec.Vec Scalar)
-
-/-! ### The inner-product prover, hand-modeled -/
-
-open ZkSdk.Transcript in
-/-- `InnerProductProof::new`'s rounds on `a`, `b`, `G`, `H`: `k` times, halve them, push and
-    absorb `L` and `R`, draw `u` and fold; then `a[0]`, `b[0]`. The lengths stay equal and even:
-    `new` checks them. -/
-noncomputable def solana_zk_sdk.range_proof.inner_product.rounds (Q : Point) :
-    ℕ → List Scalar → List Scalar → List Point → List Point →
-    alloc.vec.Vec CompressedPoint → alloc.vec.Vec CompressedPoint → merlin.transcript.Transcript →
-    Result (range_proof.inner_product.InnerProductProof × merlin.transcript.Transcript)
-  | 0, a, b, _, _, Ls, Rs, t =>
-    match a, b with
-    | x :: _, y :: _ => ok (⟨Ls, Rs, x, y⟩, t)
-    | _, _ => fail .panic
-  | k + 1, a, b, G, H, Ls, Rs, t => do
-    let n := a.length / 2
-    let (aL, aR) := a.splitAt n
-    let (bL, bR) := b.splitAt n
-    let (GL, GR) := G.splitAt n
-    let (HL, HR) := H.splitAt n
-    let L := compress (msm (aL ++ bR ++ [msm' aL bR]) (GR ++ HL ++ [Q]))
-    let R := compress (msm (aR ++ bL ++ [msm' aR bL]) (GL ++ HR ++ [Q]))
-    let Ls ← Ls.push L
-    let Rs ← Rs.push R
-    let (u, t) := challengeScalar (appendPoint (appendPoint t b!"L" L) b!"R" R) b!"u"
-    rounds Q k (aL.zipWith (fun l r => l * u + u⁻¹ * r) aR)
-      (bL.zipWith (fun l r => l * u⁻¹ + u * r) bR) (GL.zipWith (fun l r => msm [u⁻¹, u] [l, r]) GR)
-      (HL.zipWith (fun l r => msm [u, u⁻¹] [l, r]) HR) Ls Rs t
-where
-  /-- `util::inner_product` on equal lengths. -/
-  msm' (x y : List Scalar) : Scalar := (x.zipWith (· * ·) y).sum
-
-open ZkSdk.Transcript in
-/-- `InnerProductProof::new`, hand-modeled: Aeneas fails on its loops. The length and
-    power-of-two checks, the domain separator, then `rounds` on the generators scaled by their
-    factors: the Rust's first round puts each factor on the scalar instead, the same points. -/
-noncomputable def solana_zk_sdk.range_proof.inner_product.InnerProductProof.new (Q : Point)
-    (G_factors H_factors : Slice Scalar) (G_vec H_vec : alloc.vec.Vec Point)
-    (a_vec b_vec : alloc.vec.Vec Scalar) (t : merlin.transcript.Transcript) :
-    Result (core.result.Result range_proof.inner_product.InnerProductProof
-      range_proof.errors.RangeProofGenerationError × merlin.transcript.Transcript) :=
-  let n := G_vec.length
-  if [H_vec.length, a_vec.length, b_vec.length, G_factors.length, H_factors.length].any (· ≠ n)
-  then ok (.Err .GeneratorLengthMismatch, t)
-  else if 2 ^ n.log2 ≠ n then ok (.Err .InvalidBitSize, t)
-  else do
-    let (p, t) ← range_proof.inner_product.rounds Q n.log2 a_vec.val b_vec.val
-      (G_factors.val.zipWith (· • ·) G_vec.val) (H_factors.val.zipWith (· • ·) H_vec.val)
-      (alloc.vec.Vec.new _) (alloc.vec.Vec.new _) (innerProductSep t n)
-    ok (.Ok p, t)
