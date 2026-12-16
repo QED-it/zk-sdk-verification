@@ -38,6 +38,11 @@ solana-zk-sdk-pod = { path = "../../vendor/zk-elgamal-proof/zk-sdk-pod" }
 subtle = "2.6.1"
 zeroize = "1.8"
 
+# dalek's `debug_assert`s off in every difftest, as in a release build: `batch_invert` with a zero
+# among its inputs.
+[profile.dev.package.curve25519-dalek]
+debug-assertions = false
+
 [workspace]
 
 # A fixed-seed `OsRng`, for the sigma tests' vectors.

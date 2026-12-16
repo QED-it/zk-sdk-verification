@@ -1,0 +1,20 @@
+Gap: `RangeProof::verify` - "Internal error, please file an issue" (Aeneas, InterpBorrows.ml)
+The final multiscalar multiplication chains the `G` and `H` generators borrowed from `bp_gens`;
+Aeneas fails on it. They are `collect`ed into owned points first: same points, same order.
+Tests: the range proof tests (no branches). Mutation: `G_points` <-> `H_points` in the chain ->
+they fail.
+
+--- a/zk-sdk/src/range_proof/range.rs
++++ b/zk-sdk/src/range_proof/range.rs
+@@ -369,1 +369,5 @@
++        // Owned, not borrowed from `bp_gens` in the chain below: the borrow makes Aeneas fail.
++        let G_points: Vec<_> = bp_gens.G(nm).map(|&x| Some(x)).collect();
++        let H_points: Vec<_> = bp_gens.H(nm).map(|&x| Some(x)).collect();
++
+         // 4. Perform the final "mega-check"
+@@ -391,3 +395,3 @@
+-                .chain(bp_gens.G(nm).map(|&x| Some(x)))
+-                .chain(bp_gens.H(nm).map(|&x| Some(x)))
++                .chain(G_points)
++                .chain(H_points)
+                 .chain(comms.iter().map(|V| Some(*V.get_point()))),

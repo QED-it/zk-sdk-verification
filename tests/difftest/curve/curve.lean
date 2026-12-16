@@ -31,6 +31,11 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
   [(ofNat (ell - 1), 1), (0, 1), (ofNat (ell - 1), ofNat (ell - 1)),
     (ofNat (2 ^ 128), ofNat (2 ^ 252))]
 
+/-- `batch_invert`'s return value, then the scalars it leaves. -/
+def prBatchInvert (l : List Curve.Scalar) (h : l.length ≤ Usize.max) : String :=
+  pr (fun (p, s) => " ".intercalate ((p :: s.val).map fun x => prScalar (.ok x)))
+    (curve25519_dalek.scalar.Scalar.batch_invert (Slice.from l h))
+
 #eval show IO Unit from do
   -- `ZERO`, `ONE`, `default`
   IO.println s!"ZERO: {prScalar curve25519_dalek.scalar.Scalar.ZERO}"
@@ -53,17 +58,23 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
   -- `add`, `sub`, `mul`, `eq`, `ct_eq`
   for (x, y) in pairs do
     let xy := s!"{prScalar (.ok x)} {prScalar (.ok y)}"
-    -- `+` has two bindings: `&x + &y` and `x + y`.
+    -- `+` has three bindings: `&x + &y`, `x + y` and `x + &y`.
     let add := Shared0Scalar.Insts.CoreOpsArithAddSharedAScalarScalar.add x y
     IO.println s!"add_ref_ref {xy}: {prScalar add}"
     let add := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddScalarScalar.add x y
     IO.println s!"add_val_val {xy}: {prScalar add}"
-    -- `-` has two bindings: `&x - &y` and `x - y`.
+    let add := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithAddSharedBScalarScalar.add x y
+    IO.println s!"add_val_ref {xy}: {prScalar add}"
+    -- `-` has four bindings: `&x - &y`, `x - y`, `&x - y` and `x -= y`.
     let sub := Shared0Scalar.Insts.CoreOpsArithSubSharedAScalarScalar.sub x y
     IO.println s!"sub_ref_ref {xy}: {prScalar sub}"
     let sub := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubScalarScalar.sub x y
     IO.println s!"sub_val_val {xy}: {prScalar sub}"
-    -- `*` has four bindings: `x * &y`, `&x * &y`, `&x * y` and `x * y`.
+    let sub := SharedAScalar.Insts.CoreOpsArithSubScalarScalar.sub x y
+    IO.println s!"sub_ref_val {xy}: {prScalar sub}"
+    let sub := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithSubAssignScalar.sub_assign x y
+    IO.println s!"sub_assign {xy}: {prScalar sub}"
+    -- `*` has six bindings: `x * &y`, `&x * &y`, `&x * y`, `x * y`, `x *= &y` and `x *= y`.
     let mul := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulSharedBScalarScalar.mul x y
     IO.println s!"mul_val_ref {xy}: {prScalar mul}"
     let mul := Shared0Scalar.Insts.CoreOpsArithMulSharedAScalarScalar.mul x y
@@ -72,6 +83,11 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
     IO.println s!"mul_ref_val {xy}: {prScalar mul}"
     let mul := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulScalarScalar.mul x y
     IO.println s!"mul_val_val {xy}: {prScalar mul}"
+    let mul :=
+      curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignSharedAScalar.mul_assign x y
+    IO.println s!"mul_assign_ref {xy}: {prScalar mul}"
+    let mul := curve25519_dalek.scalar.Scalar.Insts.CoreOpsArithMulAssignScalar.mul_assign x y
+    IO.println s!"mul_assign_val {xy}: {prScalar mul}"
     let eq := curve25519_dalek.scalar.Scalar.Insts.CoreCmpPartialEqScalar.eq x y
     IO.println s!"eq {xy}: {pr toString eq}"
     let ct_eq := curve25519_dalek.scalar.Scalar.Insts.SubtleConstantTimeEq.ct_eq x y
@@ -80,6 +96,13 @@ def pairs : List (Curve.Scalar × Curve.Scalar) :=
       let sel :=
         curve25519_dalek.scalar.Scalar.Insts.SubtleConditionallySelectable.conditional_select x y c
       IO.println s!"conditional_select {xy} {c}: {prScalar sel}"
+  -- `sum`
+  let sum := curve25519_dalek.scalar.Scalar.Insts.CoreIterTraitsAccumSum.sum
+    (core.borrow.Borrow.Blanket Curve.Scalar) (listIntoIterator Curve.Scalar).iteratorInst scalars
+  IO.println s!"sum: {prScalar sum}"
+  -- `batch_invert`: on nonzero scalars, then with a zero among them
+  IO.println s!"batch_invert: {prBatchInvert scalars.tail (by simp [scalars]; scalar_tac)}"
+  IO.println s!"batch_invert: {prBatchInvert scalars (by simp [scalars]; scalar_tac)}"
   -- `From<u64>`
   for n in [0#u64, 1#u64, core.num.U64.MAX] do
     let out := prScalar (curve25519_dalek.scalar.Scalar.Insts.CoreConvertFromU64.from n)

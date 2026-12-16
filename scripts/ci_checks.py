@@ -63,10 +63,21 @@ def native_decide() -> bool:
     return not hits
 
 
+def ruff_on_path_is(spec: str) -> bool:
+    """The ruff on PATH is the exact version `spec` (`==X.Y.Z`) pins."""
+    if not spec.startswith("==") or not shutil.which("ruff"):
+        return False
+    p = subprocess.run(("ruff", "--version"), stdout=subprocess.PIPE, text=True)
+    return p.returncode == 0 and p.stdout.split()[1:] == [spec.removeprefix("==").strip()]
+
+
 def lint() -> bool:
-    """ruff on scripts/, at ruff.toml's required-version (needs uv)."""
-    version = tomllib.loads((ROOT / "ruff.toml").read_text())["required-version"]
-    return run("uvx", "--from", f"ruff{version}", "ruff", "check", "scripts/")
+    """ruff on scripts/, at ruff.toml's required-version: the ruff on PATH when it is that
+    version, otherwise that version through uvx (needs uv)."""
+    spec = tomllib.loads((ROOT / "ruff.toml").read_text())["required-version"]
+    if ruff_on_path_is(spec):
+        return run("ruff", "check", "scripts/")
+    return run("uvx", "--from", f"ruff{spec}", "ruff", "check", "scripts/")
 
 
 def merlin_to_lean(lines: list[str], prf: bool = False) -> list[str]:

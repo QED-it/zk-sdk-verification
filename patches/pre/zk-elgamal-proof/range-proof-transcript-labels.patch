@@ -1,0 +1,85 @@
+Gap: a literal merlin label in the range proof - "Can't end abstraction ... as it owns the static region"
+As sigma-labels.patch: each literal label `RangeProof::verify` passes to the transcript becomes a
+`const` of the same bytes in `range_proof::labels`, with `L`, `R`, `U` for
+range-proof-verification-scalars.patch. The provers (opaque) and test code keep their literals.
+Tests: the range proof tests (upstream's fixed proofs, and the provers', must verify). Mutations:
+one byte altered in `labels::{A, X, W, L, D}` -> each fails.
+
+--- a/zk-sdk/src/range_proof/mod.rs
++++ b/zk-sdk/src/range_proof/mod.rs
+@@ -19,1 +19,24 @@
+ pub mod util;
++
++// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
++// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
++mod labels {
++    pub const A: &[u8] = b"A";
++    pub const S: &[u8] = b"S";
++    pub const Y: &[u8] = b"y";
++    pub const Z: &[u8] = b"z";
++    pub const T_1: &[u8] = b"T_1";
++    pub const T_2: &[u8] = b"T_2";
++    pub const X: &[u8] = b"x";
++    pub const T_X: &[u8] = b"t_x";
++    pub const T_X_BLINDING: &[u8] = b"t_x_blinding";
++    pub const E_BLINDING: &[u8] = b"e_blinding";
++    pub const W: &[u8] = b"w";
++    pub const C: &[u8] = b"c";
++    pub const IPP_A: &[u8] = b"ipp_a";
++    pub const IPP_B: &[u8] = b"ipp_b";
++    pub const D: &[u8] = b"d";
++    pub const L: &[u8] = b"L";
++    pub const R: &[u8] = b"R";
++    pub const U: &[u8] = b"u";
++}
+--- a/zk-sdk/src/range_proof/range.rs
++++ b/zk-sdk/src/range_proof/range.rs
+@@ -8,2 +8,2 @@
+-            util,
++            labels, util,
+         },
+@@ -306,6 +306,6 @@
+-        transcript.validate_and_append_point(b"A", &self.A)?;
+-        transcript.validate_and_append_point(b"S", &self.S)?;
++        transcript.validate_and_append_point(labels::A, &self.A)?;
++        transcript.validate_and_append_point(labels::S, &self.S)?;
+ 
+-        let y = transcript.challenge_scalar(b"y");
+-        let z = transcript.challenge_scalar(b"z");
++        let y = transcript.challenge_scalar(labels::Y);
++        let z = transcript.challenge_scalar(labels::Z);
+ 
+@@ -315,15 +315,15 @@
+-        transcript.validate_and_append_point(b"T_1", &self.T_1)?;
+-        transcript.validate_and_append_point(b"T_2", &self.T_2)?;
++        transcript.validate_and_append_point(labels::T_1, &self.T_1)?;
++        transcript.validate_and_append_point(labels::T_2, &self.T_2)?;
+ 
+-        let x = transcript.challenge_scalar(b"x");
++        let x = transcript.challenge_scalar(labels::X);
+ 
+-        transcript.append_scalar(b"t_x", &self.t_x);
+-        transcript.append_scalar(b"t_x_blinding", &self.t_x_blinding);
+-        transcript.append_scalar(b"e_blinding", &self.e_blinding);
++        transcript.append_scalar(labels::T_X, &self.t_x);
++        transcript.append_scalar(labels::T_X_BLINDING, &self.t_x_blinding);
++        transcript.append_scalar(labels::E_BLINDING, &self.e_blinding);
+ 
+-        let w = transcript.challenge_scalar(b"w");
++        let w = transcript.challenge_scalar(labels::W);
+ 
+         // The challenge `c` is a legacy component from an older implementation.
+         // It is now unused, but is kept here for backward compatibility.
+-        let _c = transcript.challenge_scalar(b"c");
++        let _c = transcript.challenge_scalar(labels::C);
+ 
+@@ -337,6 +337,6 @@
+-        transcript.append_scalar(b"ipp_a", &a);
+-        transcript.append_scalar(b"ipp_b", &b);
++        transcript.append_scalar(labels::IPP_A, &a);
++        transcript.append_scalar(labels::IPP_B, &b);
+ 
+         // Challenge for batching the main algebraic relation checks
+-        let d = transcript.challenge_scalar(b"d");
++        let d = transcript.challenge_scalar(labels::D);
+ 

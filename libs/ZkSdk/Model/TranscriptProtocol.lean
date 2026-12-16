@@ -1,8 +1,8 @@
 /-
-`Model/TranscriptProtocol.lean` - the sdk's `TranscriptProtocol` methods the sigma proofs call,
+`Model/TranscriptProtocol.lean` - the sdk's `TranscriptProtocol` methods the proofs call,
 over Aeneas types, as their `Spec/Transcript.lean` counterparts. `Bridge/Transcript.lean` proves
-the extracted methods are these; `Model/TranscriptFunsExternal.lean` binds the sigma targets' to
-them.
+the extracted methods are these; `Model/TranscriptFunsExternal.lean` binds the `Sigma` and
+`RangeProof` targets' to them.
 -/
 import ZkSdk.Model.Common
 import ZkSdk.Spec.Transcript
@@ -53,5 +53,11 @@ namespace ZkSdk.TranscriptProtocol
 
 @[simp] def pubkey_proof_domain_separator (t : State) : Result State :=
   ok (pubkeySep t)
+
+@[simp] def range_proof_domain_separator (t : State) (n : Std.U64) : Result State :=
+  ok (rangeProofSep t n.val)
+
+@[simp] def inner_product_proof_domain_separator (t : State) (n : Std.U64) : Result State :=
+  ok (innerProductSep t n.val)
 
 end ZkSdk.TranscriptProtocol
