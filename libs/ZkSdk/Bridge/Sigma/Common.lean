@@ -10,6 +10,8 @@ the lakefile glob, not imported from `libs/ZkSdk.lean` (see there).
   then each handle's; the bridges read a handle as `ct.handles.val[i]!` (`Inhabited Point`);
 - `labels`: the extracted labels are the spec's;
 - `decompress_compressedZero`, `decompress_cases`: the cases of decompressing a commitment's bytes;
+- `chunks_next_*`, `*_from_optional_slice_some`, `eq_scalarBytes_iff`: a proof's `from_bytes`,
+  one 32-byte chunk at a time;
 - `err_of_not_ok`, `err_subset`: the steps of each `new_verify_fails` and `new_verify_prob`;
 - `open ZkSdk.Bridge.Encode`: unfolds the model's encodings in each bridge's `hash_context_eq`;
 - `open ZkSdk.Bridge.Unfold`: unfolds the model's getters, arithmetic, trait shims, conversions and
@@ -160,6 +162,62 @@ theorem decompress_compressedZero : decompress compressedZero = some 0 := by
 theorem decompress_cases (c : CompressedPoint) : decompress c = none ∨ ∃ Y, compress Y = c := by
   cases h : decompress c
   exacts [.inl rfl, .inr ⟨_, compress_decompress h⟩]
+
+/-! ### Deserialization -/
+
+@[simp] theorem bytesOf_length (l : List Std.U8) : (bytesOf l).length = l.length := by
+  simp [bytesOf]
+
+/-- 32 bytes encode a scalar exactly when their value is below `ell`, and then encode that
+    value. -/
+theorem eq_scalarBytes_iff {b : Bytes} (hb : b.length = 32) (z : Scalar) :
+    b = scalarBytes z ↔ leNat b < ell ∧ ofNat (leNat b) = z := by
+  constructor
+  · rintro rfl
+    rw [scalarBytes_spec]
+    exact ⟨z.val_lt, by simp [ofNat]⟩
+  · rintro ⟨hlt, rfl⟩
+    rw [scalarBytes, ofNat, ZMod.val_natCast_of_lt hlt, leBytes_leNat hb]
+
+/-- `chunks(32)` yields the first 32 bytes, then iterates over the rest. -/
+theorem chunks_next_append {a r : List Std.U8} (ha : a.length = 32)
+    (h : (a ++ r).length ≤ Usize.max) :
+    core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next
+        ⟨Slice.from (a ++ r) h, 32#usize⟩ =
+      ok (some (Slice.from a (by simp at h; omega)),
+        ⟨Slice.from r (by simp at h; omega), 32#usize⟩) := by
+  have hne : a ≠ [] := List.ne_nil_of_length_pos (by omega)
+  simp [core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next, hne,
+    Slice.drop, ha]
+
+/-- `chunks(32)` on its last 32 bytes yields them. -/
+theorem chunks_next_last {a : List Std.U8} (ha : a.length = 32) (h : a.length ≤ Usize.max) :
+    core.slice.iter.Chunks.Insts.CoreIterTraitsIteratorIteratorSharedASlice.next
+        ⟨Slice.from a h, 32#usize⟩ =
+      ok (some (Slice.from a h), ⟨Slice.from [] (by simp), 32#usize⟩) := by
+  simpa using chunks_next_append (r := []) ha (by simpa using h)
+
+/-- `ristretto_point_from_optional_slice` on a 32-byte chunk: its bytes. -/
+theorem ristretto_point_from_optional_slice_some {s : Slice Std.U8} (h : s.val.length = 32) :
+    sigma_proofs.ristretto_point_from_optional_slice (some s) =
+      ok (.Ok ⟨bytesOf s.val, by simp [h]⟩) := by
+  have hc : cpFromSlice (bytesOf s.val) = some ⟨bytesOf s.val, by simp [h]⟩ :=
+    (cpFromSlice_spec _ _).mpr rfl
+  simp [sigma_proofs.ristretto_point_from_optional_slice, h, Slice.len, hc,
+    solana_zk_sdk_pod.RISTRETTO_POINT_LEN, core.result.Result.map_err,
+    curve25519_dalek.ristretto.CompressedRistretto.from_slice]
+
+/-- `canonical_scalar_from_optional_slice` on a 32-byte chunk: its scalar, if its value is below
+    `ell`. -/
+theorem canonical_scalar_from_optional_slice_some {s : Slice Std.U8} (h : s.val.length = 32) :
+    sigma_proofs.canonical_scalar_from_optional_slice (some s) =
+      ok (if leNat (bytesOf s.val) < ell then .Ok (ofNat (leNat (bytesOf s.val)))
+        else .Err .Deserialization) := by
+  simp [sigma_proofs.canonical_scalar_from_optional_slice, h, Slice.len,
+    solana_zk_sdk_pod.SCALAR_LEN, lift, Array.to_slice_mut, Array.to_slice, Array.from_slice,
+    core.slice.Slice.copy_from_slice, curve25519_dalek.scalar.Scalar.from_canonical_bytes,
+    subtle.CtOption.into_option]
+  split_ifs <;> rfl
 
 /-! ### Completeness -/
 

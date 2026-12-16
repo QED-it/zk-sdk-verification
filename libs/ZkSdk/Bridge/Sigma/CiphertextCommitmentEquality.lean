@@ -11,8 +11,12 @@ do not decompress; the spec's proof holds the decompressed points.
 on the three nonces of `random_nonces` (opaque randomness, `sigma-nonces.patch`): `new` draws
 them, then runs `newWithNonces`.
 
+`from_bytes_ok_iff`, `from_bytes_err`: `CiphertextCommitmentEqualityProof::from_bytes` returns
+`Ok proof` exactly on its encoding `proofBytes proof`, else `Err Deserialization`.
+
 A2.1 on the Rust:
 - correctness is `verify_eq_verify`, with `verify_total` (no panic);
+- deserialization is `from_bytes_ok_iff` and `from_bytes_err` (no panic);
 - completeness holds with high probability only: the sdk accepts the proof of `new` if its nonces
   pass the commitment guard (`new_verify_of_commitmentGuard`), and rejects it with `Err` for some
   nonces (`new_verify_fails`), with probability `≤ 3/ℓ` for uniform nonces (`new_verify_prob`).
@@ -33,7 +37,7 @@ Aliases, not new definitions: the extracted Rust items are `rust_extraction.*`, 
 namespace rust_extraction
 export sigma_proofs.ciphertext_commitment_equality (CiphertextCommitmentEqualityProof)
 export sigma_proofs.ciphertext_commitment_equality.CiphertextCommitmentEqualityProof
-  (verify new hash_context_into_transcript)
+  (verify new hash_context_into_transcript from_bytes)
 export encryption.elgamal (ElGamalCiphertext ElGamalKeypair)
 export sigma_proofs (random_nonces)
 end rust_extraction
@@ -75,6 +79,62 @@ def instanceOf (kp : rust_extraction.ElGamalKeypair) (ct : rust_extraction.ElGam
 /-- The spec's witness `s = [s, x, r]` from `new`'s arguments. -/
 def witnessOf (kp : rust_extraction.ElGamalKeypair) (amount : Std.U64) (r : Scalar) : ScalarVec 3 :=
   ![kp.secret, ofNat amount.val, r]
+
+/-! ### Deserialization -/
+
+/-- A proof's encoding, as `to_bytes` writes it: `Y_0 ‖ Y_1 ‖ Y_2 ‖ z_s ‖ z_x ‖ z_r`, 32 bytes
+    each, the scalars canonical. -/
+def proofBytes (proof : rust_extraction.CiphertextCommitmentEqualityProof) : Bytes :=
+  cpBytes proof.Y_0 ++ cpBytes proof.Y_1 ++ cpBytes proof.Y_2 ++ scalarBytes proof.z_s ++
+    scalarBytes proof.z_x ++ scalarBytes proof.z_r
+
+theorem proof_len :
+    sigma_proofs.ciphertext_commitment_equality.CIPHERTEXT_COMMITMENT_EQUALITY_PROOF_LEN =
+      ok 192#usize := by
+  have h : 192 < 2 ^ System.Platform.numBits := by
+    rcases System.Platform.numBits_eq with h | h <;> simp [h]
+  unfold sigma_proofs.ciphertext_commitment_equality.CIPHERTEXT_COMMITMENT_EQUALITY_PROOF_LEN
+  simp [solana_zk_sdk_pod.UNIT_LEN, HMul.hMul, UScalar.mul, UScalar.tryMk, UScalar.tryMkOpt,
+    Result.ofOption, show Mul.mul 32 6 = 192 from rfl, h]
+
+theorem from_bytes_of_length_ne {b : Slice Std.U8} (hb : b.val.length ≠ 192) :
+    rust_extraction.from_bytes b = ok (.Err .Deserialization) := by
+  unfold rust_extraction.from_bytes
+  simp [Slice.len, proof_len, hb, core.convert.IntoFrom.into,
+    sigma_proofs.errors.EqualityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from]
+
+theorem exists_chunks {l : List Std.U8} (hl : l.length = 192) :
+    ∃ l0 l1 l2 l3 l4 l5 : List Std.U8, l0.length = 32 ∧ l1.length = 32 ∧ l2.length = 32 ∧
+      l3.length = 32 ∧ l4.length = 32 ∧ l5.length = 32 ∧
+      l = l0 ++ (l1 ++ (l2 ++ (l3 ++ (l4 ++ l5)))) := by
+  have h (m : Nat) : (l.drop m).take 32 ++ l.drop (m + 32) = l.drop m := by
+    rw [← List.drop_drop, List.take_append_drop]
+  refine ⟨l.take 32, (l.drop 32).take 32, (l.drop 64).take 32, (l.drop 96).take 32,
+    (l.drop 128).take 32, l.drop 160, ?_⟩
+  simp [h, hl]
+
+/-- On six 32-byte chunks, `from_bytes` reads three compressed points, then three scalars, and
+    returns `Err` unless each scalar's value is below `ell`. -/
+theorem from_bytes_chunks {b : Slice Std.U8} {l0 l1 l2 l3 l4 l5 : List Std.U8}
+    (h0 : l0.length = 32) (h1 : l1.length = 32) (h2 : l2.length = 32) (h3 : l3.length = 32)
+    (h4 : l4.length = 32) (h5 : l5.length = 32)
+    (hb : b.val = l0 ++ (l1 ++ (l2 ++ (l3 ++ (l4 ++ l5))))) :
+    rust_extraction.from_bytes b =
+      ok (if leNat (bytesOf l3) < ell ∧ leNat (bytesOf l4) < ell ∧ leNat (bytesOf l5) < ell then
+          .Ok ⟨⟨bytesOf l0, by simp [h0]⟩, ⟨bytesOf l1, by simp [h1]⟩, ⟨bytesOf l2, by simp [h2]⟩,
+            ofNat (leNat (bytesOf l3)), ofNat (leNat (bytesOf l4)), ofNat (leNat (bytesOf l5))⟩
+        else .Err .Deserialization) := by
+  rw [← Slice.val_from b b.property]
+  simp only [hb]
+  unfold rust_extraction.from_bytes
+  by_cases c3 : leNat (bytesOf l3) < ell <;> by_cases c4 : leNat (bytesOf l4) < ell <;>
+    by_cases c5 : leNat (bytesOf l5) < ell <;>
+    simp [c3, c4, c5, Slice.len, proof_len, h0, h1, h2, h3, h4, h5, solana_zk_sdk_pod.UNIT_LEN,
+      core.slice.Slice.chunks, chunks_next_append, chunks_next_last,
+      ristretto_point_from_optional_slice_some, canonical_scalar_from_optional_slice_some,
+      core.result.Result.Insts.CoreOpsTry.branch,
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
+      sigma_proofs.errors.EqualityProofVerificationError.Insts.CoreConvertFromSigmaProofVerificationError.from]
 
 end ZkSdk.Bridge.CiphertextCommitmentEquality
 
@@ -142,6 +202,35 @@ theorem ZkSdk.CiphertextCommitmentEquality.verify_total
   cases decompress c0 <;> cases decompress c1 <;> cases decompress c2 <;> split_ifs <;> simp
   -- The batched check passes or fails.
   split_ifs <;> simp
+
+/-- A2.1, deserialization: `CiphertextCommitmentEqualityProof::from_bytes` returns `Ok proof`
+    exactly on `proof`'s encoding. -/
+theorem ZkSdk.CiphertextCommitmentEquality.from_bytes_ok_iff (b : Slice Std.U8)
+    (proof : rust_extraction.CiphertextCommitmentEqualityProof) :
+    rust_extraction.from_bytes b = ok (.Ok proof) ↔ bytesOf b.val = proofBytes proof := by
+  by_cases hl : b.val.length = 192
+  · obtain ⟨l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5, hb⟩ := exists_chunks hl
+    obtain ⟨c0, c1, c2, zs, zx, zr⟩ := proof
+    rw [from_bytes_chunks h0 h1 h2 h3 h4 h5 hb, hb]
+    split_ifs <;> simp [proofBytes, bytesOf_append, List.append_eq_append_iff_of_size_eq_left,
+      Bridge.eq_scalarBytes_iff, h0, h1, h2, h3, h4, h5, cpBytes, CompressedPoint.length_eq,
+      scalarBytes_length, CompressedPoint.ext_iff] <;> tauto
+  · rw [from_bytes_of_length_ne hl]
+    simpa using fun h => hl (by
+      simpa [proofBytes, cpBytes, CompressedPoint.length_eq, scalarBytes_length] using
+        congrArg List.length h)
+
+/-- A2.1, deserialization: `from_bytes` returns `Err Deserialization` on bytes that encode no
+    proof; with `from_bytes_ok_iff`, it never panics. -/
+theorem ZkSdk.CiphertextCommitmentEquality.from_bytes_err (b : Slice Std.U8)
+    (h : ∀ proof, bytesOf b.val ≠ proofBytes proof) :
+    rust_extraction.from_bytes b = ok (.Err .Deserialization) := by
+  by_cases hl : b.val.length = 192
+  · obtain ⟨l0, l1, l2, l3, l4, l5, h0, h1, h2, h3, h4, h5, hb⟩ := exists_chunks hl
+    have hc := from_bytes_chunks h0 h1 h2 h3 h4 h5 hb
+    split_ifs at hc
+    exacts [absurd ((from_bytes_ok_iff b _).mp hc) (h _), hc]
+  · exact from_bytes_of_length_ne hl
 
 /-- The spec's honest proof on the nonces `y`, compressed: `CiphertextCommitmentEqualityProof::new`
     after its nonce draw (`new_eq_prove`). -/
@@ -268,6 +357,28 @@ info: 'ZkSdk.CiphertextCommitmentEquality.verify_total' depends on axioms: [prop
 -/
 #guard_msgs (whitespace := lax) in
 #print axioms ZkSdk.CiphertextCommitmentEquality.verify_total
+
+/--
+info: 'ZkSdk.CiphertextCommitmentEquality.from_bytes_ok_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ cpFromSlice,
+ cpFromSlice_spec,
+ ell_prime]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCommitmentEquality.from_bytes_ok_iff
+
+/--
+info: 'ZkSdk.CiphertextCommitmentEquality.from_bytes_err' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ cpFromSlice,
+ cpFromSlice_spec,
+ ell_prime]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.CiphertextCommitmentEquality.from_bytes_err
 
 /--
 info: 'ZkSdk.CiphertextCommitmentEquality.new_eq_prove' depends on axioms: [propext,
