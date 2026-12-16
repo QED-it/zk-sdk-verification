@@ -1,6 +1,6 @@
 /-
 `Spec/RangeProof/InnerProduct.lean` - the inner-product argument of the range proof, the
-inner-product part of A3.1. Target: `RangeProof` (`targets.toml`).
+inner-product part of A3. Target: `RangeProof` (`targets.toml`).
 
 Reference: Bünz, Bootle, Boneh, Poelstra, Wuille, Maxwell, "Bulletproofs: Short Proofs for
 Confidential Transactions and More", IEEE S&P 2018 (https://eprint.iacr.org/2017/1066),
@@ -50,7 +50,7 @@ Completeness: for nonzero challenges, the honest proof passes `verify` iff it pa
 `roundGuard` (`completeness_iff`); it fails only on an identity `L_j` or `R_j` or a zero challenge
 (`completeness_failure`).
 -/
-import ZkSdk.Spec.Sigma.Protocol
+import ZkSdk.Spec.RangeProof.Vector
 
 /- Everything downstream of `compress` and the transcript `oracle` is noncomputable. -/
 noncomputable section
@@ -59,59 +59,7 @@ namespace ZkSdk.InnerProduct
 
 open ZkSdk.Curve ZkSdk.Transcript
 open ZkSdk.Sigma (PointVec ScalarVec)
-
-/-! ### Vector operations -/
-
-/-- `⟨a, b⟩ = Σᵢ aᵢ·bᵢ`. -/
-def ip {n : ℕ} (a b : ScalarVec n) : Scalar := ∑ i, a i * b i
-
-/-- `⟨a, G⟩ = Σᵢ aᵢ·Gᵢ`. -/
-def ipPoint {n : ℕ} (a : ScalarVec n) (G : PointVec n) : Point := ∑ i, a i • G i
-
-/-- The low half of a vector of length `2^(k+1)`: its first `2^k` entries. -/
-def lo {α : Type} {k : ℕ} (v : Fin (2 ^ (k + 1)) → α) : Fin (2 ^ k) → α :=
-  fun i => v ⟨i, by have := i.2; rw [pow_succ]; omega⟩
-
-/-- The high half of a vector of length `2^(k+1)`: its last `2^k` entries. -/
-def hi {α : Type} {k : ℕ} (v : Fin (2 ^ (k + 1)) → α) : Fin (2 ^ k) → α :=
-  fun i => v ⟨i + 2 ^ k, by have := i.2; rw [pow_succ]; omega⟩
-
-/-- A sum over `2^(k+1)` entries is the sum over the low half plus the sum over the high half. -/
-theorem sum_lo_hi {M : Type} [AddCommMonoid M] {k : ℕ} (f : Fin (2 ^ (k + 1)) → M) :
-    ∑ i, f i = ∑ i, lo f i + ∑ i, hi f i := by
-  have h : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by rw [pow_succ]; omega
-  rw [← (finCongr h).symm.sum_comp, Fin.sum_univ_add]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ => congr_arg f (Fin.ext ?_)
-  simp
-
-/-- `ipPoint` splits into halves. -/
-theorem ipPoint_lo_hi {k : ℕ} (a : ScalarVec (2 ^ (k + 1))) (G : PointVec (2 ^ (k + 1))) :
-    ipPoint a G = ipPoint (lo a) (lo G) + ipPoint (hi a) (hi G) := sum_lo_hi _
-
-/-- `ip` splits into halves. -/
-theorem ip_lo_hi {k : ℕ} (a b : ScalarVec (2 ^ (k + 1))) :
-    ip a b = ip (lo a) (lo b) + ip (hi a) (hi b) := sum_lo_hi _
-
-/-- `ipPoint` is linear in its scalars. -/
-theorem ipPoint_linear_left {n : ℕ} (c d : Scalar) (u v : ScalarVec n) (G : PointVec n) :
-    ipPoint (c • u + d • v) G = c • ipPoint u G + d • ipPoint v G := by
-  simp [ipPoint, add_smul, Finset.sum_add_distrib, Finset.smul_sum, smul_smul]
-
-/-- `ipPoint` is linear in its points. -/
-theorem ipPoint_linear_right {n : ℕ} (c d : Scalar) (a : ScalarVec n) (G G' : PointVec n) :
-    ipPoint a (c • G + d • G') = c • ipPoint a G + d • ipPoint a G' := by
-  simp [ipPoint, smul_add, Finset.sum_add_distrib, Finset.smul_sum, smul_smul, mul_comm]
-
-/-- `ip` is linear in its left argument. -/
-theorem ip_linear_left {n : ℕ} (c d : Scalar) (u v b : ScalarVec n) :
-    ip (c • u + d • v) b = c * ip u b + d * ip v b := by
-  simp [ip, add_mul, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc]
-
-/-- `ip` is linear in its right argument. -/
-theorem ip_linear_right {n : ℕ} (c d : Scalar) (a u v : ScalarVec n) :
-    ip a (c • u + d • v) = c * ip a u + d * ip a v := by
-  simp [ip, mul_add, Finset.sum_add_distrib, Finset.mul_sum, mul_left_comm]
+open ZkSdk.Vector
 
 /-! ### Instances, witnesses and proofs -/
 
@@ -238,6 +186,18 @@ def check {k : ℕ} (X : Instance k) (π : Proof k) (x : ScalarVec k) : Prop :=
   X.P + ∑ j, (x j ^ 2 • π.L j + (x j)⁻¹ ^ 2 • π.R j) =
     ipPoint (fun i => π.a * s x i) X.G + ipPoint (fun i => π.b * (s x i)⁻¹) X.H +
       (π.a * π.b) • X.U
+
+/-- `check` as one point: its left side minus its right side (`check_iff_residue`). The range
+    proof batches it with its other check. -/
+def residue {k : ℕ} (X : Instance k) (π : Proof k) (x : ScalarVec k) : Point :=
+  X.P + ∑ j, (x j ^ 2 • π.L j + (x j)⁻¹ ^ 2 • π.R j) -
+    (ipPoint (fun i => π.a * s x i) X.G + ipPoint (fun i => π.b * (s x i)⁻¹) X.H +
+      (π.a * π.b) • X.U)
+
+/-- `check` holds iff its `residue` is zero. -/
+theorem check_iff_residue {k : ℕ} (X : Instance k) (π : Proof k) (x : ScalarVec k) :
+    check X π x ↔ residue X π x = 0 :=
+  sub_eq_zero.symm
 
 /-- The guard: no `L_j` or `R_j` is the identity (`validate_and_append_point`). -/
 def roundGuard {k : ℕ} (π : Proof k) : Prop := ∀ j, π.L j ≠ 0 ∧ π.R j ≠ 0

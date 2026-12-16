@@ -3,7 +3,9 @@
    * `Bytes.lean`  - shared vocabulary, no axioms.
    * `Interface/`  - the trusted surface: every `axiom` of the development.
    * `Spec/`       - statements and proofs, one file per `targets.toml` target; in
-                     `Sigma/`, one per sigma proof, with their shared `Sigma/Protocol.lean`.
+                     `Sigma/`, one per sigma proof, with their shared `Sigma/Protocol.lean`; in
+                     `RangeProof/`, the range proof and its inner-product argument, with their
+                     shared `RangeProof/Vector.lean`.
    * `Model/`      - Charon/Aeneas output, plus the `*External.lean` fills typing it
                      against `Interface/`, over `Common.lean` and `TranscriptProtocol.lean`.
                      Imports nothing from `Bridge/`.
@@ -31,5 +33,8 @@ import ZkSdk.Spec.Sigma.BatchedGroupedValidity3
 import ZkSdk.Spec.Sigma.PercentageWithCap
 import ZkSdk.Spec.Sigma.PubkeyValidity
 import ZkSdk.Spec.Sigma.ZeroCiphertext
+import ZkSdk.Spec.RangeProof.Vector
+import ZkSdk.Spec.RangeProof.InnerProduct
+import ZkSdk.Spec.RangeProof.Range
 import ZkSdk.Model.Common
 import ZkSdk.Model.TranscriptProtocol
