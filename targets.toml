@@ -134,8 +134,8 @@ opaque_extra = [
   "crate::transcript::_",
 ]
 
-# The range proof and its batched entry points, in one model, so `verify_proof` calls the
-# extracted `RangeProof::verify`.
+# One model for the range proof's verifier (A3.1-A3.4), its provers (A3.2) and its batched entry
+# points (A3.3, A3.4).
 [[target]]
 name = "RangeProof"
 start_from = ["crate::range_proof::range",   # the inner-product argument included
@@ -144,6 +144,7 @@ start_from = ["crate::range_proof::range",   # the inner-product argument includ
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256"]
 opaque_extra = [
   # Off the verify path, in no theorem:
+  # the batched provers
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64::build_batched_range_proof_u64_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128::build_batched_range_proof_u128_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256::build_batched_range_proof_u256_data",
