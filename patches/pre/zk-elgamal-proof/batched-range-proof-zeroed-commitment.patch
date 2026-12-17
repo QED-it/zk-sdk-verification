@@ -13,7 +13,6 @@ Tests: test_zeroed_commitment_is_zeroed. Mutation: `[0; 32]` -> `[1; 32]` -> it 
 +    PodPedersenCommitment([0; 32])
 +}
 +
-+#[cfg(test)]
 +#[test]
 +fn test_zeroed_commitment_is_zeroed() {
 +    assert_eq!(zeroed_commitment(), PodPedersenCommitment::zeroed());

@@ -16,10 +16,8 @@ Mutations: one byte altered in each label, `commitments[i]` -> `commitments[0]`,
 +    const COMMITMENTS: &[u8] = b"commitments";
 +    const BIT_LENGTHS: &[u8] = b"bit-lengths";
 +    let mut commitments = Vec::new();
-+    let mut i = 0;
-+    while i < MAX_COMMITMENTS {
-+        commitments.extend_from_slice(&context.commitments[i].0);
-+        i += 1;
++    for commitment in context.commitments.iter() {
++        commitments.extend_from_slice(&commitment.0);
 +    }
 +    let mut transcript = Transcript::new_zk_elgamal_transcript(INSTRUCTION);
 +    transcript.append_message(COMMITMENTS, &commitments);

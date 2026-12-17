@@ -48,4 +48,4 @@ unless marked on-chain.
 ## A3
 
 - `RangeProof::verify` leaves absorbing the commitments and bit lengths to its caller, unlike
-  the sigma verifiers; a caller that skips it is open to Frozen Heart forgeries. (A3.4)
+  the sigma verifiers; a caller that skips it is open to Frozen Heart forgeries. (A3.1 and A3.4)
