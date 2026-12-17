@@ -1,7 +1,7 @@
 Gap: `RangeProof::new`'s `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
 As sigma-nonces.patch: one `random_nonces` call draws `a_blinding`, `s_blinding` and the two
 openings `Pedersen::new` drew; one call to the opaque `random_vectors` draws `s_L`, `s_R`.
-`t_1`, `t_2` are zeroized; upstream never held them outside a `PedersenOpening`, zeroized on drop.
+`t_1`, `t_2` are zeroized on success, as `a_blinding` and `s_blinding` are.
 Tests: test_random_vectors_are_distinct and the range proof tests (no branches). Mutations: one
 vector, copied -> the first fails; `T_1` committed with `t_2_blinding` -> the others fail.
 
