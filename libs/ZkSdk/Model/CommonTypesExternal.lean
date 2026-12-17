@@ -3,7 +3,7 @@
 --
 -- Here: the dalek and `subtle` types, as `ZkSdk.Interface.Curve`'s, merlin's `Transcript`, as
 -- `ZkSdk.Interface.Transcript`'s `State`, and the `core` iterators: array, slice chunks, `Chain`,
--- `FlatMap`, `Once`.
+-- `FlatMap`, `TakeWhile`, `Once`.
 -- `abbrev`, not `def`: `simp` must see through them, or bridge proofs stall.
 -- Opaque (not `axiom`): `rand_core`'s error.
 import Aeneas
@@ -58,6 +58,13 @@ structure core.iter.adapters.flatten.FlatMap (I : Type u) (U : Type v) (F : Type
   outer : I
   f : F
   front : Option IntoIter
+
+/-- `inner.take_while(pred)`: `stopped` once `pred` has rejected an item. -/
+@[rust_type "core::iter::adapters::take_while::TakeWhile"]
+structure core.iter.adapters.take_while.TakeWhile (I : Type u) (P : Type v) where
+  inner : I
+  pred : P
+  stopped : Bool
 
 /-- `once(x)`: the item not yet yielded. -/
 @[rust_type "core::iter::sources::once::Once"]

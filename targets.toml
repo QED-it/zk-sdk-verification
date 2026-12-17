@@ -134,16 +134,24 @@ opaque_extra = [
   "crate::transcript::_",
 ]
 
+# The range proof and its batched entry points, in one model, so `verify_proof` calls the
+# extracted `RangeProof::verify`.
 [[target]]
 name = "RangeProof"
-start_from = ["crate::range_proof::range"]   # the inner-product argument included
-# Lean emission needs the .cloned() workaround:
-# patches/pre/zk-elgamal-proof/range-proof-cloned.patch.
+start_from = ["crate::range_proof::range",   # the inner-product argument included
+              "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64",
+              "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128",
+              "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256"]
 opaque_extra = [
   # Off the verify path, in no theorem:
+  # the provers: no theorem is about them, the completeness uses the spec's prove
   "crate::range_proof::range::_::new",          # the provers: Aeneas drops their bodies
   "crate::range_proof::inner_product::_::new",
-  "crate::range_proof::range::_::from_bytes",   # `CompressedRistretto(bytes)`: opaque-ADT crash
+  "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64::build_batched_range_proof_u64_data",
+  "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128::build_batched_range_proof_u128_data",
+  "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256::build_batched_range_proof_u256_data",
+  # `CompressedRistretto(bytes)`: opaque-ADT crash
+  "crate::range_proof::range::_::from_bytes",
   # the pod encoders' helper: Aeneas's Lean library lacks its `chunks_mut`
   "crate::range_proof::range::copy_range_proof_modulo_inner_product_proof",
   # Boundaries:
@@ -153,7 +161,6 @@ opaque_extra = [
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
   { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },
-  { theorem = "A3.3", item = "RangeProof::verify (bit-length vector enforcement)" },
-  # A3.4's entry points are not in `start_from` yet: docs/m0.md, Risk 2.
-  { theorem = "A3.4", item = "verify_u64 / verify_u128 batched entry points" },
+  { theorem = "A3.3", item = "BatchedRangeProofU{64,128,256}Data::verify_proof (bit-length sum), RangeProof::verify (bit-length vector)" },
+  { theorem = "A3.4", item = "BatchedRangeProofU{64,128,256}Data::verify_proof (the same verify at each size)" },
 ]

@@ -2,8 +2,8 @@
 -- template).
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
--- Here: the pod lengths, and what is over this target's traits: `validate_and_append_point` and
--- dalek's `IsIdentity`.
+-- Here: the pod lengths and commitment, `MAX_COMMITMENTS`, and what is over this target's traits:
+-- `validate_and_append_point` and dalek's `IsIdentity`.
 -- Hand-modeled: the generators, over two opaque point sequences. Opaque (not `axiom`): those,
 -- and the crate's own off-path items.
 import ZkSdk.Model.RangeProof.Types
@@ -17,7 +17,16 @@ open solana_zk_sdk ZkSdk ZkSdk.Curve ZkSdk.Model
     merlin.transcript.Transcript.Insts.Solana_zk_sdkTranscriptTranscriptProtocol.validate_and_append_point :=
   TranscriptProtocol.validate_and_append_point errors.TranscriptError.ValidationError
 
-/-! ### Pod lengths -/
+/-! ### Pod lengths and commitment -/
+
+@[rust_const "solana_zk_elgamal_proof_interface::proof_data::batched_range_proof::MAX_COMMITMENTS"]
+def solana_zk_elgamal_proof_interface.proof_data.batched_range_proof.MAX_COMMITMENTS :
+    Result Std.Usize := ok 8#usize
+
+/-- The derived `PartialEq`: equal bytes. -/
+@[rust_fun "solana_zk_sdk_pod::encryption::pedersen::{core::cmp::PartialEq<solana_zk_sdk_pod::encryption::pedersen::PodPedersenCommitment, solana_zk_sdk_pod::encryption::pedersen::PodPedersenCommitment>}::eq"]
+def solana_zk_sdk_pod.encryption.pedersen.PodPedersenCommitment.Insts.CoreCmpPartialEqPodPedersenCommitment.eq
+    (a b : Array Std.U8 32#usize) : Result Bool := ok (decide (a = b))
 
 @[rust_const "solana_zk_sdk_pod::range_proof::RANGE_PROOF_MODULO_INNER_PRODUCT_PROOF_LEN"]
 def solana_zk_sdk_pod.range_proof.RANGE_PROOF_MODULO_INNER_PRODUCT_PROOF_LEN : Result Std.Usize :=
