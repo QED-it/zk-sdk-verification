@@ -1,7 +1,8 @@
 Gap: `InnerProductProof::new` - "Early returns inside of loops", then "Unimplemented"/"Unreachable" (Aeneas) on its folds
 As range-prover-loops.patch, bodies unchanged and not reindented. The `while` becomes the
-recursive nested `fn` `rounds`, so its `?` is a plain return; the unrolled first round becomes
-`first_round`, which calls it; each round's `for` goes into a nested `fn` (`first_fold`, `fold`).
+recursive nested `fn` `rounds`, so its `?` is a plain return; the unrolled first round goes into
+`all_rounds`, which then calls `rounds`; each round's `for` goes into a nested `fn` (`first_fold`,
+`fold`).
 `new` no longer reassigns its slices or `n`: `#[allow(unused_mut)]`.
 Tests: the inner product and range proof tests (each branch of `rounds`' `n == 1`). Mutations:
 stop at `n <= 2`; `G`, `H` swapped into `rounds`; the factors swapped into `first_fold`; `u`,
@@ -13,7 +14,7 @@ stop at `n <= 2`; `G`, `H` swapped into `rounds`; the factors swapped into `firs
 +    #[allow(unused_mut)]
      pub fn new(
 @@ -98,1 +99,2 @@
-+        fn first_round(mut n: usize, mut a: &mut [Scalar], mut b: &mut [Scalar], mut G: &mut [RistrettoPoint], mut H: &mut [RistrettoPoint], Q: &RistrettoPoint, G_factors: &[Scalar], H_factors: &[Scalar], L_vec: &mut Vec<CompressedRistretto>, R_vec: &mut Vec<CompressedRistretto>, transcript: &mut Transcript) -> Result<(Scalar, Scalar), RangeProofGenerationError> {
++        fn all_rounds(mut n: usize, mut a: &mut [Scalar], mut b: &mut [Scalar], mut G: &mut [RistrettoPoint], mut H: &mut [RistrettoPoint], Q: &RistrettoPoint, G_factors: &[Scalar], H_factors: &[Scalar], L_vec: &mut Vec<CompressedRistretto>, R_vec: &mut Vec<CompressedRistretto>, transcript: &mut Transcript) -> Result<(Scalar, Scalar), RangeProofGenerationError> {
          if n != 1 {
 @@ -152,1 +154,2 @@
 +            fn first_fold(n: usize, a_L: &mut [Scalar], a_R: &[Scalar], b_L: &mut [Scalar], b_R: &[Scalar], G_L: &mut [RistrettoPoint], G_R: &[RistrettoPoint], H_L: &mut [RistrettoPoint], H_R: &[RistrettoPoint], u: Scalar, u_inv: Scalar, G_factors: &[Scalar], H_factors: &[Scalar]) {
@@ -24,7 +25,7 @@ stop at `n <= 2`; `G`, `H` swapped into `rounds`; the factors swapped into `firs
  
 @@ -176,4 +181,7 @@
 +        rounds(n, a, b, G, H, Q, L_vec, R_vec, transcript) }
-+        let (a, b) = first_round(n, a, b, G, H, Q, G_factors, H_factors, &mut L_vec, &mut R_vec, transcript)?;
++        let (a, b) = all_rounds(n, a, b, G, H, Q, G_factors, H_factors, &mut L_vec, &mut R_vec, transcript)?;
  
          // Main recursive loop
 -        while n != 1 {

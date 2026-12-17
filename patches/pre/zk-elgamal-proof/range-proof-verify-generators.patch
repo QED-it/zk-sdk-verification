@@ -9,7 +9,7 @@ they fail.
 @@ -366,1 +366,3 @@
 +        let G_points: Vec<_> = bp_gens.G(nm).map(|&x| Some(x)).collect();
 +        let H_points: Vec<_> = bp_gens.H(nm).map(|&x| Some(x)).collect();
-
+ 
 @@ -389,3 +391,3 @@
 -                .chain(bp_gens.G(nm).map(|&x| Some(x)))
 -                .chain(bp_gens.H(nm).map(|&x| Some(x)))

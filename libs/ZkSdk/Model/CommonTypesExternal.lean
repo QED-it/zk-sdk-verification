@@ -3,7 +3,7 @@
 --
 -- Here: the dalek and `subtle` types, as `ZkSdk.Interface.Curve`'s, merlin's `Transcript`, as
 -- `ZkSdk.Interface.Transcript`'s `State`, and the `core` iterators: array, slice chunks, `Chain`,
--- `FlatMap`, `TakeWhile`, `Once`.
+-- `FlatMap`, `TakeWhile`, `Once`, `RepeatN`.
 -- `abbrev`, not `def`: `simp` must see through them, or bridge proofs stall.
 -- Opaque (not `axiom`): `rand_core`'s error.
 import Aeneas
