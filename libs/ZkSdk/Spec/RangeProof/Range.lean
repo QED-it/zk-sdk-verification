@@ -67,7 +67,12 @@ Differences from the paper:
   completeness failure;
 - the sdk's challenges may be zero, with negligible probability (the paper draws them from
   `Scalar*`); a zero `y` (inverted for `H'`) or `u_j` makes an honest proof fail: a completeness
-  failure.
+  failure. At a zero challenge, the spec computes as the sdk does:
+  - `P`'s `Hs` terms are the sdk's `Σᵢ (z + y^-i·z2ⁿᵢ)·Hsᵢ`, not the paper's
+    `Σᵢ (z·yⁱ + z2ⁿᵢ)·H'ᵢ`: equal for `y ≠ 0`, but at a zero `y` the sdk's form keeps `z`
+    (`ippInstance`);
+  - if one `u_j` is zero, the inverse of every `u_j` is zero, as in the sdk's
+    `Scalar::batch_invert` (`InnerProduct.batchInv`).
 
 Completeness: for `X` passing `inputGuard` and nonzero `y` and `u_j`, the honest proof passes
 `verify` iff it passes `pointGuard` and `roundGuard` (`completeness_iff`); it fails only on an
@@ -251,13 +256,15 @@ theorem ip_l_r {k : ℕ} (l₀ l₁ r₀ r₁ : ScalarVec (2 ^ k)) (x : Scalar) 
 /-! ### The inner-product argument -/
 
 /-- The inner product's instance `(Gs, H', w·G, P)`: `H'ᵢ = y^-i·Hsᵢ` and
-    `P = A + x·S - z·Σᵢ Gsᵢ + Σᵢ (z·yⁱ + z2ⁿᵢ)·H'ᵢ - μ·H + t_x·w·G`. -/
+    `P = A + x·S - z·Σᵢ Gsᵢ + Σᵢ (z + y^-i·z2ⁿᵢ)·Hsᵢ - μ·H + t_x·w·G`. The `Hs` terms are the
+    sdk's form of the paper's `Σᵢ (z·yⁱ + z2ⁿᵢ)·H'ᵢ`: equal for `y ≠ 0`, and matching the sdk at a
+    zero `y`, which the paper excludes. -/
 def ippInstance {k m : ℕ} (X : Instance k m) (A S : Point) (t_x μ y z x w : Scalar) :
     InnerProduct.Instance k where
   G := X.Gs
   H := fun i => y⁻¹ ^ i.val • X.Hs i
   U := w • G
-  P := A + x • S - z • ∑ i, X.Gs i + ∑ i, (z * y ^ i.val + zTwo X z i) • (y⁻¹ ^ i.val • X.Hs i) -
+  P := A + x • S - z • ∑ i, X.Gs i + ∑ i, (z + y⁻¹ ^ i.val * zTwo X z i) • X.Hs i -
     μ • H + t_x • (w • G)
 
 /-! ### Transcript -/
@@ -427,12 +434,12 @@ theorem isInnerProductCommitment_honest {k m : ℕ} (X : Instance k m) (wit : Wi
     rw [← mul_pow, mul_inv_cancel₀ hy, one_pow]
   set e : ScalarVec (2 ^ k) := fun i => zTwo X z i * y⁻¹ ^ i.val
   have h1 : ∑ i, X.Gs i = ipPoint (fun _ => 1) X.Gs := by simp [ipPoint]
-  have h2 : ∑ i, (z * y ^ i.val + zTwo X z i) • y⁻¹ ^ i.val • X.Hs i =
+  have h2 : ∑ i, (z + y⁻¹ ^ i.val * zTwo X z i) • X.Hs i =
       ipPoint (z • (fun _ => 1) + e) X.Hs := by
-    simp only [ipPoint, smul_smul]
+    simp only [ipPoint]
     refine Finset.sum_congr rfl fun i _ => congrArg (· • X.Hs i) ?_
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, e]
-    linear_combination z * hyi i
+    ring
   have h3 : ipPoint (r₀ X wit y z + x • r₁ y ν.s_R) (fun i => y⁻¹ ^ i.val • X.Hs i) =
       ipPoint (aR X wit + z • (fun _ => 1) + x • ν.s_R + e) X.Hs := by
     simp only [ipPoint, smul_smul]
