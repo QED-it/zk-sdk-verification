@@ -183,11 +183,14 @@ def core.iter.sources.repeat_n.repeat_n {T : Type _} (_ : core.clone.Clone T) (x
     (n : Std.Usize) : Result (core.iter.sources.repeat_n.RepeatN T) :=
   ok (List.replicate n.val x)
 
+/-- A clone of the element, but the last item is the element itself. -/
 @[rust_fun "core::iter::sources::repeat_n::{core::iter::traits::iterator::Iterator<core::iter::sources::repeat_n::RepeatN<@A>, @A>}::next"]
 def core.iter.sources.repeat_n.RepeatN.Insts.CoreIterTraitsIteratorIterator.next {A : Type _}
-    (_ : core.clone.Clone A) (l : core.iter.sources.repeat_n.RepeatN A) :
-    Result (Option A × core.iter.sources.repeat_n.RepeatN A) :=
-  ok (l.head?, l.tail)
+    (cloneInst : core.clone.Clone A) :
+    core.iter.sources.repeat_n.RepeatN A → Result (Option A × core.iter.sources.repeat_n.RepeatN A)
+  | [] => ok (none, [])
+  | [x] => ok (some x, [])
+  | x :: l => do let y ← cloneInst.clone x; ok (some y, l)
 
 @[trait_default, rust_fun "core::iter::traits::iterator::Iterator::sum"]
 def core.iter.traits.iterator.Iterator.sum.default {Self S Item : Type}

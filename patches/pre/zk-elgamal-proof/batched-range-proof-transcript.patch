@@ -1,7 +1,7 @@
 Gap: the batched range proof transcript - literal merlin labels ("Can't end abstraction ... as it owns the static region"); `bytemuck::bytes_of`, generic over the type, so no Lean fill can define it
 `verify_proof` calls `verifier_transcript`, a copy with the labels as `const`s (as in
 transcript-dom-sep.patch) and `bytes_of` of the commitments as a loop over their bytes. The
-provers (opaque) keep upstream's, so the instruction tests check the copy against it.
+batched provers (opaque) keep upstream's, so the instruction tests check the copy against it.
 Tests: test_batched_range_proof_{u64,u128,256}_instruction_correctness.
 Mutations: one byte altered in each label, `commitments[i]` -> `commitments[0]`,
 `i < MAX_COMMITMENTS` -> `- 1`, `&context.bit_lengths` -> `[1..]` -> each fails.

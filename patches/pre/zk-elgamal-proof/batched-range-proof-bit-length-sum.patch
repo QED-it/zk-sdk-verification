@@ -1,8 +1,8 @@
 Gap: the batched range proofs' bit-length sum, `try_fold(0, checked_add)` - Aeneas dies: "Internal error" in `try_fold`'s signature
 The entry points sum with `iter().sum()`, as `RangeProof::verify` sums the same vector. The
 `checked_add` cannot fail: `verify_batched_range_proof_context` returns at most `MAX_COMMITMENTS`
-(8) lengths, each in `1..=64`, so the sum is at most 512. The provers keep `try_fold` (opaque in
-`targets.toml`, so not translated).
+(8) lengths, each in `1..=64`, so the sum is at most 512. The batched provers keep `try_fold`
+(opaque in `targets.toml`, so not translated).
 Tests: test_batched_range_proof_{u64,u128,256}_instruction_correctness (each accepts its sum).
 Mutations: `.sum()` -> `.sum::<usize>() + 1` -> each fails.
 
