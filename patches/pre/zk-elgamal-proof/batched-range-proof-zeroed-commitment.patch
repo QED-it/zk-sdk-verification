@@ -5,24 +5,22 @@ Tests: test_zeroed_commitment_is_zeroed. Mutation: `[0; 32]` -> `[1; 32]` -> it 
 
 --- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
 +++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
-@@ -25,1 +25,12 @@
+@@ -25,1 +25,10 @@
 +
-+/// `PodPedersenCommitment::zeroed()`: the all-zero bytes.
 +fn zeroed_commitment() -> PodPedersenCommitment {
 +    PodPedersenCommitment([0; 32])
 +}
 +
-+#[cfg(test)]
 +#[test]
 +fn test_zeroed_commitment_is_zeroed() {
 +    assert_eq!(zeroed_commitment(), PodPedersenCommitment::zeroed());
 +}
  
-@@ -99,2 +110,2 @@
+@@ -97,2 +106,2 @@
 -        .take_while(|commitment| *commitment != PodPedersenCommitment::zeroed())
 +        .take_while(|commitment| *commitment != zeroed_commitment())
          .map(|commitment| commitment.try_into())
-@@ -128,2 +139,2 @@
+@@ -126,2 +135,2 @@
 -        .all(|commitment| *commitment == PodPedersenCommitment::zeroed());
 +        .all(|commitment| *commitment == zeroed_commitment());
  

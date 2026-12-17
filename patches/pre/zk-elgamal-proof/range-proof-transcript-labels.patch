@@ -7,6 +7,10 @@ one byte altered in `labels::{A, X, W, L, D}` -> each fails.
 
 --- a/zk-sdk/src/range_proof/inner_product.rs
 +++ b/zk-sdk/src/range_proof/inner_product.rs
+@@ -15,2 +15,2 @@
+-            util,
++            labels, util,
+         },
 @@ -146,5 +146,5 @@
 -            transcript.append_point(b"L", &L);
 -            transcript.append_point(b"R", &R);
@@ -27,11 +31,9 @@ one byte altered in `labels::{A, X, W, L, D}` -> each fails.
              let u_inv = u.invert();
 --- a/zk-sdk/src/range_proof/mod.rs
 +++ b/zk-sdk/src/range_proof/mod.rs
-@@ -19,1 +19,24 @@
+@@ -19,1 +19,22 @@
  pub mod util;
 +
-+// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
-+// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
 +mod labels {
 +    pub const A: &[u8] = b"A";
 +    pub const S: &[u8] = b"S";

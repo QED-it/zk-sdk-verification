@@ -8,9 +8,7 @@ Mutations: one byte altered in each label, `commitments[i]` -> `commitments[0]`,
 
 --- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
 +++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
-@@ -33,1 +33,19 @@
-+/// `batched_range_proof_transcript` for the verifiers, translatable: the labels as `const`s,
-+/// `bytes_of` as a loop. The provers keep upstream's, so the instruction tests compare the two.
+@@ -33,1 +33,17 @@
 +fn verifier_transcript(context: &BatchedRangeProofContext) -> Transcript {
 +    const INSTRUCTION: &[u8] = b"batched-range-proof-instruction";
 +    const COMMITMENTS: &[u8] = b"commitments";
