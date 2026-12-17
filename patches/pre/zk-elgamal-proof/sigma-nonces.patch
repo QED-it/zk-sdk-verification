@@ -16,7 +16,7 @@ Tests: the helper's, and each proof's own (no branches).
 -        let mut y_x = Scalar::random(&mut OsRng);
 -        let mut y_r = Scalar::random(&mut OsRng);
 +        let [mut y_s, mut y_x, mut y_r] = super::random_nonces();
-
+ 
 --- a/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
 +++ b/zk-sdk/src/sigma_proofs/ciphertext_commitment_equality.rs
 @@ -31,2 +31,1 @@
@@ -27,7 +27,7 @@ Tests: the helper's, and each proof's own (no branches).
 -        let mut y_x = Scalar::random(&mut OsRng);
 -        let mut y_r = Scalar::random(&mut OsRng);
 +        let [mut y_s, mut y_x, mut y_r] = super::random_nonces();
-
+ 
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_2.rs
 @@ -32,2 +32,1 @@
@@ -37,7 +37,7 @@ Tests: the helper's, and each proof's own (no branches).
 -        let mut y_r = Scalar::random(&mut OsRng);
 -        let mut y_x = Scalar::random(&mut OsRng);
 +        let [mut y_r, mut y_x] = super::super::random_nonces();
-
+ 
 --- a/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 +++ b/zk-sdk/src/sigma_proofs/grouped_ciphertext_validity/handles_3.rs
 @@ -32,2 +32,1 @@
@@ -47,7 +47,7 @@ Tests: the helper's, and each proof's own (no branches).
 -        let mut y_r = Scalar::random(&mut OsRng);
 -        let mut y_x = Scalar::random(&mut OsRng);
 +        let [mut y_r, mut y_x] = super::super::random_nonces();
-
+ 
 --- a/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
 +++ b/zk-sdk/src/sigma_proofs/percentage_with_cap.rs
 @@ -223,5 +223,2 @@
@@ -56,15 +56,15 @@ Tests: the helper's, and each proof's own (no branches).
 -        let z_claimed = Scalar::random(&mut OsRng);
 -        let mut c_equality = Scalar::random(&mut OsRng);
 +        let [z_x, z_delta, z_claimed, mut c_equality] = super::random_nonces();
-
+ 
 @@ -324,3 +321,2 @@
 -        let z_max_proof = Scalar::random(&mut OsRng);
 -        let c_max_proof = Scalar::random(&mut OsRng); // random challenge
 +        let [z_max_proof, c_max_proof] = super::random_nonces(); // random challenge
-
+ 
 @@ -347,4 +343,2 @@
 -        let mut y_x = Scalar::random(&mut OsRng); // generate blinding factors
 -        let mut y_delta = Scalar::random(&mut OsRng);
 -        let mut y_claimed = Scalar::random(&mut OsRng);
 +        let [mut y_x, mut y_delta, mut y_claimed] = super::random_nonces(); // generate blinding factors
-
+ 
