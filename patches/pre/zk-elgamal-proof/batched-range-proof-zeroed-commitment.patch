@@ -1,6 +1,7 @@
 Gap: `Zeroable::zeroed` on the batched range proof commitments - generic over the type, so no Lean fill can define it
 The context checks compare with `zeroed_commitment()`, the all-zero bytes. As a `const`, the zero
 commitment makes Aeneas fail in the padding check's closure ("Internal error", InterpUtils.ml).
+The batched prover (opaque) keeps `zeroed()`.
 Tests: test_zeroed_commitment_is_zeroed. Mutation: `[0; 32]` -> `[1; 32]` -> it fails.
 
 --- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
@@ -16,11 +17,11 @@ Tests: test_zeroed_commitment_is_zeroed. Mutation: `[0; 32]` -> `[1; 32]` -> it 
 +    assert_eq!(zeroed_commitment(), PodPedersenCommitment::zeroed());
 +}
  
-@@ -97,2 +106,2 @@
+@@ -95,2 +104,2 @@
 -        .take_while(|commitment| *commitment != PodPedersenCommitment::zeroed())
 +        .take_while(|commitment| *commitment != zeroed_commitment())
          .map(|commitment| commitment.try_into())
-@@ -126,2 +135,2 @@
+@@ -124,2 +133,2 @@
 -        .all(|commitment| *commitment == PodPedersenCommitment::zeroed());
 +        .all(|commitment| *commitment == zeroed_commitment());
  

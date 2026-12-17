@@ -71,9 +71,9 @@ The Bulletproofs range-proof verifier, the single heaviest theorem in the engage
 | A3.1 | Verifier correctness: `verify` accepts exactly when the aggregated Bulletproofs verification equation (including the inner-product argument check) holds over the transcript-derived challenges |
 | A3.2 | Completeness: an honestly generated range proof for in-range values, whose inner-product points `L`, `R` are not the identity and challenges `y`, `u_j` not zero, is accepted except with negligible probability over the prover's randomness |
 | A3.3 | Bit-length enforcement: a bit-length vector whose sum does not match the aggregate proof size is rejected, covering aggregation of multiple values and non-power-of-two bit-lengths |
-| A3.4 | Batch-variant consistency: the u64 and u128 batched entry points enforce the same verification equation with their respective aggregate sizes |
+| A3.4 | Batch-variant consistency: the u64, u128 and u256 batched entry points enforce the same verification equation with their respective aggregate sizes |
 
-**Acceptance:** all four closed and axiom-audited, differential tests against the Rust verifier on u64 and u128 vectors, including rejecting cases for mismatched bit-length vectors.
+**Acceptance:** all four closed and axiom-audited, differential tests against the Rust verifier on u64, u128 and u256 vectors, including rejecting cases for mismatched bit-length vectors.
 
 ## Not included
 
