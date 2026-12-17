@@ -26,7 +26,7 @@ the helper with its former arguments, so the first test covers it.
 +    hkdf_sha512(HKDF_SALT, ikm, AE_HKDF_INFO, ae_bytes.as_mut_slice())
          .map_err(|_| ElGamalError::SecretKeyDeserialization)?;
      let ae_key = AeKey::from(*ae_bytes);
-
+ 
      let mut elgamal_wide = Zeroizing::new([0u8; 64]);
 -    hkdf.expand(ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
 +    hkdf_sha512(HKDF_SALT, ikm, ELGAMAL_HKDF_INFO, elgamal_wide.as_mut_slice())
