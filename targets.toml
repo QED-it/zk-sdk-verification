@@ -157,7 +157,7 @@ opaque_extra = [
 ]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
-  { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },
+  { theorem = "A3.2", item = "RangeProof::verify on RangeProof::new's proofs, incl. InnerProductProof::new (completeness)" },
   { theorem = "A3.3", item = "BatchedRangeProofU{64,128,256}Data::verify_proof (bit-length sum), RangeProof::verify (bit-length vector)" },
   { theorem = "A3.4", item = "BatchedRangeProofU{64,128,256}Data::verify_proof (the same verify at each size)" },
 ]

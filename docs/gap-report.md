@@ -48,7 +48,7 @@ names was translated - the second half is not checked here.
 | A2.7 | `Sigma` | clean | PercentageWithCapProof::verify |
 | A2.8 | `Sigma` | clean | PubkeyValidityProof::verify |
 | A3.1 | `RangeProof` | clean | RangeProof::verify (aggregated equation + inner product) |
-| A3.2 | `RangeProof` | clean | RangeProof::verify (completeness on honest proofs) |
+| A3.2 | `RangeProof` | clean | RangeProof::verify on RangeProof::new's proofs, incl. InnerProductProof::new (completeness) |
 | A3.3 | `RangeProof` | clean | BatchedRangeProofU{64,128,256}Data::verify_proof (bit-length sum), RangeProof::verify (bit-length vector) |
 | A3.4 | `RangeProof` | clean | BatchedRangeProofU{64,128,256}Data::verify_proof (the same verify at each size) |
 
