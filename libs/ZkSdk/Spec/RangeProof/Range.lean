@@ -491,30 +491,27 @@ instance uniformNonces_isProbabilityMeasure (k : ℕ) :
     (Finset.univ_nonempty_iff.mpr ⟨⟨0, 0, 0, 0, 0, 0⟩⟩))) (ENNReal.natCast_ne_top _)
 
 open scoped ENNReal in
-/-- A point `f(ν)` that moves by `a·P`, `P ≠ 0`, when one nonce moves by `a` is zero with
-    probability `≤ 1/ℓ`, for uniform `ν`. The move is `shift ν a`, injective in `ν`. -/
-theorem shift_zero_prob {α M : Type} [Fintype α] [MeasurableSpace α] [MeasurableSingletonClass α]
-    [AddCommGroup M] [Module Scalar M]
-    (f : α → M) (shift : α → Scalar → α) (P : M) (hP : P ≠ 0)
+/-- A point `f(ν)` that moves by `a·H` when one nonce moves by `a` is zero with probability
+    `≤ 1/ℓ`, for uniform `ν`. The move is `shift ν a`, injective in `ν`. -/
+theorem shift_zero_prob {k : ℕ} (s : Set (Nonces k)) (f : Nonces k → Point)
+    (shift : Nonces k → Scalar → Nonces k)
+    -- A set `s` with `hs`, not `{ν | f ν = 0}`: applying it then does not unfold `uniformNonces`.
+    (hs : s = {ν | f ν = 0})
     (hinj : ∀ a, Function.Injective fun ν => shift ν a)
-    (hf : ∀ ν a, f (shift ν a) = f ν + a • P) :
-    MeasureTheory.Measure.uniformOfFinset (Finset.univ : Finset α) {ν | f ν = 0} ≤
-      1 / (ell : ℝ≥0∞) := by
+    (hf : ∀ ν a, f (shift ν a) = f ν + a • H) :
+    uniformNonces k s ≤ 1 / (ell : ℝ≥0∞) := by
   classical
-  -- `(ν, a) ↦ shift ν a` is injective on `{f = 0} × Scalar`, as `f(shift ν a) = a·P` gives `a`:
-  -- `|{f = 0}|·ℓ ≤ |α|`.
-  have hcard := Finset.card_le_card_of_injOn
-    (s := (Finset.univ.filter fun ν => f ν = 0) ×ˢ (Finset.univ : Finset Scalar))
-    (t := (Finset.univ : Finset α)) (fun p => shift p.1 p.2) (fun _ _ => by simp)
-    fun ⟨ν, a⟩ hν ⟨ν', a'⟩ hν' he => by
-      simp only [Finset.coe_product, Finset.coe_filter, Finset.mem_univ, true_and,
-        Finset.coe_univ, Set.mem_prod, Set.mem_ofPred_eq, Set.mem_univ, and_true] at hν hν'
+  rw [hs, uniformNonces]
+  -- `(ν, a) ↦ shift ν a` is injective on `{f = 0} × Scalar`, as `f(shift ν a) = a·H` gives `a`:
+  -- `|{f = 0}|·ℓ ≤ |Nonces k|`.
+  have hcard := Fintype.card_le_of_injective
+    (fun p : {ν // f ν = 0} × Scalar => shift p.1.1 p.2) fun p q he => by
       have ha := congrArg f he
-      simp only [hf, hν, hν', zero_add] at ha
-      obtain rfl := smul_left_injective Scalar hP ha
-      simpa using hinj a he
-  rw [Finset.card_product, Finset.card_univ, show Fintype.card Scalar = ell from ZMod.card ell]
-    at hcard
+      simp only [hf, p.1.2, q.1.2, zero_add] at ha
+      have h2 := smul_left_injective Scalar H_ne_zero ha
+      have h1 : p.1.1 = q.1.1 := hinj p.2 (by simpa [h2] using he)
+      exact Prod.ext (Subtype.ext h1) h2
+  rw [Fintype.card_prod, Fintype.card_subtype, ZMod.card] at hcard
   rw [MeasureTheory.Measure.uniformOfFinset_apply, one_div, ENNReal.le_inv_iff_mul_le,
     div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv]
   refine ENNReal.div_le_of_le_mul ?_
@@ -522,20 +519,8 @@ theorem shift_zero_prob {α M : Type} [Fintype α] [MeasurableSpace α] [Measura
   exact Nat.cast_le.mpr (by simpa using hcard)
 
 open scoped ENNReal in
-/-- `shift_zero_prob` on `uniformNonces`, with `P = H`. The set is `s`, not `{ν | f ν = 0}`:
-    unifying two different forms of it would unfold `uniformNonces`. -/
-theorem nonce_shift_zero_prob {k : ℕ} (s : Set (Nonces k)) (f : Nonces k → Point)
-    (shift : Nonces k → Scalar → Nonces k) (hs : s = {ν | f ν = 0})
-    (hinj : ∀ a, Function.Injective fun ν => shift ν a)
-    (hf : ∀ ν a, f (shift ν a) = f ν + a • H) :
-    uniformNonces k s ≤ 1 / (ell : ℝ≥0∞) := by
-  subst hs
-  have h := shift_zero_prob f shift H H_ne_zero hinj hf
-  rw [uniformNonces]
-  exact h
-
-open scoped ENNReal in
-/-- A union bound: a set within four sets of probability `≤ 1/ℓ` each has probability `≤ 4/ℓ`. -/
+/-- If `s ⊆ s₁ ∪ s₂ ∪ s₃ ∪ s₄` and each `sᵢ` has probability `≤ 1/ℓ`, then `s` has probability
+    `≤ 4/ℓ`. -/
 theorem union_four_prob {k : ℕ} (s s₁ s₂ s₃ s₄ : Set (Nonces k)) (hs : s ⊆ s₁ ∪ s₂ ∪ s₃ ∪ s₄)
     (h₁ : uniformNonces k s₁ ≤ 1 / (ell : ℝ≥0∞)) (h₂ : uniformNonces k s₂ ≤ 1 / (ell : ℝ≥0∞))
     (h₃ : uniformNonces k s₃ ≤ 1 / (ell : ℝ≥0∞)) (h₄ : uniformNonces k s₄ ≤ 1 / (ell : ℝ≥0∞)) :
@@ -551,9 +536,8 @@ theorem union_four_prob {k : ℕ} (s s₁ s₂ s₃ s₄ : Set (Nonces k)) (hs :
       norm_num
 
 open scoped ENNReal in
-/-- The point guard rejects the honest proof with probability `≤ 4/ℓ`, for uniform nonces: `A`,
-    `S`, `T_1` and `T_2` move by `a·H` when `α`, `ρ`, `τ_1` and `τ_2` move by `a`
-    (`nonce_shift_zero_prob`); a union bound over the four gives `4/ℓ`. -/
+/-- Over uniform nonces, `prove` fails `pointGuard` with probability `≤ 4/ℓ`, for any witness:
+    each of `A`, `S`, `T_1`, `T_2` is zero with probability `≤ 1/ℓ` (`shift_zero_prob`). -/
 theorem pointGuard_prob {k m : ℕ} (t : State) (X : Instance k m) (wit : Witness m) :
     uniformNonces k {ν | ¬ pointGuard (prove t X wit ν)} ≤ 4 / (ell : ℝ≥0∞) := by
   -- How `A`, `S` and `T_1`, `T_2` move: stated on their shapes, so that `prove` is not unfolded.
@@ -561,16 +545,16 @@ theorem pointGuard_prob {k m : ℕ} (t : State) (X : Instance k m) (wit : Witnes
     rw [add_smul]; abel
   have shift_commit (x r a : Scalar) : Pedersen.commit x (r + a) = Pedersen.commit x r + a • H := by
     rw [Pedersen.commit, Pedersen.commit, add_smul]; abel
-  have hA := nonce_shift_zero_prob {ν | (prove t X wit ν).A = 0} (fun ν => (prove t X wit ν).A)
+  have hA := shift_zero_prob {ν | (prove t X wit ν).A = 0} (fun ν => (prove t X wit ν).A)
     (fun ν a => {ν with α := ν.α + a}) rfl
     (fun a ν ν' he => by cases ν; cases ν'; simp_all) fun ν a => shift_nonce _ _ _ _
-  have hS := nonce_shift_zero_prob {ν | (prove t X wit ν).S = 0} (fun ν => (prove t X wit ν).S)
+  have hS := shift_zero_prob {ν | (prove t X wit ν).S = 0} (fun ν => (prove t X wit ν).S)
     (fun ν a => {ν with ρ := ν.ρ + a}) rfl
     (fun a ν ν' he => by cases ν; cases ν'; simp_all) fun ν a => shift_nonce _ _ _ _
-  have hT₁ := nonce_shift_zero_prob {ν | (prove t X wit ν).T_1 = 0} (fun ν => (prove t X wit ν).T_1)
+  have hT₁ := shift_zero_prob {ν | (prove t X wit ν).T_1 = 0} (fun ν => (prove t X wit ν).T_1)
     (fun ν a => {ν with τ_1 := ν.τ_1 + a}) rfl
     (fun a ν ν' he => by cases ν; cases ν'; simp_all) fun ν a => shift_commit _ _ _
-  have hT₂ := nonce_shift_zero_prob {ν | (prove t X wit ν).T_2 = 0} (fun ν => (prove t X wit ν).T_2)
+  have hT₂ := shift_zero_prob {ν | (prove t X wit ν).T_2 = 0} (fun ν => (prove t X wit ν).T_2)
     (fun ν a => {ν with τ_2 := ν.τ_2 + a}) rfl
     (fun a ν ν' he => by cases ν; cases ν'; simp_all) fun ν a => shift_commit _ _ _
   -- `¬ pointGuard` is one of the four points being zero.
@@ -581,16 +565,17 @@ theorem pointGuard_prob {k m : ℕ} (t : State) (X : Instance k m) (wit : Witnes
   exact hν ⟨hc.1.1.1, hc.1.1.2, hc.1.2, hc.2⟩
 
 open scoped ENNReal in
-/-- A3.2, completeness with high probability: for `X` passing the input guard, the honest proof
-    fails `verify` with probability `≤ 4/ℓ` over uniform nonces, but for a failing inner-product
-    `roundGuard` or a zero `y` or `u_j`. These depend on the challenges, which the model does not
-    treat as random. -/
+/-- A3.2, completeness with high probability: given `inputGuard X`, the inner-product
+    `roundGuard` and nonzero `y` and `u_j`, the honest proof fails `verify` with probability
+    `≤ 4/ℓ` over uniform nonces. `roundGuard`, `y` and `u_j` depend on the challenges, which are
+    not modeled as random, so they are conditions in the event, not bounded. -/
 theorem completeness_prob {k m : ℕ} (t : State) (X : Instance k m) (wit : Witness m)
     (h : IsRangeCommitment X wit) (hX : inputGuard X) :
     uniformNonces k {ν | ¬ verify t X (prove t X wit ν) ∧
       InnerProduct.roundGuard (prove t X wit ν).ipp ∧ (challenges t (prove t X wit ν)).y ≠ 0 ∧
         ∀ j, (challenges t (prove t X wit ν)).u j ≠ 0} ≤ 4 / (ell : ℝ≥0∞) := by
-  -- Such a failing proof fails `pointGuard` (`completeness_iff`).
+  -- `completeness_iff`: `verify ↔ pointGuard ∧ roundGuard`. So a failing `verify` with
+  -- `roundGuard` means a failing `pointGuard`, bounded by `pointGuard_prob`.
   refine le_trans (MeasureTheory.measure_mono fun ν hν => ?_) (pointGuard_prob t X wit)
   obtain ⟨hv, hr, hy, hu⟩ := hν
   exact fun hp => hv ((completeness_iff t X wit ν h hX hy hu).mpr ⟨hp, hr⟩)
