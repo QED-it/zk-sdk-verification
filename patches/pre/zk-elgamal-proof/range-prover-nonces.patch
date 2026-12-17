@@ -1,6 +1,7 @@
 Gap: `RangeProof::new`'s `Scalar::random(&mut OsRng)` calls - Aeneas merges them into one draw
 As sigma-nonces.patch: one `random_nonces` call draws `a_blinding`, `s_blinding` and the two
 openings `Pedersen::new` drew; one call to the opaque `random_vectors` draws `s_L`, `s_R`.
+`t_1`, `t_2` are zeroized; upstream never held them outside a `PedersenOpening`, zeroized on drop.
 Tests: test_random_vectors_are_distinct and the range proof tests (no branches). Mutations: one
 vector, copied -> the first fails; `T_1` committed with `t_2_blinding` -> the others fail.
 
@@ -8,7 +9,7 @@ vector, copied -> the first fails; `T_1` committed with `t_2_blinding` -> the ot
 +++ b/zk-sdk/src/range_proof/range.rs
 @@ -106,2 +106,2 @@
 -        let mut a_blinding = Scalar::random(&mut OsRng);
-+        let [mut a_blinding, mut s_blinding, t_1, t_2] = crate::sigma_proofs::random_nonces();
++        let [mut a_blinding, mut s_blinding, mut t_1, mut t_2] = crate::sigma_proofs::random_nonces();
          let h = pedersen_h();
 @@ -129,7 +129,2 @@
 -        let mut s_L: Vec<Scalar> = (0..nm).map(|_| Scalar::random(&mut OsRng)).collect();
@@ -25,14 +26,18 @@ vector, copied -> the first fails; `T_1` committed with `t_2_blinding` -> the ot
 +        let (t_1_blinding, t_2_blinding) = (PedersenOpening::new(t_1), PedersenOpening::new(t_2));
 +        let (T_1, T_2) = (Pedersen::with(t_poly.1, &t_1_blinding), Pedersen::with(t_poly.2, &t_2_blinding));
  
-@@ -467,1 +462,6 @@
+@@ -267,1 +262,3 @@
++        t_1.zeroize();
++        t_2.zeroize();
+ 
+@@ -467,1 +464,6 @@
 +fn random_vectors(nm: usize) -> (Vec<Scalar>, Vec<Scalar>) {
 +    let v = || (0..nm).map(|_| Scalar::random(&mut OsRng)).collect();
 +    (v(), v())
 +}
 +
  /// Computes the `delta(y,z)` term for the verification equation.
-@@ -586,1 +586,7 @@
+@@ -586,1 +588,7 @@
 +    fn test_random_vectors_are_distinct() {
 +        let (l, r) = random_vectors(2);
 +        assert!(l[0] != l[1] && l != r);
