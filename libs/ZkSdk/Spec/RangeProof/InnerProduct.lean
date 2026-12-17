@@ -285,4 +285,33 @@ theorem completeness_failure {k : ℕ} (t : State) (X : Instance k) (w : Witness
   push Not at hc
   exact hv ((completeness_iff t X w h hc.2).mpr hc.1)
 
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.InnerProduct.completeness_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.InnerProduct.completeness_iff
+
+/--
+info: 'ZkSdk.InnerProduct.completeness_failure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.InnerProduct.completeness_failure
+
 end ZkSdk.InnerProduct

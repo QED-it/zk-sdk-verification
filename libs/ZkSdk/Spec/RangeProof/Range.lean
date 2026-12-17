@@ -595,4 +595,67 @@ theorem completeness_prob {k m : ℕ} (t : State) (X : Instance k m) (wit : Witn
   obtain ⟨hv, hr, hy, hu⟩ := hν
   exact fun hp => hv ((completeness_iff t X wit ν h hX hy hu).mpr ⟨hp, hr⟩)
 
+-- Axiom pin: a `sorry`, an axiom change, or a missing theorem fails `lake build`, local or CI.
+/--
+info: 'ZkSdk.RangeProof.completeness_iff' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.RangeProof.completeness_iff
+
+/--
+info: 'ZkSdk.RangeProof.completeness_failure' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.RangeProof.completeness_failure
+
+/--
+info: 'ZkSdk.RangeProof.completeness_prob' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ H_ne_zero,
+ Point,
+ compress,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint,
+ oracle]
+-/
+#guard_msgs (whitespace := lax) in
+#print axioms ZkSdk.RangeProof.completeness_prob
+
+/--
+info: 'ZkSdk.RangeProof.batch_correct' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ G,
+ H,
+ Point,
+ ell_prime,
+ instAddCommGroupPoint,
+ instModulePoint]
+-/
+#guard_msgs in #print axioms ZkSdk.RangeProof.batch_correct
+
 end ZkSdk.RangeProof
