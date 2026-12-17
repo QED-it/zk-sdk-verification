@@ -43,8 +43,9 @@ Differences from the paper:
   `roundGuard`); the paper does not, and the sdk's prover does not check them, so an honest
   proof may be rejected, with negligible probability: a completeness failure;
 - the sdk's challenges may be zero, with negligible probability (the paper draws them from
-  `Scalar*`); then the sdk's batch inversion zeroes every `x_j⁻¹`, `check` only the zero one's.
-  Either way, an honest proof is then rejected: a completeness failure.
+  `Scalar*`). If one is zero, the sdk sets the inverse of every challenge to zero
+  (`Scalar::batch_invert`); `check` does the same (`batchInv`). An honest proof may then be
+  rejected: a completeness failure.
 
 Completeness: for nonzero challenges, the honest proof passes `verify` iff it passes
 `roundGuard` (`completeness_iff`); it fails only on an identity `L_j` or `R_j` or a zero challenge
@@ -180,17 +181,38 @@ theorem s_hi {k : ℕ} (x : Scalar) (xs : ScalarVec k) (i : Fin (2 ^ k)) (h) :
   rw [show k + 1 - 1 - (j.val + 1) = k - 1 - j.val by omega,
     Nat.testBit_two_pow_add_gt (by omega)]
 
+/-- The sdk's `x_j⁻¹` (`Scalar::batch_invert`): `(Π_i x_i)⁻¹ · Π_{i ≠ j} x_i`. It is `x_j⁻¹` when
+    every challenge is nonzero, as in the paper, whose challenges are drawn from `Scalar*`; once
+    one is zero, it is zero for every `j` (`batchInv_of_eq_zero`). Not in the paper: it makes
+    `check` match the sdk at a zero challenge. -/
+def batchInv {k : ℕ} (x : ScalarVec k) (j : Fin k) : Scalar :=
+  (∏ i, x i)⁻¹ * ∏ i ∈ Finset.univ.erase j, x i
+
+/-- For nonzero challenges, as in the paper, `batchInv` is the inverse. -/
+theorem batchInv_of_ne_zero {k : ℕ} {x : ScalarVec k} (hx : ∀ j, x j ≠ 0) (j : Fin k) :
+    batchInv x j = (x j)⁻¹ := by
+  have he : ∏ i ∈ Finset.univ.erase j, x i ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ => hx i
+  rw [batchInv, ← Finset.mul_prod_erase _ _ (Finset.mem_univ j), mul_inv, mul_assoc,
+    inv_mul_cancel₀ he, mul_one]
+
+/-- At a zero challenge, which the paper excludes, `batchInv` is zero for every `j`, as in the
+    sdk. -/
+theorem batchInv_of_eq_zero {k : ℕ} {x : ScalarVec k} {j₀ : Fin k} (h : x j₀ = 0) (j : Fin k) :
+    batchInv x j = 0 := by
+  rw [batchInv, Finset.prod_eq_zero (Finset.mem_univ j₀) h, inv_zero, zero_mul]
+
 /-- The verifier's check as one multi-exponentiation (section 3.1):
-    `P + Σ_j (x_j²·L_j + x_j⁻²·R_j) = Σᵢ a·sᵢ·Gᵢ + Σᵢ b·sᵢ⁻¹·Hᵢ + a·b·U`. -/
+    `P + Σ_j (x_j²·L_j + x_j⁻²·R_j) = Σᵢ a·sᵢ·Gᵢ + Σᵢ b·sᵢ⁻¹·Hᵢ + a·b·U`, with `x_j⁻¹` as the
+    sdk computes it (`batchInv`), to match the sdk at a zero challenge. -/
 def check {k : ℕ} (X : Instance k) (π : Proof k) (x : ScalarVec k) : Prop :=
-  X.P + ∑ j, (x j ^ 2 • π.L j + (x j)⁻¹ ^ 2 • π.R j) =
+  X.P + ∑ j, (x j ^ 2 • π.L j + batchInv x j ^ 2 • π.R j) =
     ipPoint (fun i => π.a * s x i) X.G + ipPoint (fun i => π.b * (s x i)⁻¹) X.H +
       (π.a * π.b) • X.U
 
 /-- `check` as one point: its left side minus its right side (`check_iff_residue`). The range
     proof batches it with its other check. -/
 def residue {k : ℕ} (X : Instance k) (π : Proof k) (x : ScalarVec k) : Point :=
-  X.P + ∑ j, (x j ^ 2 • π.L j + (x j)⁻¹ ^ 2 • π.R j) -
+  X.P + ∑ j, (x j ^ 2 • π.L j + batchInv x j ^ 2 • π.R j) -
     (ipPoint (fun i => π.a * s x i) X.G + ipPoint (fun i => π.b * (s x i)⁻¹) X.H +
       (π.a * π.b) • X.U)
 
@@ -230,12 +252,15 @@ theorem isInnerProductCommitment_fold {k : ℕ} (X : Instance (k + 1)) (w : Witn
 
 /-- Checking a proof is checking its last rounds on the instance folded by its first round:
     `check` on `X` with `(L_0, ..., L_k)`, `(R_0, ..., R_k)` and `(x_0, ..., x_k)` is `check` on
-    `foldInstance X L_0 R_0 x_0` with `(L_1, ..., L_k)`, `(R_1, ..., R_k)` and `(x_1, ..., x_k)`. -/
+    `foldInstance X L_0 R_0 x_0` with `(L_1, ..., L_k)`, `(R_1, ..., R_k)` and `(x_1, ..., x_k)`.
+    For nonzero challenges, where `batchInv` is the inverse. -/
 theorem check_fold {k : ℕ} (X : Instance (k + 1)) (L R : Point) (x : Scalar) (π : Proof k)
-    (xs : ScalarVec k) :
+    (xs : ScalarVec k) (hx : x ≠ 0) (hxs : ∀ j, xs j ≠ 0) :
     check (foldInstance X L R x) π xs ↔
       check X ⟨Fin.cons L π.L, Fin.cons R π.R, π.a, π.b⟩ (Fin.cons x xs) := by
+  have hxs' : ∀ j, (Fin.cons x xs : ScalarVec (k + 1)) j ≠ 0 := Fin.cases hx hxs
   unfold check
+  simp only [batchInv_of_ne_zero hxs, batchInv_of_ne_zero hxs']
   -- Split round 0 off the sum, and the generators into halves.
   rw [Fin.sum_univ_succ, ipPoint, ipPoint, ipPoint, ipPoint, sum_lo_hi (fun i => _ • X.G i),
     sum_lo_hi (fun i => _ • X.H i)]
@@ -261,9 +286,9 @@ theorem check_proveRounds {k : ℕ} (t : State) (X : Instance k) (w : Witness k)
   | succ k ih =>
     simp only [proveRounds, roundChallenges, Fin.tail_cons] at hx ⊢
     -- `x_0 ≠ 0` keeps the folded witness valid; the later challenges are `hx` on `1, ..., k`.
-    exact (check_fold ..).mp (ih _ _ _
-      (isInnerProductCommitment_fold X w _ (by simpa using hx 0) h)
-      fun j => by simpa using hx j.succ)
+    exact (check_fold _ _ _ _ _ _ (by simpa using hx 0) fun j => by simpa using hx j.succ).mp
+      (ih _ _ _ (isInnerProductCommitment_fold X w _ (by simpa using hx 0) h)
+        fun j => by simpa using hx j.succ)
 
 /-- A3.2 (inner-product part), completeness: for the honest proof's challenges nonzero, it passes
     `verify` iff it passes `roundGuard`. -/
