@@ -8,27 +8,14 @@ none): same result and transcript. Mutation: `challenges = Err(e)` -> `{}` -> it
 
 --- a/zk-sdk/src/range_proof/inner_product.rs
 +++ b/zk-sdk/src/range_proof/inner_product.rs
-@@ -15,2 +15,2 @@
--            util,
-+            labels, util,
-         },
-@@ -241,1 +241,44 @@
-+    /// One round of `challenges`: absorbs `L` and `R`, and returns `u`.
-+    fn round_challenge(
-+        L: &CompressedRistretto,
-+        R: &CompressedRistretto,
-+        transcript: &mut Transcript,
-+    ) -> Result<Scalar, RangeProofVerificationError> {
+@@ -241,1 +241,31 @@
++    fn round_challenge(L: &CompressedRistretto, R: &CompressedRistretto, transcript: &mut Transcript) -> Result<Scalar, RangeProofVerificationError> {
 +        transcript.validate_and_append_point(labels::L, L)?;
 +        transcript.validate_and_append_point(labels::R, R)?;
 +        Ok(transcript.challenge_scalar(labels::U))
 +    }
 +
-+    /// Step 1 of `verification_scalars`, with no early return in its loop.
-+    fn challenges(
-+        &self,
-+        transcript: &mut Transcript,
-+    ) -> Result<Vec<Scalar>, RangeProofVerificationError> {
++    fn challenges(&self, transcript: &mut Transcript) -> Result<Vec<Scalar>, RangeProofVerificationError> {
 +        let mut challenges = Ok(Vec::with_capacity(self.L_vec.len()));
 +        for (L, R) in self.L_vec.iter().zip(self.R_vec.iter()) {
 +            if let Ok(c) = &mut challenges {
@@ -41,12 +28,8 @@ none): same result and transcript. Mutation: `challenges = Err(e)` -> `{}` -> it
 +        challenges
 +    }
 +
-+    /// The upstream step 1, kept only to test `challenges` against.
 +    #[cfg(test)]
-+    fn challenges_original(
-+        &self,
-+        transcript: &mut Transcript,
-+    ) -> Result<Vec<Scalar>, RangeProofVerificationError> {
++    fn challenges_original(&self, transcript: &mut Transcript) -> Result<Vec<Scalar>, RangeProofVerificationError> {
 +        let mut challenges = Vec::with_capacity(self.L_vec.len());
 +        for (L, R) in self.L_vec.iter().zip(self.R_vec.iter()) {
 +            transcript.validate_and_append_point(b"L", L)?;
@@ -57,7 +40,7 @@ none): same result and transcript. Mutation: `challenges = Err(e)` -> `{}` -> it
 +    }
 +
      /// Computes the verification scalars for a single inner product proof.
-@@ -268,7 +311,2 @@
+@@ -268,7 +298,2 @@
 -        let mut challenges = Vec::with_capacity(lg_n);
 -        for (L, R) in self.L_vec.iter().zip(self.R_vec.iter()) {
 -            transcript.validate_and_append_point(b"L", L)?;
@@ -66,19 +49,12 @@ none): same result and transcript. Mutation: `challenges = Err(e)` -> `{}` -> it
 -        }
 +        let mut challenges = self.challenges(transcript)?;
  
-@@ -551,1 +589,23 @@
+@@ -551,1 +576,16 @@
 +
-+    /// `challenges` against upstream's step 1, with the identity as each `L_i` or `R_i` in turn,
-+    /// then as none of them (`i = 10`): same result, same transcript afterwards.
 +    #[test]
 +    fn test_challenges_rewrite_matches_original() {
-+        let point = || RistrettoPoint::random(&mut OsRng).compress();
-+        let proof = InnerProductProof {
-+            L_vec: (0..5).map(|_| point()).collect(),
-+            R_vec: (0..5).map(|_| point()).collect(),
-+            a: Scalar::ZERO,
-+            b: Scalar::ZERO,
-+        };
++        let points = || (0..5).map(|_| RistrettoPoint::random(&mut OsRng).compress()).collect();
++        let proof = InnerProductProof { L_vec: points(), R_vec: points(), a: Scalar::ZERO, b: Scalar::ZERO };
 +        for i in 0..=10 {
 +            let mut p = proof.clone();
 +            if let Some(x) = p.L_vec.iter_mut().chain(&mut p.R_vec).nth(i) {

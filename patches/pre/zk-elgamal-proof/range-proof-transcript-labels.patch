@@ -1,17 +1,39 @@
 Gap: a literal merlin label in the range proof - "Can't end abstraction ... as it owns the static region"
-As sigma-labels.patch: each literal label `RangeProof::verify` passes to the transcript becomes a
-`const` of the same bytes in `range_proof::labels`, with `L`, `R`, `U` for
-range-proof-verification-scalars.patch. The provers (opaque) and test code keep their literals.
+As sigma-labels.patch: each literal label `RangeProof::{new, verify}` and `InnerProductProof::new`
+pass to the transcript becomes a `const` of the same bytes in `range_proof::labels`, `L`, `R`, `U`
+also for range-proof-verification-scalars.patch. Test code keeps its literals.
 Tests: the range proof tests (upstream's fixed proofs, and the provers', must verify). Mutations:
 one byte altered in `labels::{A, X, W, L, D}` -> each fails.
 
+--- a/zk-sdk/src/range_proof/inner_product.rs
++++ b/zk-sdk/src/range_proof/inner_product.rs
+@@ -15,2 +15,2 @@
+-            util,
++            labels, util,
+         },
+@@ -146,5 +146,5 @@
+-            transcript.append_point(b"L", &L);
+-            transcript.append_point(b"R", &R);
++            transcript.append_point(labels::L, &L);
++            transcript.append_point(labels::R, &R);
+ 
+-            let u = transcript.challenge_scalar(b"u");
++            let u = transcript.challenge_scalar(labels::U);
+             let u_inv = u.invert();
+@@ -209,5 +209,5 @@
+-            transcript.append_point(b"L", &L);
+-            transcript.append_point(b"R", &R);
++            transcript.append_point(labels::L, &L);
++            transcript.append_point(labels::R, &R);
+ 
+-            let u = transcript.challenge_scalar(b"u");
++            let u = transcript.challenge_scalar(labels::U);
+             let u_inv = u.invert();
 --- a/zk-sdk/src/range_proof/mod.rs
 +++ b/zk-sdk/src/range_proof/mod.rs
-@@ -19,1 +19,24 @@
+@@ -19,1 +19,22 @@
  pub mod util;
 +
-+// Merlin labels as named constants, not literals: Aeneas cannot translate a literal passed to
-+// merlin's `&'static [u8]` label, but translates a `const` (transcript-dom-sep.patch).
 +mod labels {
 +    pub const A: &[u8] = b"A";
 +    pub const S: &[u8] = b"S";
@@ -38,6 +60,54 @@ one byte altered in `labels::{A, X, W, L, D}` -> each fails.
 -            util,
 +            labels, util,
          },
+@@ -141,6 +141,6 @@
+-        transcript.append_point(b"A", &A);
+-        transcript.append_point(b"S", &S);
++        transcript.append_point(labels::A, &A);
++        transcript.append_point(labels::S, &S);
+ 
+-        let y = transcript.challenge_scalar(b"y");
+-        let z = transcript.challenge_scalar(b"z");
++        let y = transcript.challenge_scalar(labels::Y);
++        let z = transcript.challenge_scalar(labels::Z);
+ 
+@@ -193,6 +193,6 @@
+-        transcript.append_point(b"T_1", &T_1);
+-        transcript.append_point(b"T_2", &T_2);
++        transcript.append_point(labels::T_1, &T_1);
++        transcript.append_point(labels::T_2, &T_2);
+ 
+         // 7. Derive challenge x and compute openings.
+-        let x = transcript.challenge_scalar(b"x");
++        let x = transcript.challenge_scalar(labels::X);
+ 
+@@ -216,3 +216,3 @@
+-        transcript.append_scalar(b"t_x", &t_x);
+-        transcript.append_scalar(b"t_x_blinding", &t_x_blinding);
++        transcript.append_scalar(labels::T_X, &t_x);
++        transcript.append_scalar(labels::T_X_BLINDING, &t_x_blinding);
+ 
+@@ -226,6 +226,6 @@
+-        transcript.append_scalar(b"e_blinding", &e_blinding);
++        transcript.append_scalar(labels::E_BLINDING, &e_blinding);
+ 
+         // compute the inner product argument on the commitment:
+         // P = <l(x), G> + <r(x), H'> + <l(x), r(x)>*Q
+-        let w = transcript.challenge_scalar(b"w");
++        let w = transcript.challenge_scalar(labels::W);
+         let Q = w * &G;
+@@ -237,2 +237,2 @@
+-        let _c = transcript.challenge_scalar(b"c");
++        let _c = transcript.challenge_scalar(labels::C);
+ 
+@@ -251,4 +251,4 @@
+-        transcript.append_scalar(b"ipp_a", &ipp_proof.a);
+-        transcript.append_scalar(b"ipp_b", &ipp_proof.b);
+-        let _d = transcript.challenge_scalar(b"d");
++        transcript.append_scalar(labels::IPP_A, &ipp_proof.a);
++        transcript.append_scalar(labels::IPP_B, &ipp_proof.b);
++        let _d = transcript.challenge_scalar(labels::D);
+ 
 @@ -306,6 +306,6 @@
 -        transcript.validate_and_append_point(b"A", &self.A)?;
 -        transcript.validate_and_append_point(b"S", &self.S)?;

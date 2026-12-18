@@ -3,7 +3,7 @@
 --
 -- Here: the dalek and `subtle` types, as `ZkSdk.Interface.Curve`'s, merlin's `Transcript`, as
 -- `ZkSdk.Interface.Transcript`'s `State`, and the `core` iterators: array, slice chunks, `Chain`,
--- `FlatMap`, `TakeWhile`, `Once`.
+-- `FlatMap`, `TakeWhile`, `Once`, `RepeatN`.
 -- `abbrev`, not `def`: `simp` must see through them, or bridge proofs stall.
 -- Opaque (not `axiom`): `rand_core`'s error.
 import Aeneas
@@ -65,6 +65,10 @@ structure core.iter.adapters.take_while.TakeWhile (I : Type u) (P : Type v) wher
   inner : I
   pred : P
   stopped : Bool
+
+/-- `repeat_n(x, n)`: the items not yet yielded. -/
+@[rust_type "core::iter::sources::repeat_n::RepeatN"]
+abbrev core.iter.sources.repeat_n.RepeatN (A : Type u) : Type u := List A
 
 /-- `once(x)`: the item not yet yielded. -/
 @[rust_type "core::iter::sources::once::Once"]

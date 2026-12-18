@@ -1,0 +1,31 @@
+Gap: `RangeProof::new` - "Could not match the contexts" (Aeneas, InterpJoin.ml)
+Aeneas cannot join loop contexts inside `new`, even a one-line `for` over `0..nm`. Its three loops
+go into nested `fn`s (`add_bits`, `lr_polys`, `aggregate_opening`), bodies unchanged and not
+reindented, where each translates.
+Tests: the range proof tests (no branches). Mutations: `!v_ij`, `- exp_z * exp_2`,
+`agg_opening -=` -> each fails.
+
+--- a/zk-sdk/src/range_proof/range.rs
++++ b/zk-sdk/src/range_proof/range.rs
+@@ -108,2 +108,2 @@
+-        let mut A = a_blinding * &h;
++        fn add_bits(mut A: RistrettoPoint, amounts: &[u64], bit_lengths: &[usize], bp_gens: &RangeProofGens, nm: usize) -> RistrettoPoint {
+ 
+@@ -124,1 +124,3 @@
++        A }
++        let A = add_bits(a_blinding * &h, &amounts, &bit_lengths, &bp_gens, nm);
+         let A = A.compress();
+@@ -151,1 +153,2 @@
++        fn lr_polys(amounts: &[u64], bit_lengths: &[usize], s_L: &[Scalar], s_R: &[Scalar], y: Scalar, z: Scalar, nm: usize) -> (util::VecPoly1, util::VecPoly1) {
+         let mut l_poly = util::VecPoly1::zero(nm);
+@@ -180,1 +183,3 @@
++        (l_poly, r_poly) }
++        let (l_poly, r_poly) = lr_polys(&amounts, &bit_lengths, &s_L, &s_R, y, z, nm);
+ 
+@@ -200,1 +205,2 @@
++        fn aggregate_opening(openings: Vec<&PedersenOpening>, z: Scalar) -> Scalar {
+         let mut agg_opening = Scalar::ZERO;
+@@ -206,1 +212,3 @@
++        agg_opening }
++        let agg_opening = aggregate_opening(openings, z);
+ 

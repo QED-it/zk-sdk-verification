@@ -3,9 +3,11 @@
 --
 -- Shared bindings: see `Model/CommonFunsExternal.lean`, `Model/TranscriptFunsExternal.lean`.
 -- Here: the pod lengths and commitment, `MAX_COMMITMENTS`, and what is over this target's traits:
--- `validate_and_append_point` and dalek's `IsIdentity`.
--- Hand-modeled: the generators, over two opaque point sequences. Opaque (not `axiom`): those,
--- and the crate's own off-path items.
+-- `validate_and_append_point`, dalek's `IsIdentity`, `subtle`'s `conditional_assign`, `Vec`'s
+-- `zeroize`.
+-- Hand-modeled: the generators, over two opaque point sequences.
+-- Opaque (not `axiom`): those sequences, the prover's `s_L`, `s_R` draw, and the crate's own
+-- off-path items.
 import ZkSdk.Model.RangeProof.Types
 import ZkSdk.Model.CommonFunsExternal
 import ZkSdk.Model.TranscriptFunsExternal
@@ -60,6 +62,18 @@ def curve25519_dalek.traits.IsIdentity.Blanket.is_identity {T : Type}
   let identity ← identityInst.identity
   ctEqInst.ct_eq x identity
 
+/-- The trait's default: `*self = conditional_select(self, other, choice)`. -/
+@[trait_default, rust_fun "subtle::ConditionallySelectable::conditional_assign"]
+def subtle.ConditionallySelectable.conditional_assign.default {Self : Type}
+    (inst : subtle.ConditionallySelectable Self) (self other : Self) (choice : subtle.Choice) :
+    Result Self :=
+  inst.conditional_select self other choice
+
+/-- Zeroizes the items, then clears: an empty `Vec`. -/
+@[rust_fun "zeroize::{zeroize::Zeroize<alloc::vec::Vec<@Z>>}::zeroize"]
+def alloc.vec.Vec.Insts.ZeroizeZeroize.zeroize {Z : Type} (_ : zeroize.Zeroize Z) :
+    alloc.vec.Vec Z → Result (alloc.vec.Vec Z) := fun _ => ok (alloc.vec.Vec.new Z)
+
 /-! ### The generators and the crate's own opaque items (`opaque_extra` in `targets.toml`) -/
 
 /-- The `i`-th `G` and `H` generators: SHAKE256 output mapped to points, not modeled. -/
@@ -100,3 +114,7 @@ opaque solana_zk_sdk.range_proof.range.RangeProof.from_bytes : Slice Std.U8 →
 
 opaque solana_zk_sdk.range_proof.range.copy_range_proof_modulo_inner_product_proof :
   range_proof.range.RangeProof → Slice Std.U8 → Result (Slice Std.U8)
+
+/-- `s_L` and `s_R`, in one draw (`range-prover-nonces.patch`): off the verify path. -/
+opaque solana_zk_sdk.range_proof.range.random_vectors :
+  Std.Usize → Result (alloc.vec.Vec Scalar × alloc.vec.Vec Scalar)

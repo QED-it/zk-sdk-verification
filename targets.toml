@@ -134,8 +134,8 @@ opaque_extra = [
   "crate::transcript::_",
 ]
 
-# The range proof and its batched entry points, in one model, so `verify_proof` calls the
-# extracted `RangeProof::verify`.
+# One model for the range proof's verifier (A3.1-A3.4), its provers (A3.2) and its batched entry
+# points (A3.3, A3.4).
 [[target]]
 name = "RangeProof"
 start_from = ["crate::range_proof::range",   # the inner-product argument included
@@ -144,9 +144,7 @@ start_from = ["crate::range_proof::range",   # the inner-product argument includ
               "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256"]
 opaque_extra = [
   # Off the verify path, in no theorem:
-  # the provers: no theorem is about them, the completeness uses the spec's prove
-  "crate::range_proof::range::_::new",          # the provers: Aeneas drops their bodies
-  "crate::range_proof::inner_product::_::new",
+  # the batched provers
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u64::build_batched_range_proof_u64_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u128::build_batched_range_proof_u128_data",
   "crate::zk_elgamal_proof_program::batched_range_proof::batched_range_proof_u256::build_batched_range_proof_u256_data",
@@ -157,10 +155,11 @@ opaque_extra = [
   # Boundaries:
   "crate::transcript::_",                       # as in `Sigma`
   "crate::range_proof::generators::_",          # SHAKE256 would pull in sha3/digest/typenum
+  "crate::range_proof::range::random_vectors",  # `s_L`, `s_R`: range-prover-nonces.patch
 ]
 proves = [
   { theorem = "A3.1", item = "RangeProof::verify (aggregated equation + inner product)" },
-  { theorem = "A3.2", item = "RangeProof::verify (completeness on honest proofs)" },
+  { theorem = "A3.2", item = "RangeProof::verify on RangeProof::new's proofs, incl. InnerProductProof::new (completeness)" },
   { theorem = "A3.3", item = "BatchedRangeProofU{64,128,256}Data::verify_proof (bit-length sum), RangeProof::verify (bit-length vector)" },
   { theorem = "A3.4", item = "BatchedRangeProofU{64,128,256}Data::verify_proof (the same verify at each size)" },
 ]
