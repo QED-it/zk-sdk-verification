@@ -3,8 +3,9 @@ Gap: the batched range proof transcript - literal merlin labels ("Can't end abst
 transcript-dom-sep.patch) and `bytes_of` of the commitments as a loop over their bytes. The
 batched provers (opaque) keep upstream's, so the instruction tests check the copy against it.
 Tests: test_batched_range_proof_{u64,u128,256}_instruction_correctness.
-Mutations: one byte altered in each label, `commitments[i]` -> `commitments[0]`,
-`i < MAX_COMMITMENTS` -> `- 1`, `&context.bit_lengths` -> `[1..]` -> each fails.
+Mutations: one byte altered in each label, `&commitment.0` -> `&context.commitments[0].0`,
+`.iter()` -> `.iter().take(MAX_COMMITMENTS - 1)`, `&context.bit_lengths` -> `[1..]` -> each
+fails.
 
 --- a/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
 +++ b/zk-sdk/src/zk_elgamal_proof_program/batched_range_proof/mod.rs
