@@ -16,9 +16,13 @@ Statement: each `V_j` commits to a value `v_j` of `n_j` bits.
 - relation: `V_j = v_j·G + γ_j·H` and `v_j < 2^(n_j)`, for all `j`.
 
 Vectors of length `nm` are the concatenation of `m` blocks, block `j` of length `n_j`; `block`
-maps an index `i < nm` to its block `j` and its position `b` in that block, e.g. for
-`n = (3, 5)`, `i = 4` is position `b = 1` of block `j = 1`. Then `yⁿᵐ = (1, y, ..., y^(nm-1))`,
-and `z2ⁿ` has block `j` equal to `z^(j+2)·(1, 2, ..., 2^(n_j-1))` (`zTwo`).
+maps an index `i < nm` to its block `j` and its position `b` in that block. E.g. for `m = 2`
+commitments, `V_0` of a 3-bit value and `V_1` of a 5-bit value, `n = (3, 5)` and `nm = 8`:
+indices `0, 1, 2` are block 0 (the bits of `v_0`) and `3, ..., 7` are block 1 (the bits of
+`v_1`), so `i = 4` is position `b = 1` of block `j = 1`, bit 1 of `v_1`.
+
+Two vectors of length `nm` used by the protocol below: `yⁿᵐ = (1, y, ..., y^(nm-1))` (`powers`),
+and `z2ⁿ`, whose block `j` is `z^(j+2)·(1, 2, ..., 2^(n_j-1))` (`zTwo`).
 
 Protocol (section 4.1, aggregated as in section 4.3):
 1. the prover sets `a_L ∈ {0, 1}ⁿᵐ`, whose block `j` is the bits of `v_j`, and `a_R = a_L - 1ⁿᵐ`;
@@ -43,8 +47,7 @@ challenges, `L_j`, `R_j`, `a`, `b` its proof and `sᵢ = Π_j u_j^(±1)`.
 Batching (the sdk's `mega_check`): the two checks are `E_t = 0` and `E_P = 0`, with `E_t` the
 `t_x` check's right side minus its left side (`tResidue`) and `E_P` the inner product's
 (`InnerProduct.residue`). The verifier draws one more challenge `d` and checks `d·E_t + E_P = 0`,
-one multi-exponentiation. If both checks hold, so does this one; if not, it holds for at most one
-`d`: for `E_t ≠ 0`, `d·E_t = -E_P` has at most one solution, and for `E_t = 0`, it is `E_P = 0`
+one multi-exponentiation. It holds if both checks do, and otherwise for at most one `d`
 (`batch_complete`, `batch_correct`).
 
 Non-interactive (Fiat-Shamir): the challenges are drawn from a transcript, which absorbs the
@@ -57,8 +60,8 @@ challenges `u_j`; absorbs its final scalars `a` and `b` (labels `ipp_a` and `ipp
 Differences from the paper:
 - the bit lengths `n_j` may differ (the paper's are all `n`); only their sum must be a power of 2;
 - the paper indexes the values from 1, its `z^(1+j)` is `z^(j+2)` here;
-- the inner product's `U` is `w·G` (the paper's `u^(x_u)` with `u = G`), and its challenges are
-  `u_j` here, the paper's `x` being taken;
+- the inner product's `U` is `w·G` (the paper's `x_u·u`, with `x_u = w` and `u = G`), and its
+  challenges are `u_j` here, the paper's `x` being taken;
 - the transcript also draws `c`, unused (a legacy of an older version of the sdk);
 - the sdk's verifier batches the two checks with `d` (the paper checks them separately);
 - the sdk's verifier rejects an identity `V_j`, `A`, `S`, `T_1` or `T_2` (`inputGuard`,
@@ -66,20 +69,23 @@ Differences from the paper:
   prover does not check them, so an honest proof may be rejected, with negligible probability: a
   completeness failure;
 - the sdk's challenges may be zero, with negligible probability (the paper draws them from
-  `Scalar*`); a zero `y` (inverted for `H'`) or `u_j` makes an honest proof fail: a completeness
-  failure. At a zero challenge, the spec computes as the sdk does:
+  `Scalar*`); a zero `y` or `u_j` makes an honest proof fail: a completeness failure.
+  At a zero challenge, the spec computes as the sdk does:
   - `P`'s `Hs` terms are the sdk's `Σᵢ (z + y^-i·z2ⁿᵢ)·Hsᵢ`, not the paper's
     `Σᵢ (z·yⁱ + z2ⁿᵢ)·H'ᵢ`: equal for `y ≠ 0`, but at a zero `y` the sdk's form keeps `z`
     (`ippInstance`);
   - if one `u_j` is zero, the inverse of every `u_j` is zero, as in the sdk's
     `Scalar::batch_invert` (`InnerProduct.batchInv`).
 
-Completeness: for `X` passing `inputGuard` and nonzero `y` and `u_j`, the honest proof passes
-`verify` iff it passes `pointGuard` and `roundGuard` (`completeness_iff`); it fails only on an
-identity `A`, `S`, `T_1`, `T_2`, `L_j` or `R_j`, or a zero `y` or `u_j` (`completeness_failure`).
-Over uniform nonces, an identity `A`, `S`, `T_1` or `T_2` has probability `≤ 4/ℓ`
-(`completeness_prob`); `L_j`, `R_j`, `y` and `u_j` depend on the challenges, which are not
-modeled as random, so they stay as hypotheses.
+Completeness, for a witness of `X` (`IsRangeCommitment`) and `X` passing `inputGuard`:
+- for nonzero `y` and `u_j`, the honest proof passes `verify` iff it passes `pointGuard` and
+  `roundGuard` (`completeness_iff`);
+- so it fails only on an identity `A`, `S`, `T_1`, `T_2`, `L_j` or `R_j`, or a zero `y` or `u_j`
+  (`completeness_failure`);
+- over uniform nonces, it fails with nonzero `y` and `u_j` and non-identity `L_j` and `R_j` with
+  probability `≤ 4/ℓ` (`completeness_prob`). The bound covers only the identity `A`, `S`, `T_1`
+  and `T_2`, which depend on the nonces; `L_j`, `R_j`, `y` and `u_j` depend on the challenges,
+  not modeled as random.
 -/
 import ZkSdk.Spec.RangeProof.InnerProduct
 import ZkSdk.Spec.Pedersen
@@ -159,16 +165,16 @@ def block {k m : ℕ} (X : Instance k m) (i : Fin (2 ^ k)) : (j : Fin m) × Fin 
 def aL {k m : ℕ} (X : Instance k m) (wit : Witness m) : ScalarVec (2 ^ k) :=
   fun i => if (wit.v (block X i).1).testBit (block X i).2 then 1 else 0
 
+/-- `a_R = a_L - 1ⁿᵐ`. -/
+def aR {k m : ℕ} (X : Instance k m) (wit : Witness m) : ScalarVec (2 ^ k) :=
+  fun i => aL X wit i - 1
+
 /-- `yⁿᵐ = (1, y, ..., y^(nm-1))`. -/
 def powers {k : ℕ} (y : Scalar) : ScalarVec (2 ^ k) := fun i => y ^ i.val
 
 /-- `z2ⁿ`: block `j` is `z^(j+2)·(1, 2, ..., 2^(n_j-1))`. -/
 def zTwo {k m : ℕ} (X : Instance k m) (z : Scalar) : ScalarVec (2 ^ k) :=
   fun i => z ^ ((block X i).1.val + 2) * 2 ^ (block X i).2.val
-
-/-- `a_R = a_L - 1ⁿᵐ`. -/
-def aR {k m : ℕ} (X : Instance k m) (wit : Witness m) : ScalarVec (2 ^ k) :=
-  fun i => aL X wit i - 1
 
 /-- `l(X)`'s constant term, `l₀ = a_L - z·1ⁿᵐ` (its `X` term is `s_L`). -/
 def l₀ {k m : ℕ} (X : Instance k m) (wit : Witness m) (z : Scalar) : ScalarVec (2 ^ k) :=
@@ -246,7 +252,7 @@ theorem ip_l₀_r₀ {k m : ℕ} (X : Instance k m) (wit : Witness m)
   rw [hz]
   ring
 
-/-- `t(x) = ⟨l(x), r(x)⟩`: `⟨l₀ + x·l₁, r₀ + x·r₁⟩ = t₀ + t₁·x + t₂·x²`. -/
+/-- `⟨l₀ + x·l₁, r₀ + x·r₁⟩ = ⟨l₀, r₀⟩ + (⟨l₀, r₁⟩ + ⟨l₁, r₀⟩)·x + ⟨l₁, r₁⟩·x²`. -/
 theorem ip_l_r {k : ℕ} (l₀ l₁ r₀ r₁ : ScalarVec (2 ^ k)) (x : Scalar) :
     ip (l₀ + x • l₁) (r₀ + x • r₁) =
       ip l₀ r₀ + (ip l₀ r₁ + ip l₁ r₀) * x + ip l₁ r₁ * x ^ 2 := by
@@ -320,12 +326,15 @@ def challenges {k : ℕ} (t : State) (π : Proof k) : Challenges k :=
 /-- The honest proof of `X` from the witness `wit` and the nonces `ν`, from the transcript before
     the separator. -/
 def prove {k m : ℕ} (t : State) (X : Instance k m) (wit : Witness m) (ν : Nonces k) : Proof k :=
+  -- `A = α·H + ⟨a_L, Gs⟩ + ⟨a_R, Hs⟩`.
   let A := ν.α • H + ipPoint (aL X wit) X.Gs + ipPoint (aR X wit) X.Hs
+  -- `S = ρ·H + ⟨s_L, Gs⟩ + ⟨s_R, Hs⟩`.
   let S := ν.ρ • H + ipPoint ν.s_L X.Gs + ipPoint ν.s_R X.Hs
   let (y, z, t) := challengeYZ (rangeProofSep t (2 ^ k)) A S
-  -- `l(X) = l₀ + l₁·X` and `r(X) = r₀ + r₁·X`.
+  -- `l(X) = l₀ + l₁·X`.
   let l₀ := l₀ X wit z
   let l₁ := ν.s_L
+  -- `r(X) = r₀ + r₁·X`.
   let r₀ := r₀ X wit y z
   let r₁ := r₁ y ν.s_R
   -- `t(X) = ⟨l(X), r(X)⟩ = t₀ + t₁·X + t₂·X²`.
@@ -449,7 +458,7 @@ theorem isInnerProductCommitment_honest {k m : ℕ} (X : Instance k m) (wit : Wi
   have h4 : l₀ X wit z = aL X wit - z • fun _ => 1 := by funext i; simp [l₀]
   rw [h1, h2, h3, h4]
   -- Expand by linearity; `α·H` and `ρ·x·H` cancel with `μ·H`.
-  simp only [A, S, Vector.ipPoint_eq_linearCombination, map_add, map_sub, map_smul]
+  simp only [A, S, Vector.ipPoint_add, Vector.ipPoint_sub, Vector.ipPoint_smul]
   module
 
 /-- A3.2, completeness: for `X` passing the input guard and the honest proof's `y` and `u_j`
@@ -457,7 +466,7 @@ theorem isInnerProductCommitment_honest {k m : ℕ} (X : Instance k m) (wit : Wi
     `roundGuard`. -/
 theorem completeness_iff {k m : ℕ} (t : State) (X : Instance k m) (wit : Witness m)
     (ν : Nonces k) (h : IsRangeCommitment X wit) (hX : inputGuard X)
-    -- Nonzero `y` and `u_j`, both inverted: the paper draws them from `Scalar*`.
+    -- Nonzero `y` and `u_j`: the paper draws them from `Scalar*`.
     (hy : (challenges t (prove t X wit ν)).y ≠ 0)
     (hu : ∀ j, (challenges t (prove t X wit ν)).u j ≠ 0) :
     verify t X (prove t X wit ν) ↔
@@ -502,10 +511,10 @@ open scoped ENNReal in
     `≤ 1/ℓ`, for uniform `ν`. The move is `shift ν a`, injective in `ν`. -/
 theorem shift_zero_prob {k : ℕ} (s : Set (Nonces k)) (f : Nonces k → Point)
     (shift : Nonces k → Scalar → Nonces k)
-    -- A set `s` with `hs`, not `{ν | f ν = 0}`: applying it then does not unfold `uniformNonces`.
-    (hs : s = {ν | f ν = 0})
     (hinj : ∀ a, Function.Injective fun ν => shift ν a)
-    (hf : ∀ ν a, f (shift ν a) = f ν + a • H) :
+    (hf : ∀ ν a, f (shift ν a) = f ν + a • H)
+    -- A set `s` with `hs`, not `{ν | f ν = 0}`: applying it then does not unfold `uniformNonces`.
+    (hs : s = {ν | f ν = 0}) :
     uniformNonces k s ≤ 1 / (ell : ℝ≥0∞) := by
   classical
   rw [hs, uniformNonces]
@@ -553,17 +562,17 @@ theorem pointGuard_prob {k m : ℕ} (t : State) (X : Instance k m) (wit : Witnes
   have shift_commit (x r a : Scalar) : Pedersen.commit x (r + a) = Pedersen.commit x r + a • H := by
     rw [Pedersen.commit, Pedersen.commit, add_smul]; abel
   have hA := shift_zero_prob {ν | (prove t X wit ν).A = 0} (fun ν => (prove t X wit ν).A)
-    (fun ν a => {ν with α := ν.α + a}) rfl
-    (fun a ν ν' he => by cases ν; cases ν'; simp_all) fun ν a => shift_nonce _ _ _ _
+    (fun ν a => {ν with α := ν.α + a})
+    (fun a ν ν' he => by cases ν; cases ν'; simp_all) (fun ν a => shift_nonce _ _ _ _) rfl
   have hS := shift_zero_prob {ν | (prove t X wit ν).S = 0} (fun ν => (prove t X wit ν).S)
-    (fun ν a => {ν with ρ := ν.ρ + a}) rfl
-    (fun a ν ν' he => by cases ν; cases ν'; simp_all) fun ν a => shift_nonce _ _ _ _
+    (fun ν a => {ν with ρ := ν.ρ + a})
+    (fun a ν ν' he => by cases ν; cases ν'; simp_all) (fun ν a => shift_nonce _ _ _ _) rfl
   have hT₁ := shift_zero_prob {ν | (prove t X wit ν).T_1 = 0} (fun ν => (prove t X wit ν).T_1)
-    (fun ν a => {ν with τ_1 := ν.τ_1 + a}) rfl
-    (fun a ν ν' he => by cases ν; cases ν'; simp_all) fun ν a => shift_commit _ _ _
+    (fun ν a => {ν with τ_1 := ν.τ_1 + a})
+    (fun a ν ν' he => by cases ν; cases ν'; simp_all) (fun ν a => shift_commit _ _ _) rfl
   have hT₂ := shift_zero_prob {ν | (prove t X wit ν).T_2 = 0} (fun ν => (prove t X wit ν).T_2)
-    (fun ν a => {ν with τ_2 := ν.τ_2 + a}) rfl
-    (fun a ν ν' he => by cases ν; cases ν'; simp_all) fun ν a => shift_commit _ _ _
+    (fun ν a => {ν with τ_2 := ν.τ_2 + a})
+    (fun a ν ν' he => by cases ν; cases ν'; simp_all) (fun ν a => shift_commit _ _ _) rfl
   -- `¬ pointGuard` is one of the four points being zero.
   refine union_four_prob _ _ _ _ _ (fun ν hν => ?_) hA hS hT₁ hT₂
   simp only [pointGuard, Set.mem_ofPred_eq, Set.mem_union] at hν ⊢
@@ -572,10 +581,10 @@ theorem pointGuard_prob {k m : ℕ} (t : State) (X : Instance k m) (wit : Witnes
   exact hν ⟨hc.1.1.1, hc.1.1.2, hc.1.2, hc.2⟩
 
 open scoped ENNReal in
-/-- A3.2, completeness with high probability: given `inputGuard X`, the inner-product
-    `roundGuard` and nonzero `y` and `u_j`, the honest proof fails `verify` with probability
-    `≤ 4/ℓ` over uniform nonces. `roundGuard`, `y` and `u_j` depend on the challenges, which are
-    not modeled as random, so they are conditions in the event, not bounded. -/
+/-- A3.2, completeness with high probability: for a witness of `X` and `X` passing `inputGuard`,
+    over uniform nonces, the honest proof fails `verify` while passing `roundGuard`, with nonzero
+    `y` and `u_j`, with probability `≤ 4/ℓ`. These three conditions are in the event, not bounded:
+    they depend on the challenges, which are not modeled as random. -/
 theorem completeness_prob {k m : ℕ} (t : State) (X : Instance k m) (wit : Witness m)
     (h : IsRangeCommitment X wit) (hX : inputGuard X) :
     uniformNonces k {ν | ¬ verify t X (prove t X wit ν) ∧

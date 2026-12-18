@@ -27,11 +27,11 @@ and `hi` of length `m`, e.g. `G⁽ʲ⁾_lo` and `G⁽ʲ⁾_hi`:
 After the `k` rounds, the vectors have length 1: the prover sends the scalars `a⁽ᵏ⁾` and `b⁽ᵏ⁾`, and
 the verifier checks `P⁽ᵏ⁾ = a⁽ᵏ⁾·G⁽ᵏ⁾ + b⁽ᵏ⁾·H⁽ᵏ⁾ + a⁽ᵏ⁾·b⁽ᵏ⁾·U`.
 
-One multi-exponentiation (section 3.1, the sdk's `verification_scalars`): unrolling the folds,
-`P⁽ᵏ⁾ = P + Σ_j (x_j²·L_j + x_j⁻²·R_j)`, `G⁽ᵏ⁾ = Σᵢ sᵢ·Gᵢ` and `H⁽ᵏ⁾ = Σᵢ sᵢ⁻¹·Hᵢ`, so the final
-check is `P + Σ_j (x_j²·L_j + x_j⁻²·R_j) = Σᵢ a⁽ᵏ⁾·sᵢ·Gᵢ + Σᵢ b⁽ᵏ⁾·sᵢ⁻¹·Hᵢ + a⁽ᵏ⁾·b⁽ᵏ⁾·U`,
-where `sᵢ = Π_j x_j^(±1)`, with `+1` when bit `k-1-j` of `i` is 1 and `-1` otherwise (`check`),
-e.g. for `k = 2`: `G⁽²⁾ = x_0⁻¹x_1⁻¹·G₀ + x_0⁻¹x_1·G₁ + x_0x_1⁻¹·G₂ + x_0x_1·G₃`.
+One multi-exponentiation (section 3.1, the sdk's `verification_scalars`): the verifier starts
+from the final check above and writes each of its terms in the original `P`, `G` and `H`:
+`P⁽ᵏ⁾ = P + Σ_j (x_j²·L_j + x_j⁻²·R_j)`, `G⁽ᵏ⁾ = Σᵢ sᵢ·Gᵢ` and `H⁽ᵏ⁾ = Σᵢ sᵢ⁻¹·Hᵢ`, where
+`sᵢ = Π_j x_j^(±1)`, `+1` when bit `k-1-j` of `i` is 1 and `-1` otherwise (`s`). This gives
+`check`: `P + Σ_j (x_j²·L_j + x_j⁻²·R_j) = Σᵢ a⁽ᵏ⁾·sᵢ·Gᵢ + Σᵢ b⁽ᵏ⁾·sᵢ⁻¹·Hᵢ + a⁽ᵏ⁾·b⁽ᵏ⁾·U`.
 
 Non-interactive (Fiat-Shamir): the challenges are drawn from a transcript, which absorbs the
 separator `inner-product` with `n` (`innerProductSep`), then per round `L_j` and `R_j`, and
@@ -124,9 +124,10 @@ def challengeX (t : State) (L R : Point) : Scalar × State :=
 
 /-- The challenges `x_0, ..., x_{k-1}` of a proof's rounds, in order, and the transcript after
     them. -/
-def roundChallenges : {k : ℕ} → State → PointVec k → PointVec k → ScalarVec k × State
-  | 0, t, _, _ => (![], t)
-  | _ + 1, t, L, R =>
+def roundChallenges {k : ℕ} (t : State) (L R : PointVec k) : ScalarVec k × State :=
+  match k, L, R with
+  | 0, _, _ => (![], t)
+  | _ + 1, L, R =>
     let (x, t) := challengeX t (L 0) (R 0)
     let (xs, t) := roundChallenges t (Fin.tail L) (Fin.tail R)
     (Fin.cons x xs, t)
@@ -138,9 +139,10 @@ def challenges {k : ℕ} (t : State) (π : Proof k) : ScalarVec k :=
 /-! ### Prover -/
 
 /-- The honest proof of `X` from the witness `w` (Protocol 2), and the transcript after it. -/
-def proveRounds : {k : ℕ} → State → Instance k → Witness k → Proof k × State
-  | 0, t, _, w => (⟨![], ![], w.a 0, w.b 0⟩, t)
-  | _ + 1, t, X, w =>
+def proveRounds {k : ℕ} (t : State) (X : Instance k) (w : Witness k) : Proof k × State :=
+  match k, X, w with
+  | 0, _, w => (⟨![], ![], w.a 0, w.b 0⟩, t)
+  | _ + 1, X, w =>
     let (L, R) := (roundL X w, roundR X w)
     let (x, t) := challengeX t L R
     let (π, t) := proveRounds t (foldInstance X L R x) (foldWitness w x)
@@ -253,7 +255,8 @@ theorem isInnerProductCommitment_fold {k : ℕ} (X : Instance (k + 1)) (w : Witn
 /-- Checking a proof is checking its last rounds on the instance folded by its first round:
     `check` on `X` with `(L_0, ..., L_k)`, `(R_0, ..., R_k)` and `(x_0, ..., x_k)` is `check` on
     `foldInstance X L_0 R_0 x_0` with `(L_1, ..., L_k)`, `(R_1, ..., R_k)` and `(x_1, ..., x_k)`.
-    For nonzero challenges, where `batchInv` is the inverse. -/
+    The challenges are nonzero: `check` inverts them with `batchInv`, `foldInstance` with `x⁻¹`,
+    and the two agree only then (`batchInv_of_ne_zero`). -/
 theorem check_fold {k : ℕ} (X : Instance (k + 1)) (L R : Point) (x : Scalar) (π : Proof k)
     (xs : ScalarVec k) (hx : x ≠ 0) (hxs : ∀ j, xs j ≠ 0) :
     check (foldInstance X L R x) π xs ↔
